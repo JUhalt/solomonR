@@ -27,21 +27,26 @@
 # is matched without regard to case; it is returned in upper case and
 # without names, as the fits store and print it, since report_solomon()
 # compares the stored name with "MLR".
+#
+# The error cites no issue numbers (issue #161). It points to the help page
+# of the function called, `fun`, whose argument `estimator` gives that
+# function's reason, since fit_solomon_sem() and fit_solomon_sem_latent()
+# have different validation protocols.
 .sem_estimators <- c("MLR", "ML")
 
-.check_sem_estimator <- function(estimator) {
+.check_sem_estimator <- function(estimator, fun) {
   one <- is.character(estimator) && length(estimator) == 1L && !is.na(estimator)
   if (!one || !toupper(estimator) %in% .sem_estimators) {
     stop(sprintf(paste0(
       "`estimator` must be \"MLR\" or \"ML\" (in upper or lower case), %s. These are the ",
-      "estimators of the validation protocols posted on issues #117 and #55; other ",
-      "estimators can be fitted with lavaan directly."
+      "two estimators that solomonR plans to validate; see ?%s. Other estimators can be ",
+      "fitted with lavaan directly."
     ), if (one) {
       # Quoted and escaped, so that spaces and control characters show.
       paste("not", encodeString(unname(estimator), quote = "\""))
     } else {
       "given as a single, non-missing character string"
-    }), call. = FALSE)
+    }, fun), call. = FALSE)
   }
   unname(toupper(estimator))
 }
@@ -230,7 +235,7 @@ fit_solomon_sem <- function(y_post, treat, pretested, y_pre = NULL,
     y_pre = y_pre
   )
   .check_conf_level(conf_level)
-  estimator <- .check_sem_estimator(estimator)
+  estimator <- .check_sem_estimator(estimator, "fit_solomon_sem")
 
   if (!requireNamespace("lavaan", quietly = TRUE)) {
     stop("Package 'lavaan' is required for SEM; please install.packages('lavaan').")

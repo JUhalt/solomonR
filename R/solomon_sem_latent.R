@@ -232,7 +232,7 @@ fit_solomon_sem_latent <- function(
   invariance_post <- match.arg(invariance_post)
   invariance_pre  <- match.arg(invariance_pre)
   .check_conf_level(conf_level)
-  estimator <- .check_sem_estimator(estimator)
+  estimator <- .check_sem_estimator(estimator, "fit_solomon_sem_latent")
 
   if (!identical(invariance_post, "scalar")) {
     stop(

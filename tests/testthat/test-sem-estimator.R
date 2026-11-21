@@ -79,11 +79,20 @@ test_that("estimators other than MLR and ML stop with an error that names the ac
     expect_error(calls[[fun]](c(robust = "GLS")),
                  "(in upper or lower case), not \"GLS\". These are", fixed = TRUE, info = fun)
   }
-  expect_error(calls$invariance("GLS"), paste0(
-    "`estimator` must be \"MLR\" or \"ML\" (in upper or lower case), not \"GLS\". These are the ",
-    "estimators of the validation protocols posted on issues #117 and #55; other estimators ",
-    "can be fitted with lavaan directly."
-  ), fixed = TRUE)
+  # The whole message, which points to the help page of the function called
+  # and cites no issue numbers (issue #161).
+  pages <- c(sem = "fit_solomon_sem", sem_ancova = "fit_solomon_sem",
+             latent = "fit_solomon_sem_latent", invariance = "invariance_solomon")
+  for (fun in names(calls)) {
+    expect_error(calls[[fun]]("GLS"), paste0(
+      "`estimator` must be \"MLR\" or \"ML\" (in upper or lower case), not \"GLS\". These are the ",
+      "two estimators that solomonR plans to validate; see ?", pages[[fun]], ". Other ",
+      "estimators can be fitted with lavaan directly."
+    ), fixed = TRUE, info = fun)
+    msg <- tryCatch(calls[[fun]](NA_character_), error = conditionMessage)
+    expect_false(grepl("#", msg, fixed = TRUE), info = fun)
+    expect_match(msg, paste0("see ?", pages[[fun]], "."), fixed = TRUE, info = fun)
+  }
 })
 
 test_that("lower-case names are accepted, stored in upper case, and change nothing", {
@@ -502,7 +511,7 @@ test_that("a fit with any other estimator is refused by the report, not describe
       old <- with_mocked_bindings(
         suppressWarnings(fit_solomon_sem_latent(dk, items_k, dk$treat, dk$pretested,
                                                 estimator = e)),
-        .check_sem_estimator = function(estimator) estimator
+        .check_sem_estimator = function(estimator, fun) estimator
       )
       expect_identical(lavaan::lavInspect(old$fit, "options")$estimator, e, info = info)
       expect_true(.sem_scaled(old$fit), info = info)
