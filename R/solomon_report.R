@@ -467,11 +467,15 @@
     fit$effects
   }
 
+  sc <- fit$sensitization_check
   list(
     method = method,
     results = c(
       .four_group_sentences(effects, fit$conf_level, digits, md, .null_na(fit$pretest_mean),
                             pretest_center = fit$pretest_center),
+      # Pretest x Treatment adjusted and unadjusted for the pretest (issue
+      # #143).
+      .report_sensitization_sentences(sc, fit$conf_level, digits, md),
       p$pretest_caution,
       # The two pretest centers and the attrition, when posttests are
       # missing (issue #135).
@@ -480,8 +484,8 @@
       # The pretested participants without a pretest (issue #142).
       .fit_missing_pretest_sentences(fit, digits)
     ),
-    table = fit$effects,
-    refs = c(p$refs, .missing_pretest_refs(fit)),
+    table = .report_sensitization_table(fit$effects, sc),
+    refs = c(p$refs, .missing_pretest_refs(fit), .report_sensitization_refs(sc)),
     cells = .cell_counts(fit$data$treat[used], fit$data$pretested[used])
   )
 }
@@ -671,20 +675,26 @@
   # The two pretest centers and the attrition, when posttests are missing
   # (issue #135), and the pretested participants without a pretest (issue
   # #142), at the end of the last paragraph.
-  added <- c(if (!separated) .ngroup_center_sentences(fit, digits, md),
+  # Pretest x Treatment adjusted and unadjusted for the pretest, for each
+  # comparison (issue #143).
+  sc <- fit$sensitization_check
+  added <- c(.report_sensitization_sentences(sc, fit$conf_level, digits, md, function(r) {
+               paste("for", .comparison_clause(r$comparison, w[r$comparison, ]))
+             }),
+             if (!separated) .ngroup_center_sentences(fit, digits, md),
              .attrition_sentences(.fit_attrition(fit), is.finite(.null_na(fit$pretest_mean))),
              .fit_missing_pretest_sentences(fit, digits))
   if (length(added)) {
     results[length(results)] <- paste(c(results[length(results)], added), collapse = " ")
   }
-  refs <- c(refs, .missing_pretest_refs(fit))
+  refs <- c(refs, .missing_pretest_refs(fit), .report_sensitization_refs(sc))
 
   used <- .glm_rows_used(fit)
 
   list(
     method = method,
     results = results,
-    table = fit$effects,
+    table = .report_sensitization_table(fit$effects, sc, "comparison"),
     refs = refs,
     cells = .cell_counts(fit$data$condition[used], fit$data$pretested[used], conditions),
     groups = design$groups,
@@ -972,12 +982,19 @@
   # (issue #135); the note on the pretested participants left out of the
   # "observed" standardization, whether or not they differ (issue #171);
   # and the attrition whenever an outcome is missing.
-  results <- c(results, .marginal_center_sentences(fit, digits),
+  results <- c(results,
+               # The unadjusted 2 x 2 contrasts (issue #143).
+               .report_marginal_sensitization(fit, digits, md),
+               .marginal_center_sentences(fit, digits),
                .attrition_sentences(fit$attrition, FALSE, "Outcomes were missing"),
                # The pretested participants without a pretest (issue #142).
                .marginal_missing_pretest_sentences(fit, digits))
-  list(method = method, results = results, table = fit$effects,
-       refs = c(refs, .missing_pretest_refs(fit)), cells = NULL)
+  sc <- fit$sensitization_check
+  table <- if (is.null(sc)) fit$effects else
+    .report_add_rows(fit$effects, sc$estimates[sc$estimates$analysis == "unadjusted", ,
+                                               drop = FALSE], "scale")
+  list(method = method, results = results, table = table,
+       refs = c(refs, .missing_pretest_refs(fit), if (!is.null(sc)) "moher2010"), cells = NULL)
 }
 
 .report_equivalence <- function(fit, digits, md) {
@@ -2032,11 +2049,25 @@
   }))
   # The two pretest centers and the attrition at the last occasion, when
   # posttests are missing (issue #135).
-  results <- c(results, .mmrm_center_sentences(fit, digits, md),
+  # Pretest x Treatment adjusted and unadjusted for the pretest at each
+  # occasion and its change (issue #143).
+  sc <- fit$sensitization_check
+  first <- fit$occasions[1]
+  last <- fit$occasions[length(fit$occasions)]
+  results <- c(results,
+               .report_sensitization_sentences(sc, fit$conf_level, digits, md, function(r) {
+                 if (r$contrast == "Change in Pretest x Treatment") {
+                   sprintf("for its change from occasion %s to occasion %s", first, last)
+                 } else {
+                   sprintf("at occasion %s", r$occasion)
+                 }
+               }),
+               .mmrm_center_sentences(fit, digits, md),
                .attrition_sentences(.mmrm_attrition(fit), is.finite(.null_na(fit$pretest_mean)),
                                     sprintf("At occasion %s, posttests were missing",
                                             fit$occasions[length(fit$occasions)])))
-  list(method = method, results = results, table = eff, refs = refs,
+  list(method = method, results = results, table = .report_sensitization_table(eff, sc, "occasion"),
+       refs = c(refs, .report_sensitization_refs(sc)),
        cells = .cell_counts(fit$data$treat, fit$data$pretested))
 }
 

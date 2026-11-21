@@ -97,10 +97,15 @@
 # (.disagreement_kind()): whether a contrast differs from zero depends on
 # the center only when one center's interval excludes 0 and the other's
 # does not; when only the sign differs, its direction does. `names` gives
-# the phrase of each contrast and `kind` its kind.
-.disagreement_report <- function(names, kind, level, what = "pretest center", null = 0) {
+# the phrase of each contrast and `kind` its kind. `both` words the two
+# analyses compared, as in "at both centers"; the adjustment for the
+# pretest (issue #143) gives its own.
+.disagreement_report <- function(names, kind, level, what = "pretest center", null = 0,
+                                 both = NULL) {
   pct <- format(100 * level)
-  both <- if (what == "pretest center") "at both centers" else "under both standardizations"
+  if (is.null(both)) {
+    both <- if (what == "pretest center") "at both centers" else "under both standardizations"
+  }
   value <- if (null == 0) "zero" else "1"
   sentence <- function(k) {
     l <- names[kind %in% k]

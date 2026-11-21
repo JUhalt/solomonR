@@ -535,3 +535,128 @@
                reference = "chisq", stringsAsFactors = FALSE)
   }
 }
+
+# ---- Reports (issue #143) --------------------------------------------------------
+
+# The rows of a report's table for Pretest x Treatment adjusted and
+# unadjusted for the pretest: `table`, the effects table, with each row of
+# `other` (rows in the columns of `sensitization_check$estimates`: `keys`,
+# `analysis`, `contrast`, and the effects columns) after the row of
+# `table` with the same keys and contrast, labeled "<contrast>,
+# <analysis>", as in "Pretest x Treatment, unadjusted". Other columns of
+# `table` are NA in the added rows.
+.report_add_rows <- function(table, other, keys = character()) {
+  if (is.null(other) || !nrow(other)) return(table)
+  rows <- lapply(seq_len(nrow(table)), function(i) {
+    r <- table[i, , drop = FALSE]
+    hit <- other$contrast == r$contrast
+    for (k in keys) hit <- hit & other[[k]] == r[[k]]
+    if (!any(hit)) return(r)
+    o <- other[which(hit)[1], , drop = FALSE]
+    added <- r
+    added[setdiff(names(added), keys)] <- NA
+    added$contrast <- paste0(o$contrast, ", ", o$analysis)
+    for (name in intersect(.solomon_effect_columns[-1], names(added))) added[[name]] <- o[[name]]
+    rbind(r, added)
+  })
+  out <- do.call(rbind, rows)
+  rownames(out) <- NULL
+  out
+}
+
+# The report's table of a fit of fit_solomon_glm() or fit_solomon_mmrm()
+# with `sensitization_check` (`sc`): the other Pretest x Treatment (the
+# unadjusted one when the adjusted one is primary, and the reverse) after
+# each Pretest x Treatment row (issue #143). A fit on the logit link gets
+# no unadjusted row, as its print gives none. `table` unchanged without
+# `sc`.
+.report_sensitization_table <- function(table, sc, keys = character()) {
+  if (is.null(sc) || (!is.null(sc$link) && !sc$link %in% c("identity", "log"))) return(table)
+  .report_add_rows(table, sc$estimates[!sc$estimates$primary, , drop = FALSE], keys)
+}
+
+# The report's sentences on Pretest x Treatment adjusted and unadjusted for
+# the pretest (issue #143): the contrast that is not primary, which the
+# reporting guidance asks for beside the adjusted one (Moher et al., 2010,
+# item 18); and, when a posttest is missing and the two disagree as
+# .disagreement_kind() defines it (an interval that excludes 0 for one
+# only, or estimates of opposite sign), the disagreement and that no
+# verdict on sensitization follows from either test alone, as the report
+# says for the two pretest centers (issue #135). On the logit link, where
+# the two estimate different quantities, the sentence says so. `phrase`
+# gives, for a row of the estimates, the phrase that places it ("for A
+# relative to Control", "at occasion 2"), or NULL. character(0) without
+# `sc`.
+.report_sensitization_sentences <- function(sc, level, digits, md, phrase = function(r) NULL) {
+  if (is.null(sc)) return(character(0))
+  if (!is.null(sc$link) && !sc$link %in% c("identity", "log")) {
+    return(paste(
+      "The Pretest x Treatment interaction unadjusted for the pretest is not reported on the",
+      sc$link, "link, where the adjusted and unadjusted log odds ratios estimate different",
+      "quantities (Daniel et al., 2021); marginal_solomon() compares them on the risk scales."
+    ))
+  }
+  e <- sc$estimates
+  other <- e[!e$primary, , drop = FALSE]
+  lead <- if (identical(sc$contrast, "unadjusted")) {
+    "Adjusted for the pretest"
+  } else {
+    "Unadjusted for the pretest (the 2 x 2 analysis of the posttests)"
+  }
+  clauses <- vapply(seq_len(nrow(other)), function(i) {
+    .effect_clause(other[i, ], level, digits, md, where = phrase(other[i, ]))
+  }, "")
+  scale <- if (identical(sc$link, "log")) " on the log scale" else ""
+  # The clauses hold commas, so several are joined by semicolons.
+  n <- length(clauses)
+  listed <- if (n == 1L) clauses else
+    paste0(paste(clauses[-n], collapse = "; "), "; and ", clauses[n])
+  text <- sprintf("%s, the Pretest x Treatment interaction%s was %s.", lead, scale, listed)
+  if (isTRUE(sc$missing)) {
+    adjusted <- e[e$analysis == "adjusted", , drop = FALSE]
+    unadjusted <- e[e$analysis == "unadjusted", , drop = FALSE]
+    kind <- .disagreement_kind(adjusted, unadjusted)
+    if (any(!is.na(kind))) {
+      names <- vapply(seq_len(nrow(adjusted)), function(i) {
+        where <- phrase(adjusted[i, ])
+        paste0("the Pretest x Treatment interaction", if (!is.null(where)) paste0(" ", where) else "")
+      }, "")
+      text <- c(text, .disagreement_report(names, kind, level, what = "adjustment for the pretest",
+                                           both = "with and without it"),
+                paste("No verdict on pretest sensitization follows from either test alone: the",
+                      "adjusted test assumes that the unpretested groups' completers are balanced",
+                      "on baseline, and the unadjusted test that both pretest conditions lost the",
+                      "same kinds of participants within each arm, and the data cannot tell which",
+                      "holds (Campbell, 1957, p. 305)."))
+    }
+  }
+  text
+}
+
+# The references of the sentences above.
+.report_sensitization_refs <- function(sc) {
+  if (is.null(sc)) return(character(0))
+  if (!is.null(sc$link) && !sc$link %in% c("identity", "log")) return("daniel2021")
+  c("moher2010", if (isTRUE(sc$missing)) "campbell1957")
+}
+
+# The report's sentences of a marginal_solomon() result on the unadjusted 2
+# x 2 contrasts (issue #143), on each scale: Pretest x Treatment and
+# Treatment | pretested from the observed proportions (or rates), beside
+# the standardized ones the report gives.
+.report_marginal_sensitization <- function(x, digits, md) {
+  sc <- x$sensitization_check
+  if (is.null(sc)) return(character(0))
+  e <- sc$estimates[sc$estimates$analysis == "unadjusted", , drop = FALSE]
+  e$statistic <- NA_real_
+  unlist(lapply(unique(e$scale), function(s) {
+    r <- e[e$scale == s, , drop = FALSE]
+    clauses <- vapply(seq_len(nrow(r)), function(i) {
+      paste0(.contrast_phrase(r$contrast[i]), " was ", .effect_clause(r[i, ], x$conf_level,
+                                                                       digits, md))
+    }, "")
+    sprintf("From the observed %s, unadjusted for the pretest, on the %s scale: %s.",
+            if (identical(x$outcome, "count")) "rates" else "proportions", tolower(s),
+            .series_and(clauses))
+  }))
+}
