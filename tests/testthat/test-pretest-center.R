@@ -207,7 +207,9 @@ test_that("with the default center, results equal those of master (a6c771a)", {
       # Issue #143 added the unadjusted Pretest x Treatment to printed
       # output and reports; it is dropped before comparing.
       if (part == "text") got <- drop_sensitization_lines(got)
-      if (part == "sentences") got <- drop_sensitization_sentences(got)
+      if (part %in% c("sentences", "results") && startsWith(name, "report")) {
+        got <- drop_sensitization_sentences(got)
+      }
       if (part == "table") got <- drop_sensitization_rows(got)
       if (part %in% c("text", "sentences")) {
         if (grepl("complete|classic", name)) {

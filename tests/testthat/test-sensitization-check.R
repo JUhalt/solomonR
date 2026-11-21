@@ -686,6 +686,12 @@ test_that("fits saved by the base print, summarize, report, tidy, and plot as be
   source(test_path("fixtures", "missing-pretest-master.R"), local = TRUE)
   source(test_path("fixtures", "sensitization-base.R"), local = TRUE)
   stored <- readRDS(test_path("fixtures", "sensitization-base.rds"))
+  # Identical on the platform that made the fixture; elsewhere, numbers
+  # recomputed from the stored fits may differ in the last digits, so they
+  # are compared within the tolerances of the test above, as for the saved
+  # fits of #142.
+  same_platform <- identical(stored$platform, sensitization_base_platform())
+  tolerance <- function(name) if (name %in% c("logit", "marginal")) 1e-6 else 1e-8
   expect_named(stored$objects, c("glm", "glm_indicator", "logit", "ngroup", "marginal"))
   for (name in names(stored$objects)) {
     x <- stored$objects[[name]]
@@ -694,7 +700,12 @@ test_that("fits saved by the base print, summarize, report, tidy, and plot as be
     ref <- stored$objects_output[[name]]
     expect_named(now, names(ref))
     for (part in names(ref)) {
-      expect_identical(now[[part]], ref[[part]], info = paste(name, part))
+      if (same_platform) {
+        expect_identical(now[[part]], ref[[part]], info = paste(name, part))
+      } else {
+        expect_equal(now[[part]], ref[[part]], tolerance = tolerance(name),
+                     info = paste(name, part))
+      }
     }
   }
 })
