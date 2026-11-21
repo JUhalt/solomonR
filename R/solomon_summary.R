@@ -32,6 +32,12 @@ summary.solomon_glm <- function(object, digits = 3, ...) {
       res[name] <- list(object[[name]])
     }
   }
+  # Pretest x Treatment adjusted and unadjusted for the pretest, for the
+  # lines printed when the fit has a pretest (issue #143). Fits made by
+  # earlier versions have none.
+  if (!is.null(object$sensitization_check)) {
+    res$sensitization_check <- object$sensitization_check
+  }
   class(res) <- "summary.solomon_glm"
   res
 }
@@ -46,6 +52,7 @@ print.summary.solomon_glm <- function(x, digits = 3, ...) {
   if (is.finite(.null_na(x$pretest_mean))) cat("\n")
   .glm_pretest_note(x, digits)
   .center_output(x, digits)
+  .sensitization_output(x, digits)
   .missing_pretest_output(x, digits)
   invisible(x)
 }
