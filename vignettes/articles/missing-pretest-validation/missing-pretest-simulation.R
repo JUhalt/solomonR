@@ -1548,25 +1548,31 @@ gate_constants <- list(
 
 # [Reading] The relative cost of a task, which only balances the jobs and
 # sizes them from the gate's seconds per unit of cost (it changes no
-# result): replications times the seconds per replication of the protocol's
-# compute table ("Compute"; laptop, one R process), with 20% for the
-# indicator's extra work, by block and n.
+# result): replications times the seconds per replication, by block and n,
+# that a code-testing run on the laptop measured (November 21, 2026; 8
+# workers, with other work on the machine, so the units are relative). The
+# protocol's compute table ("Compute") timed O1's call as a stand-in for
+# O5 and did not time this script's own fits or marginal_solomon()'s delta
+# method for all four methods; the gate measures the runners.
 seconds_per_rep <- function(s) {
   big <- s$n == 200L
-  1.2 * switch(s$block, G = , R = , D = , S = if (big) 0.15 else 0.13, T = if (big) 0.36 else 0.25,
-               B = if (big) 6.2 else 3.5, C = if (big) 0.32 else 0.25)
+  switch(s$block, G = , R = , D = if (big) 0.74 else 0.61, S = 0.81, T = if (big) 1.02 else 0.87,
+         B = if (big) 23.4 else 12.1, C = if (big) 1.47 else 1.12)
 }
 cost_missing_pretest <- function(s, reps) reps * seconds_per_rep(s)
 
 # [Reading] The cost, in the units of cost_missing_pretest(), of the
-# agreement checks that task 1 of a scenario carries: check 1 on 20
-# replications (this script's own fits, about 0.02 s, or 0.05 s with the
-# standardization of blocks B and C), the refit of check 4 on 500 (about
-# one package fit), check 5 on 3 (check_solomon_missing(), about 0.5 s),
-# and the comparisons of checks 2, 3, 6, and 7, which take little time.
+# agreement checks that task 1 of a scenario carries: the refit of check 4
+# and the comparisons of check 3 on the replications of task 1 (500), check
+# 1 (this script's own fits) with checks 2 and 6 on 20, check 5
+# (check_solomon_missing()) on 3, and check 7 on block B's qualifying
+# replications. From the same code-testing run, the checks took about 0.35
+# to 0.75 seconds per replication that carried checks 1 to 6 (0.25 to 0.4
+# of it for checks 3 and 4 alone, by the block's size).
 agreement_cost_missing_pretest <- function(s) {
-  fit <- switch(s$block, T = 0.06, B = , C = 0.05, 0.03)
-  check1_reps * (if (s$outcome == "gaussian") 0.02 else 0.05) + study_task_size * fit + check5_reps * 0.5
+  per34 <- switch(s$block, B = 0.4, C = 0.35, T = 0.35, 0.25)
+  per1 <- switch(s$block, B = 0.6, C = 0.3, T = 0.3, 0.2)
+  study_task_size * per34 + check1_reps * per1 + check5_reps * 0.5
 }
 
 source(file.path(mp_dir, "missing-pretest-summarize.R"))
