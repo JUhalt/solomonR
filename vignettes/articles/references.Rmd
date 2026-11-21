@@ -778,6 +778,18 @@ Kelley, K. (2007). Confidence intervals for standardized effect sizes:
 Theory, application, and implementation. *Journal of Statistical Software,
 20*(8), 1–24. https://doi.org/10.18637/jss.v020.i08
 
+Kenny, D. A., Kaniskan, B., & McCoach, D. B. (2015). The performance of
+RMSEA in models with small degrees of freedom. *Sociological Methods &
+Research, 44*(3), 486–507. https://doi.org/10.1177/0049124114543236
+
+> A theoretical analysis and a simulation of correctly specified models
+> with few degrees of freedom: with small samples, the RMSEA too often
+> indicated poor fit, and the authors recommend not computing it for such
+> models. Only the abstract was read. *In solomonR:* the report of
+> `fit_solomon_sem(equal_var = TRUE)`, whose model has 3 degrees of
+> freedom, gives no RMSEA
+> ([#161](https://github.com/JUhalt/solomonR/issues/161)).
+
 Kenward, M. G., & Molenberghs, G. (1998). Likelihood based frequentist
 inference when data are missing at random. *Statistical Science, 13*(3),
 236–247. https://doi.org/10.1214/ss/1028905886
@@ -1144,6 +1156,21 @@ data. *BMJ, 342*, Article d40. https://doi.org/10.1136/bmj.d40
 White, I. R., & Thompson, S. G. (2005). Adjusting for partially missing
 baseline measurements in randomized trials. *Statistics in Medicine, 24*(7),
 993–1007. https://doi.org/10.1002/sim.1981
+
+Widaman, K. F., & Thompson, J. S. (2003). On specifying the null model
+for incremental fit indices in structural equation modeling.
+*Psychological Methods, 8*(1), 16–37.
+https://doi.org/10.1037/1082-989X.8.1.16
+
+> Incremental fit indices compare a model with a null model, and the
+> standard null model leaves the variance (and the mean) of each observed
+> variable unconstrained. For many models that null model is an improper
+> comparison model, and the indices then have no interpretation. Only the
+> abstract was read. *In solomonR:* the report of
+> `fit_solomon_sem(equal_var = TRUE)` gives no CFI: with one observed
+> variable, that null model is the saturated model, which is less
+> restricted than the model it would be compared with, so the CFI is 0 or 1
+> by construction ([#161](https://github.com/JUhalt/solomonR/issues/161)).
 
 Wu, J., & Ding, P. (2021). Randomization tests for weak null hypotheses in
 randomized experiments. *Journal of the American Statistical Association,

@@ -99,3 +99,88 @@ test_that("report_solomon() of a latent result without its model stops with a me
   names(old)[names(old) == "fit"] <- "fit_post"
   expect_identical(report_solomon(old), report_solomon(lat))
 })
+
+test_that("with equal_var = TRUE the report gives the test of the equal-variance constraint, without the CFI and RMSEA", {
+  skip_if_not_installed("lavaan")
+  # An APA p-value and the estimator's description, computed independently
+  # of the package's formatter.
+  apa_p <- function(p) if (p < .001) "< .001" else paste("=", sub("^0", "", sprintf("%.3f", p)))
+  estimator_text <- c(
+    MLR = paste(
+      "maximum likelihood with Huber-White robust standard errors and a scaled test statistic",
+      "asymptotically equal to the Yuan-Bentler statistic (MLR; Yuan & Bentler, 2000)"
+    ),
+    ML = "maximum likelihood (ML)"
+  )
+  for (est in c("MLR", "ML")) {
+    scaled <- est == "MLR"
+    # lavaan warns when the model is fitted that the robust CFI is NA, as on
+    # master.
+    fit <- suppressWarnings(fit_solomon_sem(y_post, treat, pretested, equal_var = TRUE,
+                                            estimator = est, data = solomon_example))
+    free <- fit_solomon_sem(y_post, treat, pretested, estimator = est, data = solomon_example)
+    # Asking for the CFI repeats that warning; the report does not ask.
+    fm <- suppressWarnings(lavaan::fitMeasures(fit$fit, c(
+      "chisq", "df", "pvalue", "chisq.scaled", "df.scaled", "pvalue.scaled", "baseline.chisq",
+      "baseline.df", "cfi", "logl"
+    )))
+    stat <- fm[[if (scaled) "chisq.scaled" else "chisq"]]
+    p <- fm[[if (scaled) "pvalue.scaled" else "pvalue"]]
+
+    # The basis of the report. The model's chi-square is the likelihood
+    # ratio test of the constraint against the model with free variances,
+    # and under MLR its scaled chi-square is the scaled difference test
+    # (Satorra & Bentler, 2001) of the two fits.
+    expect_identical(fm[["df"]], 3, info = est)
+    expect_equal(fm[["chisq"]], 2 * (lavaan::fitMeasures(free$fit, "logl")[[1]] - fm[["logl"]]),
+                 info = est)
+    lrt <- lavaan::lavTestLRT(free$fit, fit$fit,
+                              method = if (scaled) "satorra.bentler.2001" else "standard")
+    expect_equal(lrt[2, "Chisq diff"], stat, info = est)
+    expect_equal(lrt[2, "Pr(>Chisq)"], p, info = est)
+    # lavaan's baseline model is the model with free variances, with a
+    # chi-square of 0 on 0 degrees of freedom, so the CFI is 0 here, where
+    # the chi-square exceeds its degrees of freedom.
+    expect_identical(as.numeric(fm[c("baseline.chisq", "baseline.df")]), c(0, 0), info = est)
+    expect_gt(fm[["chisq"]], fm[["df"]])
+    expect_identical(fm[["cfi"]], 0, info = est)
+
+    r <- report_solomon(fit)
+    expect_identical(r$method, sprintf(paste(
+      "A four-group mean-structure structural equation model, with the posttest variances",
+      "constrained to be equal across the groups, estimated the posttest means of the Solomon",
+      "groups. It was fitted with lavaan (Version %s; Rosseel, 2012) by %s. The model's",
+      "chi-square test compares it with the same model with a separate posttest variance in",
+      "each group, so it tests the equal-variance constraint. The CFI and RMSEA are not",
+      "reported: with one observed variable, the CFI's baseline model is that model with",
+      "separate variances, an improper comparison model (Widaman & Thompson, 2003), and the",
+      "RMSEA is not recommended with so few degrees of freedom (Kenny et al., 2015)."
+    ), fit$fit@version, estimator_text[[est]]), info = est)
+    expect_identical(r$results[1], sprintf(
+      "The test of the equal-variance constraint gave %s\u03c7\u00b2(3) = %.2f, p %s.",
+      if (scaled) "a scaled " else "", stat, apa_p(p)
+    ), info = est)
+    # The contrasts follow as before.
+    expect_identical(r$results[-1], .four_group_sentences(as.data.frame(fit$effects), 0.95, 2, FALSE),
+                     info = est)
+    expect_false(any(grepl("CFI|RMSEA|SRMR", r$results)), info = est)
+    for (who in c("Kenny, D. A.", "Widaman, K. F.")) {
+      expect_true(any(startsWith(r$references, who)), info = paste(est, who))
+    }
+    expect_identical(r$references, .apa_sort(r$references), info = est)
+    md <- report_solomon(fit, format = "markdown")
+    expect_identical(md$results[1], sprintf(
+      "The test of the equal-variance constraint gave %s*\u03c7*\u00b2(3) = %.2f, *p* %s.",
+      if (scaled) "a scaled " else "", stat, apa_p(p)
+    ), info = est)
+
+    # The saturated model and the ANCOVA mode are reported as before.
+    for (other in list(free, fit_solomon_sem(y_post, treat, pretested, y_pre, ancova = TRUE,
+                                             estimator = est, data = solomon_example))) {
+      ro <- report_solomon(other)
+      expect_false(any(grepl("equal-variance|Widaman|Kenny", c(ro$method, ro$results))), info = est)
+      expect_false(any(startsWith(ro$references, "Kenny") | startsWith(ro$references, "Widaman")),
+                   info = est)
+    }
+  }
+})

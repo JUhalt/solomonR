@@ -81,9 +81,23 @@ in U1/U0 and matches Huck & Sandler.
 }
 \details{
 With the default \code{equal_var = FALSE}, the four-group mean-structure model
-is saturated, so its global fit indices are not diagnostic; with
-\code{equal_var = TRUE} it has 3 degrees of freedom. Its contrasts are
-unadjusted posttest mean
+is saturated, so its global fit indices are not diagnostic. With
+\code{equal_var = TRUE} it has 3 degrees of freedom, and it differs from the
+saturated model only by the constraint that the four posttest variances
+are equal. Its chi-square test (the scaled one under MLR) is therefore
+the likelihood ratio test of that constraint, and \code{\link[=report_solomon]{report_solomon()}}
+reports it as such, without the CFI and RMSEA. With one observed
+variable, lavaan's baseline model, which leaves the variance and the mean
+free in each group, is the saturated model itself, an improper comparison
+model whose incremental fit indices have no interpretation (Widaman &
+Thompson, 2003): the CFI is 0 whenever the chi-square exceeds its degrees
+of freedom and 1 otherwise. Kenny et al. (2015) found that with few
+degrees of freedom and small samples the RMSEA too often indicates poor
+fit when the model is correct, and recommend not computing it for such
+models. The print and \code{fitmeasures} still give lavaan's values of these
+indices.
+
+The contrasts of the four-group model are unadjusted posttest mean
 differences, whereas the ANCOVA mode adjusts for the pretest within the
 pretested groups. The ANCOVA mode centers the pretest at its mean among
 the pretested participants before the model is fitted, so the group
@@ -120,7 +134,16 @@ Huck, S. W., & Sandler, H. M. (1973). A note on the Solomon 4-group design:
 Appropriate statistical analyses. \emph{The Journal of Experimental Education,
 42}(2), 54–55. https://doi.org/10.1080/00220973.1973.11011460
 
+Kenny, D. A., Kaniskan, B., & McCoach, D. B. (2015). The performance of
+RMSEA in models with small degrees of freedom. \emph{Sociological Methods &
+Research, 44}(3), 486–507. https://doi.org/10.1177/0049124114543236
+
 Rosseel, Y. (2012). lavaan: An R package for structural equation modeling.
 \emph{Journal of Statistical Software, 48}(2), 1–36.
 https://doi.org/10.18637/jss.v048.i02
+
+Widaman, K. F., & Thompson, J. S. (2003). On specifying the null model
+for incremental fit indices in structural equation modeling.
+\emph{Psychological Methods, 8}(1), 16–37.
+https://doi.org/10.1037/1082-989X.8.1.16
 }

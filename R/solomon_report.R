@@ -1133,23 +1133,67 @@
   }
   est <- .sem_estimator(fit$estimator, fp)
   refs <- c(.solomon_function_refs$fit_solomon_sem, est$refs)
+  constraint <- NULL
   model <- if (identical(fit$mode, "ancova_pretested")) {
     refs <- c(refs, "huck1973")
     "A two-group structural equation model of the pretested groups, with the pretest as a covariate (Huck & Sandler, 1973), estimated the treatment effect among pretested participants."
   } else if (isTRUE(as.numeric(lavaan::fitMeasures(fp, "df")) == 0)) {
     "A four-group mean-structure structural equation model estimated the posttest means of the Solomon groups; the model is saturated, so global fit is not reported."
   } else {
-    # With equal_var = TRUE the model has degrees of freedom and is not
-    # saturated; the four posttest variances are then one parameter.
+    # With equal_var = TRUE the four posttest variances are one parameter,
+    # and the model has 3 degrees of freedom. Its fit is reported as the test
+    # of that constraint, without the CFI and RMSEA (issue #161); see
+    # .sem_constraint_sentence().
+    refs <- c(refs, "kenny2015", "widaman2003")
+    constraint <- .sem_constraint_sentence(fp, est$scaled, digits, md)
     "A four-group mean-structure structural equation model, with the posttest variances constrained to be equal across the groups, estimated the posttest means of the Solomon groups."
   }
   method <- paste(model, sprintf("It was fitted with %s by %s.", est$software, est$text))
+  if (!is.null(constraint)) {
+    method <- paste(
+      method,
+      "The model's chi-square test compares it with the same model with a separate posttest variance in each group, so it tests the equal-variance constraint.",
+      "The CFI and RMSEA are not reported: with one observed variable, the CFI's baseline model is that model with separate variances, an improper comparison model (Widaman & Thompson, 2003), and the RMSEA is not recommended with so few degrees of freedom (Kenny et al., 2015)."
+    )
+  }
   eff <- as.data.frame(fit$effects)
   # The four-group model also gives the pretest effects, as differences
   # between group means (issue #110); the tests are Wald z tests.
   list(method = method,
-       results = .four_group_sentences(eff, fit$conf_level, digits, md),
+       results = c(constraint, .four_group_sentences(eff, fit$conf_level, digits, md)),
        table = eff, refs = refs, cells = NULL)
+}
+
+# The test of the equal-variance constraint of the four-group model of
+# fit_solomon_sem(equal_var = TRUE) (issue #161), from the model's own
+# chi-square test, scaled when the fit has a scaled test (MLR).
+#
+# The model differs from the saturated model, which has a mean and a
+# variance in each group, only by the constraint, so its chi-square is the
+# likelihood ratio test of the constraint: twice the difference between the
+# log-likelihoods of the two models. Under MLR its scaled chi-square equals
+# the scaled difference test of the two fits (Satorra & Bentler, 2001),
+# since the saturated model has no degrees of freedom; the tests of #161
+# check both. The unscaled chi-square is not given under MLR, as the CFI and
+# RMSEA, which .sem_fit_sentence() computes from it, are not given.
+#
+# Those two indices are left out. With one observed variable, lavaan's
+# baseline model, which leaves the variance and the mean of each observed
+# variable free in each group, is the saturated model itself, a model less
+# restricted than this one; Widaman and Thompson (2003) call such a baseline
+# an improper comparison model, whose incremental fit indices have no
+# interpretation. lavaan's CFI is then 1 - max(chisq - df, 0) / max(chisq -
+# df, 0): 0 whenever the chi-square exceeds its degrees of freedom and 1
+# otherwise. The RMSEA is defined for this model, but Kenny et al. (2015)
+# found that with few degrees of freedom and small samples it too often
+# indicates poor fit when the model is correct, and recommend not computing
+# it; this model always has 3.
+.sem_constraint_sentence <- function(fit, scaled, digits, md) {
+  what <- if (scaled) c("chisq.scaled", "df.scaled", "pvalue.scaled") else c("chisq", "df", "pvalue")
+  fm <- lavaan::fitMeasures(fit, what)
+  sprintf("The test of the equal-variance constraint gave %s%s, %s.", if (scaled) "a scaled " else "",
+          .apa_omnibus(fm[[what[1]]], fm[[what[2]]], NA, "chisq", md, digits),
+          .apa_p(fm[[what[3]]], md))
 }
 
 # ---- Latent SEM and measurement invariance (issue #112) ---------------------------
