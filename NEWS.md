@@ -1,5 +1,36 @@
 # solomonR (development version)
 
+## Clearer output from the SEM functions (#161)
+
+* **The estimator in the prints.** `print()` of `fit_solomon_sem()` and
+  `fit_solomon_sem_latent()` results now shows the estimator, as the
+  print of `invariance_solomon()` does.
+* **The estimator error.** An estimator other than MLR or ML stops with
+  an error that now says these are the two estimators solomonR plans to
+  validate and points to the help page of the function called, instead
+  of citing issue numbers.
+* **A latent result without its model.** `report_solomon()` of a
+  `fit_solomon_sem_latent()` result whose `fit` was removed now stops
+  with a message that says what the report needs, as it does for a
+  `fit_solomon_sem()` result. It failed inside lavaan before.
+* **The fit of the equal-variance model.** With `equal_var = TRUE`, the
+  four-group model of `fit_solomon_sem()` differs from the saturated
+  model only by the equality of the four posttest variances, so its
+  chi-square is the likelihood ratio test of that constraint. The
+  report now gives it as such (scaled under MLR), without the CFI and
+  RMSEA. With one observed variable, lavaan's baseline model is the
+  saturated model, an improper comparison model (Widaman & Thompson,
+  2003), and the CFI is 0 whenever the chi-square exceeds its degrees
+  of freedom and 1 otherwise. With so few degrees of freedom, the RMSEA
+  too often indicates poor fit in small samples (Kenny et al., 2015).
+  `?fit_solomon_sem` explains the test, and the reference list gains
+  both sources, read in their abstracts.
+* **Tests.** The comparison of the SEM results with master's now uses
+  results stored from e2a0d24, after the pretest of the ANCOVA models
+  was centered (#137), at the default tolerance of testthat. It still
+  runs only under lavaan 0.7-3, the version that made them.
+* No estimate, standard error, test, or interval changes.
+
 ## fit_solomon_mmrm(): corrected help text and a print note (#57)
 
 * **A correction: SAS PROC MIXED.** The help page of `fit_solomon_mmrm()`
