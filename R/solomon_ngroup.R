@@ -521,7 +521,8 @@
 .fit_solomon_ngroup <- function(y_post, cond, pretested, y_pre, covariates,
                                 robust, cluster, family, negbin, conf_level,
                                 exposure, contrasts, adjust, call,
-                                pretest_center = "analyzed", missing_pretest = "drop") {
+                                pretest_center = "analyzed", missing_pretest = "drop",
+                                sensitization_contrast = "adjusted") {
 
   pretested <- .solomon_indicator(pretested, "pretested")
 
@@ -684,9 +685,21 @@
     .stop_hc3_singleton(.group_names(counts, counts == 1), ngroup = TRUE)
   }
 
+  # With a pretest, the unadjusted comparator, as in the four-group model
+  # (issue #143): its warnings are held with the fit's.
+  cmp <- NULL
+  if (!is.null(y_pre)) {
+    cmp <- .sensitization_comparator(
+      stats::as.formula(paste("y ~", paste(setdiff(rhs, c("pre_obs", .missing_pretest_column)),
+                                           collapse = " + "))),
+      scaling$data, used, family, negbin, robust, cluster, .numeric_covariates(scaling)
+    )
+    .stop_comparator_failed(cmp, sensitization_contrast)
+  }
+
   # `held` is removed once its warnings are given, as in the four-group
   # model, so that serialize() does not save the model fit twice.
-  .signal_warnings(held$warnings)
+  .signal_warnings(.merge_warnings(held$warnings, cmp$warnings))
   rm(held)
   if (!is.null(y_pre) && !stats::family(fit)$link %in% c("identity", "log")) {
     .warn_noncollapsible(stats::family(fit)$link, ngroup = TRUE)
@@ -929,6 +942,29 @@
                          "r2", "r2_lo", "r2_hi")]
   effects <- .effects_table(effects, keys = "comparison")
 
+  # The adjusted and unadjusted Pretest x Treatment of each comparison, as
+  # in the four-group model (issue #143). With `sensitization_contrast =
+  # "unadjusted"`, the comparator's fill the rows of `effects`, adjusted
+  # across the comparisons as the rows they replace.
+  adjusted_rows <- NULL
+  unadjusted_rows <- NULL
+  L_cmp <- NULL
+  if (!is.null(y_pre)) {
+    keep_terms <- .comparator_terms(cn)
+    L_cmp <- lapply(L_by_comparison, function(Ls) Ls[["Pretest x Treatment"]][keep_terms])
+    at_int <- which(effects$contrast == "Pretest x Treatment")
+    adjusted_rows <- effects[at_int, .solomon_effect_columns, drop = FALSE]
+    unadjusted_rows <- .comparator_rows(cmp, L_cmp, "Pretest x Treatment", robust, conf_level)
+    if (sensitization_contrast == "unadjusted") {
+      for (r in seq_along(at_int)) {
+        effects[at_int[r], ] <- .unadjusted_effect_row(effects[at_int[r], ], cmp, L_cmp[[r]],
+                                                       robust, conf_level)
+      }
+      effects$p.adjusted[at_int] <- stats::p.adjust(effects$p.value[at_int], method = adjust,
+                                                    n = length(at_int))
+    }
+  }
+
   # The pretest effects at both centers (issue #135), computed for the
   # other center by shifting the contrasts, as in the four-group model: the
   # shift in the units of the scaled pretest, the slope in those of the
@@ -1050,6 +1086,33 @@
     }
   }))
   rownames(omnibus) <- NULL
+  # With `sensitization_contrast = "unadjusted"`, the omnibus test of
+  # Pretest x Condition is the comparator's (issue #143).
+  if (!is.null(y_pre) && sensitization_contrast == "unadjusted") {
+    keep_terms <- .comparator_terms(cn)
+    L <- do.call(rbind, lapply(basis, function(b) b[["Pretest x Treatment"]][keep_terms]))
+    at_om <- omnibus$test == omnibus_labels[["Pretest x Treatment"]]
+    omnibus[at_om, ] <- .comparator_omnibus(cmp, L, robust,
+                                            omnibus_labels[["Pretest x Treatment"]])
+  }
+
+  # Pretest x Treatment adjusted and unadjusted for the pretest, with the
+  # gap, its split, and the bias I of each comparison for the linear
+  # model, as in the four-group model (issue #143; .sensitization_check()).
+  sensitization_check <- NULL
+  if (!is.null(y_pre)) {
+    keep_terms <- .comparator_terms(cn)
+    sensitization_check <- .sensitization_check(
+      sensitization_contrast, adjusted_rows, unadjusted_rows, weights, lev,
+      as.character(df$condition), df, used, kept, indicator, y_pre, fit, vcovM, hc3, scaling,
+      cmp, L_cmp, pretest_mean, robust, conf_level, names(covariates),
+      .comparator_rows(cmp, lapply(L_design, function(L) L[keep_terms]),
+                       c(.solomon_pretest_order[1], rep(.solomon_pretest_order[2], k),
+                         .solomon_pretest_order[3]), robust, conf_level,
+                       keys = list(comparison = c(cond$control, cond$treatments,
+                                                  "All conditions")))
+    )
+  }
 
   # The dispersion and theta come from the fit the inference came from, as
   # in the four-group model.
@@ -1096,6 +1159,7 @@
     conf_level = conf_level,
     call = call
   )
+  if (!is.null(sensitization_check)) out$sensitization_check <- sensitization_check
 
   class(out) <- "solomon_ngroup"
 
@@ -1244,6 +1308,8 @@ print.solomon_ngroup <- function(x, digits = 3, ...) {
   }
   # The two pretest centers when posttests are missing (issue #135).
   .center_output(x, digits)
+  # Pretest x Treatment adjusted and unadjusted for the pretest (issue #143).
+  .sensitization_output(x, digits)
   # Pretested participants without a pretest (issue #142).
   .missing_pretest_output(x, digits)
   cat(.ngroup_lifecycle_note(), sep = "\n")
