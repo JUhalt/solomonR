@@ -281,11 +281,11 @@ of \code{pre_missing} (\code{NA} without it); \code{randomization} and
 \code{selection}, the split of the pretest difference; \code{bias} (I);
 \code{bias_se_fixed}, \code{bias_conf_low_fixed}, and \code{bias_conf_high_fixed}
 (b treated as fixed); \code{bias_se_delta}, \code{bias_conf_low_delta}, and
-\code{bias_conf_high_delta} (b's variance added); \code{sd_posttest}, the
+\code{bias_conf_high_delta} (the variance of b added); \code{sd_posttest}, the
 pooled within-cell SD of the posttest, and \code{bias_sd}; and Hedges'
 \code{g} of the pretests of the pretested participants analyzed between
-the two conditions compared (What Works Clearinghouse, 2022, eqs.
-E.1--E.3, p. 162), with \code{g_conf_low} and \code{g_conf_high};
+the two conditions compared (What Works Clearinghouse, 2022,
+Equations E.1--E.3, p. 162), with \code{g_conf_low} and \code{g_conf_high};
 \item \code{arms}: for each condition, the pretested participants with a
 pretest (\code{n_all}, \code{mean_all}) and those analyzed (\code{n_analyzed},
 \code{mean_analyzed}), the selection \code{shift}, and \code{shift_se};
@@ -812,13 +812,13 @@ s_C).
 
 \strong{The interval for I.} Two intervals are stored in \code{sensitization_check}:
 one whose standard error treats b as fixed (\verb{_fixed}), the method the
-decision record adopted, and one that adds b's variance by the delta
-method (\verb{_delta}). The first leaves out (s_T - s_C)^2 Var(b), so it is
+decision record adopted, and one that adds the variance of b by the
+delta method (\verb{_delta}). The first leaves out (s_T - s_C)^2 Var(b), so it is
 expected to be too narrow when the arms' selection differs, which is when
 I matters. The validation study of issue #143, under the protocol posted
 there, decides which one the print gives, or none; until its results are
-posted, the print gives the first. Under HC3 both are \code{NA} when b's
-standard error is undefined (see "HC3 at leverage 1"). Under \code{robust = "CR2"} the print gives I without an interval, and both are \code{NA}: the
+posted, the print gives the first. Under HC3 both are \code{NA} when the
+standard error of b is undefined (see "HC3 at leverage 1"). Under \code{robust = "CR2"} the print gives I without an interval, and both are \code{NA}: the
 shifts' standard errors treat participants as independent, and a
 clustered interval has not been validated.
 
@@ -841,8 +841,8 @@ the unpretested groups too; see \code{\link[=check_solomon_missing]{check_solomo
 \strong{Where the split and I are not given.}
 \itemize{
 \item With covariates, the factor of b is the Pretest x Treatment
-coefficient of a regression of the centered pretest on the comparator's
-terms, so the gap is still exact, but its split and I are derived for a
+coefficient of a regression of the centered pretest on the terms of
+the comparator, so the gap is still exact, but its split and I are derived for a
 model without covariates and are not given.
 \item With pretested participants kept by \code{missing_pretest = "indicator"},
 the gap is -b [p_T (xbar_T - c) - p_C (xbar_C - c)] + gamma (m_C -

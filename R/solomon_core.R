@@ -1096,13 +1096,13 @@ stouffer_solomon <- function(p) {
 #'
 #' **The interval for I.** Two intervals are stored in `sensitization_check`:
 #' one whose standard error treats b as fixed (`_fixed`), the method the
-#' decision record adopted, and one that adds b's variance by the delta
-#' method (`_delta`). The first leaves out (s_T - s_C)^2 Var(b), so it is
+#' decision record adopted, and one that adds the variance of b by the
+#' delta method (`_delta`). The first leaves out (s_T - s_C)^2 Var(b), so it is
 #' expected to be too narrow when the arms' selection differs, which is when
 #' I matters. The validation study of issue #143, under the protocol posted
 #' there, decides which one the print gives, or none; until its results are
-#' posted, the print gives the first. Under HC3 both are `NA` when b's
-#' standard error is undefined (see "HC3 at leverage 1"). Under `robust =
+#' posted, the print gives the first. Under HC3 both are `NA` when the
+#' standard error of b is undefined (see "HC3 at leverage 1"). Under `robust =
 #' "CR2"` the print gives I without an interval, and both are `NA`: the
 #' shifts' standard errors treat participants as independent, and a
 #' clustered interval has not been validated.
@@ -1125,8 +1125,8 @@ stouffer_solomon <- function(p) {
 #'
 #' **Where the split and I are not given.**
 #' - With covariates, the factor of b is the Pretest x Treatment
-#'   coefficient of a regression of the centered pretest on the comparator's
-#'   terms, so the gap is still exact, but its split and I are derived for a
+#'   coefficient of a regression of the centered pretest on the terms of
+#'   the comparator, so the gap is still exact, but its split and I are derived for a
 #'   model without covariates and are not given.
 #' - With pretested participants kept by `missing_pretest = "indicator"`,
 #'   the gap is -b \[p_T (xbar_T - c) - p_C (xbar_C - c)\] + gamma (m_C -
@@ -1747,11 +1747,11 @@ stouffer_solomon <- function(p) {
 #'       `selection`, the split of the pretest difference; `bias` (I);
 #'       `bias_se_fixed`, `bias_conf_low_fixed`, and `bias_conf_high_fixed`
 #'       (b treated as fixed); `bias_se_delta`, `bias_conf_low_delta`, and
-#'       `bias_conf_high_delta` (b's variance added); `sd_posttest`, the
+#'       `bias_conf_high_delta` (the variance of b added); `sd_posttest`, the
 #'       pooled within-cell SD of the posttest, and `bias_sd`; and Hedges'
 #'       `g` of the pretests of the pretested participants analyzed between
-#'       the two conditions compared (What Works Clearinghouse, 2022, eqs.
-#'       E.1--E.3, p. 162), with `g_conf_low` and `g_conf_high`;
+#'       the two conditions compared (What Works Clearinghouse, 2022,
+#'       Equations E.1--E.3, p. 162), with `g_conf_low` and `g_conf_high`;
 #'     - `arms`: for each condition, the pretested participants with a
 #'       pretest (`n_all`, `mean_all`) and those analyzed (`n_analyzed`,
 #'       `mean_analyzed`), the selection `shift`, and `shift_se`;
@@ -2618,6 +2618,9 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
                        .solomon_pretest_order, robust, conf_level)
     )
   }
+  # The comparator holds a model fit and its warnings, which the frame that
+  # the returned model's formula keeps would otherwise save with the fit.
+  rm(cmp)
 
   # The dispersion and theta do not depend on the parameterization; they
   # come from the fit the inference came from.

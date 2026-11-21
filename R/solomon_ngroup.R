@@ -1113,6 +1113,8 @@
                                                   "All conditions")))
     )
   }
+  # The comparator is removed, as in the four-group model.
+  rm(cmp)
 
   # The dispersion and theta come from the fit the inference came from, as
   # in the four-group model.

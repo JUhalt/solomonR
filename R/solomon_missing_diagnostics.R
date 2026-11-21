@@ -460,6 +460,13 @@
                  "bias_conf_high_delta", "sd_posttest", "bias_sd", "g", "g_conf_low",
                  "g_conf_high")
     selection <- g[columns]
+    # The comparisons are named by the conditions of this result, so that a
+    # two-level factor and a 0/1 treatment give the same labels.
+    selection$comparison <- vapply(g$comparison, function(name) {
+      w <- sc$weights[name, ]
+      pair <- levels[match(.comparison_pair(w), names(w))]
+      if (length(pair) == 2L) paste(pair[1], "vs", pair[2]) else name
+    }, "", USE.NAMES = FALSE)
     selection$selection_sd <- g$selection / unname(pooled)
     selection$g_band <- ifelse(!is.finite(g$g), NA_character_,
                                ifelse(abs(g$g) <= 0.05, "0.05 or less",
@@ -823,10 +830,17 @@
                       column(raw$conf.high), "]"))
   }
   if (x$unverifiable) {
+    # Results made since issue #143 (which hold `raw_sensitization`) say
+    # that the selection by arm cannot be checked either.
+    selection_text <- if ("raw_sensitization" %in% names(x)) {
+      paste0(", and neither can their selection by arm, which only covariates recorded in ",
+             "all groups reach", if (is.null(x$covariates)) "" else " (the covariates above)")
+    } else {
+      ""
+    }
     lines <- c(lines, wrap(paste0(
       "The unpretested groups' losses cannot be checked against baseline (Campbell, 1957, ",
-      "p. 305), and neither can their selection by arm, which only covariates recorded in ",
-      "all groups reach", if (is.null(x$covariates)) "" else " (the covariates above)",
+      "p. 305)", selection_text,
       if (sum(a$groups$posttest_missing[a$groups$pretested == 1L]) == 0L) {
         paste("; with only those groups losing posttests, the two centers coincide, but neither",
               "is protected. Only the delta line reaches that case: if an unpretested group's",

@@ -280,7 +280,7 @@ arm, in outcome units and in units of the pooled within-cell SD of
 the posttest, with its 95\% interval, beside the 0.05 SD of attrition
 bias that the What Works Clearinghouse (2022, p. 40) counts as high;
 and the completers' pretest difference between the arms as Hedges' g
-(What Works Clearinghouse, 2022, eqs. E.1--E.3, p. 162), with the
+(What Works Clearinghouse, 2022, Equations E.1--E.3, p. 162), with the
 bands of What Works Clearinghouse (2022, Table 10, p. 54), 0.05 or
 less, above 0.05 to 0.25, and above 0.25, as descriptions: the
 second baseline table of Groenwold et al. (2014, p. 1157) for the
