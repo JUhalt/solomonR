@@ -1823,6 +1823,7 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
                             data = NULL,
                             pretest_center = c("analyzed", "observed"),
                             missing_pretest = c("drop", "indicator"),
+                            sensitization_contrast = c("adjusted", "unadjusted"),
                             y = deprecated(),
                             pretest_score = deprecated()) {
   .solomon_data_args(
@@ -1842,6 +1843,7 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
   robust <- match.arg(robust)
   pretest_center <- match.arg(pretest_center)
   missing_pretest <- match.arg(missing_pretest)
+  sensitization_contrast <- match.arg(sensitization_contrast)
   .check_conf_level(conf_level)
   negbin <- identical(family, "negative_binomial")
   if (negbin) {
@@ -1855,13 +1857,17 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
   if (is.character(family)) family <- get(family, mode = "function", envir = parent.frame())
   if (is.function(family)) family <- family()
   adjust <- match.arg(adjust)
+  # The unadjusted Pretest x Treatment can be the primary contrast on the
+  # identity and log links only (issue #143).
+  .check_sensitization_contrast(sensitization_contrast, family$link, y_pre)
 
   conditions <- .solomon_conditions(treat, control)
   if (conditions$k > 1L) {
     return(.fit_solomon_ngroup(
       y_post, conditions, pretested, y_pre, covariates, robust, cluster,
       family, negbin, conf_level, exposure, contrasts, adjust, match.call(),
-      pretest_center = pretest_center, missing_pretest = missing_pretest
+      pretest_center = pretest_center, missing_pretest = missing_pretest,
+      sensitization_contrast = sensitization_contrast
     ))
   }
   if (!(is.character(contrasts) && length(contrasts) == 1L &&
@@ -2046,10 +2052,24 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
     .stop_hc3_singleton(.group_names(group_counts, group_counts == 1))
   }
 
+  # With a pretest, the unadjusted comparator (issue #143): the model
+  # without the pretest and the indicator of a missing pretest, on the
+  # participants this fit analyzed, through the same path. Its warnings are
+  # held with the fit's, and each is given once (.merge_warnings()).
+  cmp <- NULL
+  if (!is.null(y_pre)) {
+    cmp <- .sensitization_comparator(
+      stats::as.formula(paste("y ~", paste(setdiff(rhs, c("pre_obs", .missing_pretest_column)),
+                                           collapse = " + "))),
+      scaling$data, in_model, family, negbin, robust, cluster, .numeric_covariates(scaling)
+    )
+    .stop_comparator_failed(cmp, sensitization_contrast)
+  }
+
   # `held` refers to the model fit a second time; it is removed once its
   # warnings are given, so that serialize() does not save that fit twice
   # with the frame that the returned model's formula keeps.
-  .signal_warnings(held$warnings)
+  .signal_warnings(.merge_warnings(held$warnings, cmp$warnings))
   rm(held)
   if (!is.null(y_pre) && !stats::family(fit)$link %in% c("identity", "log")) {
     .warn_noncollapsible(stats::family(fit)$link)
@@ -2307,6 +2327,23 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
   }))
   effects <- .effects_table(effects)
 
+  # The adjusted and unadjusted Pretest x Treatment (issue #143). With
+  # `sensitization_contrast = "unadjusted"`, the comparator's fills the row
+  # of `effects`, with its Wald R-squared.
+  adjusted_rows <- NULL
+  unadjusted_rows <- NULL
+  L_cmp <- NULL
+  if (!is.null(y_pre)) {
+    L_cmp <- list(L_int[.comparator_terms(cn)])
+    at_int <- match("Pretest x Treatment", effects$contrast)
+    adjusted_rows <- effects[at_int, .solomon_effect_columns, drop = FALSE]
+    unadjusted_rows <- .comparator_rows(cmp, L_cmp, "Pretest x Treatment", robust, conf_level)
+    if (sensitization_contrast == "unadjusted") {
+      effects[at_int, ] <- .unadjusted_effect_row(effects[at_int, ], cmp, L_cmp[[1]], robust,
+                                                  conf_level)
+    }
+  }
+
   if (robust == "CR2") {
     small_df <- is.finite(effects$df) & effects$df < 4
     if (any(small_df)) {
@@ -2375,6 +2412,23 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
     )
   }
 
+  # Pretest x Treatment adjusted and unadjusted for the pretest, and, for
+  # the linear model, their gap, its split, and the bias I it implies
+  # (issue #143; .sensitization_check()). The comparator's pretest effects
+  # are the raw comparison whose difference is the unadjusted contrast.
+  sensitization_check <- NULL
+  if (!is.null(y_pre)) {
+    weights <- matrix(c(-1, 1), nrow = 1,
+                      dimnames = list(paste(arms[1], "vs", arms[2]), rev(arms)))
+    sensitization_check <- .sensitization_check(
+      sensitization_contrast, adjusted_rows, unadjusted_rows, weights, rev(arms),
+      ifelse(df$treat == 1L, arms[1], arms[2]), df, in_model, kept, indicator, y_pre, fit,
+      vcovM, hc3, scaling, cmp, L_cmp, pretest_mean, robust, conf_level, names(covariates),
+      .comparator_rows(cmp, lapply(L_design, function(L) L[.comparator_terms(cn)]),
+                       .solomon_pretest_order, robust, conf_level)
+    )
+  }
+
   # The dispersion and theta do not depend on the parameterization; they
   # come from the fit the inference came from.
   dispersion <- if (.fixed_dispersion(stats::family(fit))) {
@@ -2411,6 +2465,7 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
     conf_level = conf_level,
     call = match.call()
   )
+  if (!is.null(sensitization_check)) out$sensitization_check <- sensitization_check
 
   class(out) <- "solomon_glm"
 
