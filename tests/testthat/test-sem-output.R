@@ -69,3 +69,33 @@ test_that("the prints of fit_solomon_sem() and fit_solomon_sem_latent() results 
   gls$settings$estimator <- NULL
   expect_false(any(startsWith(printed(gls), "Estimator")))
 })
+
+test_that("report_solomon() of a latent result without its model stops with a message", {
+  skip_if_not_installed("lavaan")
+  # As a fit_solomon_sem() result without its model has done since #133.
+  # Before, the report failed inside lavaan.
+  d <- sem_estimator_data()$four
+  items <- paste0("y", 1:4)
+  lat <- fit_solomon_sem_latent(d, items, d$treat, d$pretested, pre_items = c("p1", "p2", "p3"),
+                                ancova = TRUE, check_invariance = FALSE)
+  no_fit <- lat
+  no_fit$fit <- NULL
+  not_lavaan <- lat
+  not_lavaan$fit <- lat$fitmeasures_post
+  for (stripped in list(no_fit, not_lavaan)) {
+    expect_error(report_solomon(stripped), paste(
+      "report_solomon() needs the lavaan model that fit_solomon_sem_latent() stores in `fit`:",
+      "it reads the lavaan version, the indicators and constraints, the group sizes, and the",
+      "global fit from it and checks the estimator against it. This result does not hold that",
+      "model; fit it again with fit_solomon_sem_latent()."
+    ), fixed = TRUE)
+    # The print and tidy() do not need the model.
+    expect_identical(printed(stripped), printed(lat))
+    expect_identical(tidy(stripped), tidy(lat))
+  }
+  # A result that holds the model under its name before 1.0.0, `fit_post`,
+  # is still reported.
+  old <- lat
+  names(old)[names(old) == "fit"] <- "fit_post"
+  expect_identical(report_solomon(old), report_solomon(lat))
+})

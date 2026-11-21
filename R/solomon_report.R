@@ -1559,6 +1559,19 @@
   s <- fit$settings
   level <- .latent_conf_level(fit)
   fp <- fit$fit
+  # A result without the four-group model, as when it was removed to make
+  # the result smaller, or with something else in its place, stops here
+  # with a message, as in .report_sem(); it failed inside lavaan before
+  # (issue #161). `fit$fit` also finds a model stored under its former
+  # name, `fit_post`.
+  if (!inherits(fp, "lavaan")) {
+    stop(paste(
+      "report_solomon() needs the lavaan model that fit_solomon_sem_latent() stores in `fit`:",
+      "it reads the lavaan version, the indicators and constraints, the group sizes, and the",
+      "global fit from it and checks the estimator against it. This result does not hold that",
+      "model; fit it again with fit_solomon_sem_latent()."
+    ), call. = FALSE)
+  }
   est <- .sem_estimator(s$estimator, fp)
   refs <- c(.solomon_function_refs$fit_solomon_sem_latent, est$refs)
   pt <- lavaan::parTable(fp)
