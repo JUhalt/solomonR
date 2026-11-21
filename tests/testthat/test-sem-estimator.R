@@ -553,24 +553,20 @@ test_that("a fit with any other estimator is refused by the report, not describe
 test_that("results under MLR and ML are those of master (#133)", {
   skip_if_not_installed("lavaan")
   # fixtures/sem-estimator-master.rds holds results computed on master
-  # 2ddbc9f, before the estimators were restricted, with lavaan 0.7-3;
-  # fixtures/sem-estimator-master.R made it and defines the calls. Another
-  # lavaan version can change the estimates in their last digits.
+  # e2a0d24, after #151 (issue #137) and before the estimators were
+  # restricted, with lavaan 0.7-3; fixtures/sem-estimator-master.R made it
+  # and defines the calls. Another lavaan version can change the estimates
+  # in their last digits.
   stored <- readRDS(test_path("fixtures", "sem-estimator-master.rds"))
   skip_if(!identical(as.character(utils::packageVersion("lavaan")), stored$lavaan),
           paste("the stored results were computed with lavaan", stored$lavaan))
   now <- sem_estimator_results(stored$data)
   expect_named(now, names(stored$results))
-  # PR #151 (issue #137) centers the pretest of the ANCOVA models before
-  # they are fitted. That moves their estimates and fit measures by about
-  # 1e-7 (relative), above the default tolerance of 1.5e-8, and leaves the
-  # prints and the report sentences unchanged. These parts are compared at
-  # 1e-6, so that the test holds whichever of #133 and #137 is merged
-  # first; the others at the default tolerance.
-  centered <- function(key, part) {
-    (startsWith(key, "sem ancova") && part %in% c("effects", "fitmeasures")) ||
-      (startsWith(key, "latent") && part %in% c("effects_pre", "fitmeasures_pre"))
-  }
+  # Every part is compared at testthat's default tolerance (issue #161).
+  # Against the fixture made on 2ddbc9f, before #151 centered the pretest of
+  # the ANCOVA models, the estimates and fit measures of
+  # fit_solomon_sem(ancova = TRUE) differed by up to 2e-6 (relative) and
+  # were compared at 1e-6.
   for (key in names(now)) {
     expect_named(now[[key]], names(stored$results[[key]]), info = key)
     for (part in names(now[[key]])) {
@@ -582,9 +578,7 @@ test_that("results under MLR and ML are those of master (#133)", {
         expect_identical(value[2], paste("Estimator:", sub("^.* ", "", key)), info = key)
         value <- value[-2]
       }
-      tolerance <- if (centered(key, part)) 1e-6 else sqrt(.Machine$double.eps)
-      expect_equal(value, stored$results[[key]][[part]], tolerance = tolerance,
-                   info = paste(key, part))
+      expect_equal(value, stored$results[[key]][[part]], info = paste(key, part))
     }
   }
 })
