@@ -2393,6 +2393,8 @@ print.solomon_fisher <- function(x, digits = 3, ...) {
       e <- m$effects
       unadjusted <- e[match(paste(standardized$scale, standardized$contrast),
                             paste(e$scale, e$contrast)), names(standardized), drop = FALSE]
+      count <- !identical(fit$family$family, "binomial")
+      unadjusted <- .observed_cell_contrasts(unadjusted, d, count, conf_level)
     }
   }
   standardized$analysis <- "standardized"
@@ -2408,6 +2410,55 @@ print.solomon_fisher <- function(x, digits = 3, ...) {
     method = "delta",
     failed = is.null(cmp)
   )
+}
+
+# The unadjusted rows `rows` (in the columns of an effects table, keyed by
+# `scale`) with their estimates computed exactly from the observed
+# proportions, or rates per unit of exposure, of the four groups of the
+# participants analyzed (`d`, the fit's data in the model): the saturated
+# fit reaches them only to its convergence tolerance. The standard errors
+# and degrees of freedom on the analysis scale (the difference, or the log
+# of the ratio) are the delta method's from that fit; the statistic,
+# p-value, and interval are recomputed around the exact estimate.
+.observed_cell_contrasts <- function(rows, d, count, conf_level) {
+  cell <- function(t, p) {
+    r <- d$treat == t & d$pretested == p
+    if (count && "log_exposure" %in% names(d)) {
+      sum(d$y[r]) / sum(exp(d$log_exposure[r]))
+    } else {
+      mean(d$y[r])
+    }
+  }
+  risk <- c(tp = cell(1, 1), cp = cell(0, 1), tu = cell(1, 0), cu = cell(0, 0))
+  odds <- risk / (1 - risk)
+  labels <- if (count) .marginal_rate_scales else .marginal_scales
+  for (i in seq_len(nrow(rows))) {
+    s <- names(labels)[match(rows$scale[i], labels)]
+    pretested <- switch(s, difference = risk[["tp"]] - risk[["cp"]],
+                        ratio = risk[["tp"]] / risk[["cp"]], odds_ratio = odds[["tp"]] / odds[["cp"]])
+    unpretested <- switch(s, difference = risk[["tu"]] - risk[["cu"]],
+                          ratio = risk[["tu"]] / risk[["cu"]],
+                          odds_ratio = odds[["tu"]] / odds[["cu"]])
+    estimate <- if (rows$contrast[i] == "Treatment | pretested") {
+      pretested
+    } else if (s == "difference") {
+      pretested - unpretested
+    } else {
+      pretested / unpretested
+    }
+    if (!is.finite(estimate) || !is.finite(rows$estimate[i])) next
+    analysis <- if (s == "difference") estimate else log(estimate)
+    se <- rows$std.error[i]
+    df <- rows$df[i]
+    q <- stats::qt(1 - (1 - conf_level) / 2, df)
+    back <- if (s == "difference") identity else exp
+    rows$estimate[i] <- estimate
+    rows$statistic[i] <- analysis / se
+    rows$p.value[i] <- 2 * stats::pt(-abs(analysis / se), df)
+    rows$conf.low[i] <- back(analysis - q * se)
+    rows$conf.high[i] <- back(analysis + q * se)
+  }
+  rows
 }
 
 # The printed lines of a marginal_solomon() result on the standardized and

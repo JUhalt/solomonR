@@ -720,8 +720,10 @@
         "kinds of participants, neither center gives both conditional pretest effects."
       )))
     }
-    lines <- c(lines, .selection_by_arm_lines(x, digits))
   }
+  # The selection by arm (issue #143), whenever a posttest is missing; it
+  # says so when the pretested dropouts' rows are absent.
+  if (lost) lines <- c(lines, .selection_by_arm_lines(x, digits))
   g <- x$gap
   if (!is.null(g) && lost && is.finite(g[["not_analyzed"]])) {
     # With the missing-indicator method (issue #142), only the participants
