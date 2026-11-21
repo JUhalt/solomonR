@@ -573,8 +573,16 @@ test_that("results under MLR and ML are those of master (#133)", {
   for (key in names(now)) {
     expect_named(now[[key]], names(stored$results[[key]]), info = key)
     for (part in names(now[[key]])) {
+      value <- now[[key]][[part]]
+      # Since issue #161 the prints of fit_solomon_sem() and
+      # fit_solomon_sem_latent() results show the estimator in their second
+      # line; the rest of each print is that of master.
+      if (part == "print" && !startsWith(key, "invariance")) {
+        expect_identical(value[2], paste("Estimator:", sub("^.* ", "", key)), info = key)
+        value <- value[-2]
+      }
       tolerance <- if (centered(key, part)) 1e-6 else sqrt(.Machine$double.eps)
-      expect_equal(now[[key]][[part]], stored$results[[key]][[part]], tolerance = tolerance,
+      expect_equal(value, stored$results[[key]][[part]], tolerance = tolerance,
                    info = paste(key, part))
     }
   }

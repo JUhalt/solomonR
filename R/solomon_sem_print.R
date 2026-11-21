@@ -1,3 +1,19 @@
+# The estimator that the prints of fit_solomon_sem() and
+# fit_solomon_sem_latent() results show (issue #161), as the print of
+# invariance_solomon() shows it: the stored name, in upper case and without
+# names. A result of fit_solomon_sem() saved before it stored the name
+# (issue #133) has none; the name is then read from the lavaan model `fit`,
+# as report_solomon() reads it, when the result holds the model and lavaan
+# is installed. NULL when neither gives a name, as for such a result fitted
+# with another estimator, and the print then shows no estimator.
+.sem_print_estimator <- function(estimator, fit) {
+  if (is.null(estimator) && inherits(fit, "lavaan") && requireNamespace("lavaan", quietly = TRUE)) {
+    estimator <- .sem_lavaan_estimator(fit)
+  }
+  if (!is.character(estimator) || length(estimator) != 1L || is.na(estimator)) return(NULL)
+  toupper(unname(estimator))
+}
+
 #' @export
 print.solomon_sem <- function(x, digits = 3, ...) {
 
@@ -24,6 +40,10 @@ print.solomon_sem <- function(x, digits = 3, ...) {
   } else {
     cat("Solomon SEM\n")
   }
+  # Taken with [[, since in a result without its model `x$fit` matches
+  # `fitmeasures` partially.
+  estimator <- .sem_print_estimator(x$estimator, x[["fit"]])
+  if (!is.null(estimator)) cat(sprintf("Estimator: %s\n", estimator))
 
   # ----------------------------------------------------------
   # Model fit
