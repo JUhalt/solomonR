@@ -264,12 +264,163 @@ scenario_values <- function(results, from, to, s) {
   list(lay = lay, status = st, estimate = est, std_error = se, lo = lo, hi = hi, reps = reps, data_row = data_row)
 }
 
-# Jackknife MCSE (Efron & Stein, 1981, as #116 uses it) of a statistic
-# from its leave-one-out values.
-jackknife_se <- function(loo) {
-  n <- length(loo)
-  if (n < 2L || anyNA(loo)) return(NA_real_)
-  sqrt((n - 1) / n * sum((loo - mean(loo))^2))
+# Row-wise counts, means, and standard deviations of the matrix `x` over
+# the entries `m` flags (two passes, so that the deviations are taken from
+# the mean).
+row_stats <- function(x, m) {
+  x0 <- x
+  x0[!m] <- 0
+  n <- rowSums(m)
+  mean <- rowSums(x0) / n
+  dev <- x - mean
+  dev[!m] <- 0
+  list(n = n, mean = mean, sd = sqrt(rowSums(dev^2) / (n - 1)))
+}
+
+# Jackknife MCSE (Efron & Stein, 1981, as #116 uses it), row by row, from
+# the leave-one-out values `loo` of a statistic over the entries `m` flags.
+row_jackknife <- function(loo, m) {
+  n <- rowSums(m)
+  s <- row_stats(loo, m)
+  out <- sqrt((n - 1) / n * s$sd^2 * (n - 1))
+  out[n < 2 | !is.finite(out)] <- NA_real_
+  out
+}
+
+# The performance rows of one scenario (protocol, "Performance measures";
+# Morris et al., 2019, Table 6), every method row at once: bias, paired
+# bias against REF, empirical SE, model SE and its relative error (with
+# jackknife MCSEs), coverage, the paired coverage difference against REF,
+# the rejection rate at a true 0 and in each direction, power where the
+# truth is not 0 (described), the replications with exactly one kept
+# participant left out of the measures that need a standard error (O5, O5w,
+# and O5s), and the share of replications in which the method failed.
+# R_u: bias, paired bias, and the empirical SE use the replications in
+# which neither the method nor REF failed; the measures that need a
+# standard error also leave out the status "one".
+scenario_measures <- function(s, v) {
+  lay <- v$lay
+  keys <- which(lay$method != "data" & !grepl("^bootstrap_", lay$inference))
+  L <- lay[keys, , drop = FALSE]
+  id <- function(x) paste(x$method, x$inference, x$scale, x$center, x$comparison, x$contrast, sep = "\r")
+  jr <- match(id(transform(L, method = "REF")), id(lay))
+  paired <- !is.na(jr) & L$method != "REF"
+  theta <- vapply(seq_len(nrow(L)), function(i) truth_of(s, L$scale[i], L$comparison[i], L$contrast[i]), 0)
+  st <- v$status[keys, , drop = FALSE]
+  est <- v$estimate[keys, , drop = FALSE]
+  se <- v$std_error[keys, , drop = FALSE]
+  lo <- v$lo[keys, , drop = FALSE]
+  hi <- v$hi[keys, , drop = FALSE]
+  ref <- ifelse(is.na(jr), keys, jr)
+  ok_m <- st == status_codes[["ok"]] | st == status_codes[["one"]]
+  ok_r <- v$status[ref, , drop = FALSE] == status_codes[["ok"]]
+  ok_r[!paired & L$method != "REF", ] <- TRUE
+  ub <- ok_m & ok_r & is.finite(est)
+  us <- ub & st == status_codes[["ok"]] & is.finite(se)
+  out <- list()
+  emit <- function(measure, value, mcse, n, note = "", keep = rep(TRUE, length(value))) {
+    keep <- keep & !is.na(n)
+    if (!any(keep)) return(invisible())
+    note <- rep_len(note, length(value))
+    bad <- !(is.finite(mcse) & mcse > 0)
+    note[bad] <- ifelse(nzchar(note[bad]), paste0(note[bad], "; MCSE not above 0 or not defined"),
+                        "MCSE not above 0 or not defined")
+    out[[length(out) + 1L]] <<- data.frame(
+      scenario = s$scenario, block = s$block, L[keep, c("method", "inference", "scale", "center", "comparison", "contrast")],
+      measure = measure, estimate = as.numeric(value[keep]), mcse = as.numeric(mcse[keep]),
+      mcse_note = note[keep], n_success = as.integer(n[keep]), stringsAsFactors = FALSE)
+  }
+  b <- row_stats(est, ub)
+  nb <- b$n
+  has_t <- is.finite(theta)
+  emit("bias", b$mean - theta, b$sd / sqrt(nb), nb, keep = nb >= 2 & has_t)
+  d <- est - v$estimate[ref, , drop = FALSE]
+  pd <- row_stats(d, ub)
+  emit("paired_bias", pd$mean, pd$sd / sqrt(nb), nb, keep = nb >= 2 & paired)
+  emit("empirical_se", b$sd, b$sd / sqrt(2 * (nb - 1)), nb, keep = nb >= 2)
+  # Model SE and its relative error, with jackknife MCSEs.
+  ns <- rowSums(us)
+  se2 <- se^2
+  se2[!us] <- 0
+  S <- rowSums(se2)
+  ms <- sqrt(S / ns)
+  loo_ms <- sqrt((S - se2) / (ns - 1))
+  emit("model_se", ms, row_jackknife(loo_ms, us), ns, "jackknife MCSE", keep = ns >= 2)
+  e0 <- est
+  e0[!us] <- 0
+  sx <- rowSums(e0)
+  ctr <- sx / ns
+  dev <- est - ctr
+  dev[!us] <- 0
+  sxx <- rowSums(dev^2)
+  sd_s <- sqrt(sxx / (ns - 1))
+  # Leave-one-out SD from the centered sums: sum of squares without i is
+  # sxx - dev_i^2 - dev_i^2 / (ns - 1).
+  loo_sd <- sqrt(pmax((sxx - dev^2 - dev^2 / (ns - 1)) / (ns - 2), 0))
+  emit("model_se_relative_error", 100 * (ms / sd_s - 1), row_jackknife(100 * (loo_ms / loo_sd - 1), us), ns,
+       "jackknife MCSE", keep = ns >= 3)
+  # Coverage and the paired coverage difference.
+  cov <- lo <= theta & theta <= hi
+  cov[is.na(cov)] <- FALSE
+  cc <- rowSums(cov & us) / ns
+  emit("coverage", cc, sqrt(cc * (1 - cc) / ns), ns, keep = ns >= 2 & has_t)
+  covR <- v$lo[ref, , drop = FALSE] <= theta & theta <= v$hi[ref, , drop = FALSE]
+  covR[is.na(covR)] <- FALSE
+  pcd <- row_stats((cov + 0) - (covR + 0), us)
+  emit("paired_coverage_difference", pcd$mean, pcd$sd / sqrt(ns), ns, keep = ns >= 2 & has_t & paired)
+  zero <- has_t & theta == 0
+  rr <- 1 - cc
+  emit("rejection_rate", rr, sqrt(rr * (1 - rr) / ns), ns, keep = ns >= 2 & zero)
+  below <- rowSums((hi < 0) & us, na.rm = TRUE) / ns
+  above <- rowSums((lo > 0) & us, na.rm = TRUE) / ns
+  emit("rejection_below", below, sqrt(below * (1 - below) / ns), ns, keep = ns >= 2 & zero)
+  emit("rejection_above", above, sqrt(above * (1 - above) / ns), ns, keep = ns >= 2 & zero)
+  pw <- rowSums(((lo > 0) | (hi < 0)) & us, na.rm = TRUE) / ns
+  emit("power", pw, sqrt(pw * (1 - pw) / ns), ns, "described", keep = ns >= 2 & has_t & !zero)
+  # The replications with exactly one kept participant, and the failures.
+  reps <- rep(ncol(st), nrow(st))
+  emit("replications_exactly_one_kept", rowSums(st == status_codes[["one"]]), rep(NA_real_, nrow(st)), reps,
+       "a count", keep = L$method %in% c("O5", "O5w", "O5s"))
+  emit("failure_share", rowSums(!ok_m) / reps, rep(NA_real_, nrow(st)), reps,
+       "share of replications in which the method failed")
+  # Relative precision (aim A3): the comparator's empirical variance over
+  # the method's, over the replications in which both succeeded, with the
+  # MCSE 2 ratio sqrt((1 - rho^2) / (n - 1)) (Morris et al., 2019, Table 6).
+  ok_p <- ok_m & is.finite(est)
+  for (cm in if (s$outcome == "gaussian") c("O1", "O2", "O5w") else c("O1", "O2")) {
+    jc <- match(id(transform(L, method = cm)), id(lay))
+    use <- !is.na(jc) & L$method != cm
+    if (!any(use)) next
+    jj <- ifelse(use, jc, keys)
+    u <- ok_p & (v$status[jj, , drop = FALSE] %in% status_codes[c("ok", "one")]) & is.finite(v$estimate[jj, , drop = FALSE])
+    u <- matrix(u, nrow(st))
+    a <- row_stats(est, u)
+    bb <- row_stats(v$estimate[jj, , drop = FALSE], u)
+    da <- est - a$mean
+    db <- v$estimate[jj, , drop = FALSE] - bb$mean
+    cr <- da * db
+    cr[!u] <- 0
+    rho <- rowSums(cr) / (a$n - 1) / (a$sd * bb$sd)
+    ratio <- bb$sd^2 / a$sd^2
+    emit(paste0("relative_precision_vs_", cm), ratio, 2 * ratio * sqrt(pmax(1 - rho^2, 0) / (a$n - 1)), a$n,
+         "described", keep = use & a$n >= 3)
+  }
+  perf <- do.call(rbind, out)
+  perf$judged <- FALSE
+  jd <- judged(s, lay)[keys]
+  perf$judged <- jd[match(id(perf), id(L))] & perf$measure %in% c("paired_bias", "coverage", "paired_coverage_difference",
+                                                                 "failure_share", "bias", "empirical_se", "model_se",
+                                                                 "model_se_relative_error", "rejection_rate",
+                                                                 "replications_exactly_one_kept")
+  # Failure counts by row, for the missing-estimate tiers and failures.csv.
+  counts <- vapply(status_codes, function(code) rowSums(st == code), numeric(nrow(st)))
+  counts <- matrix(counts, nrow(st))
+  statuses <- apply(counts, 1, function(x) paste0(names(status_codes)[x > 0], ":", x[x > 0], collapse = ";"))
+  fails <- data.frame(scenario = s$scenario, L[, c("method", "inference", "scale", "center", "comparison", "contrast")],
+                      replications = ncol(st), failed = as.integer(rowSums(!ok_m)),
+                      one = as.integer(rowSums(st == status_codes[["one"]])), statuses = statuses,
+                      stringsAsFactors = FALSE)
+  list(perf = perf, fails = fails)
 }
 
 perf_row <- function(s, key, measure, estimate, mcse, n, note = "") {
@@ -278,100 +429,6 @@ perf_row <- function(s, key, measure, estimate, mcse, n, note = "") {
              measure = measure, estimate = as.numeric(estimate), mcse = as.numeric(mcse),
              mcse_note = if (is.finite(mcse) && mcse > 0) note else paste(c(note, "MCSE not above 0 or not defined"), collapse = if (nzchar(note)) "; " else ""),
              n_success = as.integer(n), stringsAsFactors = FALSE)
-}
-
-# The measures of one method row against its truth and REF's row
-# (protocol, "Performance measures"; Morris et al., 2019, Table 6).
-row_measures <- function(s, key, v, j, jr, theta, judged_one) {
-  st <- v$status[j, ]
-  ok_m <- st %in% c(status_codes[["ok"]], status_codes[["one"]])
-  ok_r <- if (length(jr)) v$status[jr, ] %in% status_codes[["ok"]] else rep(TRUE, length(st))
-  ub <- ok_m & ok_r & is.finite(v$estimate[j, ])
-  us <- ub & st == status_codes[["ok"]]
-  est <- v$estimate[j, ]
-  out <- list()
-  n <- sum(ub)
-  if (n >= 2L) {
-    e <- est[ub]
-    if (is.finite(theta)) out$bias <- perf_row(s, key, "bias", mean(e - theta), stats::sd(e) / sqrt(n), n)
-    if (length(jr) && key$method != "REF") {
-      dd <- e - v$estimate[jr, ub]
-      out$paired <- perf_row(s, key, "paired_bias", mean(dd), stats::sd(dd) / sqrt(n), n)
-    }
-    out$empse <- perf_row(s, key, "empirical_se", stats::sd(e), stats::sd(e) / sqrt(2 * (n - 1)), n)
-  }
-  ns <- sum(us)
-  if (ns >= 2L) {
-    e <- est[us]
-    se <- v$std_error[j, us]
-    ms <- sqrt(mean(se^2))
-    loo_ms <- sqrt((sum(se^2) - se^2) / (ns - 1))
-    sx <- sum(e); sxx <- sum(e^2)
-    loo_sd <- sqrt(pmax(((sxx - e^2) - (sx - e)^2 / (ns - 1)) / (ns - 2), 0))
-    out$modse <- perf_row(s, key, "model_se", ms, jackknife_se(loo_ms), ns, "jackknife MCSE")
-    if (ns >= 3L) {
-      out$relerr <- perf_row(s, key, "model_se_relative_error", 100 * (ms / stats::sd(e) - 1),
-                             jackknife_se(100 * (loo_ms / loo_sd - 1)), ns, "jackknife MCSE")
-    }
-    if (is.finite(theta)) {
-      cov <- v$lo[j, us] <= theta & theta <= v$hi[j, us]
-      cc <- mean(cov)
-      out$cov <- perf_row(s, key, "coverage", cc, sqrt(cc * (1 - cc) / ns), ns)
-      if (length(jr) && key$method != "REF") {
-        cr <- v$lo[jr, us] <= theta & theta <= v$hi[jr, us]
-        dd <- cov - cr
-        out$pcd <- perf_row(s, key, "paired_coverage_difference", mean(dd), stats::sd(dd) / sqrt(ns), ns)
-      }
-      if (theta == 0) {
-        rr <- 1 - cc
-        out$rej <- perf_row(s, key, "rejection_rate", rr, sqrt(rr * (1 - rr) / ns), ns)
-        below <- mean(v$hi[j, us] < 0)
-        above <- mean(v$lo[j, us] > 0)
-        out$below <- perf_row(s, key, "rejection_below", below, sqrt(below * (1 - below) / ns), ns)
-        out$above <- perf_row(s, key, "rejection_above", above, sqrt(above * (1 - above) / ns), ns)
-      } else {
-        pw <- mean(v$lo[j, us] > 0 | v$hi[j, us] < 0)
-        out$power <- perf_row(s, key, "power", pw, sqrt(pw * (1 - pw) / ns), ns, "described")
-      }
-    }
-  }
-  # Replications with exactly one kept participant whose standard error the
-  # HC3 rule of #173 makes NA, left out of the measures that need a standard
-  # error and reported beside them.
-  if (judged_one) out$one <- perf_row(s, key, "replications_exactly_one_kept", sum(st == status_codes[["one"]]),
-                                      NA, length(st), "a count")
-  out$failed <- perf_row(s, key, "failure_share", mean(!ok_m), NA, length(st), "share of replications in which the method failed")
-  do.call(rbind, unname(out))
-}
-
-# Relative precision (protocol, aim A3): the ratio of the comparator's
-# empirical variance to the method's, over the replications in which both
-# succeeded, with the MCSE of Morris et al. (2019, Table 6),
-# 2 ratio sqrt((1 - rho^2) / (n - 1)).
-precision_rows <- function(s, v) {
-  lay <- v$lay
-  comps <- if (s$outcome == "gaussian") c("O1", "O2", "O5w") else c("O1", "O2")
-  methods <- setdiff(unique(lay$method), c("data"))
-  out <- list()
-  base <- lay$method %in% methods & !grepl("^bootstrap_", lay$inference)
-  for (j in which(base)) {
-    for (cm in setdiff(comps, lay$method[j])) {
-      jc <- which(lay$method == cm & lay$inference == lay$inference[j] & lay$scale == lay$scale[j] &
-                    lay$center == lay$center[j] & lay$comparison == lay$comparison[j] & lay$contrast == lay$contrast[j])
-      if (length(jc) != 1L) next
-      u <- v$status[j, ] %in% status_codes[c("ok", "one")] & v$status[jc, ] %in% status_codes[c("ok", "one")]
-      n <- sum(u)
-      if (n < 3L) next
-      a <- v$estimate[j, u]
-      b <- v$estimate[jc, u]
-      ratio <- stats::var(b) / stats::var(a)
-      rho <- suppressWarnings(stats::cor(a, b))
-      out[[length(out) + 1L]] <- perf_row(s, lay[j, ], paste0("relative_precision_vs_", cm), ratio,
-                                          2 * ratio * sqrt(max(1 - rho^2, 0) / (n - 1)), n, "described")
-    }
-  }
-  if (!length(out)) return(NULL)
-  do.call(rbind, out)
 }
 
 # Is a row judged by a decision rule (protocol, "Which contrasts are
@@ -629,28 +686,9 @@ summarize_missing_pretest <- function(results, agreement, failures, scenarios, i
     s <- sc[match(r$values[j], sc$scenario), , drop = FALSE]
     v <- scenario_values(results, ends[j] - r$lengths[j] + 1L, ends[j], s)
     lay <- v$lay
-    jd <- judged(s, lay)
-    rows <- which(lay$method != "data" & !grepl("^bootstrap_", lay$inference))
-    for (i in rows) {
-      key <- lay[i, ]
-      jr <- which(lay$method == "REF" & lay$inference == key$inference & lay$scale == key$scale &
-                    lay$center == key$center & lay$comparison == key$comparison & lay$contrast == key$contrast)
-      theta <- truth_of(s, key$scale, key$comparison, key$contrast)
-      pr <- row_measures(s, key, v, i, jr, theta, judged_one = key$method %in% c("O5", "O5w", "O5s"))
-      if (!is.null(pr)) {
-        pr$judged <- jd[i]
-        perf[[length(perf) + 1L]] <- pr
-      }
-      st <- v$status[i, ]
-      tab <- table(factor(st, levels = status_codes, labels = names(status_codes)))
-      fail_rows[[length(fail_rows) + 1L]] <- data.frame(
-        scenario = s$scenario, method = key$method, inference = key$inference, scale = key$scale,
-        center = key$center, comparison = key$comparison, contrast = key$contrast, replications = length(st),
-        failed = sum(!st %in% status_codes[c("ok", "one")]), one = sum(st == status_codes[["one"]]),
-        statuses = paste0(names(tab)[tab > 0], ":", tab[tab > 0], collapse = ";"), stringsAsFactors = FALSE)
-    }
-    pp <- precision_rows(s, v)
-    if (!is.null(pp)) { pp$judged <- FALSE; perf[[length(perf) + 1L]] <- pp }
+    m <- scenario_measures(s, v)
+    perf[[length(perf) + 1L]] <- m$perf
+    fail_rows[[length(fail_rows) + 1L]] <- m$fails
     kept_total <- Reduce(`+`, lapply(arm_labels(s$k), function(a) v$data_row("kept", a)))
     shared <- if (s$outcome == "binary") (v$data_row("kept_outcome_1") == kept_total | v$data_row("kept_outcome_0") == kept_total) & kept_total > 0
       else if (s$outcome == "count") v$data_row("kept_count_0") == kept_total & kept_total > 0 else rep(FALSE, v$reps)
