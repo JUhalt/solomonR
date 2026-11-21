@@ -555,9 +555,16 @@ test_that("results under MLR and ML are those of master (#133)", {
   # fixtures/sem-estimator-master.rds holds results computed on master
   # e2a0d24, after #151 (issue #137) and before the estimators were
   # restricted, with lavaan 0.7-3; fixtures/sem-estimator-master.R made it
-  # and defines the calls. Another lavaan version can change the estimates
-  # in their last digits.
+  # and defines the calls.
   stored <- readRDS(test_path("fixtures", "sem-estimator-master.rds"))
+  # The comparison runs only under the lavaan version that made the stored
+  # results (issue #161). It is to show that the package's own code still
+  # gives master's results, and it shows that only when nothing else has
+  # changed. Under another lavaan version a difference could come from
+  # lavaan itself (its optimizer, its defaults, or its fit measures), and
+  # the comparison would test lavaan rather than the package. The other
+  # tests of this file check the package against lavaan's own results under
+  # any version.
   skip_if(!identical(as.character(utils::packageVersion("lavaan")), stored$lavaan),
           paste("the stored results were computed with lavaan", stored$lavaan))
   now <- sem_estimator_results(stored$data)
