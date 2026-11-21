@@ -1413,7 +1413,15 @@ true_BC <- list(
 # probability of an observed posttest (protocol, "True values").
 integrate_mean <- function(f, post) {
   wt <- if (post == "S1") function(x) 1 - stats::plogis(-1 - 1.5 * x) else function(x) rep(1, length(x))
-  num <- stats::integrate(function(x) f(x) * wt(x) * stats::dnorm(x), -Inf, Inf, rel.tol = 1e-12)$value
+  # Far in the tails the normal density is 0 in floating point, where a
+  # rate can overflow; the product is 0 there.
+  integrand <- function(x) {
+    dn <- stats::dnorm(x)
+    v <- f(x) * wt(x) * dn
+    v[dn == 0] <- 0
+    v
+  }
+  num <- stats::integrate(integrand, -Inf, Inf, rel.tol = 1e-12)$value
   den <- stats::integrate(function(x) wt(x) * stats::dnorm(x), -Inf, Inf, rel.tol = 1e-12)$value
   num / den
 }
