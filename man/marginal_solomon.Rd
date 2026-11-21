@@ -128,6 +128,17 @@ drew no participant kept without a pretest (\code{none_kept}), and the
 number whose kept participants all had the same outcome
 (\code{shared_outcome}). The resamples that failed are counted in
 \code{failures}.
+\item \code{sensitization_check}: for a fit with a pretest covariate (see
+"Standardized and unadjusted contrasts"), a list with \code{estimates}
+(Pretest x Treatment and Treatment | pretested on each \code{scale},
+\code{"standardized"} and \code{"unadjusted"} in \code{analysis}, in the columns of
+an effects table), \code{missing} (whether an outcome is missing), \code{arms}
+and \code{tests} (the selection diagnostic of the fit's
+\code{sensitization_check}), \code{method} (\code{"delta"}, that of the unadjusted
+rows), and \code{failed} (whether the fit without the pretest failed, in
+which case those rows are \code{NA}); absent otherwise, and for fits made
+before it existed. Outside the stable interface (see
+\link{solomon_output}).
 }
 
 The \code{effects} table, \code{conf_level}, and \code{\link[=solomon_output]{tidy()}},
@@ -216,6 +227,27 @@ returns every contrast under both: with full inference for the other set
 under the delta method, and estimates only under the bootstrap, so that
 the resamples are those of the set used. No delta line is given on these
 scales, because no verified source gives one there.
+
+\strong{Standardized and unadjusted contrasts} (issue #143). For a fit with a
+pretest covariate, the result also gives Pretest x Treatment and
+Treatment | pretested from the observed proportions (or rates) of the
+four groups among the participants analyzed: the unadjusted 2 x 2
+contrasts, from the fit without the pretest and the covariates, with
+delta-method intervals, beside the standardized ones, whatever
+\code{method} is. The reporting guidance asks for unadjusted and adjusted
+estimates side by side (Moher et al., 2010, item 18). Treatment |
+pretested is standardized over the pretested participants, while
+Treatment | unpretested has no pretest to standardize over, so when
+treatment changes who drops out the standardized Pretest x Treatment
+carries the unpretested contrast's selection, and the unadjusted one is
+protected when both pretest conditions of each arm lose the same kinds
+of participants; see "Pretest x Treatment when posttests are missing"
+in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. Both contrasts are marginal, so they compare
+like with like on every scale (Daniel et al., 2021). When outcomes are
+missing, the print adds what each compares and the selection shifts of
+the pretested arms. No bias of the standardized contrasts is given on
+these scales, because no linear identity or verified source supplies
+one. Fits made before this element existed give it neither.
 
 Sensitization depends on the scale: an effect can be modified on the
 risk-difference scale and not on the ratio scale, or the reverse. Report
@@ -442,6 +474,10 @@ Cameron, A. C., & Trivedi, P. K. (2013). \emph{Regression analysis of count data
 (2nd ed.). Cambridge University Press.
 https://doi.org/10.1017/CBO9781139013567
 
+Campbell, D. T. (1957). Factors relevant to the validity of experiments in
+social settings. \emph{Psychological Bulletin, 54}(4), 297–312.
+https://doi.org/10.1037/h0040950
+
 Daniel, R., Zhang, J., & Farewell, D. (2021). Making apples from oranges:
 Comparing noncollapsible effect estimators and their standard errors after
 adjustment for different covariate sets. \emph{Biometrical Journal, 63}(3),
@@ -471,6 +507,12 @@ https://doi.org/10.1016/j.jclinepi.2006.12.001
 Marschner, I. C. (2011). glm2: Fitting generalized linear models with
 convergence problems. \emph{The R Journal, 3}(2), 12–15.
 https://doi.org/10.32614/RJ-2011-012
+
+Moher, D., Hopewell, S., Schulz, K. F., Montori, V., Gøtzsche, P. C.,
+Devereaux, P. J., Elbourne, D., Egger, M., & Altman, D. G. (2010). CONSORT
+2010 explanation and elaboration: Updated guidelines for reporting parallel
+group randomised trials. \emph{BMJ, 340}, Article c869.
+https://doi.org/10.1136/bmj.c869
 
 Pustejovsky, J. E., & Tipton, E. (2018). Small-sample methods for
 cluster-robust variance estimation and hypothesis testing in fixed effects

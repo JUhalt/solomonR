@@ -589,6 +589,17 @@ https://doi.org/10.3758/s13428-012-0196-y
 > `fit_solomon_mmrm()` states for outcomes that are not normal
 > ([#57](https://github.com/JUhalt/solomonR/issues/57)).
 
+Bell, M. L., Kenward, M. G., Fairclough, D. L., & Horton, N. J. (2013).
+Differential dropout and bias in randomised controlled trials: When it
+matters and when it may not. *BMJ, 346*, Article e8668.
+https://doi.org/10.1136/bmj.e8668
+
+> Shows that equal dropout rates do not imply unbiased estimates, and that
+> unequal rates do not imply bias (p. 1). *In solomonR:* the statement that
+> equal loss rates do not show equal selection, in `fit_solomon_glm()` and
+> `check_solomon_missing()`
+> ([#143](https://github.com/JUhalt/solomonR/issues/143)).
+
 Bell, R. M., & McCaffrey, D. F. (2002). Bias reduction in standard errors
 for linear regression with multi-stage samples. *Survey Methodology, 28*(2),
 169–181.

@@ -339,7 +339,12 @@
 #' what each handling assumes. Because neither model has a
 #' treatment-by-pretest-score term, the difference of differences among these
 #' adjusted means equals the fitted Pretest x Treatment estimate exactly.
-#' Observed cell means are shown as hollow points for comparison.
+#' Observed cell means are shown as hollow points for comparison. For a fit
+#' with `sensitization_contrast = "unadjusted"` (issue #143), whose primary
+#' Pretest x Treatment is the unadjusted 2 x 2 contrast, the figure draws
+#' the cell means of the model without the pretest, on the participants the
+#' fit analyzed, whose difference of differences is that contrast, and the
+#' caption says so.
 #'
 #' Intervals for the adjusted means use the fit's own covariance matrix and
 #' reference distribution:
@@ -426,8 +431,21 @@ plot_sensitization <- function(fit, bounds = NULL, alpha = 0.05, show_observed =
     stop("`fit` must come from fit_solomon_glm() or fit_solomon_ml().", call. = FALSE)
   }
 
+  # With `sensitization_contrast = "unadjusted"` the primary Pretest x
+  # Treatment is the unadjusted 2 x 2 contrast (issue #143): the plot shows
+  # the cell means of the model without the pretest, whose interaction it
+  # is, and says so.
+  note <- NULL
+  if (identical(fit$sensitization_check$contrast, "unadjusted")) {
+    fit <- .unadjusted_refit(fit)
+    note <- paste0("\nPretest x Treatment: the unadjusted 2 x 2 contrast (sensitization_contrast = ",
+                   "\"unadjusted\");\nthe means are not adjusted for the pretest.")
+  }
+
   if (inherits(fit, "solomon_ngroup")) {
-    return(.plot_ngroup_sensitization(fit, bounds, show_observed))
+    p <- .plot_ngroup_sensitization(fit, bounds, show_observed)
+    if (!is.null(note)) p <- p + ggplot2::labs(caption = paste0(p$labels$caption, note))
+    return(p)
   }
 
   cells <- .sensitization_cells(fit)
@@ -500,6 +518,8 @@ plot_sensitization <- function(fit, bounds = NULL, alpha = 0.05, show_observed =
       " (", .scale_label(tost$scale), "): ", tost$outcome, "."
     )
   }
+
+  if (!is.null(note)) caption <- paste0(caption, note)
 
   p +
     ggplot2::labs(x = NULL, y = cells$y_label, colour = NULL, title = "Pretest sensitization",

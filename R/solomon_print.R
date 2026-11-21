@@ -394,6 +394,11 @@ print.solomon_perm <- function(x, digits = 2, ...) {
       x$contrast
     )
   )
+  # The unadjusted 2 x 2 contrast, when it is primary (issue #143).
+  if (identical(x$sensitization_contrast, "unadjusted")) {
+    cat("Pretest x Treatment: the unadjusted 2 x 2 contrast (sensitization_contrast =",
+        "\"unadjusted\"),\nfrom the model without the pretest\n")
+  }
 
   if (identical(x$level, "cluster")) {
     cat(sprintf("Permuted: whole clusters (%s)\n", x$design))

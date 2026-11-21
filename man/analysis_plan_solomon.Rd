@@ -19,7 +19,8 @@ analysis_plan_solomon(
   title = "Analysis plan for a Solomon four-group study",
   file = NULL,
   pretest_center = c("analyzed", "observed"),
-  missing_pretest = NULL
+  missing_pretest = NULL,
+  sensitization_contrast = c("adjusted", "unadjusted")
 )
 }
 \arguments{
@@ -80,6 +81,13 @@ who have a posttest but no pretest (issue #142): \code{"drop"} or
 \code{NULL} (the default). The plan writes the fit's call with it, and
 states the handling and what it assumes. A longitudinal plan states
 that \code{\link[=fit_solomon_mmrm]{fit_solomon_mmrm()}} excludes them, whatever this says.}
+
+\item{sensitization_contrast}{Which Pretest x Treatment contrast is
+primary (issue #143): \code{"adjusted"} for the pretest (the default) or
+\code{"unadjusted"}, the 2 x 2 analysis of the posttests, as in
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}; see "Pretest x Treatment when posttests are
+missing" there. The plan writes the fit's call with it and states the
+item described under "Which Pretest x Treatment is primary".}
 }
 \value{
 An object of class \code{solomon_analysis_plan}, a list with:
@@ -140,6 +148,35 @@ control, each with and without a pretest. Plans for designs with several
 treatments are not yet supported; see \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} for their
 analysis.
 
+\strong{Which Pretest x Treatment is primary} (issue #143). The plan has an
+item with four parts:
+\itemize{
+\item which Pretest x Treatment contrast is primary, and the value of
+\code{sensitization_contrast}, with the other reported beside it (Moher et
+al., 2010, item 18);
+\item its assumption: for the adjusted contrast, that the unpretested
+groups' completers are balanced on baseline between the treatment
+arms; for the unadjusted contrast, that within each arm both pretest
+conditions lose the same kinds of participants;
+\item a sentence recommending the unadjusted contrast when the treatment may
+change who stays in the study. That recommendation is the package's
+own: it carries over the What Works Clearinghouse's (2022, p. 41)
+criterion for its cautious attrition boundary, an intervention that may
+influence retention, and the advice of the International Conference on
+Harmonisation of Technical Requirements for Registration of
+Pharmaceuticals for Human Use (ICH, 1998, sec. 5.7, p. 26) to nominate
+the unadjusted analysis when the value of an adjustment is in doubt,
+given there for the choice of covariates;
+\item for an adjusted primary contrast with one posttest occasion, a
+sensitivity analysis for selection by arm in the unpretested groups,
+\code{tipping_point_solomon(..., contrast = "Pretest x Treatment", groups = 4)} (experimental), beside the sensitization-specific one that shifts
+the pretested treatment group alone (\code{groups = 1}); the two address
+different departures, and both are reported.
+}
+
+The choice is made before the data are seen, and no test of the data
+changes it.
+
 \strong{The round trip.} The returned object records the confirmatory
 contrasts. Passing it to \code{\link[=report_solomon]{report_solomon()}} as \code{design = list(plan = )}
 makes the report state whether the sensitization analysis was
@@ -178,6 +215,11 @@ Locock, L., Sutton, S., McCambridge, J., & MERIT Collaborative Group.
 study including developmental work and expert workshop. \emph{Health Technology
 Assessment, 25}(55), 1–72. https://doi.org/10.3310/hta25550
 
+International Conference on Harmonisation of Technical Requirements for
+Registration of Pharmaceuticals for Human Use. (1998). \emph{ICH harmonised
+tripartite guideline: Statistical principles for clinical trials E9}.
+https://database.ich.org/sites/default/files/E9_Guideline.pdf
+
 Lakens, D. (2017). Equivalence tests: A practical primer for t tests,
 correlations, and meta-analyses. \emph{Social Psychological and Personality
 Science, 8}(4), 355–362. https://doi.org/10.1177/1948550617697177
@@ -187,6 +229,12 @@ Mallinckrodt, C. H., Lane, P. W., Schnell, D., Peng, Y., & Mancuso, J. P.
 in longitudinal clinical trials. \emph{Drug Information Journal, 42}(4),
 303–319. https://doi.org/10.1177/009286150804200402
 
+Moher, D., Hopewell, S., Schulz, K. F., Montori, V., Gøtzsche, P. C.,
+Devereaux, P. J., Elbourne, D., Egger, M., & Altman, D. G. (2010). CONSORT
+2010 explanation and elaboration: Updated guidelines for reporting parallel
+group randomised trials. \emph{BMJ, 340}, Article c869.
+https://doi.org/10.1136/bmj.c869
+
 Nosek, B. A., Ebersole, C. R., DeHaven, A. C., & Mellor, D. T. (2018). The
 preregistration revolution. \emph{Proceedings of the National Academy of
 Sciences, 115}(11), 2600–2606. https://doi.org/10.1073/pnas.1708274114
@@ -194,6 +242,11 @@ Sciences, 115}(11), 2600–2606. https://doi.org/10.1073/pnas.1708274114
 van 't Veer, A. E., & Giner-Sorolla, R. (2016). Pre-registration in social
 psychology—A discussion and suggested template. \emph{Journal of Experimental
 Social Psychology, 67}, 2–12. https://doi.org/10.1016/j.jesp.2016.03.004
+
+What Works Clearinghouse. (2022). \emph{What Works Clearinghouse procedures and
+standards handbook, version 5.0} (WWC 2022008REV). U.S. Department of
+Education, Institute of Education Sciences, National Center for Education
+Evaluation and Regional Assistance. https://ies.ed.gov/ncee/wwc/Handbooks
 
 White, I. R., Horton, N. J., Carpenter, J., & Pocock, S. J. (2011).
 Strategy for intention to treat analysis in randomised trials with missing

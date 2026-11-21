@@ -29,7 +29,9 @@ fit with a pretest covariate on a noncollapsible link such as the logit,
 (\code{solomonR_link_scale_warning}): on that scale the contrast is nonzero
 whenever the pretest predicts the outcome, even without sensitization
 (Daniel et al., 2021), so a rejection need not reflect sensitization;
-see \code{\link[=marginal_solomon]{marginal_solomon()}}.}
+see \code{\link[=marginal_solomon]{marginal_solomon()}}. For a fit with \code{sensitization_contrast = "unadjusted"} (issue #143), \code{"Pretest x Treatment"} is that
+primary contrast: the model without the pretest is permuted, on the
+participants the fit analyzed, and the print says so.}
 
 \item{reps}{Number of permutations. Default is 5000. In clustered designs
 with at most \code{reps} possible allocations, every allocation is used.}

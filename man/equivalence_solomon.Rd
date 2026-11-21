@@ -135,6 +135,16 @@ effect of 0.3 gave 0.234 at the default center and 0.174 at the observed
 center in a derivation reported on issue #135), which makes a false
 finding of equivalence more likely at either center. The treatment
 contrasts, Pretest x Treatment among them, do not depend on the center.
+
+Pretest x Treatment does depend on whether it is adjusted for the pretest
+when the treatment changes who drops out (issue #143; see "Pretest x
+Treatment when posttests are missing" in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}). The test
+uses the fit's primary contrast, which \code{sensitization_contrast} chose,
+and the print names it. Equivalence of Pretest x Treatment then holds only
+under that contrast's assumption: for the adjusted contrast, that the
+unpretested groups' completers are balanced on baseline between the
+arms; for the unadjusted one, that both pretest conditions of each arm
+lost the same kinds of participants.
 }
 
 \section{Inference}{

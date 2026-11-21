@@ -660,3 +660,52 @@
             .series_and(clauses))
   }))
 }
+
+# The fit without the pretest of a fit of fit_solomon_glm(), one or several
+# treatments, on the participants it analyzed: the model whose Pretest x
+# Treatment is the unadjusted 2 x 2 contrast, with the fit's covariates,
+# family, covariance, clusters, and exposure (issue #143). perm_solomon()
+# and plot_sensitization() use it when `sensitization_contrast =
+# "unadjusted"` made that contrast primary. The covariates are the columns
+# of the fit's data that are not the design's (.design_names()); in a fit
+# with several treatments the treatment indicators and `condition` are
+# the design's too.
+.unadjusted_refit <- function(fit) {
+  d <- fit$data
+  used <- .glm_rows_used(fit)
+  y <- d$y
+  y[!used] <- NA
+  ngroup <- inherits(fit, "solomon_ngroup")
+  design <- c(.design_names(fit), .missing_pretest_column,
+              if (ngroup) c("condition", stats::na.omit(fit$conditions$term)))
+  covariates <- setdiff(names(d), design)
+  family <- if (.is_negbin(fit$family)) "negative_binomial" else fit$family
+  treat <- if (ngroup) d$condition else d$treat
+  control <- if (ngroup) fit$conditions$condition[fit$conditions$role == "control"]
+  suppressWarnings(fit_solomon_glm(
+    y, treat, d$pretested, covariates = if (length(covariates)) d[covariates],
+    robust = fit$robust, cluster = fit$cluster, family = family,
+    exposure = if ("log_exposure" %in% names(d)) exp(d$log_exposure),
+    conf_level = fit$conf_level, control = control,
+    contrasts = if (ngroup) .refit_contrasts(fit) else "control",
+    adjust = if (ngroup) fit$adjust else "holm"
+  ))
+}
+
+# The `contrasts` of a fit with several treatments, as fit_solomon_glm()
+# takes them: "control" or "pairwise" when the weights are those, and
+# otherwise the weights as a named list.
+.refit_contrasts <- function(fit) {
+  w <- fit$weights
+  conditions <- fit$conditions$condition
+  control <- conditions[fit$conditions$role == "control"]
+  treatments <- conditions[fit$conditions$role == "treatment"]
+  for (type in c("control", "pairwise")) {
+    ref <- .ngroup_weights(type, control, treatments)
+    if (identical(dim(ref), dim(w)) && identical(rownames(ref), rownames(w)) &&
+        isTRUE(all.equal(unname(ref), unname(w[, colnames(ref), drop = FALSE])))) {
+      return(type)
+    }
+  }
+  stats::setNames(lapply(rownames(w), function(r) w[r, ]), rownames(w))
+}

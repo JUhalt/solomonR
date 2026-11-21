@@ -63,7 +63,12 @@ model's scale, and the figure stops with an error of class
 what each handling assumes. Because neither model has a
 treatment-by-pretest-score term, the difference of differences among these
 adjusted means equals the fitted Pretest x Treatment estimate exactly.
-Observed cell means are shown as hollow points for comparison.
+Observed cell means are shown as hollow points for comparison. For a fit
+with \code{sensitization_contrast = "unadjusted"} (issue #143), whose primary
+Pretest x Treatment is the unadjusted 2 x 2 contrast, the figure draws
+the cell means of the model without the pretest, on the participants the
+fit analyzed, whose difference of differences is that contrast, and the
+caption says so.
 
 Intervals for the adjusted means use the fit's own covariance matrix and
 reference distribution:

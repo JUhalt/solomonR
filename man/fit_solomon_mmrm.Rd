@@ -98,6 +98,20 @@ their pretest was missing (see Details).
 \item \code{pretest} (whether pretest scores were supplied) and \code{data} (the
 design indicators of each participant), which solomonR's own
 functions use.
+\item \code{sensitization_check}: with \code{y_pre}, Pretest x Treatment adjusted and
+unadjusted for the pretest (issue #143), a list with \code{estimates} (at
+each occasion and their change, in the columns of \code{effects}, with
+\code{analysis} and \code{primary}), \code{gap} (at each occasion, the \code{gap}, the
+pretest \code{slope} and \code{slope_se}, the \code{selection} by arm, the \code{bias}
+I_t with \code{bias_se_fixed}, \code{bias_conf_low_fixed},
+\code{bias_conf_high_fixed}, \code{bias_se_delta}, \code{bias_conf_low_delta}, and
+\code{bias_conf_high_delta}, \code{sd_posttest}, and \code{bias_sd}), \code{arms} (the
+selection shift of each pretested arm, with \code{shift_se}), \code{missing},
+\code{bias_reason} (\code{NULL}, or \code{"no_pretested_dropouts"} when no
+pretested participant lacks every posttest while an unpretested one
+does, so that the dropouts' rows may have been removed),
+\code{comparator_covariance}, \code{comparator_error}, \code{df_method}, and
+\code{conf_level}. Outside the stable interface (see \link{solomon_output}).
 }
 
 The \code{effects} table, \code{conf_level}, and \code{\link[=solomon_output]{tidy()}},
@@ -180,6 +194,38 @@ the default was unbiased and \code{"observed"} biased by -0.18 at both
 occasions; when only the pretested groups lost them by baseline, and the
 unpretested at random, the reverse held (+0.18 at the default). It is a
 check, not a simulation study.
+\item \strong{Pretest x Treatment adjusted and unadjusted} (issue #143). With
+\code{y_pre}, the fit also fits the model without the pretest, with one
+covariance for all four groups, as without \code{y_pre}, on the same
+participants, and the print gives both Pretest x Treatment contrasts at
+each occasion and their change, as the reporting guidance asks for an
+adjusted analysis (Moher et al., 2010, item 18); see "Pretest x
+Treatment when posttests are missing" in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. In a
+mixed model no exact identity explains their difference. Each
+pretested arm's selection shift is taken by who the fit excludes: the
+mean pretest of the pretested participants with at least one posttest
+minus that of every pretested participant with a pretest, the
+convention of the pretest center above. If both pretest conditions of
+each arm lost the same kinds of participants before the first
+posttest, the adjusted contrast at occasion t is off by I_t = -b_t (s_T
+\itemize{
+\item s_C), b_t being that occasion's pretest slope (\code{pretest_slope}); its
+standard error treats b_t as fixed or adds its variance from the mixed
+model's covariance, and both intervals are stored. Four things limit
+this. Later loss that depends on earlier observed posttests is handled
+under missing at random in both pretest conditions (Fitzmaurice et al.,
+2011, pp. 497, 505), up to a small error when arms that share a
+covariance were selected differently before the first posttest: the
+slope of a later posttest on an earlier one then differs between them.
+Loss before the first posttest is not handled: participants with no
+posttest are excluded, and in the unpretested groups their loss stays
+unseen. "Change in Pretest x Treatment" carries -(b_last - b_first)
+(s_T - s_C) of that bias, the difference of the slopes times the
+selection by arm. And with intermittent loss, I_t is approximate: in
+an unpretested arm a missing first posttest is reached only through the
+later posttests, and only as far as they are missing at random given
+them.
+}
 \item \strong{Covariance.} Unstructured within participant, estimated by
 restricted maximum likelihood (Laird & Ware, 1982). With a pretest, it
 is estimated separately for pretested and unpretested participants: the
@@ -348,6 +394,10 @@ mixed model to analyze nonnormal data distributions in longitudinal
 designs. \emph{Behavior Research Methods, 44}(4), 1224–1238.
 https://doi.org/10.3758/s13428-012-0196-y
 
+Campbell, D. T. (1957). Factors relevant to the validity of experiments in
+social settings. \emph{Psychological Bulletin, 54}(4), 297–312.
+https://doi.org/10.1037/h0040950
+
 Entwisle, D. R. (1961). Interactive effects of pretesting. \emph{Educational and
 Psychological Measurement, 21}(3), 607–620.
 https://doi.org/10.1177/001316446102100307
@@ -387,6 +437,12 @@ parameters is not satisfied in the mixed model for repeated measures
 analysis. \emph{Statistics in Medicine, 39}(9), 1264–1274.
 https://doi.org/10.1002/sim.8474
 
+Moher, D., Hopewell, S., Schulz, K. F., Montori, V., Gøtzsche, P. C.,
+Devereaux, P. J., Elbourne, D., Egger, M., & Altman, D. G. (2010). CONSORT
+2010 explanation and elaboration: Updated guidelines for reporting parallel
+group randomised trials. \emph{BMJ, 340}, Article c869.
+https://doi.org/10.1136/bmj.c869
+
 Sabanes Bove, D., Li, L., Dedic, J., Kelkhoff, D., Kunzmann, K., Lang, B.
 M., Stock, C., Wang, Y., James, D., Sidi, J., Leibovitz, D., Sjoberg, D.
 D., Krieger, N. I., Panagos, A., & Jones, J. (2026). \emph{mmrm: Mixed models
@@ -407,6 +463,11 @@ in Medicine, 29}(27), 2825–2837. https://doi.org/10.1002/sim.4073
 Welch, B. L. (1947). The generalization of "Student's" problem when several
 different population variances are involved. \emph{Biometrika, 34}(1–2), 28–35.
 https://doi.org/10.1093/biomet/34.1-2.28
+
+What Works Clearinghouse. (2022). \emph{What Works Clearinghouse procedures and
+standards handbook, version 5.0} (WWC 2022008REV). U.S. Department of
+Education, Institute of Education Sciences, National Center for Education
+Evaluation and Regional Assistance. https://ies.ed.gov/ncee/wwc/Handbooks
 }
 \seealso{
 \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} for a single posttest occasion; \link{jordaan2014}
