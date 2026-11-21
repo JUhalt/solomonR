@@ -73,6 +73,35 @@
 #' treatments are not yet supported; see [fit_solomon_glm()] for their
 #' analysis.
 #'
+#' **Which Pretest x Treatment is primary** (issue #143). The plan has an
+#' item with four parts:
+#'
+#' - which Pretest x Treatment contrast is primary, and the value of
+#'   `sensitization_contrast`, with the other reported beside it (Moher et
+#'   al., 2010, item 18);
+#' - its assumption: for the adjusted contrast, that the unpretested
+#'   groups' completers are balanced on baseline between the treatment
+#'   arms; for the unadjusted contrast, that within each arm both pretest
+#'   conditions lose the same kinds of participants;
+#' - a sentence recommending the unadjusted contrast when the treatment may
+#'   change who stays in the study. That recommendation is the package's
+#'   own: it carries over the What Works Clearinghouse's (2022, p. 41)
+#'   criterion for its cautious attrition boundary, an intervention that may
+#'   influence retention, and the advice of the International Conference on
+#'   Harmonisation of Technical Requirements for Registration of
+#'   Pharmaceuticals for Human Use (ICH, 1998, sec. 5.7, p. 26) to nominate
+#'   the unadjusted analysis when the value of an adjustment is in doubt,
+#'   given there for the choice of covariates;
+#' - for an adjusted primary contrast with one posttest occasion, a
+#'   sensitivity analysis for selection by arm in the unpretested groups,
+#'   `tipping_point_solomon(..., contrast = "Pretest x Treatment", groups =
+#'   4)` (experimental), beside the sensitization-specific one that shifts
+#'   the pretested treatment group alone (`groups = 1`); the two address
+#'   different departures, and both are reported.
+#'
+#' The choice is made before the data are seen, and no test of the data
+#' changes it.
+#'
 #' **The round trip.** The returned object records the confirmatory
 #' contrasts. Passing it to [report_solomon()] as `design = list(plan = )`
 #' makes the report state whether the sensitization analysis was
@@ -122,6 +151,12 @@
 #'   `NULL` (the default). The plan writes the fit's call with it, and
 #'   states the handling and what it assumes. A longitudinal plan states
 #'   that [fit_solomon_mmrm()] excludes them, whatever this says.
+#' @param sensitization_contrast Which Pretest x Treatment contrast is
+#'   primary (issue #143): `"adjusted"` for the pretest (the default) or
+#'   `"unadjusted"`, the 2 x 2 analysis of the posttests, as in
+#'   [fit_solomon_glm()]; see "Pretest x Treatment when posttests are
+#'   missing" there. The plan writes the fit's call with it and states the
+#'   item described under "Which Pretest x Treatment is primary".
 #'
 #' @return An object of class `solomon_analysis_plan`, a list with:
 #'   - `text`: the lines of the plan, in Markdown.
@@ -152,6 +187,11 @@
 #' study including developmental work and expert workshop. *Health Technology
 #' Assessment, 25*(55), 1–72. https://doi.org/10.3310/hta25550
 #'
+#' International Conference on Harmonisation of Technical Requirements for
+#' Registration of Pharmaceuticals for Human Use. (1998). *ICH harmonised
+#' tripartite guideline: Statistical principles for clinical trials E9*.
+#' https://database.ich.org/sites/default/files/E9_Guideline.pdf
+#'
 #' Lakens, D. (2017). Equivalence tests: A practical primer for t tests,
 #' correlations, and meta-analyses. *Social Psychological and Personality
 #' Science, 8*(4), 355–362. https://doi.org/10.1177/1948550617697177
@@ -161,6 +201,12 @@
 #' in longitudinal clinical trials. *Drug Information Journal, 42*(4),
 #' 303–319. https://doi.org/10.1177/009286150804200402
 #'
+#' Moher, D., Hopewell, S., Schulz, K. F., Montori, V., Gøtzsche, P. C.,
+#' Devereaux, P. J., Elbourne, D., Egger, M., & Altman, D. G. (2010). CONSORT
+#' 2010 explanation and elaboration: Updated guidelines for reporting parallel
+#' group randomised trials. *BMJ, 340*, Article c869.
+#' https://doi.org/10.1136/bmj.c869
+#'
 #' Nosek, B. A., Ebersole, C. R., DeHaven, A. C., & Mellor, D. T. (2018). The
 #' preregistration revolution. *Proceedings of the National Academy of
 #' Sciences, 115*(11), 2600–2606. https://doi.org/10.1073/pnas.1708274114
@@ -168,6 +214,11 @@
 #' van 't Veer, A. E., & Giner-Sorolla, R. (2016). Pre-registration in social
 #' psychology—A discussion and suggested template. *Journal of Experimental
 #' Social Psychology, 67*, 2–12. https://doi.org/10.1016/j.jesp.2016.03.004
+#'
+#' What Works Clearinghouse. (2022). *What Works Clearinghouse procedures and
+#' standards handbook, version 5.0* (WWC 2022008REV). U.S. Department of
+#' Education, Institute of Education Sciences, National Center for Education
+#' Evaluation and Regional Assistance. https://ies.ed.gov/ncee/wwc/Handbooks
 #'
 #' White, I. R., Horton, N. J., Carpenter, J., & Pocock, S. J. (2011).
 #' Strategy for intention to treat analysis in randomised trials with missing
@@ -202,8 +253,10 @@ analysis_plan_solomon <- function(plan = NULL,
                                   title = "Analysis plan for a Solomon four-group study",
                                   file = NULL,
                                   pretest_center = c("analyzed", "observed"),
-                                  missing_pretest = NULL) {
+                                  missing_pretest = NULL,
+                                  sensitization_contrast = c("adjusted", "unadjusted")) {
   direction <- match.arg(direction)
+  sensitization_contrast <- match.arg(sensitization_contrast)
   sensitization <- match.arg(sensitization)
   pretest_center <- match.arg(pretest_center)
   # The handling of pretested participants without a pretest (issue #142):
@@ -215,6 +268,12 @@ analysis_plan_solomon <- function(plan = NULL,
   center_arg <- if (pretest_center == "observed") ", pretest_center = \"observed\"" else ""
   missing_arg <- if (missing_pretest != .missing_pretest_default()) {
     sprintf(", missing_pretest = \"%s\"", missing_pretest)
+  } else {
+    ""
+  }
+  # The primary Pretest x Treatment (issue #143): none for the default.
+  sensitization_arg <- if (sensitization_contrast == "unadjusted") {
+    ", sensitization_contrast = \"unadjusted\""
   } else {
     ""
   }
@@ -298,6 +357,7 @@ analysis_plan_solomon <- function(plan = NULL,
   )
   if (sensitization == "equivalence") keys <- c(keys, "lakens2017", "schuirmann1987")
   if (!longitudinal) keys <- c(keys, "groenwold2012")
+  keys <- c(keys, "moher2010", "wwc2022", "ich1998")
   if (longitudinal) {
     keys <- setdiff(c(keys, "mallinckrodt2008", "fitzmaurice2011"),
                     c("mackinnon1985", "long2000", "carpenter2023"))
@@ -390,13 +450,14 @@ analysis_plan_solomon <- function(plan = NULL,
     if (longitudinal) {
       sprintf("The four Solomon contrasts at each occasion, and the change in the Pretest x Treatment contrast from the first occasion to the last, are estimated with a mixed model for repeated measures, `fit_solomon_mmrm(y_post, treat, pretested, id, occasion, y_pre%s)` (Mallinckrodt et al., 2008): occasion, treatment, pretesting, and all their interactions, adjusting for the pretest score among pretested participants at each occasion (Lin, 2013; Newman et al., 1990), with an unstructured covariance estimated separately for pretested and unpretested participants by restricted maximum likelihood, and Kenward-Roger degrees of freedom (Kenward & Roger, 1997, as cited in Fitzmaurice et al., 2011, p. 101). If the unstructured model does not converge, the fallback structures of `fit_solomon_mmrm()` are used, chosen by AIC.", center_arg)
     } else {
-      sprintf("The four Solomon contrasts are estimated with one linear model for all four groups, `fit_solomon_glm(y_post, treat, pretested, y_pre%s)`: treatment, pretesting, and their interaction, adjusting for the pretest score among pretested participants (Lin, 2013; Newman et al., 1990), with HC3 standard errors (MacKinnon & White, 1985; Long & Ervin, 2000).", paste0(center_arg, missing_arg))
+      sprintf("The four Solomon contrasts are estimated with one linear model for all four groups, `fit_solomon_glm(y_post, treat, pretested, y_pre%s)`: treatment, pretesting, and their interaction, adjusting for the pretest score among pretested participants (Lin, 2013; Newman et al., 1990), with HC3 standard errors (MacKinnon & White, 1985; Long & Ervin, 2000).", paste0(center_arg, missing_arg, sensitization_arg))
     },
     "",
     .plan_bullets(c(
       sprintf("**Confirmatory contrasts:** %s%s.", paste(confirmatory, collapse = " and "), at),
       h1_test,
       sens_analysis,
+      .plan_sensitization_item(sensitization_contrast, longitudinal),
       "**Multiple testing.** [How the confirmatory tests control the error rate, or why no correction is needed.]",
       "**Other contrasts.** The treatment effect within each pretest condition is reported as a secondary result."
     )),
@@ -432,7 +493,10 @@ analysis_plan_solomon <- function(plan = NULL,
       } else {
         sprintf("**Sensitivity analysis.** `tipping_point_solomon(..., groups = %s)` shifts the imputed posttests of the %s from -1 to 1 standard deviation and reports the offset at which each confirmatory conclusion changes (White et al., 2011; Carpenter et al., 2023).", tipping_code, tipping_label)
       },
-      if (sens_confirmatory && !longitudinal) "**Sensitization-specific sensitivity analysis.** `tipping_point_solomon(..., contrast = \"Pretest x Treatment\", groups = 1)` shifts the imputed posttests of the pretested treatment group alone, the departure from missing at random that bears on the sensitization contrast."
+      if (sens_confirmatory && !longitudinal) "**Sensitization-specific sensitivity analysis.** `tipping_point_solomon(..., contrast = \"Pretest x Treatment\", groups = 1)` shifts the imputed posttests of the pretested treatment group alone, the departure from missing at random that bears on the sensitization contrast.",
+      # For an adjusted primary Pretest x Treatment, selection by arm in the
+      # unpretested groups (issue #143).
+      if (sensitization_contrast == "adjusted" && !longitudinal) "**Sensitivity analysis for selection by arm in the unpretested groups.** `tipping_point_solomon(..., contrast = \"Pretest x Treatment\", groups = 4)` (experimental) shifts the imputed posttests of the unpretested control group alone, and `groups = 3` those of the unpretested treatment group: the departure that the adjusted contrast's assumption rules out. It addresses a different departure from the sensitization-specific analysis above, and both are reported."
     )),
     "",
     "## 4. Deviations from this plan (SPIRIT 25)",
@@ -457,7 +521,7 @@ analysis_plan_solomon <- function(plan = NULL,
         confirmatory = confirmatory, direction = direction, sensitization = sensitization,
         equivalence_bound = equivalence_bound, alpha = alpha, tipping_groups = tipping_groups,
         outcome = outcome, treatment = treatment, pretest_center = pretest_center,
-        missing_pretest = missing_pretest
+        missing_pretest = missing_pretest, sensitization_contrast = sensitization_contrast
       ),
       date = Sys.Date()
     ),
@@ -473,4 +537,52 @@ analysis_plan_solomon <- function(plan = NULL,
 print.solomon_analysis_plan <- function(x, ...) {
   cat(x$text, sep = "\n")
   invisible(x)
+}
+
+# The plan's item on which Pretest x Treatment is primary (issue #143; the
+# decision record posted there, section 5): the contrast and the value of
+# `sensitization_contrast`, its assumption, the template's recommendation
+# of the unadjusted contrast when the treatment may change who stays (the
+# package's own, carrying over What Works Clearinghouse, 2022, p. 41, and
+# ICH, 1998, sec. 5.7), and that the choice is made before the data are
+# seen. The sensitivity analysis for selection by arm in the unpretested
+# groups is in the missing-data section.
+.plan_sensitization_item <- function(contrast, longitudinal) {
+  which <- if (contrast == "adjusted") {
+    paste(
+      "The Pretest x Treatment contrast adjusted for the pretest is primary",
+      if (longitudinal) "(the default of `fit_solomon_mmrm()`)" else
+        "(`sensitization_contrast = \"adjusted\"`, the default)",
+      "and the unadjusted 2 x 2 contrast of the posttests is reported beside it (Moher et",
+      "al., 2010, item 18). The adjusted contrast assumes that the unpretested groups'",
+      "completers are balanced on baseline between the treatment arms; the unadjusted one",
+      "assumes instead that, within each arm, the pretested and unpretested groups lose the",
+      "same kinds of participants."
+    )
+  } else {
+    paste(
+      "The Pretest x Treatment contrast unadjusted for the pretest, the 2 x 2 analysis of",
+      "the posttests, is primary",
+      if (longitudinal) {
+        "(from the model without the pretest that `fit_solomon_mmrm()` reports beside the adjusted one),"
+      } else {
+        "(`sensitization_contrast = \"unadjusted\"`),"
+      },
+      "because [the treatment may change who stays in the study]; the adjusted contrast is",
+      "reported beside it (Moher et al., 2010, item 18). The unadjusted contrast assumes",
+      "that, within each arm, the pretested and unpretested groups lose the same kinds of",
+      "participants; the adjusted one assumes instead that the unpretested groups'",
+      "completers are balanced on baseline between the treatment arms."
+    )
+  }
+  paste(
+    "**Which Pretest x Treatment is primary.**", which,
+    "[When the treatment may change who stays in the study, name the unadjusted contrast as",
+    "primary: this template recommends it, carrying over the What Works Clearinghouse's",
+    "(2022, p. 41) caution for an intervention that may influence retention and the advice",
+    "of the International Conference on Harmonisation of Technical Requirements for",
+    "Registration of Pharmaceuticals for Human Use (ICH, 1998, sec. 5.7) to nominate the",
+    "unadjusted analysis when the value of an adjustment is in doubt.] The choice is made",
+    "before the data are seen, and no test of the data changes it."
+  )
 }
