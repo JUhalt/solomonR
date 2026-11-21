@@ -1088,7 +1088,7 @@ check3 <- function(s, vals) {
       if (!any(ok)) next
       for (q in c("estimate", "std_error")) {
         out[[length(out) + 1L]] <- agreement_rows("3. Treatment | unpretested", m, q, by_key(vals, kk(m), q)[ok],
-          by_key(vals, kk("REF"), q)[ok], tol, relative = FALSE, scale = st[2], center = "A",
+          by_key(vals, kk("REF"), q)[ok], tol, relative = q == "std_error", scale = st[2], center = "A",
           comparison = un$comparison[ok], contrast = un$contrast[ok])
       }
     }
@@ -1111,8 +1111,8 @@ check4 <- function(d, s, fitR) {
   rbind(
     agreement_rows("4. no missing pretest", "REF", "estimate", b$estimate, a$estimate, tol_same, scale = "model",
                    center = "A", comparison = if ("comparison" %in% names(a)) a$comparison else "", contrast = a$contrast),
-    agreement_rows("4. no missing pretest", "REF", "std_error", b$std.error, a$std.error, tol_same, scale = "model",
-                   center = "A", comparison = if ("comparison" %in% names(a)) a$comparison else "", contrast = a$contrast))
+    agreement_rows("4. no missing pretest", "REF", "std_error", b$std.error, a$std.error, tol_same, relative = TRUE,
+                   scale = "model", center = "A", comparison = if ("comparison" %in% names(a)) a$comparison else "", contrast = a$contrast))
 }
 
 # Agreement check 5: the arm check computed directly against item 7d of
