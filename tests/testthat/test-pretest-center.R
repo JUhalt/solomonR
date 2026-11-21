@@ -204,6 +204,11 @@ test_that("with the default center, results equal those of master (a6c771a)", {
         ref[["p_perm"]] <- c("perm ATE (avg over pretest)" = 0.04, "perm Pretest x Treatment" = 0.32)[[name]]
       }
       info <- paste(name, part)
+      # Issue #143 added the unadjusted Pretest x Treatment to printed
+      # output and reports; it is dropped before comparing.
+      if (part == "text") got <- drop_sensitization_lines(got)
+      if (part == "sentences") got <- drop_sensitization_sentences(got)
+      if (part == "table") got <- drop_sensitization_rows(got)
       if (part %in% c("text", "sentences")) {
         if (grepl("complete|classic", name)) {
           expect_identical(rounding_differences(got, ref, stored$results[[name]], now[[name]],

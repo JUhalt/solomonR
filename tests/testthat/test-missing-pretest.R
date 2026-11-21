@@ -2308,6 +2308,11 @@ test_that("\"drop\", and fits without a missing pretest, give the results of mas
         ref <- stored$results[[name]][[part]]
         got <- now[[name]][[part]]
         info <- paste(run, name, part)
+        # Issue #143 added the unadjusted Pretest x Treatment to printed
+        # output and reports; it is dropped before comparing.
+        if (part == "text") got <- drop_sensitization_lines(got)
+        if (part == "sentences") got <- drop_sensitization_sentences(got)
+        if (part == "table") got <- drop_sensitization_rows(got)
         if (part == "warnings") {
           # The warning on missing pretests now has a class.
           if (!complete) ref[ref == "simpleWarning"] <- "solomonR_missing_pretest_warning"

@@ -32,6 +32,9 @@
       treated participants, 95% CI [-3.27, 6.23], t(115) = 0.62, p = .538; their
       average, the pretest main effect, was 2.45, 95% CI [-1.09, 5.99], t(115) =
       1.37, p = .174.
+      Unadjusted for the pretest (the 2 x 2 analysis of the posttests), the Pretest
+      x Treatment interaction was -1.90, 95% CI [-8.97, 5.17], t(116) = -0.53, p =
+      .596.
       
       References
       
@@ -48,6 +51,12 @@
           covariance matrix estimators with improved finite sample properties.
           Journal of Econometrics, 29(3), 305–325.
           https://doi.org/10.1016/0304-4076(85)90158-7
+      
+      Moher, D., Hopewell, S., Schulz, K. F., Montori, V., Gøtzsche, P. C.,
+          Devereaux, P. J., Elbourne, D., Egger, M., & Altman, D. G. (2010).
+          CONSORT 2010 explanation and elaboration: Updated guidelines for
+          reporting parallel group randomised trials. BMJ, 340, Article c869.
+          https://doi.org/10.1136/bmj.c869
       
       Newman, I., Benz, C., & Williams, J. D. (1990). Alternatives in analyzing the
           Solomon four group design. Multiple Linear Regression Viewpoints, 17(2),

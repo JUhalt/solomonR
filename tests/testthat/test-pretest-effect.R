@@ -290,9 +290,12 @@ test_that("report_solomon() writes a pretest-effect sentence", {
   expect_match(sentence, sprintf("was %.2f among control participants, 95%% CI [%.2f, %.2f]",
                                  pc$estimate, pc$conf.low, pc$conf.high), fixed = TRUE)
   expect_match(sentence, "the pretest main effect, was 2.45", fixed = TRUE)
-  # The four treatment sentences come first, unchanged.
+  # The four treatment sentences come first, unchanged; the sentence of
+  # issue #143 on the unadjusted Pretest x Treatment follows the pretest
+  # effects.
   expect_match(r$results[1], "^The average treatment effect across pretest conditions")
-  expect_length(r$results, 5L)
+  expect_length(r$results, 6L)
+  expect_match(r$results[6], "^Unadjusted for the pretest")
 
   # Without a pretest covariate there is no center to state.
   plain <- report_solomon(fit_solomon_glm(y_post, treat, pretested, data = solomon_example))
