@@ -1067,6 +1067,27 @@
 #' the resamples are those of the set used. No delta line is given on these
 #' scales, because no verified source gives one there.
 #'
+#' **Standardized and unadjusted contrasts** (issue #143). For a fit with a
+#' pretest covariate, the result also gives Pretest x Treatment and
+#' Treatment | pretested from the observed proportions (or rates) of the
+#' four groups among the participants analyzed: the unadjusted 2 x 2
+#' contrasts, from the fit without the pretest and the covariates, with
+#' delta-method intervals, beside the standardized ones, whatever
+#' `method` is. The reporting guidance asks for unadjusted and adjusted
+#' estimates side by side (Moher et al., 2010, item 18). Treatment |
+#' pretested is standardized over the pretested participants, while
+#' Treatment | unpretested has no pretest to standardize over, so when
+#' treatment changes who drops out the standardized Pretest x Treatment
+#' carries the unpretested contrast's selection, and the unadjusted one is
+#' protected when both pretest conditions of each arm lose the same kinds
+#' of participants; see "Pretest x Treatment when posttests are missing"
+#' in [fit_solomon_glm()]. Both contrasts are marginal, so they compare
+#' like with like on every scale (Daniel et al., 2021). When outcomes are
+#' missing, the print adds what each compares and the selection shifts of
+#' the pretested arms. No bias of the standardized contrasts is given on
+#' these scales, because no linear identity or verified source supplies
+#' one. Fits made before this element existed give it neither.
+#'
 #' Sensitization depends on the scale: an effect can be modified on the
 #' risk-difference scale and not on the ratio scale, or the reverse. Report
 #' the scale with every result.
@@ -1365,6 +1386,17 @@
 #'     number whose kept participants all had the same outcome
 #'     (`shared_outcome`). The resamples that failed are counted in
 #'     `failures`.
+#'   - `sensitization_check`: for a fit with a pretest covariate (see
+#'     "Standardized and unadjusted contrasts"), a list with `estimates`
+#'     (Pretest x Treatment and Treatment | pretested on each `scale`,
+#'     `"standardized"` and `"unadjusted"` in `analysis`, in the columns of
+#'     an effects table), `missing` (whether an outcome is missing), `arms`
+#'     and `tests` (the selection diagnostic of the fit's
+#'     `sensitization_check`), `method` (`"delta"`, that of the unadjusted
+#'     rows), and `failed` (whether the fit without the pretest failed, in
+#'     which case those rows are `NA`); absent otherwise, and for fits made
+#'     before it existed. Outside the stable interface (see
+#'     [solomon_output]).
 #'
 #'   The `effects` table, `conf_level`, and [`tidy()`][solomon_output],
 #'   which returns the table, are the stable interface of the result; see
@@ -1382,6 +1414,10 @@
 #' Cameron, A. C., & Trivedi, P. K. (2013). *Regression analysis of count data*
 #' (2nd ed.). Cambridge University Press.
 #' https://doi.org/10.1017/CBO9781139013567
+#'
+#' Campbell, D. T. (1957). Factors relevant to the validity of experiments in
+#' social settings. *Psychological Bulletin, 54*(4), 297–312.
+#' https://doi.org/10.1037/h0040950
 #'
 #' Daniel, R., Zhang, J., & Farewell, D. (2021). Making apples from oranges:
 #' Comparing noncollapsible effect estimators and their standard errors after
@@ -1412,6 +1448,12 @@
 #' Marschner, I. C. (2011). glm2: Fitting generalized linear models with
 #' convergence problems. *The R Journal, 3*(2), 12–15.
 #' https://doi.org/10.32614/RJ-2011-012
+#'
+#' Moher, D., Hopewell, S., Schulz, K. F., Montori, V., Gøtzsche, P. C.,
+#' Devereaux, P. J., Elbourne, D., Egger, M., & Altman, D. G. (2010). CONSORT
+#' 2010 explanation and elaboration: Updated guidelines for reporting parallel
+#' group randomised trials. *BMJ, 340*, Article c869.
+#' https://doi.org/10.1136/bmj.c869
 #'
 #' Pustejovsky, J. E., & Tipton, E. (2018). Small-sample methods for
 #' cluster-robust variance estimation and hypothesis testing in fixed effects
@@ -2081,6 +2123,12 @@ marginal_solomon <- function(fit, scale = c("difference", "ratio", "odds_ratio")
   missing <- .marginal_missing_pretest(fit, effects, scale, pretest_center, other_handling)
   out[names(missing)] <- missing
   if (indicator && method == "bootstrap") out$indicator_refits <- refits
+  # The unadjusted 2 x 2 contrasts beside the standardized ones (issue
+  # #143), for a fit that holds `sensitization_check`.
+  if (pretest_adjusted && other_handling) {
+    sensitization <- .marginal_sensitization(fit, effects, scale, conf_level)
+    if (!is.null(sensitization)) out$sensitization_check <- sensitization
+  }
   out
 }
 
@@ -2154,6 +2202,9 @@ print.solomon_marginal <- function(x, digits = 3, ...) {
       cat("\n", paste(vapply(lines, .wrap_lines, ""), collapse = "\n"), "\n", sep = "")
     }
   }
+  # The standardized and unadjusted contrasts (issue #143).
+  sensitization <- .marginal_sensitization_block(x, digits)
+  if (length(sensitization)) cat("\n", paste(sensitization, collapse = "\n"), "\n", sep = "")
   # Pretested participants without a pretest (issue #142).
   .missing_pretest_output(x, digits, marginal = TRUE)
   cat("\nSensitization depends on the scale; report the scale with every result.\n")
@@ -2299,4 +2350,113 @@ print.solomon_fisher <- function(x, digits = 3, ...) {
     "the Pretest x Treatment interaction. See marginal_solomon()."
   )), "\n", sep = "")
   invisible(x)
+}
+
+# ---- Standardized and unadjusted contrasts (issue #143) ----------------------------
+
+# The unadjusted 2 x 2 contrasts of a fit with a pretest, for
+# marginal_solomon() (issue #143; the decision record posted there, section
+# 5): the contrasts of the observed proportions (or rates) of the four
+# cells, from the saturated fit without the pretest and the covariates on
+# the participants the fit analyzed, by the delta method on the scales of
+# `scale`. Both they and the standardized contrasts are marginal, so the two
+# compare like with like on every scale (Daniel et al., 2021). Returns the
+# element `sensitization_check` of the result: `estimates`, Pretest x
+# Treatment and Treatment | pretested on each scale, `"standardized"` and
+# `"unadjusted"` (`analysis`); `missing`, whether an
+# outcome is missing; `arms` and `tests`, the selection diagnostic of the
+# fit's `sensitization_check`; and `method`, "delta". No bias I is given on
+# these scales: no linear identity or verified source supplies one. NULL
+# for fits without `sensitization_check` (no pretest, or made before #143),
+# so that their results are as before.
+.marginal_sensitization <- function(fit, effects, scale, conf_level) {
+  sc <- fit$sensitization_check
+  if (is.null(sc)) return(NULL)
+  used <- .glm_rows_used(fit)
+  d <- fit$data[used, , drop = FALSE]
+  family <- if (.is_negbin(fit$family)) "negative_binomial" else fit$family
+  cmp <- tryCatch(suppressWarnings(fit_solomon_glm(
+    d$y, d$treat, d$pretested, family = family, robust = fit$robust,
+    cluster = if (identical(fit$robust, "CR2")) fit$cluster[used],
+    exposure = if ("log_exposure" %in% names(d)) exp(d$log_exposure),
+    conf_level = conf_level
+  )), error = function(e) NULL)
+  rows <- c("Pretest x Treatment", "Treatment | pretested")
+  standardized <- effects[effects$contrast %in% rows, , drop = FALSE]
+  unadjusted <- standardized
+  unadjusted[.solomon_effect_columns[-1]] <- NA_real_
+  if (!is.null(cmp)) {
+    m <- tryCatch(suppressWarnings(.marginal_solomon(
+      cmp, scale = scale, method = "delta", conf_level = conf_level, other_handling = FALSE
+    )), error = function(e) NULL)
+    if (!is.null(m)) {
+      e <- m$effects
+      unadjusted <- e[match(paste(standardized$scale, standardized$contrast),
+                            paste(e$scale, e$contrast)), names(standardized), drop = FALSE]
+    }
+  }
+  standardized$analysis <- "standardized"
+  unadjusted$analysis <- "unadjusted"
+  both <- rbind(standardized, unadjusted)
+  both <- both[order(match(both$scale, unique(both$scale)), match(both$contrast, rows),
+                     both$analysis != "standardized"), , drop = FALSE]
+  list(
+    estimates = .effects_table(both, keys = c("scale", "analysis")),
+    missing = isTRUE(sc$missing),
+    arms = sc$arms,
+    tests = sc$tests,
+    method = "delta",
+    failed = is.null(cmp)
+  )
+}
+
+# The printed lines of a marginal_solomon() result on the standardized and
+# unadjusted contrasts (issue #143): Pretest x Treatment and Treatment |
+# pretested on each scale, standardized over the pretest and from the
+# observed proportions (or rates); when an outcome is missing, what each
+# compares, the selection shifts of the pretested arms, and that no bias I
+# is given on these scales. character(0) for results without the element.
+.marginal_sensitization_block <- function(x, digits = 3) {
+  sc <- x$sensitization_check
+  if (is.null(sc)) return(character(0))
+  count <- identical(x$outcome, "count")
+  m <- max(digits - 1L, 1L)
+  num <- function(v) ifelse(is.finite(v), formatC(v, format = "f", digits = m), "NA")
+  wrap <- function(text) strwrap(text, width = 80, indent = 2, exdent = 2)
+  e <- sc$estimates
+  labels <- sprintf("%s, %s", e$contrast, e$analysis)
+  width <- max(nchar(labels))
+  pct <- format(100 * x$conf_level)
+  lines <- sprintf("Pretest x Treatment and Treatment | pretested, standardized and unadjusted%s",
+                   if (sc$missing) " (issue #143)" else "")
+  for (s in unique(e$scale)) {
+    r <- which(e$scale == s)
+    lines <- c(lines, paste0("  ", s, ":"),
+               sprintf("    %-*s  %8s   %s%% CI", width, "", "estimate", pct),
+               sprintf("    %-*s  %8s   [%s, %s]", width, labels[r], num(e$estimate[r]),
+                       num(e$conf.low[r]), num(e$conf.high[r])))
+  }
+  what <- if (count) "rates" else "proportions"
+  lines <- c(lines, wrap(sprintf(paste(
+    "The unadjusted contrasts compare the observed %s of the four groups among the",
+    "participants analyzed, with delta-method intervals from the fit without the pretest."
+  ), what)))
+  if (sc$missing) {
+    arms <- sc$arms
+    shifts <- if (nrow(arms) == 2L) {
+      sprintf("%s in the treated arm, %s in the control arm", num(arms$shift[2]),
+              num(arms$shift[1]))
+    } else {
+      paste(sprintf("%s in %s", num(arms$shift), arms$condition), collapse = ", ")
+    }
+    lines <- c(lines, wrap(sprintf(paste(
+      "With missing outcomes the two can differ: the standardized contrasts adjust the",
+      "pretested cells for the pretest, and no pretest exists to adjust the unpretested",
+      "cells. Selection shift of the pretested arms (completers' mean pretest minus every",
+      "observed pretest's): %s. No bias of the adjusted contrasts is given on these",
+      "scales, because no linear identity or verified source supplies one. The data cannot",
+      "tell which holds (Campbell, 1957, p. 305). See ?marginal_solomon."
+    ), shifts)))
+  }
+  lines
 }
