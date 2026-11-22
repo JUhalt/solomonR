@@ -162,7 +162,7 @@ proto_tol <- function(check, outcome, quantity) {
 }
 arow <- function(scenario, rep, check, quantity, passed, diff = 0) {
   data.frame(scenario = scenario, rep = rep, check = check, method = "O5", scale = "", center = "", comparison = "",
-             contrast = "", quantity = quantity, package = 0, direct = 0, abs_diff = diff,
+             contrast = "", quantity = quantity, package = 0.5, direct = 0.5, abs_diff = diff,
              tolerance = proto_tol(check, scenarios$outcome[scenario[1]], quantity),
              relative = quantity == "std_error", passed = passed, stringsAsFactors = FALSE)
 }
@@ -214,12 +214,20 @@ expect("checks 1 and 5 beyond the first 20 and the first 3 are faults of placeme
 expect("a code-testing summary stops on a check made beyond its replications",
        fails_with(summarize_missing_pretest(NULL, ag, NULL, scenarios, info_test, preflight = pre),
                   "made on replications outside the first 20"))
-c3_late <- transform(arow(1L, 1:12, "3. Treatment | unpretested", "estimate", TRUE), method = "O1", scale = "model",
+# Checks 3 and 4 on the first 20 replications, as checks 1, 2, and 6 (the
+# maintainer's decision of November 22, 2026), whatever the plan's task
+# size; check 7 within the plan's task 1.
+c3_late <- transform(arow(1L, 1:22, "3. Treatment | unpretested", "estimate", TRUE), method = "O1", scale = "model",
                      center = "A")
-expect("checks 3 and 4 made beyond the plan's task 1 (tasks of 10) stop a code-testing run",
+c3_first <- c3_late[c3_late$rep <= 12L, ]
+expect("checks 3 and 4 made beyond the first 20 stop a code-testing run; on the first 20 they pass in tasks of 10",
        fails_with(summarize_missing_pretest(NULL, c3_late, NULL, scenarios, c(purpose = "test", task_size = "10"),
-                                            preflight = pre), "outside task 1 (replications 1 to 10)") &&
-         is.null(agreement_placement(c3_late, 500L, scenarios, study_run = FALSE)))
+                                            preflight = pre), "made on replications outside the first 20") &&
+         is.null(agreement_placement(c3_first, 10L, scenarios, study_run = FALSE)))
+c7_late <- arow(431L, c(3L, 12L), "7. separation, refits", sep_q, TRUE)
+expect("check 7 made beyond the plan's task 1 (tasks of 10) stops a code-testing run",
+       fails_with(summarize_missing_pretest(NULL, c7_late, NULL, scenarios, c(purpose = "test", task_size = "10"),
+                                            preflight = pre), "outside task 1 (replications 1 to 10)"))
 
 # The tolerances, against the protocol's.
 loose <- transform(arow(1L, 1L, "3. Treatment | unpretested", "estimate", TRUE, 2e-14), tolerance = 1e-6,
@@ -259,7 +267,7 @@ full_agreement <- function(sid, rep = 1L) {
   e <- agreement_expected(scenarios[sid, , drop = FALSE])
   tol <- vapply(seq_len(nrow(e)), function(i) proto_tol(e$check[i], scenarios$outcome[sid], e$quantity[i]), 0)
   data.frame(scenario = sid, rep = rep, check = e$check, method = e$method, scale = e$scale, center = e$center,
-             comparison = "", contrast = "", quantity = e$quantity, package = 0, direct = 0, abs_diff = 0,
+             comparison = "", contrast = "", quantity = e$quantity, package = 0.5, direct = 0.5, abs_diff = 0,
              tolerance = tol, relative = e$quantity == "std_error", passed = TRUE, stringsAsFactors = FALSE)
 }
 one_rep <- function(sid, rep = 1L) {
@@ -283,22 +291,125 @@ ms <- agreement_summary(no_o5, scenarios, pre, study_run = TRUE, run_scenarios =
 expect("in the study run, the scenario's missing group is a failed row with 0 comparisons",
        any(ms$check == "1. O5 package = direct" & ms$scenario %in% 1L & ms$passed %in% FALSE & ms$comparisons %in% 0L))
 
-# Check 4 on every replication of task 1: a run of 3 replications of
-# scenario 1 in tasks of 2 must have check 4 on replications 1 and 2.
+# Check 4 on every one of the first 20 replications: a run of 3
+# replications of scenario 1 in tasks of 2 must have check 4 on
+# replications 1, 2, and 3, beyond its task 1.
 res3 <- rbind(one_rep(1L, 1L), one_rep(1L, 2L), one_rep(1L, 3L))
 info_t2 <- c(purpose = "test", task_size = "2")
 f1 <- full_agreement(1L, 1L)
 c4_rep2 <- transform(f1[f1$check == "4. no missing pretest", ], rep = 2L)
-ok_t2 <- summarize_missing_pretest(res3, rbind(f1, c4_rep2), NULL, scenarios, info_t2, preflight = pre)
-expect("check 4 on every replication of task 1 passes",
+c4_rep3 <- transform(c4_rep2, rep = 3L)
+ok_t2 <- summarize_missing_pretest(res3, rbind(f1, c4_rep2, c4_rep3), NULL, scenarios, info_t2, preflight = pre)
+expect("check 4 on every one of the first 20 replications (here all 3, in two tasks) passes",
        all(ok_t2$agreement$passed[!startsWith(ok_t2$agreement$check, "7.")] %in% TRUE))
-expect("check 4 missing from a replication of task 1 stops a code-testing run",
-       fails_with(summarize_missing_pretest(res3, f1, NULL, scenarios, info_t2, preflight = pre),
-                  "not made on every replication of task 1"))
+expect("check 4 missing from one of the first 20 replications stops a code-testing run, also beyond task 1",
+       fails_with(summarize_missing_pretest(res3, rbind(f1, c4_rep2), NULL, scenarios, info_t2, preflight = pre),
+                  "not made on every one of the first 20 replications"))
 ps <- agreement_placement(f1, 2L, scenarios, study_run = TRUE, run_scenarios = 1L, run_reps = 3L)
 expect("in the study run, a fault of placement is a failed row of its scenario",
        nrow(ps) == 1L && ps$scenario == 1L && ps$check == "4. no missing pretest" && ps$passed %in% FALSE &&
          ps$comparisons %in% 0L)
+
+# Each row's verdict computed again from its two values and the protocol's
+# tolerance (agreement_verdicts()): a comparison that the script passed
+# though it is outside the protocol's tolerance fails, as when a check is
+# loosened where it is made and the protocol's tolerance stays in the row.
+vrow <- function(scenario, check, quantity, package, direct, passed, tolerance = proto_tol(check, scenarios$outcome[scenario], quantity)) {
+  data.frame(scenario = scenario, rep = 1L, check = check, method = "O5", scale = "model", center = "A", comparison = "",
+             contrast = "", quantity = quantity, package = package, direct = direct,
+             abs_diff = abs(package - direct) / if (quantity == "std_error") abs(direct) else 1, tolerance = tolerance,
+             relative = quantity == "std_error", passed = passed, stringsAsFactors = FALSE)
+}
+c3 <- "3. Treatment | unpretested"
+c7r <- "7. separation, refits"
+vr <- rbind(vrow(1L, c3, "estimate", 0.5 + 5e-10, 0.5, TRUE),                 # 5e-10 beyond 1e-10, passed by the script
+            vrow(1L, c3, "estimate", 0.5 + 5e-11, 0.5, TRUE),                 # within
+            vrow(1L, "1. O5 package = direct", "std_error", 0.2 * (1 + 5e-7), 0.2, TRUE),  # relative 5e-7, within 1e-6
+            vrow(1L, "1. O5 package = direct", "std_error", 0.2 * (1 + 2e-6), 0.2, TRUE),  # relative 2e-6, beyond
+            vrow(1L, "6. center B", "estimate", 0.3 + 1e-7, 0.3, TRUE),       # check 6 loosened to 1e-6 where made
+            vrow(1L, "6. center B", "estimate", 0.3, 0.3, NA),                # not compared though both are finite
+            vrow(1L, "6. center B", "estimate", Inf, 0.3, NA),                # not compared: an estimate not finite
+            vrow(1L, "1. O5 package = direct", "std_error", NA, NA, TRUE),    # both NA (the HC3 rule): agree
+            vrow(431L, c7r, sep_q, 160, 100, TRUE),                           # O5 60 more failed resamples than REF
+            vrow(431L, c7r, sep_q, 149, 100, TRUE),                           # 49 more: passes
+            vrow(431L, c7r, drop_q, 150, 100, TRUE),                          # 50 more: fails
+            vrow(431L, c7r, drop_q, 100, 160, TRUE),                          # REF 60 more than O5: passes (one-sided)
+            vrow(431L, c7r, drop_q, NA, NA, FALSE))                           # a bootstrap failed: fails
+vv <- agreement_verdicts(vr, scenarios)
+expect("agreement_verdicts(): each row's verdict from its values and the protocol's tolerance and form",
+       identical(vv$passed, c(FALSE, TRUE, TRUE, FALSE, FALSE, FALSE, NA, TRUE, FALSE, TRUE, FALSE, TRUE, FALSE)) &&
+         identical(vv$beyond, c(TRUE, FALSE, FALSE, TRUE, TRUE, FALSE, FALSE, FALSE, TRUE, FALSE, TRUE, FALSE, FALSE)) &&
+         identical(vv$skipped, c(FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE)))
+expect("a code-testing summary stops on check 6 passed by the script at a difference of 1e-7 (tolerance 1e-8)",
+       fails_with(summarize_missing_pretest(NULL, vr[5, ], NULL, scenarios, info_test, preflight = pre),
+                  "the script passed a comparison that fails with the protocol's tolerance"))
+expect("a code-testing summary stops on check 7's refits passed by the script with 60 more failed resamples",
+       fails_with(summarize_missing_pretest(NULL, vr[9, ], NULL, scenarios, info_test, preflight = pre),
+                  "the script passed a comparison that fails with the protocol's tolerance"))
+expect("a code-testing summary stops on a comparison the script did not make though both values are finite",
+       fails_with(summarize_missing_pretest(NULL, vr[6, ], NULL, scenarios, info_test, preflight = pre),
+                  "a comparison was not made although both values are finite"))
+# The largest difference of a group against the protocol's tolerance, in
+# agreement_summary() itself; check 7's refits, one-sided, are left to the
+# row verdicts (REF may fail more resamples than O5 by any number).
+over <- agreement_summary(rbind(vr[1, ], vr[12, ]), scenarios, pre, study_run = TRUE)
+expect("a group whose largest difference exceeds the protocol's tolerance fails; check 7's refits by REF's excess do not",
+       any(over$check == c3 & over$passed %in% FALSE & grepl("largest difference exceeds", over$detail, fixed = TRUE)) &&
+         any(over$check == c7r & over$passed %in% TRUE & over$max_diff %in% 60))
+
+# Check 5 where participants were kept (agreement_check5_kept()): in each
+# of the first 3 replications in which a participant was kept, the package
+# reports item 7d, so check 5 must be compared there.
+lay1 <- layouts[[1L]]
+kept1 <- which(lay1$method == "data" & lay1$contrast == "kept")
+res_k <- res3
+res_k$estimate[nrow(lay1) + kept1[1]] <- 1    # replication 2: one participant kept in the control arm
+c5 <- f1[f1$check == "5. arm check", ]
+c5_na <- transform(c5, package = NA_real_, abs_diff = NA_real_, passed = NA)
+ag_k <- function(c5_rep2) rbind(f1, c4_rep2, c4_rep3, transform(c5, rep = 2L, package = c5_rep2$package,
+                                                                  abs_diff = c5_rep2$abs_diff, passed = c5_rep2$passed),
+                                transform(c5_na, rep = 3L))
+expect("check 5 compared where a participant was kept, and not compared where none was, passes",
+       is.data.frame(summarize_missing_pretest(res_k, ag_k(c5), NULL, scenarios, info_t2, preflight = pre)$agreement))
+expect("check 5 not compared in a replication in which a participant was kept stops a code-testing run",
+       fails_with(summarize_missing_pretest(res_k, ag_k(c5_na), NULL, scenarios, info_t2, preflight = pre),
+                  "not compared in a replication of the first 3 in which participants were kept"))
+expect("check 5 missing from a replication in which a participant was kept stops a code-testing run",
+       fails_with(summarize_missing_pretest(res_k, rbind(f1, c4_rep2, c4_rep3), NULL, scenarios, info_t2, preflight = pre),
+                  "not compared in a replication of the first 3 in which participants were kept"))
+k5 <- agreement_check5_kept(ag_k(c5_na), res_k, check_results(res_k, scenarios), scenarios, study_run = TRUE)
+expect("in the study run, check 5 not compared where a participant was kept is a failed row of its scenario",
+       nrow(k5) == 1L && k5$scenario == 1L && k5$passed %in% FALSE && k5$comparisons %in% 0L &&
+         is.null(agreement_check5_kept(ag_k(c5_na), res3, check_results(res3, scenarios), scenarios, study_run = TRUE)))
+
+# failures.csv: the warnings of the agreement checks' own calls apart from
+# those of the methods.
+fw <- data.frame(scenario = 1L, rep = c(1L, 2L, 2L), type = "warning",
+                 class = c("some_other_warning", agreement_warning_class, agreement_warning_class),
+                 message = c("from a method", "agreement check 4: simpleWarning: from the refit",
+                             "agreement check 4: simpleWarning: again"), count = c(1L, 2L, 1L), stringsAsFactors = FALSE)
+ft <- failures_table(NULL, NULL, fw)
+expect("failures.csv: the agreement checks' warnings by check and class, apart from the methods'",
+       nrow(ft) == 2L && identical(ft$failed[ft$comparison == "agreement check 4: simpleWarning"], 3L) &&
+         identical(ft$contrast[ft$comparison == "agreement check 4: simpleWarning"],
+                   "warnings of the agreement checks' own calls, not of the methods") &&
+         identical(ft$contrast[ft$comparison == "some_other_warning"], "warnings recorded by the harness"))
+
+# The judged rows of the 472 layouts (protocol, "Which contrasts are
+# judged" and "Multiplicity"): R1 holds 3,216 tests for O5 (360 x 6 in
+# block G, 48 x 10 in block T, 48 x 12 in blocks B and C) and 2,640 for O3,
+# O5w, and O5s (blocks G and T). O5s's rows are O5's at center A, as
+# scenario_values() adds them.
+judged_count <- vapply(c("O5", "O3", "O5w", "O5s"), function(m) {
+  sum(vapply(seq_len(nrow(scenarios)), function(i) {
+    s <- scenarios[i, , drop = FALSE]
+    lay <- layouts[[i]]
+    if (s$outcome == "gaussian") lay <- rbind(lay, transform(lay[lay$method == "O5" & lay$center == "A", ], method = "O5s"))
+    sum(judged(s, lay) & lay$method == m)
+  }, 0))
+}, 0)
+expect("judged(): the protocol's R1 counts, 3,216 (O5) and 2,640 (O3, O5w, O5s)",
+       identical(unname(judged_count), c(3216, 2640, 2640, 2640)))
 
 # ---- Block T's true values, patterns, and expected counts ------------------------------------------
 

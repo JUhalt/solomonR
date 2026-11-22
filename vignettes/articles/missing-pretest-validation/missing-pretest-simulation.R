@@ -111,16 +111,18 @@ weight_switch <- 0.6           # O5s: O5w where r-hat exceeds .6
 hc3_leverage_limit <- 1 - 1e-8 # the package's .hc3_leverage_limit
 hc3_weight_tolerance <- 1e-8   # the package's .hc3_weight_tolerance
 
-# The task size of the study run (protocol, "Tasks"). [Reading] Task 1 of a
-# scenario carries the agreement checks; checks 3, 4, and 7, for which the
-# protocol names no number of replications, are made on every replication
-# of the plan's own task 1: 1 to 500 in the study run, 1 to 25 in the timing
-# gate (tasks of 25), and 1 to the task size in a code-testing run (see
-# plan_task_size()). The summary keeps the same replications. An amendment
-# may settle this reading before the gate: the gate then measures checks 3
-# and 4 on 25 replications of each scenario and the run makes them on 500,
-# while the gate's projection adds the gate's agreement time once
-# (protocol, "The timing gate").
+# The task size of the study run (protocol, "Tasks"). Task 1 of a scenario
+# carries the agreement checks. Checks 3 and 4, for which the protocol names
+# no number of replications, are made on the first 20 replications, as
+# checks 1, 2, and 6 are: the maintainer's decision of November 22, 2026
+# (option (b) of the study's question on checks 3 and 4), which the
+# amendment before the timing gate states. The gate and the run then make
+# checks 1 to 6 on the same replications, so the gate's projection, which
+# adds the agreement checks' time once (protocol, "The timing gate"),
+# leaves none of them out. Check 7 is made on "the replications of task 1"
+# (protocol, "Agreement checks"): 1 to 500 in the study run, 1 to 25 in the
+# timing gate (tasks of 25), and 1 to the task size in a code-testing run
+# (see plan_task_size()). The summary keeps the same replications.
 study_task_size <- 500L
 
 # The task size of the plan that the harness is running, read once per
@@ -131,9 +133,8 @@ study_task_size <- 500L
 # sim_smoke()). Where neither names a plan, as when
 # replicate_missing_pretest() is called on its own, the study run's task
 # size. Where one names a plan whose plan-info.csv cannot be read, it
-# stops, rather than make checks 3, 4, and 7 on the wrong replications.
-# Which replications carry those checks is all it changes; no result
-# depends on it.
+# stops, rather than make check 7 on the wrong replications. Which
+# replications carry check 7 is all it changes; no result depends on it.
 make_plan_task_size <- function() {
   size <- NA_integer_
   function() {
@@ -991,6 +992,28 @@ arm_check <- function(d, s) {
 
 # ---- Agreement checks -----------------------------------------------------------------------
 
+# The warnings of the agreement checks' own calls (check 4's refit, check
+# 5's check_solomon_missing(), and the glm() fits of checks 1 and 7) are
+# not the replication's: no method of the protocol raised them. Inside
+# routed(), counted() muffles none of them, and each warning is signalled
+# again as a warning of the class "missing_pretest_agreement_warning",
+# whose message names the check and the warning's own class. The harness
+# then records it under that class (tools/sim/contract.R), and the summary
+# reports it in failures.csv apart from the warnings of the methods.
+agreement_warning_class <- "missing_pretest_agreement_warning"
+routed <- function(check, expr) {
+  known <- counted_classes$known
+  counted_classes$known <- character()
+  on.exit(counted_classes$known <- known)
+  withCallingHandlers(expr, warning = function(w) {
+    if (inherits(w, agreement_warning_class)) return()
+    warning(structure(class = c(agreement_warning_class, "warning", "condition"),
+                      list(message = paste0("agreement check ", check, ": ", class(w)[[1L]], ": ", conditionMessage(w)),
+                           call = NULL)))
+    invokeRestart("muffleWarning")
+  })
+}
+
 agreement_rows <- function(check, method, quantity, package, direct, tolerance, relative = FALSE,
                            scale = "", center = "", comparison = "", contrast = "", passed = NULL) {
   package <- as.numeric(package)
@@ -1146,8 +1169,8 @@ check3 <- function(s, vals) {
 
 # Agreement check 4: REF refitted with missing_pretest = "indicator" gives
 # the same estimates and standard errors in fit$effects.
-# Every replication of task 1 gives check 4 at least one row, so that the
-# summary can see that the check was made on each of them: where REF
+# Every replication of the first 20 gives check 4 at least one row, so that
+# the summary can see that the check was made on each of them: where REF
 # itself failed, a row that was not compared.
 check4 <- function(d, s, fitR) {
   if (failed(fitR)) {
@@ -1417,34 +1440,35 @@ replicate_missing_pretest <- function(s, rep) {
   if (anyNA(status)) stop("A status is not one of the codes.", call. = FALSE)
   res <- data.frame(row = seq_len(n_rows), status = status, estimate = estimate, std_error = std_error)
 
-  # Agreement checks (protocol, "Agreement checks" and "Tasks"): checks 1,
-  # 2, and 6 on the first 20 replications, check 5 on the first 3, and
-  # checks 3, 4, and 7 on the replications of the plan's task 1 (see
-  # study_task_size and plan_task_size()). Everything that only these
-  # checks need, this script's own O5 fit and standardization for check 1
-  # included, runs inside sim_time_agreement(), so that the timing gate
-  # adds its time once instead of multiplying it by R (tools/sim/README.md,
-  # "Adding a study", item 2). The summary fails a check made on other
-  # replications, and check 4 made on fewer than all of task 1.
+  # Agreement checks (protocol, "Agreement checks" and "Tasks"): checks 1
+  # to 4 and 6 on the first 20 replications (checks 3 and 4 by the
+  # maintainer's decision; see study_task_size), check 5 on the first 3,
+  # and check 7 on the replications of the plan's task 1 (see
+  # plan_task_size()). Everything that only these checks need, this
+  # script's own O5 fit and standardization for check 1 included, runs
+  # inside sim_time_agreement(), so that the timing gate adds its time once
+  # instead of multiplying it by R (tools/sim/README.md, "Adding a study",
+  # item 2), and inside routed(), so that the warnings of the checks' own
+  # calls are not recorded as the replication's. The summary fails a check
+  # made on other replications, and check 4 made on fewer than all of the
+  # first 20.
   agreement <- NULL
   in_task1 <- rep <= plan_task_size()
   if (in_task1 || rep <= check1_reps) {
     agreement <- sim_time_agreement({
       parts <- list()
       if (rep <= check1_reps) {
-        parts$c1 <- if (gaussian) check1_gaussian(s, f5, own_fit(d, s, "O5", center_B = TRUE)) else
-          check1_marginal(s, margs$O5, own_marginal(d, s))
-        if (gaussian) parts$c2 <- check2(d, s, fits$O1, f5, own$O3)
-        if (s$post != "none") parts$c6 <- check6(s, f5)
+        parts$c1 <- routed("1", if (gaussian) check1_gaussian(s, f5, own_fit(d, s, "O5", center_B = TRUE)) else
+          check1_marginal(s, margs$O5, own_marginal(d, s)))
+        if (gaussian) parts$c2 <- routed("2", check2(d, s, fits$O1, f5, own$O3))
+        if (s$post != "none") parts$c6 <- routed("6", check6(s, f5))
+        parts$c3 <- routed("3", check3(s, v))
+        parts$c4 <- routed("4", check4(d, s, fits$REF))
       }
-      if (in_task1) {
-        parts$c3 <- check3(s, v)
-        parts$c4 <- check4(d, s, fits$REF)
-      }
-      if (rep <= check5_reps) parts$c5 <- check5(d, s, ac)
+      if (rep <= check5_reps) parts$c5 <- routed("5", check5(d, s, ac))
       if (s$outcome == "binary" && in_task1) {
         if (separation) {
-          parts$c7e <- check7_estimates(d, s, boots$O5)
+          parts$c7e <- routed("7", check7_estimates(d, s, boots$O5))
           parts$c7s <- check7_refits("excess failed resamples (separation half)", boots$REF, boots$O5)
         }
         if (n_kept %in% 1:2) parts$c7d <- check7_refits("excess failed resamples (drop half)", boots$REF, boots$O5)
@@ -1652,10 +1676,12 @@ preflight_missing_pretest <- function() {
 # workers), and R the largest of 5,000, 4,000, and 3,000 whose projection
 # times 1.3 is at most 12 hours. There is no fallback: if even 3,000 does
 # not fit, the decision is "stop", and an amendment proposes a smaller
-# design. The gate's task 1 of each scenario carries the agreement checks
-# (25 replications; see study_task_size), and the projection adds their
-# time once, as the protocol says; it does not scale checks 3 and 4 to the
-# run's 500.
+# design. The gate's task 1 of each scenario carries the agreement checks,
+# and the projection adds their time once, as the protocol says. Checks 1
+# to 6 are made on the first 20 replications in the gate and in the run
+# (see study_task_size), so their time is the run's. Check 7's first part
+# (one glm() fit) on the run's qualifying replications 26 to 500 of block B
+# is not in the gate: seconds in all.
 gate_constants <- list(
   reps = 100L, task_size = 25L, ladder = c(5000L, 4000L, 3000L), divisor = 64, cap_hours = 12,
   allowance = 1.3, warmup_minutes = 5, group = function(sc) paste("block", sc$block, "n", sc$n))
@@ -1679,22 +1705,21 @@ cost_missing_pretest <- function(s, reps) reps * seconds_per_rep(s)
 
 # [Reading] The cost, in the units of cost_missing_pretest(), of the
 # agreement checks that task 1 of a scenario carries: the refit of check 4
-# and the comparisons of check 3 on the replications of task 1 (500), check
-# 1 (this script's own fits) with checks 2 and 6 on 20, check 5
-# (check_solomon_missing()) on 3, and check 7 on block B's qualifying
-# replications. From the same code-testing run, the checks took about 0.35
-# to 0.75 seconds per replication that carried checks 1 to 6 (0.25 to 0.4
-# of it for checks 3 and 4 alone, by the block's size). The price is that
-# of the study run's task 1. In the timing gate, whose task 1 holds 25
-# replications, it prices checks 3 and 4 for 500, so the gate's tasks 1
-# look costlier than they are; that changes only how the gate's jobs are
-# balanced and its agreement_seconds_per_cost, which is reported, not the
-# seconds per unit of cost that size a run's jobs (the contract takes them
-# from replication time alone) and no result.
+# and the comparisons of check 3, check 1 (this script's own fits), and
+# checks 2 and 6 on the first 20 replications, and check 5
+# (check_solomon_missing()) on the first 3. From the same code-testing run,
+# the checks took about 0.35 to 0.75 seconds per replication that carried
+# checks 1 to 6 (0.25 to 0.4 of it for checks 3 and 4 alone, by the block's
+# size). Check 7 (a glm() fit on block B's qualifying replications of task
+# 1) is not priced: seconds in all. The gate and the run make the same
+# checks 1 to 6, so the price is that of both. It changes only how the jobs
+# are balanced and the gate's agreement_seconds_per_cost, which is
+# reported, not the seconds per unit of cost that size a run's jobs (the
+# contract takes them from replication time alone), and no result.
 agreement_cost_missing_pretest <- function(s) {
   per34 <- switch(s$block, B = 0.4, C = 0.35, T = 0.35, 0.25)
   per1 <- switch(s$block, B = 0.6, C = 0.3, T = 0.3, 0.2)
-  study_task_size * per34 + check1_reps * per1 + check5_reps * 0.5
+  check1_reps * (per34 + per1) + check5_reps * 0.5
 }
 
 source(file.path(mp_dir, "missing-pretest-summarize.R"))

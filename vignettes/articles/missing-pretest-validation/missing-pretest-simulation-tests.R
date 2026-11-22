@@ -5,9 +5,12 @@
 # code; the intercepts of the protocol; the arguments of every package call
 # that the methods table names; the study's own O3, O5w, and O5 (r-hat, the
 # weights, the estimates, and the standard errors with the center's and the
-# indicator mean's variance) against refits on fixed data; and how the
-# plan's task size, which sets the replications that carry agreement checks
-# 3, 4, and 7, is read. Run from the package root:
+# indicator mean's variance) against refits on fixed data; the comparisons
+# of the agreement checks where they are made (agreement_rows(), check 6,
+# check 7's refits and estimates, check 5's call) and the routing of the
+# checks' own warnings; and how the plan's task size, which sets the
+# replications that carry agreement check 7, is read. Run from the package
+# root:
 #
 #   Rscript vignettes/articles/missing-pretest-validation/missing-pretest-simulation-tests.R
 #
@@ -23,9 +26,10 @@
 # generator test draws random numbers from seed 20261128 (L'Ecuyer-CMRG),
 # outside every seed the protocol reserves, only to compare the script's
 # make_data() with the protocol's code on the same stream, one data set per
-# scenario; nothing is estimated and no measure is computed. The test of
-# the study's own fits uses fixed numbers, not draws. The test of the task
-# size writes one small file in R's temporary folder.
+# scenario; nothing is estimated and no measure is computed. The tests of
+# the study's own fits and of the agreement checks use fixed numbers, not
+# draws. The test of the task size writes one small file in R's temporary
+# folder.
 #
 # Source (APA 7):
 # Stefanski, L. A., & Boos, D. D. (2002). The calculus of M-estimation. The
@@ -382,7 +386,162 @@ for (k in 2:3) {
   }
 }
 
-# ---- The task size that carries agreement checks 3, 4, and 7 -----------------------------------------
+# ---- The comparisons of the agreement checks, where they are made ------------------------------------
+
+# agreement_rows(): absolute differences for estimates, relative for
+# standard errors, within the tolerance and not beyond it; two missing
+# values or two infinities of the same sign agree; one missing value fails.
+ar <- function(package, direct, tolerance, relative = FALSE) {
+  agreement_rows("3. Treatment | unpretested", "O1", if (relative) "std_error" else "estimate", package, direct,
+                 tolerance, relative = relative)$passed
+}
+expect("agreement_rows(): a difference within the tolerance passes, one of twice the tolerance fails",
+       identical(ar(c(0.5 + 5e-11, 0.5 + 2e-10), c(0.5, 0.5), 1e-10), c(TRUE, FALSE)) &&
+         identical(ar(c(0.2 * (1 + 5e-7), 0.2 * (1 + 2e-6)), c(0.2, 0.2), 1e-6, relative = TRUE), c(TRUE, FALSE)))
+expect("agreement_rows(): two NAs and two equal infinities agree; one NA, or infinities of opposite sign, fail",
+       identical(ar(c(NA, Inf, NA, -Inf), c(NA, Inf, 0.5, Inf), 1e-10), c(TRUE, TRUE, FALSE, FALSE)))
+
+# check6(): O5's pretest effects at center B against center A plus
+# b (1 - m) (c_B - c_A), within 1e-8, on a stand-in fit (no package).
+fake_fit6 <- function(shift) {
+  at_A <- c(0.10, 0.25, 0.175)
+  list(pretest_sensitivity = list(slope = 0.5, effects = data.frame(
+         center = rep(c("analyzed", "observed"), each = 3), contrast = rep(contrasts_pretest, 2),
+         estimate = c(at_A, at_A + 0.5 * (1 - 0.2) * (0.31 - 0.07) + shift), stringsAsFactors = FALSE)),
+       missing_pretest_share = 0.2, pretest_mean_observed = 0.31, pretest_mean_analyzed = 0.07)
+}
+c6 <- function(shift) check6(list(k = 2L), fake_fit6(shift))
+expect("check6(): a center-B difference of 5e-9 passes and one of 1e-7 fails (tolerance 1e-8); a non-finite one is not compared",
+       all(c6(5e-9)$passed) && !any(c6(1e-7)$passed) && all(is.na(c6(Inf)$passed)) &&
+         identical(unique(c6(0)$tolerance), 1e-8))
+
+# check7_refits(): O5's failed resamples must exceed REF's by fewer than 50
+# (protocol, check 7); a bootstrap that failed fails the check.
+c7r <- function(o5, ref) check7_refits("excess failed resamples (drop half)", list(failures = ref), list(failures = o5))
+expect("check7_refits(): 49 more failed resamples pass; 50 and 60 more fail; fewer than REF's pass; the limit is 50",
+       isTRUE(c7r(149, 100)$passed) && identical(c7r(150, 100)$passed, FALSE) && identical(c7r(160, 100)$passed, FALSE) &&
+         isTRUE(c7r(100, 160)$passed) && identical(as.numeric(c7r(100, 100)$tolerance), 50) &&
+         identical(check7_refits("x", simpleError("boot"), list(failures = 1))$passed, FALSE))
+
+# check7_estimates() on fixed data whose two kept participants share the
+# outcome 1 (built from sin() and cos(); no random number), against the
+# protocol's text computed here by another route (glm.fit() on a design
+# written out, the risks predicted by hand): the kept participants' risks
+# set to their outcome, and the model without the indicator fitted to the
+# other analyzed participants. The package's result is a stand-in that
+# holds those values, so a change of check7_estimates() that moves its own
+# computation fails here before any run reaches check 7.
+fixed_binary_data <- function() {
+  cells <- expand.grid(pretested = c(1L, 0L), cond = 0:1)
+  g <- rep(seq_len(nrow(cells)), each = 30L)
+  pretested <- cells$pretested[g]
+  treat <- cells$cond[g]
+  i <- seq_along(g)
+  x <- 1.2 * sin(1.7 * i) + 0.3 * cos(0.37 * i)
+  y <- as.integer(0.9 * x + 1.1 * cos(2.3 * i + 0.4) + 0.5 * treat + 0.3 * pretested > 0.3)
+  lost_post <- i %% 9L == 4L
+  y_post <- ifelse(lost_post, NA, y)
+  # The first analyzed pretested participant with outcome 1 in each arm
+  # loses the pretest: two kept participants who share the outcome 1.
+  first1 <- function(a) which(pretested == 1L & treat == a & !lost_post & y == 1L)[1L]
+  lost_pre <- i %in% c(first1(0L), first1(1L))
+  data.frame(y_post = y_post, treat = treat, cond = treat, pretested = pretested,
+             y_pre_full = ifelse(pretested == 1L, x, NA), y_pre = ifelse(pretested == 1L & !lost_pre, x, NA))
+}
+db <- fixed_binary_data()
+indep_check7 <- function(d, set_kept = TRUE) {
+  an <- !is.na(d$y_post)
+  pre <- d$pretested == 1L
+  hx <- pre & !is.na(d$y_pre)
+  kept <- an & pre & !hx
+  z <- ifelse(hx, d$y_pre - mean(d$y_pre[an & hx]), 0)
+  design <- function(t) cbind(1, t, d$pretested, t * d$pretested, z)
+  rows <- which(an & !kept)
+  b <- stats::glm.fit(design(d$treat)[rows, ], d$y_post[rows], family = stats::binomial())$coefficients
+  risk <- function(t) {
+    p <- stats::plogis(drop(design(rep(t, nrow(d))) %*% b))
+    if (set_kept) p[kept] <- d$y_post[kept]
+    p
+  }
+  r1 <- risk(1)
+  r0 <- risk(0)
+  r <- c(t1p1 = mean(r1[an & pre]), t0p1 = mean(r0[an & pre]), t1p0 = mean(r1[an & !pre]), t0p0 = mean(r0[an & !pre]))
+  seven <- function(g) {
+    c(g((r[["t1p1"]] + r[["t1p0"]]) / 2) - g((r[["t0p1"]] + r[["t0p0"]]) / 2),
+      g(r[["t1p1"]]) - g(r[["t0p1"]]) - g(r[["t1p0"]]) + g(r[["t0p0"]]),
+      g(r[["t1p1"]]) - g(r[["t0p1"]]), g(r[["t1p0"]]) - g(r[["t0p0"]]),
+      g(r[["t0p1"]]) - g(r[["t0p0"]]), g(r[["t1p1"]]) - g(r[["t1p0"]]),
+      g((r[["t1p1"]] + r[["t0p1"]]) / 2) - g((r[["t1p0"]] + r[["t0p0"]]) / 2))
+  }
+  list(risks = r, difference = seven(identity), log_ratio = seven(log), kept = sum(kept),
+       outcomes = sort(unique(d$y_post[kept])))
+}
+ref7 <- indep_check7(db)
+res5_standin <- list(risks = data.frame(risk = unname(ref7$risks)),
+                     effects = data.frame(scale = rep(c("Risk difference", "Risk ratio"), each = 7),
+                                          contrast = rep(contrasts_all, 2),
+                                          estimate = c(ref7$difference, exp(ref7$log_ratio)), stringsAsFactors = FALSE))
+e7 <- check7_estimates(db, list(k = 2L, outcome = "binary"), res5_standin)
+expect("check7_estimates(): the fixed data hold two kept participants who share the outcome 1, and the reading matters",
+       ref7$kept == 2L && identical(ref7$outcomes, 1L) &&
+         max(abs(indep_check7(db, set_kept = FALSE)$risks - ref7$risks)) > 1e-3)
+expect("check7_estimates(): the four risks and the seven contrasts on both scales equal the protocol's computation",
+       nrow(e7) == 18L && all(e7$passed) && max(e7$abs_diff) <= 1e-9 && identical(unique(e7$tolerance), 1e-6) &&
+         identical(as.integer(table(e7$scale)), c(4L, 7L, 7L)))
+
+# check5()'s call of check_solomon_missing() (protocol, check 5): the data's
+# posttests, arms, pretest conditions, and pretests with the lost ones
+# missing, with control "0" for several treatments; on a stand-in that
+# returns this script's own values as item 7d, every quantity is compared
+# and passes, and without item 7d none is compared.
+seen <- NULL
+item7d <- NULL
+check_solomon_missing <- function(...) {
+  seen <<- list(...)
+  list(missing_pretest_arm_check = item7d)
+}
+for (k in 2:3) {
+  d <- fixed_fit_data(k, 30L)
+  s <- list(k = k)
+  ac <- arm_check(d, s)
+  item7d <- data.frame(comparison = arm_comparisons(k), statistic = vapply(ac, `[[`, 0, "t"),
+                       g = vapply(ac, `[[`, 0, "g"), p.value = vapply(ac, `[[`, 0, "p"),
+                       fisher_p = vapply(ac, `[[`, 0, "fisher_p"), stringsAsFactors = FALSE)
+  x <- check5(d, s, ac)
+  expect(paste0("k = ", k, ": check 5 gives check_solomon_missing() the pretests with the lost ones missing"),
+         identical(seen[[1]], d$y_post) && identical(seen[[2]], d$treat) && identical(seen[[3]], d$pretested) &&
+           identical(seen[[4]], d$y_pre) && identical(seen$control, if (k > 2L) "0" else NULL) &&
+           nrow(x) == 4L * (k - 1L) && all(x$passed))
+  item7d <- NULL
+  expect(paste0("k = ", k, ": without item 7d, check 5's rows are not compared"), all(is.na(check5(d, s, ac)$passed)))
+}
+rm(check_solomon_missing)
+
+# routed(): a warning of an agreement check's own call reaches the harness
+# under the class "missing_pretest_agreement_warning", named by check and
+# by its own class, and not as the replication's; counted() muffles none
+# inside it, and its classes are restored after.
+caught <- list()
+counted_classes$known <- "solomonR_hc3_leverage_warning"
+value <- withCallingHandlers(
+  routed("4", {
+    counted(warning(structure(class = c("solomonR_hc3_leverage_warning", "warning", "condition"),
+                              list(message = "leverage", call = NULL))))
+    warning("plain")
+    7
+  }),
+  warning = function(w) {
+    caught[[length(caught) + 1L]] <<- w
+    invokeRestart("muffleWarning")
+  })
+expect("routed(): the checks' warnings, a counted class among them, reach the harness as agreement warnings only",
+       identical(value, 7) && length(caught) == 2L &&
+         all(vapply(caught, function(w) class(w)[[1L]], "") == agreement_warning_class) &&
+         identical(vapply(caught, conditionMessage, ""),
+                   c("agreement check 4: solomonR_hc3_leverage_warning: leverage", "agreement check 4: simpleWarning: plain")) &&
+         identical(counted_classes$known, "solomonR_hc3_leverage_warning"))
+
+# ---- The task size that carries agreement check 7 ----------------------------------------------------
 
 with_env <- function(vars, code) {
   old <- Sys.getenv(names(vars), unset = NA)

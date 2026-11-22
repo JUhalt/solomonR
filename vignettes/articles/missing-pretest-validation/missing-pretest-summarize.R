@@ -24,10 +24,11 @@
 # count could stand in for a count of failures) and without the differences
 # of agreement check 7's second part (counts of failed resamples). A failed
 # agreement check is a defect, and so is a check that a scenario never
-# made, one made with a tolerance other than the protocol's, or one made on
-# replications other than those the protocol names: a code-testing run and
-# the timing gate stop, and the study run marks every verdict of
-# decisions.csv void.
+# made, one made with a tolerance other than the protocol's, a verdict that
+# the row's own values and the protocol's tolerance do not bear out, one
+# made on replications other than those the protocol names, and check 5
+# skipped where participants were kept: a code-testing run and the timing
+# gate stop, and the study run marks every verdict of decisions.csv void.
 #
 # Sources (APA 7):
 # Berger, R. L. (1982). Multiparameter hypothesis testing and acceptance
@@ -107,12 +108,49 @@ check_preflight <- function(preflight) {
 # ---- Agreement summary ----------------------------------------------------------------
 
 # The replications on which the protocol makes each check: the first 20
-# for checks 1, 2, and 6; the first 3 for check 5; task 1 (the plan's task
-# size) for checks 3, 4, and 7.
+# for checks 1, 2, and 6, and for checks 3 and 4 by the maintainer's
+# decision of November 22, 2026 (see study_task_size in the script); the
+# first 3 for check 5; task 1 (the plan's task size) for check 7.
 agreement_allowed <- function(check, rep, task1) {
   n <- substr(check, 1L, 1L)
-  (n %in% c("1", "2", "6") & rep <= check1_reps) | (n %in% c("3", "4", "7") & rep <= task1) |
+  (n %in% c("1", "2", "3", "4", "6") & rep <= check1_reps) | (n == "7" & rep <= task1) |
     (n == "5" & rep <= check5_reps)
+}
+
+# Each agreement row's verdict, computed again from its two values with the
+# protocol's tolerance and form (protocol_tolerance()), so that the summary
+# does not take a row's verdict on trust (a change that loosens a
+# comparison where it is made, and leaves the protocol's tolerance in the
+# row, is otherwise seen by no check). A compared row passes only if the
+# script's verdict and this one both pass. Two missing values, or two
+# infinities of the same sign, agree; otherwise the difference, relative
+# for standard errors, must be within the tolerance. Check 7's refits
+# compare O5's failed resamples with REF's one way, "O5's failed resamples
+# exceed REF's by fewer than 50", so package - direct < 50. No check leaves
+# a row uncompared when both its values are finite (check 4 where REF
+# failed, check 5 without item 7d, and check 6 with an estimate that is not
+# finite each have a missing or infinite value), so such a row fails. The
+# columns `beyond` (the script passed a comparison that fails here) and
+# `skipped` (a row not compared although both values are finite) say why.
+agreement_verdicts <- function(agreement, sc) {
+  if (is.null(agreement) || !nrow(agreement)) return(agreement)
+  a <- agreement
+  tol <- protocol_tolerance(a$check, sc$outcome[match(a$scenario, sc$scenario)], a$quantity)
+  p <- as.numeric(a$package)
+  q <- as.numeric(a$direct)
+  d <- abs(p - q)
+  rel <- a$quantity == "std_error"
+  d[rel] <- d[rel] / abs(q[rel])
+  ok <- (is.na(p) & is.na(q)) | (is.infinite(p) & is.infinite(q) & p == q) | (!is.na(d) & !is.na(tol) & d <= tol)
+  ok[is.na(ok)] <- FALSE
+  refits <- a$check == agreement_check_names[["c7r"]]
+  ok[refits] <- (!is.na(p) & !is.na(q) & !is.na(tol) & p - q < tol)[refits]
+  compared <- !is.na(a$passed)
+  a$beyond <- compared & a$passed & !ok
+  a$skipped <- !compared & is.finite(p) & is.finite(q)
+  a$passed[compared] <- a$passed[compared] & ok[compared]
+  a$passed[a$skipped] <- FALSE
+  a
 }
 
 # The agreement rows on the replications the protocol names
@@ -201,37 +239,41 @@ protocol_tolerance <- function(check, outcome, quantity) {
   out
 }
 
+# A failed row of agreement.csv for a fault of the script found in the
+# scenarios `scenarios`: by check and outcome with the scenarios named, or,
+# in the study run, one row per scenario. It counts nothing.
+agreement_fault <- function(check, scenarios, detail, sc, study_run) {
+  outcome <- sc$outcome[match(scenarios, sc$scenario)]
+  do.call(rbind, lapply(split(scenarios, factor(outcome, unique(outcome))), function(s0) {
+    data.frame(check = check, outcome = sc$outcome[match(s0[1], sc$scenario)],
+               scenario = if (study_run) s0 else NA_integer_, method = "", quantity = "", scale = "", center = "",
+               max_diff = NA_real_, tolerance = NA_real_, passed = FALSE,
+               comparisons = if (study_run) 0L else NA_integer_,
+               detail = if (study_run) detail else paste0(detail, ": scenarios ", paste(s0, collapse = " ")),
+               stringsAsFactors = FALSE)
+  }))
+}
+
 # Where the checks were made (protocol, "Agreement checks" and "Tasks").
 # agreement_select() keeps only the replications the protocol names, so two
 # faults of the script would otherwise pass without a word: a check made
-# on other replications (checks 3, 4, and 7 beyond the plan's task 1, as
-# when the script does not read the plan's task size), and check 4 missing
-# from a replication of task 1 (as when checks 3 and 4 are made on fewer
-# replications than task 1 holds; replicate() gives check 4 a row on every
-# replication of task 1, one that was not compared where REF itself
-# failed). Each fault is a failed row of agreement.csv, by check and
-# outcome with the scenarios named, or, in the study run, by scenario. It
-# counts nothing. `run_reps` gives the replications of each scenario of
-# `run_scenarios`.
+# on other replications (check 7 beyond the plan's task 1, as when the
+# script does not read the plan's task size, or checks 3 and 4 beyond the
+# first 20), and check 4 missing from one of the first 20 replications (as
+# when checks 3 and 4 are made on fewer replications; replicate() gives
+# check 4 a row on each of them, one that was not compared where REF
+# itself failed). Each fault is a failed row of agreement.csv
+# (agreement_fault()). It counts nothing. `run_reps` gives the
+# replications of each scenario of `run_scenarios`.
 agreement_placement <- function(agreement, task1, sc, study_run, run_scenarios = integer(), run_reps = integer()) {
-  fault <- function(check, scenarios, detail) {
-    outcome <- sc$outcome[match(scenarios, sc$scenario)]
-    do.call(rbind, lapply(split(scenarios, factor(outcome, unique(outcome))), function(s0) {
-      data.frame(check = check, outcome = sc$outcome[match(s0[1], sc$scenario)],
-                 scenario = if (study_run) s0 else NA_integer_, method = "", quantity = "", scale = "", center = "",
-                 max_diff = NA_real_, tolerance = NA_real_, passed = FALSE,
-                 comparisons = if (study_run) 0L else NA_integer_,
-                 detail = if (study_run) detail else paste0(detail, ": scenarios ", paste(s0, collapse = " ")),
-                 stringsAsFactors = FALSE)
-    }))
-  }
+  fault <- function(check, scenarios, detail) agreement_fault(check, scenarios, detail, sc, study_run)
   out <- list()
   has_rows <- !is.null(agreement) && nrow(agreement) > 0L
   if (has_rows) {
     off <- which(!agreement_allowed(agreement$check, agreement$rep, task1))
     for (ch in unique(agreement$check[off])) {
       n <- substr(ch, 1L, 1L)
-      where <- if (n %in% c("1", "2", "6")) paste("the first", check1_reps) else if (n == "5")
+      where <- if (n %in% c("1", "2", "3", "4", "6")) paste("the first", check1_reps) else if (n == "5")
         paste("the first", check5_reps) else paste0("task 1 (replications 1 to ", task1, ")")
       out[[length(out) + 1L]] <- fault(ch, sort(unique(agreement$scenario[off][agreement$check[off] == ch])),
                                        paste0("made on replications outside ", where, ", the replications the ",
@@ -242,16 +284,65 @@ agreement_placement <- function(agreement, task1, sc, study_run, run_scenarios =
     i4 <- if (has_rows) which(agreement$check == agreement_check_names[["c4"]]) else integer()
     got <- split(agreement$rep[i4], factor(agreement$scenario[i4], levels = run_scenarios))
     short <- vapply(seq_along(run_scenarios), function(j) {
-      !all(seq_len(min(task1, run_reps[[j]])) %in% got[[j]])
+      !all(seq_len(min(check1_reps, run_reps[[j]])) %in% got[[j]])
     }, TRUE)
     if (any(short)) {
       out[[length(out) + 1L]] <- fault(agreement_check_names[["c4"]], run_scenarios[short],
-                                       paste0("not made on every replication of task 1 (replications 1 to ", task1,
-                                              ", or to the last of the run)"))
+                                       paste0("not made on every one of the first ", check1_reps,
+                                              " replications (or to the last of the run)"))
     }
   }
   if (!length(out)) return(NULL)
   do.call(rbind, out)
+}
+
+# Agreement check 5 where participants were kept (protocol, "Agreement
+# checks", check 5). check_solomon_missing() reports item 7d exactly when a
+# pretested participant with a posttest has no pretest (its `any_kept`),
+# and replicate() stores those participants' number by arm in the data
+# rows "kept". So in each of the first 3 replications in which one was
+# kept, check 5 must have rows and every one of them must have been
+# compared. A replication without them is a fault (agreement_fault()): the
+# check was skipped where the package should have reported item 7d, as
+# when the script gives it the wrong pretests. Where no participant was
+# kept, "not compared" is right and passes. This reads the kept counts of
+# the first 3 replications from the results (the run's scenarios and
+# replications in `rl`, from check_results()) and counts nothing. It is
+# exact: it fails no scenario in which no participant was kept, so a study
+# run, whose scenarios are judged one by one, gets no false defect from it,
+# and it finds a fault confined to some scenarios (block T only, say),
+# which a rule on the pooled groups of agreement.csv would miss.
+agreement_check5_kept <- function(agreement, results, rl, sc, study_run) {
+  if (is.null(results) || is.null(rl) || !length(rl$values)) return(NULL)
+  c5 <- agreement_check_names[["c5"]]
+  a5 <- if (is.null(agreement) || !nrow(agreement)) NULL else agreement[agreement$check == c5, c("scenario", "rep", "passed")]
+  done <- if (is.null(a5) || !nrow(a5)) character() else {
+    all_compared <- tapply(!is.na(a5$passed), paste(a5$scenario, a5$rep), all)
+    names(all_compared)[all_compared]
+  }
+  ends <- cumsum(as.numeric(rl$lengths))
+  short <- integer()
+  for (j in seq_along(rl$values)) {
+    s <- rl$values[[j]]
+    lay <- layouts[[s]]
+    k <- nrow(lay)
+    kept_rows <- which(lay$method == "data" & lay$contrast == "kept")
+    start <- ends[[j]] - rl$lengths[[j]]
+    for (r in seq_len(min(check5_reps, rl$reps[[j]]))) {
+      i <- start + (r - 1) * k + kept_rows
+      if (!all(results$rep[i] == r) || !all(results$row[i] == kept_rows)) {
+        stop("The results are not in the order of scenario, replication, and layout row.", call. = FALSE)
+      }
+      if (isTRUE(sum(results$estimate[i]) > 0) && !paste(s, r) %in% done) {
+        short <- c(short, s)
+        break
+      }
+    }
+  }
+  if (!length(short)) return(NULL)
+  agreement_fault(c5, short, paste0("not compared in a replication of the first ", check5_reps,
+                                    " in which participants were kept, where the package reports item 7d"),
+                  sc, study_run)
 }
 
 # agreement.csv. The preflight's stops come first. In the study run, one
@@ -263,11 +354,14 @@ agreement_placement <- function(agreement, task1, sc, study_run, run_scenarios =
 # comparison failed and no count. "Not compared" marks a group in which
 # every comparison was skipped. A group whose tolerance, or its form
 # (absolute or relative), is not the protocol's (protocol_tolerance())
-# fails. Then the groups that a scenario of the run (`run_scenarios`)
-# should have produced and did not (agreement_expected(), a failure); the
-# faults of placement (`faults`, from agreement_placement()); and, where
-# block B is in the run, check 7's sets that no replication of task 1 met
-# (reported, not a failure).
+# fails, and so does one whose largest difference exceeds the protocol's
+# tolerance (each row's verdict having been computed again by
+# agreement_verdicts()). Then the groups that a scenario of the run
+# (`run_scenarios`) should have produced and did not (agreement_expected(),
+# a failure); the faults of placement and of check 5 (`faults`, from
+# agreement_placement() and agreement_check5_kept()); and, where block B is
+# in the run, check 7's sets that no replication of task 1 met (reported,
+# not a failure).
 agreement_summary <- function(agreement, sc, preflight, study_run, run_scenarios = integer(), faults = NULL) {
   pre <- data.frame(check = paste("preflight:", preflight$check), outcome = "", scenario = NA_integer_, method = "",
                     quantity = "", scale = "", center = "", max_diff = NA_real_, tolerance = NA_real_,
@@ -298,20 +392,31 @@ agreement_summary <- function(agreement, sc, preflight, study_run, run_scenarios
                          if (!study_run && any(p %in% FALSE)) paste("failed in scenarios",
                            paste(sort(unique(a$scenario[i][p %in% FALSE])), collapse = " ")),
                          if (hide[i[1]] && !study_run) "differences (counts of failed resamples) shown in the study run only",
-                         if (any(a$relative[i])) "difference relative"), collapse = "; "),
+                         if (any(a$relative[i])) "difference relative",
+                         if (any(a$beyond[i] %in% TRUE))
+                           "the script passed a comparison that fails with the protocol's tolerance",
+                         if (any(a$skipped[i] %in% TRUE)) "a comparison was not made although both values are finite"),
+                       collapse = "; "),
         relative = a$relative[i[1]],
         stringsAsFactors = FALSE)
     }))
-    # The tolerance and its form, against the protocol's.
+    # The tolerance and its form, against the protocol's; and the largest
+    # difference against the protocol's tolerance (but for check 7's
+    # refits, whose limit is one-sided and whose rows agreement_verdicts()
+    # judges: REF may fail more resamples than O5 by any number).
     want <- protocol_tolerance(grp$check, grp$outcome, grp$quantity)
     wrong <- is.na(want) | grp$tolerance != want | grp$relative != (grp$quantity == "std_error")
     wrong[is.na(wrong)] <- TRUE
-    if (any(wrong)) {
-      grp$passed[wrong] <- FALSE
-      note <- ifelse(is.na(want[wrong]), "a check the protocol does not have, or no tolerance",
-                     paste0("the tolerance is not the protocol's (", format(want[wrong]), ", ",
-                            ifelse(grp$quantity[wrong] == "std_error", "relative", "absolute"), ")"))
-      grp$detail[wrong] <- ifelse(nzchar(grp$detail[wrong]), paste(grp$detail[wrong], note, sep = "; "), note)
+    over <- !wrong & grp$check != agreement_check_names[["c7r"]] & !is.na(grp$max_diff) & grp$max_diff > want
+    if (any(wrong | over)) {
+      bad <- wrong | over
+      grp$passed[bad] <- FALSE
+      note <- ifelse(is.na(want[bad]), "a check the protocol does not have, or no tolerance",
+                     paste0(ifelse(wrong[bad], "the tolerance is not the protocol's (",
+                                   "the largest difference exceeds the protocol's tolerance ("),
+                            vapply(want[bad], format, ""), ", ",
+                            ifelse(grp$quantity[bad] == "std_error", "relative", "absolute"), ")"))
+      grp$detail[bad] <- ifelse(nzchar(grp$detail[bad]), paste(grp$detail[bad], note, sep = "; "), note)
     }
     grp$relative <- NULL
     parts[[2L]] <- grp
@@ -382,8 +487,8 @@ agreement_summary <- function(agreement, sc, preflight, study_run, run_scenarios
 # harness does not record itself ("Pinned version"): the versions of
 # sandwich, clubSandwich, and withr, from the Version field only; and the
 # constants of the rules and checks, with the replications of task 1 that
-# carried checks 3, 4, and 7 in this run (the plan's task size: 500 in the
-# study run, 25 in the timing gate).
+# carried check 7 in this run (the plan's task size: 500 in the study run,
+# 25 in the timing gate; checks 1 to 4 and 6 are on the first 20).
 version_of <- function(pkg) {
   v <- suppressWarnings(utils::packageDescription(pkg, fields = "Version"))
   if (is.null(v) || length(v) != 1L || is.na(v)) "not installed" else as.character(v)
@@ -950,13 +1055,24 @@ expected_shared <- function(s, R) {
 # blocks B and C, those whose kept participants share an outcome (block B)
 # or all have a count of 0 (block C), each with the expected number where
 # the protocol gives a rate (`expected`, and its basis); and the warnings
-# counted by class, with any other warning that the harness recorded.
+# counted by class, with any other warning that the harness recorded. The
+# warnings of the agreement checks' own calls, which the script signals
+# again under the class "missing_pretest_agreement_warning" (routed()), are
+# reported apart, by check and original class, since no method of the
+# replication raised them.
 failures_table <- function(fail_rows, extra, failures) {
   out <- rbind(fail_rows, extra)
   if (!is.null(failures) && nrow(failures)) {
-    w <- stats::aggregate(count ~ scenario + class, data = failures, FUN = sum)
+    f <- failures
+    checks <- f$class == agreement_warning_class
+    f$label <- f$class
+    f$label[checks] <- sub("^(agreement check [^:]*: [^:]*):.*$", "\\1", f$message[checks])
+    w <- stats::aggregate(count ~ scenario + label, data = f, FUN = sum)
+    own <- startsWith(w$label, "agreement check ")
     out <- rbind(out, data.frame(scenario = w$scenario, method = "", inference = "", scale = "", center = "",
-                                 comparison = w$class, contrast = "warnings recorded by the harness",
+                                 comparison = w$label,
+                                 contrast = ifelse(own, "warnings of the agreement checks' own calls, not of the methods",
+                                                   "warnings recorded by the harness"),
                                  replications = NA_integer_, failed = as.integer(w$count), one = NA_integer_,
                                  statuses = "", expected = NA_real_, expected_basis = "", stringsAsFactors = FALSE))
   }
@@ -976,10 +1092,11 @@ summarize_missing_pretest <- function(results, agreement, failures, scenarios, i
   rl <- if (is.null(results)) NULL else check_results(results, sc)
   task1 <- sim_whole(info[["task_size"]], 1L)
   if (is.na(task1)) stop("The plan's task size is not a whole number.", call. = FALSE)
-  ag <- agreement_select(agreement, task1)
+  ag <- agreement_select(agreement_verdicts(agreement, sc), task1)
   run_scenarios <- if (is.null(rl)) integer() else rl$values
-  faults <- agreement_placement(agreement, task1, sc, study_run, run_scenarios,
-                                if (is.null(rl)) integer() else rl$reps)
+  faults <- rbind(agreement_placement(agreement, task1, sc, study_run, run_scenarios,
+                                      if (is.null(rl)) integer() else rl$reps),
+                  agreement_check5_kept(agreement, results, rl, sc, study_run))
   agreement_out <- agreement_summary(ag, sc, preflight, study_run, run_scenarios, faults)
   bad <- agreement_out[agreement_out$passed %in% FALSE, , drop = FALSE]
   out <- list(agreement = agreement_out,
