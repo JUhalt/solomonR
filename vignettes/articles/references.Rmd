@@ -786,6 +786,18 @@ Elbourne, D., Farmer, A., Fergusson, D. A., Golub, R. M., Goodman, S. N.,
 Updated guideline for reporting randomised trials. *BMJ, 389*, Article
 e081124. https://doi.org/10.1136/bmj-2024-081124
 
+Hu, L.-t., & Bentler, P. M. (1999). Cutoff criteria for fit indexes in
+covariance structure analysis: Conventional criteria versus new
+alternatives. *Structural Equation Modeling: A Multidisciplinary Journal,
+6*(1), 1–55. https://doi.org/10.1080/10705519909540118
+
+> A simulation of factor models, with misspecified factor covariances or
+> loadings, that proposed cutoff values for fit indices, among them a
+> value close to .08 for the SRMR. Only the abstract was read. *In
+> solomonR:* the SRMR of `fit_solomon_sem(equal_var = TRUE)`, a model with
+> no factor, is reported without a cutoff
+> ([#161](https://github.com/JUhalt/solomonR/issues/161)).
+
 Imbens, G. W., & Kolesár, M. (2016). Robust standard errors in small
 samples: Some practical advice. *The Review of Economics and Statistics,
 98*(4), 701–712. https://doi.org/10.1162/REST_a_00552
@@ -928,6 +940,24 @@ pairwise and network meta-analysis. *Statistics in Medicine, 34*(5),
 > line of `fit_solomon_glm()`, the offset at which the observed pretest
 > center gives the default's pretest effect
 > ([#135](https://github.com/JUhalt/solomonR/issues/135)).
+
+Maydeu-Olivares, A., Shi, D., & Rosseel, Y. (2018). Assessing fit in
+structural equation models: A Monte-Carlo evaluation of RMSEA versus SRMR
+confidence intervals and tests of close fit. *Structural Equation
+Modeling: A Multidisciplinary Journal, 25*(3), 389–402.
+https://doi.org/10.1080/10705511.2017.1389611
+
+> Defines the SRMR of a covariance structure model from its residual
+> variances and covariances, each standardized by the variances, and
+> describes it as approximately the average standardized residual
+> covariance: a standardized effect size of misfit that can be read
+> without cutoff values. The sample SRMR that software computes is biased upward, more so
+> in small samples, and the authors recommend an asymptotically unbiased
+> estimate instead. The accepted manuscript was read. *In solomonR:* the
+> SRMR that `report_solomon()` and the print give for
+> `fit_solomon_sem(equal_var = TRUE)`, the sample SRMR, which the help
+> page describes with its bias
+> ([#161](https://github.com/JUhalt/solomonR/issues/161)).
 
 Meredith, W. (1993). Measurement invariance, factor analysis and factorial
 invariance. *Psychometrika, 58*(4), 525–543.
@@ -1081,6 +1111,22 @@ https://doi.org/10.1214/13-STS415
 > observed pretest center of `fit_solomon_glm()` in the pretested groups, a
 > mapping that is the package's inference
 > ([#135](https://github.com/JUhalt/solomonR/issues/135)).
+
+Shi, D., DiStefano, C., Maydeu-Olivares, A., & Lee, T. (2022). Evaluating
+SEM model fit with small degrees of freedom. *Multivariate Behavioral
+Research, 57*(2–3), 179–207. https://doi.org/10.1080/00273171.2020.1868965
+
+> A simulation of factor models with few degrees of freedom: the
+> population SRMR and CFI depend less on the degrees of freedom than the
+> RMSEA, and the authors recommend relying more on the SRMR and CFI in
+> such models. For models whose means are free, they compute the SRMR from
+> the residual variances and covariances only, as LISREL, EQS, and lavaan
+> do, and note that Mplus by default counts the means as well. The SRMR
+> cutoffs they apply depend on the indicators' average communality. The
+> accepted manuscript was read. *In solomonR:* the SRMR of
+> `fit_solomon_sem(equal_var = TRUE)` leaves out the four mean residuals,
+> which are 0, and is reported without a cutoff
+> ([#161](https://github.com/JUhalt/solomonR/issues/161)).
 
 Skene, S. S., & Kenward, M. G. (2010). The analysis of very small samples of
 repeated measurements I: An adjusted sandwich estimator. *Statistics in
