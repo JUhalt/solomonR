@@ -246,7 +246,8 @@ expect("patterns: the share of tests with p < .05, overall and by factor level, 
        nrow(pall) == 1L && near(pall$statistic, 0.5) && pall$cells == 4L && near(pall$threshold, 0.05) &&
          nrow(p50) == 1L && near(p50$statistic, 0.5) && p50$cells == 2L)
 pr1 <- pattern_rows(transform(pt, test = "R1 paired bias", compared = FALSE), scenarios)
-expect("patterns: R1's counts are not compared with 5%", all(is.na(pr1$threshold)))
+expect("patterns: R1's counts are not compared with 5%, and every row gives its level (as check-results.R requires)",
+       all(grepl("not compared with 5%", pr1$verdict, fixed = TRUE)) && all(near(c(pr$threshold, pr1$threshold), 0.05)))
 
 expect("expected exactly-one-kept count: G, n 50, share .15, P1, S1 is .012 R",
        near(expected_one_kept(sc1(block = "G", n = 50, share = 0.15, mech = "P1", post = "S1"), 5000)$expected, 60))

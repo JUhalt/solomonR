@@ -743,9 +743,9 @@ decisions_table <- function(perf, fails, arm, sc) {
 # level of each factor that varies in the block, and by contrast (with its
 # comparison, inference, and scale), one factor at a time, as in #116's
 # summary. Each row gives the tests (`cells`), the share with p < .05
-# (`statistic`), and .05 (`threshold`; NA for R1); the verdict states the
-# count, and the number expected by chance where it applies. They are
-# described, not judged.
+# (`statistic`), and the level .05 at which they are counted (`threshold`);
+# the verdict states the count, and the number expected by chance where it
+# applies (not for R1). They are described, not judged.
 pattern_factors <- c("n", "r", "share", "mech", "post", "effects")
 pattern_rows <- function(tests, sc) {
   tests <- tests[!is.na(tests$p), , drop = FALSE]
@@ -758,7 +758,7 @@ pattern_rows <- function(tests, sc) {
     data.frame(rule = paste("Patterns:", d$test[1]), family = "", scenario = NA_integer_, block = d$block[1],
                method = d$method[1], inference = key$inference, scale = key$scale, comparison = key$comparison,
                contrast = key$contrast, set = label, cells = nrow(d), statistic = mean(flagged), mcse = NA_real_,
-               p_value = NA_real_, threshold = if (cmp) alpha_test else NA_real_,
+               p_value = NA_real_, threshold = alpha_test,
                verdict = paste0("described: ", sum(flagged), " of ", nrow(d), " tests with p < .05 (unadjusted)",
                                 if (cmp) paste0(", against ", format(alpha_test * nrow(d), digits = 4), " expected by chance")
                                 else ", not compared with 5% (R1 tests against a tolerance)"),
