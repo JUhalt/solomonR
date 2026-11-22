@@ -23,9 +23,11 @@
 # number of comparisons (a comparison is skipped where a fit failed, so a
 # count could stand in for a count of failures) and without the differences
 # of agreement check 7's second part (counts of failed resamples). A failed
-# agreement check, or a check that a scenario never made, is a defect: a
-# code-testing run and the timing gate stop, and the study run marks every
-# verdict of decisions.csv void.
+# agreement check is a defect, and so is a check that a scenario never
+# made, one made with a tolerance other than the protocol's, or one made on
+# replications other than those the protocol names: a code-testing run and
+# the timing gate stop, and the study run marks every verdict of
+# decisions.csv void.
 #
 # Sources (APA 7):
 # Berger, R. L. (1982). Multiparameter hypothesis testing and acceptance
@@ -71,7 +73,10 @@ family_C3 <- 460
 
 # Stops, naming the scenario and the replication, if a status is not one of
 # the codes replicate() writes or a replication does not fill its layout. It
-# counts nothing.
+# counts nothing. It returns the run-length encoding of the scenario column,
+# with the number of replications of each scenario (`reps`), which the rest
+# of the summary reuses rather than pass over the 2 x 10^8 rows of a study
+# run again.
 check_results <- function(results, sc) {
   bad <- which(!results$status %in% status_codes)
   if (length(bad)) {
@@ -85,7 +90,8 @@ check_results <- function(results, sc) {
   }
   n_rows <- vapply(r$values, function(s) length(layout_keys[[s]]), 0L)
   if (any(r$lengths %% n_rows != 0L)) stop("A scenario's results do not fill whole replications.", call. = FALSE)
-  invisible(TRUE)
+  r$reps <- r$lengths %/% n_rows
+  invisible(r)
 }
 
 # The preflight's stops (plan/preflight.csv, read as text). Every summary
@@ -100,19 +106,27 @@ check_preflight <- function(preflight) {
 
 # ---- Agreement summary ----------------------------------------------------------------
 
-# The agreement rows on the replications the protocol names: the first 20
+# The replications on which the protocol makes each check: the first 20
 # for checks 1, 2, and 6; the first 3 for check 5; task 1 (the plan's task
-# size) for checks 3 and 4; and, for check 7, in task 1 of each block B
+# size) for checks 3, 4, and 7.
+agreement_allowed <- function(check, rep, task1) {
+  n <- substr(check, 1L, 1L)
+  (n %in% c("1", "2", "6") & rep <= check1_reps) | (n %in% c("3", "4", "7") & rep <= task1) |
+    (n == "5" & rep <= check5_reps)
+}
+
+# The agreement rows on the replications the protocol names
+# (agreement_allowed()), and, for check 7, in task 1 of each block B
 # scenario, the first 20 replications of each set: those whose kept
 # participants share an outcome (the first part, and the second part's
 # separation half), and those with one or two kept participants (the drop
-# half).
+# half). A row on another replication is a fault of the script, which
+# agreement_placement() reports as a failure.
 agreement_select <- function(agreement, task1) {
   if (is.null(agreement) || !nrow(agreement)) return(agreement)
   a <- agreement
   n <- substr(a$check, 1L, 1L)
-  keep <- (n %in% c("1", "2", "6") & a$rep <= check1_reps) | (n %in% c("3", "4") & a$rep <= task1) |
-    (n == "5" & a$rep <= check5_reps)
+  keep <- n != "7" & agreement_allowed(a$check, a$rep, task1)
   sep_set <- n == "7" & (a$check == "7. separation, estimates" | grepl("separation half", a$quantity, fixed = TRUE))
   drop_set <- n == "7" & grepl("drop half", a$quantity, fixed = TRUE)
   first_reps <- function(set) {
@@ -162,6 +176,84 @@ agreement_expected <- function(s) {
   out
 }
 
+# The tolerance of each check as the protocol states it ("Agreement
+# checks"), written here as numbers rather than taken from the script's
+# constants, so that a check made with another tolerance, or with an
+# absolute tolerance where the protocol's is relative, fails wherever the
+# script uses it: absolute for estimates and the other quantities, relative
+# for standard errors ("std_error"). Check 1: 1e-8 for estimates and 1e-6
+# for standard errors on the identity link, 1e-6 for both in blocks B and
+# C; check 2: 1e-8; check 3: 1e-10 in the gaussian blocks, 1e-6 in blocks
+# B and C; checks 4 and 5: 1e-10; check 6: 1e-8; check 7: 1e-6 for the
+# estimates, and the limit of 50 more failed resamples. NA for a check the
+# protocol does not have.
+protocol_tolerance <- function(check, outcome, quantity) {
+  ck <- agreement_check_names
+  gaussian <- outcome == "gaussian"
+  out <- rep(NA_real_, length(check))
+  out[check == ck[["c1"]]] <- ifelse(gaussian & quantity != "std_error", 1e-8, 1e-6)[check == ck[["c1"]]]
+  out[check == ck[["c2"]]] <- 1e-8
+  out[check == ck[["c3"]]] <- ifelse(gaussian, 1e-10, 1e-6)[check == ck[["c3"]]]
+  out[check %in% ck[c("c4", "c5")]] <- 1e-10
+  out[check == ck[["c6"]]] <- 1e-8
+  out[check == ck[["c7e"]]] <- 1e-6
+  out[check == ck[["c7r"]]] <- 50
+  out
+}
+
+# Where the checks were made (protocol, "Agreement checks" and "Tasks").
+# agreement_select() keeps only the replications the protocol names, so two
+# faults of the script would otherwise pass without a word: a check made
+# on other replications (checks 3, 4, and 7 beyond the plan's task 1, as
+# when the script does not read the plan's task size), and check 4 missing
+# from a replication of task 1 (as when checks 3 and 4 are made on fewer
+# replications than task 1 holds; replicate() gives check 4 a row on every
+# replication of task 1, one that was not compared where REF itself
+# failed). Each fault is a failed row of agreement.csv, by check and
+# outcome with the scenarios named, or, in the study run, by scenario. It
+# counts nothing. `run_reps` gives the replications of each scenario of
+# `run_scenarios`.
+agreement_placement <- function(agreement, task1, sc, study_run, run_scenarios = integer(), run_reps = integer()) {
+  fault <- function(check, scenarios, detail) {
+    outcome <- sc$outcome[match(scenarios, sc$scenario)]
+    do.call(rbind, lapply(split(scenarios, factor(outcome, unique(outcome))), function(s0) {
+      data.frame(check = check, outcome = sc$outcome[match(s0[1], sc$scenario)],
+                 scenario = if (study_run) s0 else NA_integer_, method = "", quantity = "", scale = "", center = "",
+                 max_diff = NA_real_, tolerance = NA_real_, passed = FALSE,
+                 comparisons = if (study_run) 0L else NA_integer_,
+                 detail = if (study_run) detail else paste0(detail, ": scenarios ", paste(s0, collapse = " ")),
+                 stringsAsFactors = FALSE)
+    }))
+  }
+  out <- list()
+  has_rows <- !is.null(agreement) && nrow(agreement) > 0L
+  if (has_rows) {
+    off <- which(!agreement_allowed(agreement$check, agreement$rep, task1))
+    for (ch in unique(agreement$check[off])) {
+      n <- substr(ch, 1L, 1L)
+      where <- if (n %in% c("1", "2", "6")) paste("the first", check1_reps) else if (n == "5")
+        paste("the first", check5_reps) else paste0("task 1 (replications 1 to ", task1, ")")
+      out[[length(out) + 1L]] <- fault(ch, sort(unique(agreement$scenario[off][agreement$check[off] == ch])),
+                                       paste0("made on replications outside ", where, ", the replications the ",
+                                              "protocol names for this check"))
+    }
+  }
+  if (length(run_scenarios)) {
+    i4 <- if (has_rows) which(agreement$check == agreement_check_names[["c4"]]) else integer()
+    got <- split(agreement$rep[i4], factor(agreement$scenario[i4], levels = run_scenarios))
+    short <- vapply(seq_along(run_scenarios), function(j) {
+      !all(seq_len(min(task1, run_reps[[j]])) %in% got[[j]])
+    }, TRUE)
+    if (any(short)) {
+      out[[length(out) + 1L]] <- fault(agreement_check_names[["c4"]], run_scenarios[short],
+                                       paste0("not made on every replication of task 1 (replications 1 to ", task1,
+                                              ", or to the last of the run)"))
+    }
+  }
+  if (!length(out)) return(NULL)
+  do.call(rbind, out)
+}
+
 # agreement.csv. The preflight's stops come first. In the study run, one
 # row per scenario, check, method, quantity, scale, center, and tolerance,
 # with the number of comparisons, whether all passed, and the largest
@@ -169,11 +261,14 @@ agreement_expected <- function(s) {
 # row per check, outcome, method, quantity, scale, center, and tolerance
 # over all scenarios and contrasts, with the scenarios in which a
 # comparison failed and no count. "Not compared" marks a group in which
-# every comparison was skipped. Then the groups that a scenario of the run
-# (`run_scenarios`) should have produced and did not (agreement_expected(),
-# a failure), and, where block B is in the run, check 7's sets that no
-# replication of task 1 met (reported, not a failure).
-agreement_summary <- function(agreement, sc, preflight, study_run, run_scenarios = integer()) {
+# every comparison was skipped. A group whose tolerance, or its form
+# (absolute or relative), is not the protocol's (protocol_tolerance())
+# fails. Then the groups that a scenario of the run (`run_scenarios`)
+# should have produced and did not (agreement_expected(), a failure); the
+# faults of placement (`faults`, from agreement_placement()); and, where
+# block B is in the run, check 7's sets that no replication of task 1 met
+# (reported, not a failure).
+agreement_summary <- function(agreement, sc, preflight, study_run, run_scenarios = integer(), faults = NULL) {
   pre <- data.frame(check = paste("preflight:", preflight$check), outcome = "", scenario = NA_integer_, method = "",
                     quantity = "", scale = "", center = "", max_diff = NA_real_, tolerance = NA_real_,
                     passed = as.logical(preflight$passed), comparisons = NA_integer_, detail = preflight$detail,
@@ -184,11 +279,11 @@ agreement_summary <- function(agreement, sc, preflight, study_run, run_scenarios
   if (has_rows) {
     a$outcome <- sc$outcome[match(a$scenario, sc$scenario)]
     hide <- startsWith(a$check, "7. separation, refits")
-    by <- if (study_run) list(a$scenario, a$check, a$method, a$quantity, a$scale, a$center, a$tolerance) else
-      list(a$check, a$outcome, a$method, a$quantity, a$scale, a$center, a$tolerance)
+    by <- if (study_run) list(a$scenario, a$check, a$method, a$quantity, a$scale, a$center, a$tolerance, a$relative) else
+      list(a$check, a$outcome, a$method, a$quantity, a$scale, a$center, a$tolerance, a$relative)
     g <- interaction(by, drop = TRUE, lex.order = TRUE, sep = "\r")
     idx <- split(seq_len(nrow(a)), g)
-    parts[[2L]] <- do.call(rbind, lapply(idx, function(i) {
+    grp <- do.call(rbind, lapply(idx, function(i) {
       p <- a$passed[i]
       compared <- !is.na(p)
       d <- a$abs_diff[i]
@@ -204,8 +299,22 @@ agreement_summary <- function(agreement, sc, preflight, study_run, run_scenarios
                            paste(sort(unique(a$scenario[i][p %in% FALSE])), collapse = " ")),
                          if (hide[i[1]] && !study_run) "differences (counts of failed resamples) shown in the study run only",
                          if (any(a$relative[i])) "difference relative"), collapse = "; "),
+        relative = a$relative[i[1]],
         stringsAsFactors = FALSE)
     }))
+    # The tolerance and its form, against the protocol's.
+    want <- protocol_tolerance(grp$check, grp$outcome, grp$quantity)
+    wrong <- is.na(want) | grp$tolerance != want | grp$relative != (grp$quantity == "std_error")
+    wrong[is.na(wrong)] <- TRUE
+    if (any(wrong)) {
+      grp$passed[wrong] <- FALSE
+      note <- ifelse(is.na(want[wrong]), "a check the protocol does not have, or no tolerance",
+                     paste0("the tolerance is not the protocol's (", format(want[wrong]), ", ",
+                            ifelse(grp$quantity[wrong] == "std_error", "relative", "absolute"), ")"))
+      grp$detail[wrong] <- ifelse(nzchar(grp$detail[wrong]), paste(grp$detail[wrong], note, sep = "; "), note)
+    }
+    grp$relative <- NULL
+    parts[[2L]] <- grp
   }
   key <- function(x) paste(x$scenario, x$check, x$method, x$quantity, x$scale, x$center, sep = "\r")
   run_sc <- sc[match(run_scenarios, sc$scenario), , drop = FALSE]
@@ -260,6 +369,7 @@ agreement_summary <- function(agreement, sc, preflight, study_run, run_scenarios
       }
     }
   }
+  if (!is.null(faults) && nrow(faults)) parts[[length(parts) + 1L]] <- faults
   out <- do.call(rbind, parts)
   rownames(out) <- NULL
   if (!study_run) out$comparisons <- NULL
@@ -271,21 +381,23 @@ agreement_summary <- function(agreement, sc, preflight, study_run, run_scenarios
 # The study's part of run-information.csv: what the protocol lists that the
 # harness does not record itself ("Pinned version"): the versions of
 # sandwich, clubSandwich, and withr, from the Version field only; and the
-# constants of the rules and checks.
+# constants of the rules and checks, with the replications of task 1 that
+# carried checks 3, 4, and 7 in this run (the plan's task size: 500 in the
+# study run, 25 in the timing gate).
 version_of <- function(pkg) {
   v <- suppressWarnings(utils::packageDescription(pkg, fields = "Version"))
   if (is.null(v) || length(v) != 1L || is.na(v)) "not installed" else as.character(v)
 }
-run_information <- function(agreement_failed = FALSE) {
+run_information <- function(agreement_failed = FALSE, task1 = study_task_size) {
   data.frame(item = c(
     "sandwich_version", "clubSandwich_version", "withr_version", "bootstrap_resamples", "family_C_O5",
     "family_C_O3", "family_C_O5w_O5s", "family_C3_arm_check", "material_coverage", "material_margin",
     "r4_margin", "missing_documented", "missing_failure", "weight_switch", "check7_limit",
-    "study_task_size", "agreement_checks", "summarize_sha256"),
+    "agreement_task1_replications", "agreement_checks", "summarize_sha256"),
     value = c(version_of("sandwich"), version_of("clubSandwich"), version_of("withr"), boot_R,
               family_C[["O5"]], family_C[["O3"]], family_C[["O5w_O5s"]], family_C3, material_coverage,
               material_margin, r4_margin, missing_documented, missing_failure, weight_switch, check7_limit,
-              study_task_size,
+              task1,
               if (agreement_failed) "failed: a defect, so the run is not used (decisions.csv is void)" else "passed",
               sim_sha256_text(file.path(mp_dir, "missing-pretest-summarize.R"))),
     stringsAsFactors = FALSE)
@@ -859,16 +971,19 @@ summarize_missing_pretest <- function(results, agreement, failures, scenarios, i
   study_run <- identical(purpose, "study")
   sc <- scenarios
   check_preflight(preflight)
-  if (!is.null(results)) check_results(results, sc)
+  # The run's scenarios and their replications, from the one pass over the
+  # results' scenario column that check_results() makes.
+  rl <- if (is.null(results)) NULL else check_results(results, sc)
   task1 <- sim_whole(info[["task_size"]], 1L)
   if (is.na(task1)) stop("The plan's task size is not a whole number.", call. = FALSE)
   ag <- agreement_select(agreement, task1)
-  # The run's scenarios, with a hash table sized for the scenario table
-  # (unique() would size it for the 2 x 10^8 rows of a study run).
-  run_scenarios <- if (is.null(results)) integer() else unique(results$scenario, nmax = nrow(sc))
-  agreement_out <- agreement_summary(ag, sc, preflight, study_run, run_scenarios)
+  run_scenarios <- if (is.null(rl)) integer() else rl$values
+  faults <- agreement_placement(agreement, task1, sc, study_run, run_scenarios,
+                                if (is.null(rl)) integer() else rl$reps)
+  agreement_out <- agreement_summary(ag, sc, preflight, study_run, run_scenarios, faults)
   bad <- agreement_out[agreement_out$passed %in% FALSE, , drop = FALSE]
-  out <- list(agreement = agreement_out, `run-information` = run_information(agreement_failed = nrow(bad) > 0L))
+  out <- list(agreement = agreement_out,
+              `run-information` = run_information(agreement_failed = nrow(bad) > 0L, task1 = task1))
   # A failed agreement check is a defect (protocol, "Decision rules", the
   # table, and "The timing gate"): a code-testing run and the timing gate
   # stop here, so that the gate's projection is not written; the study run
@@ -884,7 +999,7 @@ summarize_missing_pretest <- function(results, agreement, failures, scenarios, i
   # no decision, and no count of failures (protocol, "Order of work", step
   # 3; "The timing gate").
   if (!study_run) return(out)
-  r <- rle(results$scenario)
+  r <- rl
   ends <- cumsum(r$lengths)
   perf <- list()
   fail_rows <- list()

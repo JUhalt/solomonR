@@ -1,24 +1,36 @@
 # Unit tests of the issue #142 simulation script
 # (missing-pretest-simulation.R) against the posted protocol: its constants,
-# seeds, and tolerances; its scenario table; its data generation against
-# the protocol's own code; the intercepts of the protocol; the arguments of
-# every package call that the methods table names; and the task size that
-# carries agreement checks 3, 4, and 7. Run from the package root:
+# seeds, and tolerances; its scenario table, against the protocol's table
+# built again row by row; its data generation against the protocol's own
+# code; the intercepts of the protocol; the arguments of every package call
+# that the methods table names; the study's own O3, O5w, and O5 (r-hat, the
+# weights, the estimates, and the standard errors with the center's and the
+# indicator mean's variance) against refits on fixed data; and how the
+# plan's task size, which sets the replications that carry agreement checks
+# 3, 4, and 7, is read. Run from the package root:
 #
 #   Rscript vignettes/articles/missing-pretest-validation/missing-pretest-simulation-tests.R
 #
 # These tests guard against later edits that no run would show: a changed
-# tolerance or seed, a loss mechanism driven by the wrong variable, or a
-# method called with the wrong pretest pass every agreement check (the
-# gaussian true values are checked by the preflight, which derives them
-# from the generator's means). The package is not loaded: the package's
-# functions are replaced here by stand-ins that return their arguments, so
-# no method is fitted. The generator test draws random numbers from seed
-# 20261128 (L'Ecuyer-CMRG), outside every seed the protocol reserves, only
-# to compare the script's make_data() with the protocol's code on the same
-# stream, one data set per scenario; nothing is estimated and no measure is
-# computed. The test of the task size writes one small file in R's
-# temporary folder.
+# tolerance, seed, or level of a factor, a loss mechanism driven by the
+# wrong variable, a method called with the wrong pretest, or a change of
+# O3's or O5w's own code that O5's agreement check does not reach pass
+# every agreement check (the gaussian true values are checked by the
+# preflight, which derives them from the generator's means, and the
+# tolerances as the checks use them by the summary). The package is not
+# loaded: the package's functions are replaced here by stand-ins that
+# return their arguments, so no method of the package is fitted. The
+# generator test draws random numbers from seed 20261128 (L'Ecuyer-CMRG),
+# outside every seed the protocol reserves, only to compare the script's
+# make_data() with the protocol's code on the same stream, one data set per
+# scenario; nothing is estimated and no measure is computed. The test of
+# the study's own fits uses fixed numbers, not draws. The test of the task
+# size writes one small file in R's temporary folder.
+#
+# Source (APA 7):
+# Stefanski, L. A., & Boos, D. D. (2002). The calculus of M-estimation. The
+#   American Statistician, 56(1), 29-38.
+#   https://doi.org/10.1198/000313002753631330
 #
 # tools/check-validation-scripts.R runs every .R file of this folder; this
 # one has nothing to scale down, so SOLOMONR_SMOKE_DIR and
@@ -90,6 +102,36 @@ expect("472 scenarios, blocks G T B C R D S in this order, starting at 1, 361, 4
          !is.unsorted(match(scenarios$block, c("G", "T", "B", "C", "R", "D", "S"))))
 key <- do.call(paste, scenarios[, c("block", "k", "n", "r", "share", "mech", "post", "effects")])
 expect("no scenario twice", !anyDuplicated(key))
+
+# The table built again from the protocol's table ("The scenarios"), one
+# row at a time, each block's factors in the order the table lists them,
+# the first varying slowest (the reading the script states), and in blocks
+# B and C the cells at share .33 (n 50, then 200) before n 50 at share .15.
+protocol_table <- local({
+  rows <- list()
+  add <- function(block, outcome, k, n, r, share, mech, post, effects) {
+    rows[[length(rows) + 1L]] <<- data.frame(block = block, outcome = outcome, k = as.integer(k), n = as.integer(n),
+                                             r = as.numeric(r), share = share, mech = mech, post = post,
+                                             effects = effects, stringsAsFactors = FALSE)
+  }
+  for (n in c(50, 200)) for (r in c(0.5, 0.7, 0.9)) for (share in c(0.15, 0.33))
+    for (mech in c("MCAR", "MAR", "P1", "L", "PY")) for (post in c("none", "S1"))
+      for (effects in c("null", "nonnull", "H")) add("G", "gaussian", 2, n, r, share, mech, post, effects)
+  for (n in c(50, 200)) for (r in c(0.5, 0.9)) for (mech in c("MCAR", "P1", "PY")) for (post in c("none", "S1"))
+    for (effects in c("null", "nonnull")) add("T", "gaussian", 3, n, r, 0.33, mech, post, effects)
+  for (block in c("B", "C")) for (cell in list(c(50, 0.33), c(200, 0.33), c(50, 0.15)))
+    for (mech in c("MCAR", "P1")) for (post in c("none", "S1")) for (effects in c("null", "nonnull"))
+      add(block, if (block == "B") "binary" else "count", 2, cell[1], NA, cell[2], mech, post, effects)
+  for (n in c(50, 200)) for (share in c(0.15, 0.33)) add("R", "gaussian", 2, n, 0.5, share, "R", "none", "null")
+  for (n in c(50, 200)) for (r in c(0.5, 0.9)) for (effects in c("null", "H"))
+    add("D", "gaussian", 2, n, r, 0.33, "P1T", "none", effects)
+  for (r in c(0.5, 0.9)) for (mech in c("MCAR", "P1")) add("S", "gaussian", 2, 200, r, 0.33, mech, "S2", "null")
+  do.call(rbind, rows)
+})
+cols <- c("block", "outcome", "k", "n", "r", "share", "mech", "post", "effects")
+expect("the scenario table equals the protocol's, built again row by row: every level of every factor, and the order",
+       nrow(protocol_table) == 472L && identical(scenarios$scenario, seq_len(472L)) &&
+         all(vapply(cols, function(v) identical(scenarios[[v]], protocol_table[[v]]), TRUE)))
 expect("the smoke scenarios cover each block", identical(sort(unique(scenarios$block[smoke_scenarios])),
                                                          sort(c("G", "T", "B", "C", "R", "D", "S"))))
 
@@ -217,6 +259,128 @@ expect("marginal_solomon(): the delta method on the two scales",
        identical(sort(names(md)), sort(c("", "scale", "method"))) && identical(md$method, "delta") &&
          identical(md$scale, c("difference", "ratio")))
 rm(fit_solomon_glm, marginal_solomon)
+expect("check 4 gives a row that was not compared where REF itself failed, so that each replication of task 1 has one",
+       local({
+         x <- check4(d2, scenarios[1, , drop = FALSE], simpleError("REF failed"))
+         nrow(x) == 1L && x$check == "4. no missing pretest" && is.na(x$passed) && identical(x$tolerance, 1e-10)
+       }))
+
+# ---- O3, O5w, and O5 by this script's own code, against refits ---------------------------------------
+
+# The study's own fits (protocol, "O3 and O5w") against a computation that
+# shares none of their code: r-hat from the arms' centered scores; the
+# estimates from lm.wfit() with the protocol's weights (1 - r-hat^2 for the
+# kept participants in O5w) and the contrasts written out from the
+# coefficients; and each standard error as the root of the sum of squares
+# of each analyzed participant's influence: the change in the contrast when
+# the model is refitted without the participant (center and indicator mean
+# held), plus the contrast's derivative with respect to the center
+# (central differences of refits) times the change in the center, plus its
+# derivative with respect to the indicator's mean times the change in that
+# mean. For a weighted least-squares fit the first part is its HC3 term
+# exactly, so the sum is the stacked HC3 (jackknife) variance the protocol
+# describes ("Their standard errors"; Stefanski & Boos, 2002). The data are
+# fixed numbers built from sin() and cos(), not draws of the study's
+# mechanisms, with posttests lost and more kept participants in the
+# control arm than in the others, so that O3's treatment contrasts depend
+# on the center. No random number is drawn.
+fixed_fit_data <- function(k, n) {
+  cells <- expand.grid(pretested = c(1L, 0L), cond = 0:(k - 1))
+  g <- rep(seq_len(nrow(cells)), each = n)
+  pretested <- cells$pretested[g]
+  cond <- cells$cond[g]
+  i <- seq_along(g)
+  x <- 1.3 * sin(1.7 * i) + 0.4 * cos(0.31 * i)
+  y <- 0.6 * x + 0.9 * (cond > 0) + 0.3 * cond + 0.2 * pretested + 0.8 * cos(2.3 * i + 0.5)
+  lost_post <- i %% 7L == 3L
+  lost_pre <- pretested == 1 & ((cond == 0 & i %% 5L == 1L) | (cond > 0 & i %% 11L == 2L))
+  data.frame(y_post = ifelse(lost_post, NA, y), treat = if (k > 2L) factor(cond, levels = 0:(k - 1)) else as.integer(cond > 0),
+             cond = cond, pretested = pretested, y_pre_full = ifelse(pretested == 1, x, NA),
+             y_pre = ifelse(pretested == 1 & !lost_pre, x, NA))
+}
+indep_r_hat <- function(d, centered = TRUE) {
+  use <- d$pretested == 1 & !is.na(d$y_pre) & !is.na(d$y_post)
+  x <- d$y_pre[use]
+  y <- d$y_post[use]
+  if (centered) {
+    for (a in unique(d$cond[use])) {
+      j <- d$cond[use] == a
+      x[j] <- x[j] - mean(x[j])
+      y[j] <- y[j] - mean(y[j])
+    }
+  } else {
+    x <- x - mean(x)
+    y <- y - mean(y)
+  }
+  sum(x * y) / sqrt(sum(x^2) * sum(y^2))
+}
+# The contrasts, in the order of contrast_keys(k), from a fit at center
+# `cen` with the indicator's mean `mbar`, without participant `drop`.
+indep_contrasts <- function(d, k, type, w_kept, cen, mbar, drop = 0L) {
+  an <- !is.na(d$y_post)
+  pre <- d$pretested == 1
+  hx <- pre & !is.na(d$y_pre)
+  kept <- an & pre & !hx
+  rows <- setdiff(which(an), drop)
+  f <- data.frame(y = d$y_post, cond = factor(d$cond, levels = 0:(k - 1)), pretested = as.numeric(pre),
+                  z = ifelse(hx, d$y_pre - cen, 0), m = as.numeric(kept))
+  form <- if (type == "O3") y ~ cond * pretested + z else y ~ cond * pretested + z + m
+  X <- stats::model.matrix(form, f[rows, , drop = FALSE])
+  b <- stats::lm.wfit(X, f$y[rows], ifelse(kept, w_kept, 1)[rows])$coefficients
+  tj <- b[paste0("cond", seq_len(k - 1L))]
+  tp <- b[paste0("cond", seq_len(k - 1L), ":pretested")]
+  gm <- if (type == "O3") 0 else mbar * b[["m"]]
+  treat <- c(tj + 0.5 * tp, tp, tj + tp, tj)       # ATE, Pretest x Treatment, | pretested, | unpretested
+  pretest <- c(b[["pretested"]], b[["pretested"]] + tp, b[["pretested"]] + sum(tp) / k) + gm
+  unname(c(treat, pretest))
+}
+indep_fit <- function(d, k, type, w_kept) {
+  an <- !is.na(d$y_post)
+  pre <- d$pretested == 1
+  hx <- pre & !is.na(d$y_pre)
+  kept <- an & pre & !hx
+  c0 <- mean(d$y_pre[an & hx])
+  m0 <- sum(kept) / sum(an & pre)
+  at <- function(cen = c0, mbar = m0, drop = 0L) indep_contrasts(d, k, type, w_kept, cen, mbar, drop)
+  est <- at()
+  h <- 1e-5
+  Dc <- (at(cen = c0 + h) - at(cen = c0 - h)) / (2 * h)
+  Dm <- (at(mbar = m0 + h) - at(mbar = m0 - h)) / (2 * h)
+  infl <- sapply(which(an), function(i) {
+    in_c <- an & hx
+    in_m <- an & pre
+    dc <- if (in_c[i]) c0 - mean(d$y_pre[setdiff(which(in_c), i)]) else 0
+    dm <- if (in_m[i]) m0 - sum(kept[-i]) / sum(in_m[-i]) else 0
+    (est - at(drop = i)) + Dc * dc + Dm * dm
+  })
+  hc3_only <- sapply(which(an), function(i) est - at(drop = i))
+  list(estimate = est, std_error = sqrt(rowSums(infl^2)), se_without_center = sqrt(rowSums(hc3_only^2)))
+}
+for (k in 2:3) {
+  d <- fixed_fit_data(k, 30L)
+  s <- list(k = k)
+  rh <- indep_r_hat(d)
+  expect(paste0("k = ", k, ": r-hat removes each pretested arm's means (and the data tell the two apart)"),
+         abs(r_hat_of(d) - rh) <= 1e-12 && abs(rh - indep_r_hat(d, centered = FALSE)) > 0.01)
+  for (type in c("O3", "O5w", "O5")) {
+    w_kept <- if (type == "O5w") 1 - rh^2 else 1
+    o <- own_fit(d, s, type, r_hat = rh)
+    ref <- indep_fit(d, k, type, w_kept)
+    expect(paste0("k = ", k, ", ", type, ": the estimates of every contrast equal the weighted refit's"),
+           !isTRUE(o$failed) && max(abs(o$estimate - ref$estimate)) <= 1e-10)
+    expect(paste0("k = ", k, ", ", type, ": the standard errors of every contrast equal the refits' stacked ",
+                  "influences (relative 1e-6)"),
+           !isTRUE(o$failed) && !anyNA(o$std_error) && max(abs(o$std_error / ref$std_error - 1)) <= 1e-6)
+    if (type == "O3") {
+      # Treatment | unpretested does not depend on the center (its cells
+      # have z = 0 in a model saturated in the cells); the other treatment
+      # contrasts do, here by 0.1% to 0.5% of their standard errors.
+      is_treat <- contrast_keys(k)$contrast %in% contrasts_treat[1:3]
+      expect(paste0("k = ", k, ", O3: the data make the center's variance matter for the treatment contrasts"),
+             min(abs(ref$std_error[is_treat] / ref$se_without_center[is_treat] - 1)) > 1e-4)
+    }
+  }
+}
 
 # ---- The task size that carries agreement checks 3, 4, and 7 -----------------------------------------
 
@@ -232,8 +396,14 @@ sim_write_kv(c(task_size = "25"), file.path(plan, "plan-info.csv"))
 Sys.unsetenv("SOLOMONR_SMOKE_DIR")
 expect("the plan's task size: 25 from the plan that SOLOMONR_SIM_PLAN names (the timing gate's)",
        identical(with_env(c(SOLOMONR_SIM_PLAN = plan), make_plan_task_size()()), 25L))
-expect("the plan's task size: the study run's 500 without a plan",
-       identical(with_env(c(SOLOMONR_SIM_PLAN = file.path(tempdir(), "no-such-plan")), make_plan_task_size()()), 500L))
+expect("the plan's task size: the study run's 500 where no plan is named",
+       identical(with_env(c(SOLOMONR_SIM_PLAN = ""), make_plan_task_size()()), 500L))
+stops <- function(code) inherits(tryCatch({ force(code); NULL }, error = function(e) e), "error")
+expect("the plan's task size: a stop where SOLOMONR_SIM_PLAN names a folder without plan-info.csv",
+       stops(with_env(c(SOLOMONR_SIM_PLAN = file.path(tempdir(), "no-such-plan")), make_plan_task_size()())))
+expect("the plan's task size: a stop in smoke mode where the smoke plan is missing",
+       stops(with_env(c(SOLOMONR_SMOKE_DIR = file.path(tempdir(), "no-such-smoke"), SOLOMONR_SIM_PLAN = plan),
+                      make_plan_task_size()())))
 smoke <- file.path(tempdir(), "smoke-142-test")
 dir.create(file.path(smoke, "sim-missing-pretest", "plan"), recursive = TRUE, showWarnings = FALSE)
 sim_write_kv(c(task_size = "500"), file.path(smoke, "sim-missing-pretest", "plan", "plan-info.csv"))

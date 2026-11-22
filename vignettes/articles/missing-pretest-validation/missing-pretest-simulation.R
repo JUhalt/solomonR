@@ -128,9 +128,12 @@ study_task_size <- 500L
 # run stage (tools/sim/run-local.R and the workflow set it, and the PSOCK
 # workers inherit it), or, in smoke mode, the plan the contract writes under
 # SOLOMONR_SMOKE_DIR before it runs the tasks (tools/sim/contract.R,
-# sim_smoke()). Without a plan, as when replicate_missing_pretest() is
-# called on its own, the study run's task size. Which replications carry
-# checks 3, 4, and 7 is all it changes; no result depends on it.
+# sim_smoke()). Where neither names a plan, as when
+# replicate_missing_pretest() is called on its own, the study run's task
+# size. Where one names a plan whose plan-info.csv cannot be read, it
+# stops, rather than make checks 3, 4, and 7 on the wrong replications.
+# Which replications carry those checks is all it changes; no result
+# depends on it.
 make_plan_task_size <- function() {
   size <- NA_integer_
   function() {
@@ -138,9 +141,13 @@ make_plan_task_size <- function() {
       smoke <- Sys.getenv("SOLOMONR_SMOKE_DIR")
       dir <- if (nzchar(smoke) && !sim_is_worker()) file.path(smoke, "sim-missing-pretest", "plan")
              else Sys.getenv("SOLOMONR_SIM_PLAN")
-      info <- if (nzchar(dir)) file.path(dir, "plan-info.csv") else ""
-      found <- if (nzchar(info) && file.exists(info)) sim_whole(sim_read_kv(info)[["task_size"]], 1L)
-               else study_task_size
+      found <- if (!nzchar(dir)) study_task_size else {
+        info <- file.path(dir, "plan-info.csv")
+        if (!file.exists(info)) {
+          stop("The plan's task size cannot be read: ", info, " does not exist.", call. = FALSE)
+        }
+        sim_whole(sim_read_kv(info)[["task_size"]], 1L)
+      }
       if (is.na(found)) stop("The plan's task size is not a whole number.", call. = FALSE)
       size <<- found
     }
@@ -1139,8 +1146,14 @@ check3 <- function(s, vals) {
 
 # Agreement check 4: REF refitted with missing_pretest = "indicator" gives
 # the same estimates and standard errors in fit$effects.
+# Every replication of task 1 gives check 4 at least one row, so that the
+# summary can see that the check was made on each of them: where REF
+# itself failed, a row that was not compared.
 check4 <- function(d, s, fitR) {
-  if (failed(fitR)) return(NULL)
+  if (failed(fitR)) {
+    return(agreement_rows("4. no missing pretest", "REF", "estimate", NA, NA, tol_same, scale = "model",
+                          center = "A", passed = NA))
+  }
   w <- pkg_fit(d, s, "REFi")
   if (failed(w$value)) {
     return(agreement_rows("4. no missing pretest", "REF", "refit", NA, 0, tol_same, passed = FALSE))
@@ -1239,6 +1252,11 @@ check7_estimates <- function(d, s, res5) {
       gfun(r[["t0p1"]]) - gfun(r[["t0p0"]]), gfun(r[["t1p1"]]) - gfun(r[["t1p0"]]), gfun(te) - gfun(un))
   }
   e <- res5$effects
+  # The ratio scale is undefined, as in own_marginal() and the package, when
+  # a risk is within 1e-8 of 0 or 1 or a Solomon cell of the analyzed
+  # participants has only events or only non-events.
+  cells <- split(d$y_post[an], list(d$treat[an], d$pretested[an]))
+  separated_cell <- any(vapply(cells, function(v) all(v == 0) || all(v == 1), TRUE))
   out <- list(agreement_rows("7. separation, estimates", "O5", "risk", res5$risks$risk, r, tol_glm,
                              contrast = c("t1p1", "t0p1", "t1p0", "t0p0")))
   for (sc in c("difference", "ratio")) {
@@ -1246,7 +1264,7 @@ check7_estimates <- function(d, s, res5) {
     pk <- sub$estimate[match(contrasts_all, sub$contrast)]
     mine <- if (sc == "difference") est(identity) else est(log)
     if (sc == "ratio") pk <- log(pk)
-    if (sc == "ratio" && (any(r < 1e-8 | r > 1 - 1e-8))) mine[] <- NA_real_
+    if (sc == "ratio" && (any(r < 1e-8 | r > 1 - 1e-8) || separated_cell)) mine[] <- NA_real_
     out[[length(out) + 1L]] <- agreement_rows("7. separation, estimates", "O5", "estimate", pk, mine, tol_glm,
                                               scale = sc, contrast = contrasts_all)
   }
@@ -1300,8 +1318,8 @@ replicate_missing_pretest <- function(s, rep) {
   margs <- list()
   boots <- list()
   if (gaussian) {
-    # O5 by this script's own code, for agreement check 1 only.
-    if (rep <= check1_reps) own$O5 <- own_fit(d, s, "O5", center_B = TRUE)
+    # (O5 by this script's own code, for agreement check 1 only, is fitted
+    # inside the agreement checks' clock below.)
     own$O3 <- own_fit(d, s, "O3")
     own$O5w <- own_fit(d, s, "O5w", r_hat = r_hat)
     vals$O3 <- own_values(own$O3, "O3", s)
@@ -1315,6 +1333,13 @@ replicate_missing_pretest <- function(s, rep) {
       warned <- c(warned, md$warnings)
       vals[[paste(m, "delta")]] <- marginal_values(md$value, m, "delta", s, one_kept = one_kept)
     }
+  }
+  # No fit or delta method draws a random number: only the bootstrap below
+  # draws, from the task's stream.
+  if (!identical(stream, get(".Random.seed", envir = globalenv()))) {
+    stop("A fit moved the task's random-number stream.", call. = FALSE)
+  }
+  if (!gaussian) {
     if (s$outcome == "binary") {
       for (m in c("REF", "O5")) {
         mb <- pkg_marginal(fits[[m]], delta = FALSE)
@@ -1342,9 +1367,6 @@ replicate_missing_pretest <- function(s, rep) {
     } else {
       set_data("kept_count_0", sum(d$y_post[kept] == 0))
     }
-  }
-  if (!identical(s$outcome, "binary") && !identical(stream, get(".Random.seed", envir = globalenv()))) {
-    stop("A fit moved the task's random-number stream.", call. = FALSE)
   }
   stream <- get(".Random.seed", envir = globalenv())
 
@@ -1398,14 +1420,20 @@ replicate_missing_pretest <- function(s, rep) {
   # Agreement checks (protocol, "Agreement checks" and "Tasks"): checks 1,
   # 2, and 6 on the first 20 replications, check 5 on the first 3, and
   # checks 3, 4, and 7 on the replications of the plan's task 1 (see
-  # study_task_size and plan_task_size()).
+  # study_task_size and plan_task_size()). Everything that only these
+  # checks need, this script's own O5 fit and standardization for check 1
+  # included, runs inside sim_time_agreement(), so that the timing gate
+  # adds its time once instead of multiplying it by R (tools/sim/README.md,
+  # "Adding a study", item 2). The summary fails a check made on other
+  # replications, and check 4 made on fewer than all of task 1.
   agreement <- NULL
   in_task1 <- rep <= plan_task_size()
   if (in_task1 || rep <= check1_reps) {
     agreement <- sim_time_agreement({
       parts <- list()
       if (rep <= check1_reps) {
-        parts$c1 <- if (gaussian) check1_gaussian(s, f5, own$O5) else check1_marginal(s, margs$O5, own_marginal(d, s))
+        parts$c1 <- if (gaussian) check1_gaussian(s, f5, own_fit(d, s, "O5", center_B = TRUE)) else
+          check1_marginal(s, margs$O5, own_marginal(d, s))
         if (gaussian) parts$c2 <- check2(d, s, fits$O1, f5, own$O3)
         if (s$post != "none") parts$c6 <- check6(s, f5)
       }
