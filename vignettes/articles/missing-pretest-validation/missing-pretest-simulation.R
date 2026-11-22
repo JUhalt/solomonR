@@ -113,10 +113,41 @@ hc3_weight_tolerance <- 1e-8   # the package's .hc3_weight_tolerance
 
 # The task size of the study run (protocol, "Tasks"). [Reading] Task 1 of a
 # scenario carries the agreement checks; checks 3, 4, and 7, for which the
-# protocol names no number of replications, are made on the replications of
-# the study run's task 1 (1 to 500), and the summary keeps those of the
-# run's own task 1 (the plan's task size).
+# protocol names no number of replications, are made on every replication
+# of the plan's own task 1: 1 to 500 in the study run, 1 to 25 in the timing
+# gate (tasks of 25), and 1 to the task size in a code-testing run (see
+# plan_task_size()). The summary keeps the same replications. An amendment
+# may settle this reading before the gate: the gate then measures checks 3
+# and 4 on 25 replications of each scenario and the run makes them on 500,
+# while the gate's projection adds the gate's agreement time once
+# (protocol, "The timing gate").
 study_task_size <- 500L
+
+# The task size of the plan that the harness is running, read once per
+# process from its plan-info.csv: the folder SOLOMONR_SIM_PLAN names in the
+# run stage (tools/sim/run-local.R and the workflow set it, and the PSOCK
+# workers inherit it), or, in smoke mode, the plan the contract writes under
+# SOLOMONR_SMOKE_DIR before it runs the tasks (tools/sim/contract.R,
+# sim_smoke()). Without a plan, as when replicate_missing_pretest() is
+# called on its own, the study run's task size. Which replications carry
+# checks 3, 4, and 7 is all it changes; no result depends on it.
+make_plan_task_size <- function() {
+  size <- NA_integer_
+  function() {
+    if (is.na(size)) {
+      smoke <- Sys.getenv("SOLOMONR_SMOKE_DIR")
+      dir <- if (nzchar(smoke) && !sim_is_worker()) file.path(smoke, "sim-missing-pretest", "plan")
+             else Sys.getenv("SOLOMONR_SIM_PLAN")
+      info <- if (nzchar(dir)) file.path(dir, "plan-info.csv") else ""
+      found <- if (nzchar(info) && file.exists(info)) sim_whole(sim_read_kv(info)[["task_size"]], 1L)
+               else study_task_size
+      if (is.na(found)) stop("The plan's task size is not a whole number.", call. = FALSE)
+      size <<- found
+    }
+    size
+  }
+}
+plan_task_size <- make_plan_task_size()
 
 # ---- Scenarios -----------------------------------------------------------------------
 
@@ -182,6 +213,18 @@ smoke_scenarios <- c(
 
 # ---- Data ----------------------------------------------------------------------------
 
+# The gaussian posttest's mean apart from r X (protocol, "Generation of one
+# data set"): the effects of `effects` for the arm `treat` (0 control, 1
+# treated) and the pretest condition `pretested`, at the baseline `x`. The
+# generator and the derivation of the true values (computed_truth_gaussian())
+# both use it.
+gaussian_mean <- function(effects, treat, pretested, x) {
+  switch(effects,
+    null = 0,
+    nonnull = 0.3 * treat + 0.1 * pretested + 0.2 * treat * pretested,
+    H = treat * (0.3 + 0.2 * x))
+}
+
 # One data set of scenario `s`, drawn in the protocol's order ("Generation
 # of one data set"). [Reading] Blocks B and C draw X, the posttest
 # residual, and W as the gaussian blocks do, and then the outcome in place
@@ -210,10 +253,7 @@ make_data <- function(s) {
   }
   y <- switch(s$outcome,
     gaussian = {
-      mu <- switch(s$effects,
-        null = 0,
-        nonnull = 0.3 * treat + 0.1 * pretested + 0.2 * treat * pretested,
-        H = treat * (0.3 + 0.2 * x))
+      mu <- gaussian_mean(s$effects, treat, pretested, x)
       mu + s$r * x + sqrt(1 - s$r^2) * eps
     },
     binary = {
@@ -1355,9 +1395,13 @@ replicate_missing_pretest <- function(s, rep) {
   if (anyNA(status)) stop("A status is not one of the codes.", call. = FALSE)
   res <- data.frame(row = seq_len(n_rows), status = status, estimate = estimate, std_error = std_error)
 
-  # Agreement checks, in task 1 (protocol, "Tasks"; see study_task_size).
+  # Agreement checks (protocol, "Agreement checks" and "Tasks"): checks 1,
+  # 2, and 6 on the first 20 replications, check 5 on the first 3, and
+  # checks 3, 4, and 7 on the replications of the plan's task 1 (see
+  # study_task_size and plan_task_size()).
   agreement <- NULL
-  if (rep <= study_task_size) {
+  in_task1 <- rep <= plan_task_size()
+  if (in_task1 || rep <= check1_reps) {
     agreement <- sim_time_agreement({
       parts <- list()
       if (rep <= check1_reps) {
@@ -1365,10 +1409,12 @@ replicate_missing_pretest <- function(s, rep) {
         if (gaussian) parts$c2 <- check2(d, s, fits$O1, f5, own$O3)
         if (s$post != "none") parts$c6 <- check6(s, f5)
       }
-      parts$c3 <- check3(s, v)
-      parts$c4 <- check4(d, s, fits$REF)
+      if (in_task1) {
+        parts$c3 <- check3(s, v)
+        parts$c4 <- check4(d, s, fits$REF)
+      }
       if (rep <= check5_reps) parts$c5 <- check5(d, s, ac)
-      if (s$outcome == "binary") {
+      if (s$outcome == "binary" && in_task1) {
         if (separation) {
           parts$c7e <- check7_estimates(d, s, boots$O5)
           parts$c7s <- check7_refits("excess failed resamples (separation half)", boots$REF, boots$O5)
@@ -1395,6 +1441,10 @@ true_gaussian <- list(
   nonnull = c(0.4, 0.2, 0.5, 0.3, 0.1, 0.3, 0.2),
   H_none = c(0.3, 0, 0.3, 0.3, 0, 0, 0),
   H_S1 = c(0.3712, 0, 0.3712, 0.3712, 0, 0, 0))
+# Block T, nonnull (protocol, the list below the table), in the order of
+# contrasts_all: each treatment against the control, and the pretest
+# effects of the control, of each treatment, and their mean over the three
+# conditions.
 true_T_nonnull <- c(ate = 0.4, pxt = 0.2, tpre = 0.5, tun = 0.3, pc = 0.1, pt = 0.3, pm = 0.2333)
 true_BC <- list(
   binary = list(
@@ -1425,6 +1475,16 @@ integrate_mean <- function(f, post) {
   den <- stats::integrate(function(x) wt(x) * stats::dnorm(x), -Inf, Inf, rel.tol = 1e-12)$value
   num / den
 }
+# The seven contrasts, in the order of contrasts_all, from the four group
+# means r (t1p1, t0p1, t1p0, t0p0) on the scale g: the ATE and the pretest
+# main effect compare averaged means, as marginal_solomon() defines them.
+contrasts_of_means <- function(r, g) {
+  tr <- (r[["t1p1"]] + r[["t1p0"]]) / 2; co <- (r[["t0p1"]] + r[["t0p0"]]) / 2
+  te <- (r[["t1p1"]] + r[["t0p1"]]) / 2; un <- (r[["t1p0"]] + r[["t0p0"]]) / 2
+  c(g(tr) - g(co), (g(r[["t1p1"]]) - g(r[["t0p1"]])) - (g(r[["t1p0"]]) - g(r[["t0p0"]])),
+    g(r[["t1p1"]]) - g(r[["t0p1"]]), g(r[["t1p0"]]) - g(r[["t0p0"]]),
+    g(r[["t0p1"]]) - g(r[["t0p0"]]), g(r[["t1p1"]]) - g(r[["t1p0"]]), g(te) - g(un))
+}
 computed_truth_BC <- function(outcome, post) {
   eff <- if (outcome == "binary") c(t = 0.5, p = 0.25, tp = 0.25) else c(t = 0.2, p = 0.1, tp = 0.1)
   risk <- function(t, p) integrate_mean(function(x) {
@@ -1433,13 +1493,23 @@ computed_truth_BC <- function(outcome, post) {
   }, post)
   r <- c(t1p1 = risk(1, 1), t0p1 = risk(0, 1), t1p0 = risk(1, 0), t0p0 = risk(0, 0))
   lapply(c(difference = "difference", ratio = "ratio"), function(sc) {
-    g <- if (sc == "difference") identity else log
-    tr <- (r[["t1p1"]] + r[["t1p0"]]) / 2; co <- (r[["t0p1"]] + r[["t0p0"]]) / 2
-    te <- (r[["t1p1"]] + r[["t0p1"]]) / 2; un <- (r[["t1p0"]] + r[["t0p0"]]) / 2
-    c(g(tr) - g(co), (g(r[["t1p1"]]) - g(r[["t0p1"]])) - (g(r[["t1p0"]]) - g(r[["t0p0"]])),
-      g(r[["t1p1"]]) - g(r[["t0p1"]]), g(r[["t1p0"]]) - g(r[["t0p0"]]),
-      g(r[["t0p1"]]) - g(r[["t0p0"]]), g(r[["t1p1"]]) - g(r[["t1p0"]]), g(te) - g(un))
+    contrasts_of_means(r, if (sc == "difference") identity else log)
   })
+}
+# The gaussian true values, derived from the generator's means
+# (gaussian_mean()) by the same integration: each group's mean posttest
+# among the participants analyzed, and the contrasts between them. The
+# term r X has the same mean in every group with no posttest lost and under
+# S1, so it cancels and is left out. With k = 3 each treatment has the
+# treated arm's effects (block T), so its contrasts with the control are
+# those of k = 2, and the pretest main effect weights the control and the
+# two treatments equally.
+computed_truth_gaussian <- function(effects, post, k = 2L) {
+  m <- function(t, p) integrate_mean(function(x) gaussian_mean(effects, t, p, x) + 0 * x, post)
+  r <- c(t1p1 = m(1, 1), t0p1 = m(0, 1), t1p0 = m(1, 0), t0p0 = m(0, 0))
+  out <- contrasts_of_means(r, identity)
+  if (k > 2L) out[7] <- (out[5] + (k - 1) * out[6]) / k
+  out
 }
 
 # ---- The protocol's stops before any task (protocol, "Preflight") ------------------------------
@@ -1522,9 +1592,24 @@ preflight_missing_pretest <- function() {
   add("true values, gaussian H with S1 (0.3 + 0.2 x 0.3559 = 0.3712), within 1e-4 of the table",
       abs(0.3 + 0.2 * mb1 - true_gaussian$H_S1[1]) <= 1e-4 && abs(mb1 - 0.3559) <= 1e-4,
       paste0("mean baseline analyzed ", format(mb1, digits = 6), "; ATE ", format(0.3 + 0.2 * mb1, digits = 6)))
-  add("true values, block T, pretest main effect 0.2333, within 1e-4 of the table",
-      abs(mean(c(0.1, 0.3, 0.3)) - true_T_nonnull[["pm"]]) <= 1e-4,
-      paste0("mean of 0.1, 0.3, 0.3: ", format(mean(c(0.1, 0.3, 0.3)), digits = 6)))
+  # Every gaussian table, derived from the generator's means
+  # (computed_truth_gaussian()); the null and nonnull values are the same
+  # with and without posttest loss (S1), as the table says.
+  dev_g <- c()
+  for (eff in c("null", "nonnull", "H")) {
+    for (post in c("none", "S1")) {
+      tab <- switch(eff, null = true_gaussian$null, nonnull = true_gaussian$nonnull,
+                    H = if (post == "S1") true_gaussian$H_S1 else true_gaussian$H_none)
+      dev_g[paste(eff, post)] <- max(abs(computed_truth_gaussian(eff, post) - tab))
+    }
+  }
+  add("true values, gaussian blocks (null, nonnull, and H; none and S1), derived from the generator's means, within 1e-4 of the table",
+      all(dev_g <= 1e-4), paste0("largest difference ", paste(names(dev_g), format(dev_g, digits = 3), collapse = "; ")))
+  dev_t <- vapply(c("none", "S1"), function(post) {
+    max(abs(computed_truth_gaussian("nonnull", post, k = 3L) - unname(true_T_nonnull)))
+  }, 0)
+  add("true values, block T, nonnull (none and S1), derived from the generator's means, within 1e-4 of the list",
+      all(dev_t <= 1e-4), paste0("largest difference ", paste(names(dev_t), format(dev_t, digits = 3), collapse = "; ")))
   out <- do.call(rbind, rows)
   rownames(out) <- NULL
   out
@@ -1539,7 +1624,10 @@ preflight_missing_pretest <- function() {
 # workers), and R the largest of 5,000, 4,000, and 3,000 whose projection
 # times 1.3 is at most 12 hours. There is no fallback: if even 3,000 does
 # not fit, the decision is "stop", and an amendment proposes a smaller
-# design.
+# design. The gate's task 1 of each scenario carries the agreement checks
+# (25 replications; see study_task_size), and the projection adds their
+# time once, as the protocol says; it does not scale checks 3 and 4 to the
+# run's 500.
 gate_constants <- list(
   reps = 100L, task_size = 25L, ladder = c(5000L, 4000L, 3000L), divisor = 64, cap_hours = 12,
   allowance = 1.3, warmup_minutes = 5, group = function(sc) paste("block", sc$block, "n", sc$n))
@@ -1568,7 +1656,13 @@ cost_missing_pretest <- function(s, reps) reps * seconds_per_rep(s)
 # (check_solomon_missing()) on 3, and check 7 on block B's qualifying
 # replications. From the same code-testing run, the checks took about 0.35
 # to 0.75 seconds per replication that carried checks 1 to 6 (0.25 to 0.4
-# of it for checks 3 and 4 alone, by the block's size).
+# of it for checks 3 and 4 alone, by the block's size). The price is that
+# of the study run's task 1. In the timing gate, whose task 1 holds 25
+# replications, it prices checks 3 and 4 for 500, so the gate's tasks 1
+# look costlier than they are; that changes only how the gate's jobs are
+# balanced and its agreement_seconds_per_cost, which is reported, not the
+# seconds per unit of cost that size a run's jobs (the contract takes them
+# from replication time alone) and no result.
 agreement_cost_missing_pretest <- function(s) {
   per34 <- switch(s$block, B = 0.4, C = 0.35, T = 0.35, 0.25)
   per1 <- switch(s$block, B = 0.6, C = 0.3, T = 0.3, 0.2)

@@ -180,6 +180,83 @@ expect("a summary stops without the preflight", fails_with(summarize_missing_pre
 ok_test <- summarize_missing_pretest(NULL, ag, NULL, scenarios, info_test, preflight = pre)
 expect("a code-testing summary holds agreement and run-information only",
        identical(sort(names(ok_test)), c("agreement", "run-information")))
+expect("a timing gate's summary stops on a failed agreement check",
+       fails_with(summarize_missing_pretest(NULL, bad, NULL, scenarios, c(purpose = "gate", task_size = "25"),
+                                            preflight = pre), "Agreement check failed"))
+ri <- run_information(agreement_failed = TRUE)
+expect("run-information.csv says whether the agreement checks passed",
+       identical(ok_test$`run-information`$value[ok_test$`run-information`$item == "agreement_checks"], "passed") &&
+         grepl("void", ri$value[ri$item == "agreement_checks"], fixed = TRUE))
+
+# Rows of different outcomes and tolerances are not pooled (scenario 1 is
+# gaussian, 431 binary).
+mixed <- rbind(transform(arow(1L, 1L, "3. Treatment | unpretested", "estimate", TRUE, 2e-14), tolerance = 1e-10,
+                         method = "O1", scale = "model", center = "A"),
+               transform(arow(431L, 1L, "3. Treatment | unpretested", "estimate", TRUE, 1.3e-9), tolerance = 1e-6,
+                         method = "O1", scale = "model", center = "A"))
+am <- agreement_summary(mixed, scenarios, pre, study_run = FALSE)
+am <- am[startsWith(am$check, "3."), ]
+expect("agreement.csv keeps outcomes and tolerances apart",
+       nrow(am) == 2L && identical(sort(am$outcome), c("binary", "gaussian")) && all(am$max_diff <= am$tolerance))
+
+# Every scenario of the run must produce each group its checks make when
+# its fits succeed (agreement_expected()).
+full_agreement <- function(sid, rep = 1L) {
+  e <- agreement_expected(scenarios[sid, , drop = FALSE])
+  data.frame(scenario = sid, rep = rep, check = e$check, method = e$method, scale = e$scale, center = e$center,
+             comparison = "", contrast = "", quantity = e$quantity, package = 0, direct = 0, abs_diff = 0,
+             tolerance = 1, relative = FALSE, passed = TRUE, stringsAsFactors = FALSE)
+}
+one_rep <- function(sid) {
+  k1 <- length(layout_keys[[sid]])
+  data.frame(scenario = sid, rep = 1L, row = seq_len(k1), status = 1L, estimate = 0, std_error = 0)
+}
+res2 <- rbind(one_rep(1L), one_rep(431L))
+full <- rbind(full_agreement(1L), full_agreement(431L))
+expect("checks 1 to 6 expected: 19 groups (gaussian, no posttest lost), 33 (binary, S1)",
+       nrow(agreement_expected(scenarios[1, , drop = FALSE])) == 19L &&
+         nrow(agreement_expected(scenarios[431, , drop = FALSE])) == 33L)
+ok_full <- summarize_missing_pretest(res2, full, NULL, scenarios, info_test, preflight = pre)
+expect("a run whose scenarios made every expected comparison passes; check 7's empty sets are reported, not failed",
+       all(ok_full$agreement$passed[!startsWith(ok_full$agreement$check, "7.")] %in% TRUE) &&
+         sum(startsWith(ok_full$agreement$check, "7.") & is.na(ok_full$agreement$passed)) == 3L)
+no_o5 <- full[!(full$scenario == 1L & full$check == "1. O5 package = direct"), ]
+expect("a scenario in which check 1 was never made stops a code-testing run",
+       fails_with(summarize_missing_pretest(res2, no_o5, NULL, scenarios, info_test, preflight = pre),
+                  "expected in every scenario"))
+ms <- agreement_summary(no_o5, scenarios, pre, study_run = TRUE, run_scenarios = c(1L, 431L))
+expect("in the study run, the scenario's missing group is a failed row with 0 comparisons",
+       any(ms$check == "1. O5 package = direct" & ms$scenario %in% 1L & ms$passed %in% FALSE & ms$comparisons %in% 0L))
+
+# ---- Block T's true values, patterns, and expected counts ------------------------------------------
+
+tT <- sc1(block = "T", effects = "nonnull")
+keysT <- contrast_keys(3L)
+gotT <- vapply(seq_len(nrow(keysT)), function(i) truth_of(tT, "model", keysT$comparison[i], keysT$contrast[i]), 0)
+wantT <- c(0.4, 0.4, 0.2, 0.2, 0.5, 0.5, 0.3, 0.3, 0.1, 0.3, 0.3, 0.2333)
+expect("truth: block T, nonnull, every contrast of both treatments", near(gotT, wantT))
+
+pt <- data.frame(test = "R2 documented tier", compared = TRUE, scenario = c(1L, 2L, 181L, 182L), block = "G",
+                 method = "O5", inference = "fit", scale = "model", comparison = "", contrast = contrasts_all[3],
+                 p = c(0.01, 0.5, 0.04, 0.9), stringsAsFactors = FALSE)
+pr <- pattern_rows(pt, scenarios)
+pall <- pr[pr$set == "all cells", ]
+p50 <- pr[pr$set == "n = 50", ]
+expect("patterns: the share of tests with p < .05, overall and by factor level, against .05",
+       nrow(pall) == 1L && near(pall$statistic, 0.5) && pall$cells == 4L && near(pall$threshold, 0.05) &&
+         nrow(p50) == 1L && near(p50$statistic, 0.5) && p50$cells == 2L)
+pr1 <- pattern_rows(transform(pt, test = "R1 paired bias", compared = FALSE), scenarios)
+expect("patterns: R1's counts are not compared with 5%", all(is.na(pr1$threshold)))
+
+expect("expected exactly-one-kept count: G, n 50, share .15, P1, S1 is .012 R",
+       near(expected_one_kept(sc1(block = "G", n = 50, share = 0.15, mech = "P1", post = "S1"), 5000)$expected, 60))
+expect("expected exactly-one-kept count: none given at share .33",
+       is.na(expected_one_kept(sc1(block = "G", n = 50, share = 0.33), 5000)$expected))
+expect("expected shared outcome: block B, n 50, null, .29 R (share .15, P1, S1) and 3e-5 R (share .33, MCAR, none)",
+       near(expected_shared(sc1(block = "B", n = 50, share = 0.15, mech = "P1", post = "S1", effects = "null"), 100)$expected,
+            29) &&
+         near(expected_shared(sc1(block = "B", n = 50, share = 0.33, mech = "MCAR", post = "none", effects = "null"),
+                              1e5)$expected, 3, 1e-9))
 
 # ---- Result -----------------------------------------------------------------------------------------
 

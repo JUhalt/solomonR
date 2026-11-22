@@ -18,10 +18,14 @@
 # failures. It first checks that every status is one that replicate()
 # writes, that every replication fills its layout, and that the preflight's
 # stops are present and passed, which counts nothing. Outside the study run,
-# agreement.csv is aggregated over the scenarios and contrasts, without the
+# agreement.csv is aggregated over the scenarios and contrasts (by check,
+# outcome, method, quantity, scale, center, and tolerance), without the
 # number of comparisons (a comparison is skipped where a fit failed, so a
 # count could stand in for a count of failures) and without the differences
-# of agreement check 7's second part (counts of failed resamples).
+# of agreement check 7's second part (counts of failed resamples). A failed
+# agreement check, or a check that a scenario never made, is a defect: a
+# code-testing run and the timing gate stop, and the study run marks every
+# verdict of decisions.csv void.
 #
 # Sources (APA 7):
 # Berger, R. L. (1982). Multiparameter hypothesis testing and acceptance
@@ -124,34 +128,72 @@ agreement_select <- function(agreement, task1) {
   a[keep, , drop = FALSE]
 }
 
+# The agreement groups (check, method, quantity, scale, center) that every
+# scenario of a run produces whenever its fits succeed (protocol,
+# "Agreement checks"). A comparison is skipped where a fit failed, so a
+# group that a scenario never produced would otherwise pass silently; a
+# group without a row in a scenario is therefore a failure. A group whose
+# rows exist but were not compared (check 5 without a kept participant,
+# check 6 with an estimate that is not finite) is reported as "not
+# compared". Check 7's sets depend on the data and may be empty, so they
+# are not required.
+agreement_check_names <- c(c1 = "1. O5 package = direct", c2 = "2. identities", c3 = "3. Treatment | unpretested",
+                           c4 = "4. no missing pretest", c5 = "5. arm check", c6 = "6. center B",
+                           c7e = "7. separation, estimates", c7r = "7. separation, refits")
+agreement_expected <- function(s) {
+  g <- function(check, method, quantity, scale, center) {
+    expand.grid(check = check, method = method, quantity = quantity, scale = scale, center = center,
+                KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE)
+  }
+  ck <- as.list(agreement_check_names)
+  se <- c("estimate", "std_error")
+  out <- if (s$outcome == "gaussian") {
+    rbind(g(ck$c1, "O5", se, "model", c("A", "B")),
+          data.frame(check = ck$c2, method = c("O1", "O5", "O3"),
+                     quantity = c("identity (ii)", "identity (iii)", "identity (i)"), scale = "model", center = "A",
+                     stringsAsFactors = FALSE),
+          g(ck$c3, c("O1", "O2", "O5"), se, "model", "A"))
+  } else {
+    rbind(g(ck$c1, "O5", se, c("difference", "ratio"), c("A", "B")),
+          g(ck$c3, c("O1", "O2", "O5"), se, c("model", "difference", "ratio"), "A"))
+  }
+  out <- rbind(out, g(ck$c4, "REF", se, "model", "A"), g(ck$c5, "O5", c("t", "g", "p", "fisher_p"), "", ""))
+  if (s$post != "none") out <- rbind(out, g(ck$c6, "O5", "estimate", "model", "B"))
+  out
+}
+
 # agreement.csv. The preflight's stops come first. In the study run, one
-# row per scenario, check, method, quantity, scale, and center, with the
-# number of comparisons, whether all passed, and the largest difference
-# (absolute, or relative for standard errors); outside it, one row per
-# check, method, quantity, scale, and center over all scenarios and
-# contrasts, with the scenarios in which a comparison failed and no count.
-# "Not compared" marks a group in which every comparison was skipped.
-agreement_summary <- function(agreement, sc, preflight, study_run) {
-  pre <- data.frame(check = paste("preflight:", preflight$check), scenario = NA_integer_, method = "",
+# row per scenario, check, method, quantity, scale, center, and tolerance,
+# with the number of comparisons, whether all passed, and the largest
+# difference (absolute, or relative for standard errors); outside it, one
+# row per check, outcome, method, quantity, scale, center, and tolerance
+# over all scenarios and contrasts, with the scenarios in which a
+# comparison failed and no count. "Not compared" marks a group in which
+# every comparison was skipped. Then the groups that a scenario of the run
+# (`run_scenarios`) should have produced and did not (agreement_expected(),
+# a failure), and, where block B is in the run, check 7's sets that no
+# replication of task 1 met (reported, not a failure).
+agreement_summary <- function(agreement, sc, preflight, study_run, run_scenarios = integer()) {
+  pre <- data.frame(check = paste("preflight:", preflight$check), outcome = "", scenario = NA_integer_, method = "",
                     quantity = "", scale = "", center = "", max_diff = NA_real_, tolerance = NA_real_,
                     passed = as.logical(preflight$passed), comparisons = NA_integer_, detail = preflight$detail,
                     stringsAsFactors = FALSE)
-  if (is.null(agreement) || !nrow(agreement)) {
-    out <- pre
-  } else {
-    a <- agreement
+  parts <- list(pre)
+  a <- agreement
+  has_rows <- !is.null(a) && nrow(a) > 0L
+  if (has_rows) {
+    a$outcome <- sc$outcome[match(a$scenario, sc$scenario)]
     hide <- startsWith(a$check, "7. separation, refits")
-    by <- if (study_run) list(a$scenario, a$check, a$method, a$quantity, a$scale, a$center) else
-      list(a$check, a$method, a$quantity, a$scale, a$center)
+    by <- if (study_run) list(a$scenario, a$check, a$method, a$quantity, a$scale, a$center, a$tolerance) else
+      list(a$check, a$outcome, a$method, a$quantity, a$scale, a$center, a$tolerance)
     g <- interaction(by, drop = TRUE, lex.order = TRUE, sep = "\r")
-    first <- !duplicated(g)
     idx <- split(seq_len(nrow(a)), g)
-    rows <- lapply(idx, function(i) {
+    parts[[2L]] <- do.call(rbind, lapply(idx, function(i) {
       p <- a$passed[i]
       compared <- !is.na(p)
       d <- a$abs_diff[i]
       data.frame(
-        check = a$check[i[1]], scenario = if (study_run) a$scenario[i[1]] else NA_integer_,
+        check = a$check[i[1]], outcome = a$outcome[i[1]], scenario = if (study_run) a$scenario[i[1]] else NA_integer_,
         method = a$method[i[1]], quantity = a$quantity[i[1]], scale = a$scale[i[1]], center = a$center[i[1]],
         max_diff = if (hide[i[1]] && !study_run) NA_real_ else if (all(is.na(d))) NA_real_ else max(d, na.rm = TRUE),
         tolerance = a$tolerance[i[1]],
@@ -163,9 +205,58 @@ agreement_summary <- function(agreement, sc, preflight, study_run) {
                          if (hide[i[1]] && !study_run) "differences (counts of failed resamples) shown in the study run only",
                          if (any(a$relative[i])) "difference relative"), collapse = "; "),
         stringsAsFactors = FALSE)
-    })
-    out <- rbind(pre, do.call(rbind, rows))
+    }))
   }
+  key <- function(x) paste(x$scenario, x$check, x$method, x$quantity, x$scale, x$center, sep = "\r")
+  run_sc <- sc[match(run_scenarios, sc$scenario), , drop = FALSE]
+  if (nrow(run_sc)) {
+    want <- do.call(rbind, lapply(seq_len(nrow(run_sc)), function(j) {
+      data.frame(scenario = run_sc$scenario[j], outcome = run_sc$outcome[j], agreement_expected(run_sc[j, , drop = FALSE]),
+                 stringsAsFactors = FALSE)
+    }))
+    gone <- want[!key(want) %in% (if (has_rows) key(a) else character()), , drop = FALSE]
+    if (nrow(gone)) {
+      gk <- if (study_run) key(gone) else paste(gone$check, gone$outcome, gone$method, gone$quantity, gone$scale,
+                                                gone$center, sep = "\r")
+      parts[[length(parts) + 1L]] <- do.call(rbind, lapply(split(seq_len(nrow(gone)), factor(gk, unique(gk))), function(i) {
+        data.frame(check = gone$check[i[1]], outcome = gone$outcome[i[1]],
+                   scenario = if (study_run) gone$scenario[i[1]] else NA_integer_, method = gone$method[i[1]],
+                   quantity = gone$quantity[i[1]], scale = gone$scale[i[1]], center = gone$center[i[1]],
+                   max_diff = NA_real_, tolerance = NA_real_, passed = FALSE,
+                   comparisons = if (study_run) 0L else NA_integer_,
+                   detail = paste0("expected in every scenario, and no comparison was made (a fit failed in every ",
+                                   "replication the check uses)",
+                                   if (!study_run) paste0(": scenarios ", paste(sort(gone$scenario[i]), collapse = " "))),
+                   stringsAsFactors = FALSE)
+      }))
+    }
+    # Check 7's sets, in block B.
+    b <- run_sc$scenario[run_sc$outcome == "binary"]
+    if (length(b)) {
+      sets <- data.frame(check = agreement_check_names[c("c7e", "c7r", "c7r")],
+                         quantity = c("", "excess failed resamples (separation half)", "excess failed resamples (drop half)"),
+                         label = c("the estimates", "the refits, separation half", "the refits, drop half"),
+                         stringsAsFactors = FALSE)
+      met <- function(j, scen) {
+        if (!has_rows) return(FALSE)
+        in_set <- a$check == sets$check[j] & (!nzchar(sets$quantity[j]) | a$quantity == sets$quantity[j])
+        any(in_set & a$scenario %in% scen)
+      }
+      for (j in seq_len(nrow(sets))) {
+        groups <- if (study_run) as.list(b) else list(b)
+        for (scen in groups) {
+          if (met(j, scen)) next
+          parts[[length(parts) + 1L]] <- data.frame(
+            check = sets$check[j], outcome = "binary", scenario = if (study_run) scen else NA_integer_, method = "O5",
+            quantity = sets$quantity[j], scale = "", center = "", max_diff = NA_real_, tolerance = NA_real_,
+            passed = NA, comparisons = if (study_run) 0L else NA_integer_,
+            detail = paste0("not compared: no replication of task 1 met the condition of ", sets$label[j]),
+            stringsAsFactors = FALSE)
+        }
+      }
+    }
+  }
+  out <- do.call(rbind, parts)
   rownames(out) <- NULL
   if (!study_run) out$comparisons <- NULL
   out
@@ -181,16 +272,18 @@ version_of <- function(pkg) {
   v <- suppressWarnings(utils::packageDescription(pkg, fields = "Version"))
   if (is.null(v) || length(v) != 1L || is.na(v)) "not installed" else as.character(v)
 }
-run_information <- function() {
+run_information <- function(agreement_failed = FALSE) {
   data.frame(item = c(
     "sandwich_version", "clubSandwich_version", "withr_version", "bootstrap_resamples", "family_C_O5",
     "family_C_O3", "family_C_O5w_O5s", "family_C3_arm_check", "material_coverage", "material_margin",
     "r4_margin", "missing_documented", "missing_failure", "weight_switch", "check7_limit",
-    "study_task_size", "summarize_sha256"),
+    "study_task_size", "agreement_checks", "summarize_sha256"),
     value = c(version_of("sandwich"), version_of("clubSandwich"), version_of("withr"), boot_R,
               family_C[["O5"]], family_C[["O3"]], family_C[["O5w_O5s"]], family_C3, material_coverage,
               material_margin, r4_margin, missing_documented, missing_failure, weight_switch, check7_limit,
-              study_task_size, sim_sha256_text(file.path(mp_dir, "missing-pretest-summarize.R"))),
+              study_task_size,
+              if (agreement_failed) "failed: a defect, so the run is not used (decisions.csv is void)" else "passed",
+              sim_sha256_text(file.path(mp_dir, "missing-pretest-summarize.R"))),
     stringsAsFactors = FALSE)
 }
 
@@ -207,7 +300,7 @@ truth_of <- function(s, scale, comparison, contrast) {
   }
   if (s$effects == "null") return(0)
   if (s$effects == "H") return(true_gaussian[[if (s$post == "S1") "H_S1" else "H_none"]][i])
-  if (s$k == 3L && contrast == contrasts_all[7]) return(true_T_nonnull[["pm"]])
+  if (s$k == 3L) return(unname(true_T_nonnull)[i])
   true_gaussian$nonnull[i]
 }
 
@@ -419,7 +512,7 @@ scenario_measures <- function(s, v) {
   fails <- data.frame(scenario = s$scenario, L[, c("method", "inference", "scale", "center", "comparison", "contrast")],
                       replications = ncol(st), failed = as.integer(rowSums(!ok_m)),
                       one = as.integer(rowSums(st == status_codes[["one"]])), statuses = statuses,
-                      stringsAsFactors = FALSE)
+                      expected = NA_real_, expected_basis = "", stringsAsFactors = FALSE)
   list(perf = perf, fails = fails)
 }
 
@@ -591,6 +684,15 @@ decisions_table <- function(perf, fails, arm, sc) {
                                comparison = r4$comparison, contrast = r4$contrast, set = r4$set, cells = r4$cells,
                                statistic = r4$statistic, mcse = r4$mcse, p_value = r4$p_value, threshold = r4_margin,
                                verdict = ifelse(r4_rej, "fail", "pass"), stringsAsFactors = FALSE))
+  # The inputs of the patterns (pattern_rows()).
+  cols <- c("scenario", "block", "method", "inference", "scale", "comparison", "contrast")
+  pat <- rbind(
+    data.frame(test = "R1 paired bias", compared = FALSE, ct[, cols], p = ct$p_R1, stringsAsFactors = FALSE),
+    data.frame(test = "R2 documented tier", compared = TRUE, ct[, cols], p = ct$p_R2_documented, stringsAsFactors = FALSE),
+    data.frame(test = "missing estimates, documented tier", compared = TRUE, ct[, cols], p = ct$p_missing_documented,
+               stringsAsFactors = FALSE),
+    data.frame(test = "missing estimates, failure tier", compared = TRUE, ct[, cols], p = ct$p_missing_failure,
+               stringsAsFactors = FALSE))
   # R3: the arm check's rejection rate is not above .05, one-sided exact
   # binomial tests, Holm over C3 = 460.
   if (!is.null(arm) && nrow(arm)) {
@@ -602,6 +704,9 @@ decisions_table <- function(perf, fails, arm, sc) {
                                  contrast = "Welch t test", set = "", cells = 1L, statistic = r3$rejections / r3$tests,
                                  mcse = NA_real_, p_value = p3, threshold = alpha_test,
                                  verdict = ifelse(rej3, "fail", "pass"), stringsAsFactors = FALSE))
+    pat <- rbind(pat, data.frame(test = "R3 arm check", compared = TRUE, scenario = r3$scenario, block = r3$block,
+                                 method = "arm check", inference = "", scale = "", comparison = r3$comparison,
+                                 contrast = "Welch t test", p = p3, stringsAsFactors = FALSE))
   }
   # The decision rules (protocol, "Decision rules").
   fails_in <- function(method, blocks) {
@@ -627,17 +732,109 @@ decisions_table <- function(perf, fails, arm, sc) {
                 if (o5_gt && weighted) "O5s ships: the weighted form where r-hat exceeds .6" else
                   if (o5_gt) "the unweighted default stays" else "not applicable (O5 not adopted under D1)"),
     stringsAsFactors = FALSE)
-  rbind(dec, rules)
+  rbind(dec, rules, pattern_rows(pat, sc))
+}
+
+# Patterns (protocol, "Missing estimates", last paragraph): for R2's
+# documented tier, R3, and the two missing-estimate tiers, whose nulls lie
+# at the boundary, the number of tests with p < .05 (unadjusted), compared
+# with the 5% expected by chance; for R1, which tests against a tolerance,
+# the number alone. By method and block: over the block's cells, by each
+# level of each factor that varies in the block, and by contrast (with its
+# comparison, inference, and scale), one factor at a time, as in #116's
+# summary. Each row gives the tests (`cells`), the share with p < .05
+# (`statistic`), and .05 (`threshold`; NA for R1); the verdict states the
+# count, and the number expected by chance where it applies. They are
+# described, not judged.
+pattern_factors <- c("n", "r", "share", "mech", "post", "effects")
+pattern_rows <- function(tests, sc) {
+  tests <- tests[!is.na(tests$p), , drop = FALSE]
+  if (!nrow(tests)) return(NULL)
+  s <- sc[match(tests$scenario, sc$scenario), , drop = FALSE]
+  blank <- data.frame(inference = "", scale = "", comparison = "", contrast = "", stringsAsFactors = FALSE)
+  one <- function(d, label, key) {
+    flagged <- d$p < alpha_test
+    cmp <- isTRUE(d$compared[1])
+    data.frame(rule = paste("Patterns:", d$test[1]), family = "", scenario = NA_integer_, block = d$block[1],
+               method = d$method[1], inference = key$inference, scale = key$scale, comparison = key$comparison,
+               contrast = key$contrast, set = label, cells = nrow(d), statistic = mean(flagged), mcse = NA_real_,
+               p_value = NA_real_, threshold = if (cmp) alpha_test else NA_real_,
+               verdict = paste0("described: ", sum(flagged), " of ", nrow(d), " tests with p < .05 (unadjusted)",
+                                if (cmp) paste0(", against ", format(alpha_test * nrow(d), digits = 4), " expected by chance")
+                                else ", not compared with 5% (R1 tests against a tolerance)"),
+               stringsAsFactors = FALSE)
+  }
+  out <- list()
+  groups <- split(seq_len(nrow(tests)), list(tests$test, tests$method, tests$block), drop = TRUE, sep = "\r")
+  for (i in groups) {
+    d <- tests[i, , drop = FALSE]
+    ds <- s[i, , drop = FALSE]
+    out[[length(out) + 1L]] <- one(d, "all cells", blank)
+    for (f in pattern_factors) {
+      lev <- ds[[f]]
+      if (all(is.na(lev)) || length(unique(lev[!is.na(lev)])) < 2L) next
+      for (v in sort(unique(lev[!is.na(lev)]))) {
+        out[[length(out) + 1L]] <- one(d[!is.na(lev) & lev == v, , drop = FALSE], paste0(f, " = ", v), blank)
+      }
+    }
+    ck <- paste(d$inference, d$scale, d$comparison, d$contrast, sep = "\r")
+    for (k in unique(ck)) {
+      j <- which(ck == k)
+      out[[length(out) + 1L]] <- one(d[j, , drop = FALSE], "by contrast",
+                                     d[j[1], c("inference", "scale", "comparison", "contrast"), drop = FALSE])
+    }
+  }
+  out <- do.call(rbind, out)
+  rownames(out) <- NULL
+  out
 }
 
 # ---- Failures and warnings (study run) ---------------------------------------------------
 
+# The expected number of replications with exactly one kept participant
+# (protocol, "Exactly one kept participant", the table): by posttest loss
+# and mechanism at n = 50 per group and share .15, where the share .15
+# cells of blocks B and C have the same rates for MCAR and P1; below
+# 1.4e-6 per replication in every other cell.
+one_kept_rates <- list(none = c(MCAR = 1.5e-6, MAR = 1.5e-6, P1 = 1.5e-6, L = 1.5e-6, PY = 1.5e-6),
+                       S1 = c(MCAR = 2.8e-4, MAR = 1.7e-3, P1 = 0.012, L = 3.8e-3, PY = 2.8e-4))
+expected_one_kept <- function(s, R) {
+  rates <- one_kept_rates[[s$post]]
+  if (s$n == 50L && isTRUE(all.equal(s$share, 0.15)) && !is.null(rates) && s$mech %in% names(rates)) {
+    return(list(expected = R * rates[[s$mech]],
+                basis = "the protocol's rate (n = 50 per group, share .15) times the replications"))
+  }
+  list(expected = NA_real_, basis = "below 1.4e-6 per replication (protocol, \"Exactly one kept participant\")")
+}
+# The expected number of replications whose kept participants share an
+# outcome (protocol, "Separation in logistic fits", the table's first row
+# for each share: block B, n = 50 per group, no effects; below 1e-4 at
+# n = 200; not computed for non-null effects), and, in block C, the bound
+# the protocol gives for kept participants who all have a count of 0.
+shared_rates <- list("0.33" = c(none_MCAR = 3.0e-5, S1_MCAR = 2.5e-4, none_P1 = 0.002, S1_P1 = 0.023),
+                     "0.15" = c(none_MCAR = 0.010, S1_MCAR = 0.026, none_P1 = 0.11, S1_P1 = 0.29))
+expected_shared <- function(s, R) {
+  if (s$outcome == "binary") {
+    if (s$n == 200L) return(list(expected = NA_real_, basis = "below 1e-4 per replication at n = 200 (protocol)"))
+    if (s$effects == "null") {
+      rate <- shared_rates[[format(s$share, nsmall = 2)]][[paste(s$post, s$mech, sep = "_")]]
+      return(list(expected = R * rate, basis = "the protocol's rate (n = 50 per group, no effects) times the replications"))
+    }
+    return(list(expected = NA_real_, basis = "not computed in the protocol for non-null effects"))
+  }
+  if (s$outcome == "count" && isTRUE(all.equal(s$share, 0.15)) && s$mech == "P1" && s$post == "S1") {
+    return(list(expected = NA_real_, basis = "at most .0015 per replication (protocol; P1, S1, share .15)"))
+  }
+  list(expected = NA_real_, basis = "not computed in the protocol")
+}
+
 # failures.csv: by scenario, method, inference, scale, center, comparison,
 # and contrast, the replications and the number with each status; by
-# scenario, the replications with exactly one kept participant and those
-# whose kept participants share an outcome (block B) or all have a count of
-# 0 (block C); and the warnings counted by class, with any other warning
-# that the harness recorded.
+# scenario, the replications with exactly one kept participant and, in
+# blocks B and C, those whose kept participants share an outcome (block B)
+# or all have a count of 0 (block C), each with the expected number where
+# the protocol gives a rate (`expected`, and its basis); and the warnings
+# counted by class, with any other warning that the harness recorded.
 failures_table <- function(fail_rows, extra, failures) {
   out <- rbind(fail_rows, extra)
   if (!is.null(failures) && nrow(failures)) {
@@ -645,7 +842,7 @@ failures_table <- function(fail_rows, extra, failures) {
     out <- rbind(out, data.frame(scenario = w$scenario, method = "", inference = "", scale = "", center = "",
                                  comparison = w$class, contrast = "warnings recorded by the harness",
                                  replications = NA_integer_, failed = as.integer(w$count), one = NA_integer_,
-                                 statuses = "", stringsAsFactors = FALSE))
+                                 statuses = "", expected = NA_real_, expected_basis = "", stringsAsFactors = FALSE))
   }
   rownames(out) <- NULL
   out
@@ -662,20 +859,25 @@ summarize_missing_pretest <- function(results, agreement, failures, scenarios, i
   task1 <- sim_whole(info[["task_size"]], 1L)
   if (is.na(task1)) stop("The plan's task size is not a whole number.", call. = FALSE)
   ag <- agreement_select(agreement, task1)
-  out <- list(agreement = agreement_summary(ag, sc, preflight, study_run),
-              `run-information` = run_information())
+  run_scenarios <- if (is.null(results)) integer() else unique(results$scenario)
+  agreement_out <- agreement_summary(ag, sc, preflight, study_run, run_scenarios)
+  bad <- agreement_out[agreement_out$passed %in% FALSE, , drop = FALSE]
+  out <- list(agreement = agreement_out, `run-information` = run_information(agreement_failed = nrow(bad) > 0L))
+  # A failed agreement check is a defect (protocol, "Decision rules", the
+  # table, and "The timing gate"): a code-testing run and the timing gate
+  # stop here, so that the gate's projection is not written; the study run
+  # goes on so that its files show the defect, and every verdict of
+  # decisions.csv is marked void below.
+  if (nrow(bad) && purpose %in% c("test", "gate")) {
+    stop("Agreement check failed: ", paste(unique(paste0(bad$check, " (", bad$outcome, ", ", bad$method, ", ",
+                                                         bad$quantity, ", ", bad$scale, ", center ", bad$center, "): ",
+                                                         bad$detail)), collapse = "; "),
+         ". A failed agreement check is a defect; this ", purpose, " run is not used.", call. = FALSE)
+  }
   # Outside the study run, nothing else is computed: no performance measure,
   # no decision, and no count of failures (protocol, "Order of work", step
   # 3; "The timing gate").
-  if (!study_run) {
-    bad <- out$agreement[out$agreement$passed %in% FALSE, , drop = FALSE]
-    if (nrow(bad) && identical(purpose, "test")) {
-      stop("Agreement check failed: ", paste(unique(paste0(bad$check, " (", bad$method, ", ", bad$quantity, ", ",
-                                                           bad$scale, ", center ", bad$center, "): ", bad$detail)),
-                                             collapse = "; "), ".", call. = FALSE)
-    }
-    return(out)
-  }
+  if (!study_run) return(out)
   r <- rle(results$scenario)
   ends <- cumsum(r$lengths)
   perf <- list()
@@ -693,15 +895,23 @@ summarize_missing_pretest <- function(results, agreement, failures, scenarios, i
     shared <- if (s$outcome == "binary") (v$data_row("kept_outcome_1") == kept_total | v$data_row("kept_outcome_0") == kept_total) & kept_total > 0
       else if (s$outcome == "count") v$data_row("kept_count_0") == kept_total & kept_total > 0 else rep(FALSE, v$reps)
     wl <- lay$method == "data" & lay$contrast == "warnings"
+    e1 <- expected_one_kept(s, v$reps)
+    es <- expected_shared(s, v$reps)
+    bc <- s$outcome != "gaussian"
     extra[[length(extra) + 1L]] <- data.frame(
       scenario = s$scenario, method = "", inference = "", scale = "", center = "",
-      comparison = c("", "", lay$comparison[wl]),
+      comparison = c("", if (bc) "", lay$comparison[wl]),
       contrast = c("replications with exactly one kept participant",
-                   if (s$outcome == "count") "replications whose kept participants all have a count of 0" else
-                     "replications whose kept participants share an outcome",
+                   if (bc) {
+                     if (s$outcome == "count") "replications whose kept participants all have a count of 0" else
+                       "replications whose kept participants share an outcome"
+                   },
                    rep("warnings counted by class", sum(wl))),
-      replications = v$reps, failed = c(sum(kept_total == 1), sum(shared), rowSums(v$estimate[wl, , drop = FALSE])),
-      one = NA_integer_, statuses = "", stringsAsFactors = FALSE)
+      replications = v$reps,
+      failed = c(sum(kept_total == 1), if (bc) sum(shared), rowSums(v$estimate[wl, , drop = FALSE])),
+      one = NA_integer_, statuses = "",
+      expected = c(e1$expected, if (bc) es$expected, rep(NA_real_, sum(wl))),
+      expected_basis = c(e1$basis, if (bc) es$basis, rep("", sum(wl))), stringsAsFactors = FALSE)
     for (cmp in arm_comparisons(s$k)) {
       p <- v$data_row("arm_p", cmp)
       fp <- v$data_row("arm_fisher_p", cmp)
@@ -734,6 +944,9 @@ summarize_missing_pretest <- function(results, agreement, failures, scenarios, i
   perf <- rbind(perf, arm_perf)
   out$performance <- perf[, setdiff(names(perf), "judged")]
   out$decisions <- decisions_table(perf, fails, arm, sc)
+  if (nrow(bad)) {
+    out$decisions$verdict <- paste0("void (an agreement check failed; the run is not used): ", out$decisions$verdict)
+  }
   out$failures <- failures_table(fails, do.call(rbind, extra), failures)
   out$scenarios <- sc
   out
