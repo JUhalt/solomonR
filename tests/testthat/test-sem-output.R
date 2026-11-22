@@ -166,11 +166,12 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
                      info = est)
     expect_false(any(grepl("CFI|RMSEA|SRMR", r$results)), info = est)
     # The references are those of the report of the model with free
-    # variances, and the two sources, and no others, in APA order.
+    # variances, and the two sources, and no others, in APA order. A missing
+    # entry is kept as NA, which sort() would otherwise drop.
     added <- gsub("*", "", unname(.solomon_reference_text[c("kenny2015", "widaman2003")]),
                   fixed = TRUE)
-    expect_identical(sort(r$references), sort(c(report_solomon(free)$references, added)),
-                     info = est)
+    expect_identical(sort(r$references, na.last = TRUE),
+                     sort(c(report_solomon(free)$references, added), na.last = TRUE), info = est)
     expect_identical(r$references, .apa_sort(r$references), info = est)
     md <- report_solomon(fit, format = "markdown")
     expect_identical(md$results[1], sprintf(
