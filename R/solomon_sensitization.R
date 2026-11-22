@@ -44,10 +44,35 @@
 # treats the pretest slope b as fixed (the adopted method); "delta", which
 # adds b's variance by the delta method; or "none", I without an interval.
 # The protocol posted on issue #143 decides, by its rule D6, which one is
-# printed once its simulation study has run; until then the adopted one is.
-# `sensitization_check` stores both intervals whatever this says, so that
-# the decision changes this line alone.
+# printed once its simulation study has run, once for fit_solomon_glm(),
+# with one treatment and several (parts A and B), and once for
+# fit_solomon_mmrm() (part C); until then the adopted one is. Each decision
+# changes one line: `.sensitization_interval` for fit_solomon_glm() and
+# check_solomon_missing(), whose I comes from a fit_solomon_glm() fit, and
+# `.sensitization_interval_mmrm` for fit_solomon_mmrm().
+# `sensitization_check` stores both intervals whatever these say.
 .sensitization_interval <- "fixed"
+.sensitization_interval_mmrm <- "fixed"
+
+# A number printed with `digits` decimals in the blocks of issue #143, "NA"
+# when it is not finite, and without the sign of a value that rounds to 0,
+# which would print as "-0.00".
+.sens_num <- function(v, digits) {
+  out <- ifelse(is.finite(v), formatC(v, format = "f", digits = digits), "NA")
+  sub("^-(0(\\.0*)?)$", "\\1", out)
+}
+
+# The words of the reason why an interval for I is not given, for a row
+# `r` of a `gap` table whose interval is missing: the standard error of b
+# is undefined (under HC3, at leverage 1; issue #173), or a selection shift
+# has none, because an arm has a single observed pretest.
+.bias_interval_missing <- function(r) {
+  if (!is.finite(r$slope_se)) {
+    "the standard error of b is undefined"
+  } else {
+    "a selection shift has no standard error, because an arm has a single observed pretest"
+  }
+}
 
 # The reference size of attrition bias printed beside I: the What Works
 # Clearinghouse (2022, p. 40) counts 0.05 SD or more as high attrition.
@@ -200,6 +225,68 @@
   out
 }
 
+# The pretested arms whose selection shift cannot be estimated, so that no
+# shift, split, or I is given for them rather than a misleading 0 (the
+# decision record on issue #143, section 5). `dropout` marks the pretested
+# participants without a posttest (in fit_solomon_mmrm(), without any),
+# `has_pretest` those with a pretest, and `missing` whether a posttest is
+# missing anywhere. Two cases:
+# - "no_pretested_dropouts": posttests are missing, but no pretested
+#   participant without a posttest is in the data, as when the dropouts'
+#   rows were removed; no arm's shift can then be estimated;
+# - "dropouts_without_pretest": in an arm, pretested participants lost their
+#   posttest, but none of them has a pretest, so the data say nothing of
+#   their pretests, and the arm's shift, computed from the others alone,
+#   would be 0.
+# An arm that lost no pretested participant while another did keeps its
+# shift of 0. Returns `unknown`, one logical for each condition in
+# `levels`, and `reason`, NULL when every shift can be estimated.
+.shift_unknown <- function(dropout, has_pretest, condition, levels, missing) {
+  if (missing && !any(dropout)) {
+    return(list(unknown = rep(TRUE, length(levels)), reason = "no_pretested_dropouts"))
+  }
+  unknown <- vapply(levels, function(l) {
+    lost <- dropout & condition %in% l
+    any(lost) && !any(lost & has_pretest)
+  }, logical(1), USE.NAMES = FALSE)
+  list(unknown = unknown, reason = if (any(unknown)) "dropouts_without_pretest")
+}
+
+# The losses by group, by treatment condition, and by pretest condition, in
+# counts and shares, as the decision record on issue #143 asks of the print
+# (section 5, "What is reported"; ICH, 1998, sec. 7.1): "<what> by group:
+# pretested treated 12 of 50 (24%), ...; by treatment arm: ...; by pretest
+# condition: ...". `groups` is the element's table (`condition`,
+# `pretested`, `n`, `posttest_missing`), `name` gives each condition's
+# printed name, and `conditions` the conditions in the order printed.
+# character(0) when nothing is missing.
+.sensitization_losses <- function(groups, name, conditions, what = "Posttests missing") {
+  if (is.null(groups) || is.null(groups$posttest_missing) || !sum(groups$posttest_missing)) {
+    return(character(0))
+  }
+  count <- function(missing, n) {
+    ifelse(n > 0L, sprintf("%d of %d (%s)", missing, n, .pct(missing / n, 0L)),
+           sprintf("%d of 0", missing))
+  }
+  g <- groups[order(-groups$pretested, match(groups$condition, conditions)), , drop = FALSE]
+  g <- g[g$n > 0L, , drop = FALSE]
+  pretest_name <- ifelse(g$pretested == 1L, "pretested", "unpretested")
+  by_group <- sprintf("%s %s %s", pretest_name, name(g$condition),
+                      count(g$posttest_missing, g$n))
+  sums <- function(by, levels) {
+    vapply(levels, function(l) {
+      r <- by == l
+      count(sum(g$posttest_missing[r]), sum(g$n[r]))
+    }, "", USE.NAMES = FALSE)
+  }
+  arms <- conditions[conditions %in% g$condition]
+  by_arm <- sprintf("%s %s", name(arms), sums(g$condition, arms))
+  by_pretest <- sprintf("%s %s", c("pretested", "unpretested"), sums(g$pretested, c(1L, 0L)))
+  sprintf("%s by group: %s; by treatment arm: %s; by pretest condition: %s.", what,
+          paste(by_group, collapse = ", "), paste(by_arm, collapse = ", "),
+          paste(by_pretest, collapse = ", "))
+}
+
 # A weighted sum over the conditions that leaves out the conditions with
 # weight 0, whose values may be missing.
 .weighted_sum <- function(w, v) {
@@ -264,8 +351,10 @@
 #   `bias_sd` (I in its units), and `g`, `g_conf_low`, `g_conf_high`
 #   (Hedges' g of the pretests of the pretested participants analyzed,
 #   between the two conditions compared);
-# - `arms`: the selection shift of each pretested arm (.selection_shifts());
-# - `groups`: each group's participants and those analyzed;
+# - `arms`: the selection shift of each pretested arm (.selection_shifts()),
+#   NA where it cannot be estimated (.shift_unknown());
+# - `groups`: each group's participants, those analyzed, and those without
+#   a posttest (`posttest_missing`);
 # - `tests`: Fisher's test of loss by treatment condition
 #   (`loss_by_condition`, .loss_by_level_test()) and the Wald test of equal
 #   shifts (`equal_shifts`, .shift_test()), descriptive;
@@ -273,9 +362,11 @@
 #   difference is the unadjusted Pretest x Treatment;
 # - `missing`: whether a posttest is missing;
 # - `bias_reason`: NULL, or why I is not given: "link" (not the linear
-#   model), "covariates", "indicator", or "no_pretested_dropouts" (no
+#   model), "covariates", "indicator", "no_pretested_dropouts" (no
 #   pretested participant without a posttest is in the data, while
-#   posttests are missing elsewhere);
+#   posttests are missing elsewhere), or "dropouts_without_pretest" (in an
+#   arm, every pretested participant without a posttest lacks a pretest;
+#   I is then not given for the comparisons that weight that arm);
 # - `interval_reason`: NULL, or "CR2" when the intervals for I are not
 #   given because the fit is clustered;
 # - `family`, `link`, `robust`, `conf_level`, and `comparator_error` (the
@@ -298,13 +389,21 @@
   both$primary <- both$analysis == contrast
   estimates <- .effects_table(both, keys = c("comparison", "analysis"))
 
+  missing <- any(lost)
   arms <- .selection_shifts(y_pre, df$pretested, condition, levels, analyzed)
+  # An arm whose shift cannot be estimated gets NA, not a misleading 0.
+  unknown <- .shift_unknown(lost & pretested, !is.na(y_pre), condition, levels, missing)
+  arms$shift[unknown$unknown] <- NA_real_
+  arms$shift_se[unknown$unknown] <- NA_real_
   groups <- expand.grid(pretested = c(1L, 0L), condition = levels, stringsAsFactors = FALSE)
   groups <- groups[c("condition", "pretested")]
-  groups$n <- mapply(function(l, p) sum(known & condition %in% l & df$pretested %in% p),
-                     groups$condition, groups$pretested)
-  groups$analyzed <- mapply(function(l, p) sum(in_model & condition %in% l & df$pretested %in% p),
-                            groups$condition, groups$pretested)
+  count <- function(rows) {
+    mapply(function(l, p) sum(rows & condition %in% l & df$pretested %in% p),
+           groups$condition, groups$pretested, USE.NAMES = FALSE)
+  }
+  groups$n <- count(known)
+  groups$analyzed <- count(in_model)
+  groups$posttest_missing <- count(lost)
   rownames(groups) <- NULL
   loss_table <- table(factor(condition[known], levels = levels),
                       factor(lost[known], levels = c(FALSE, TRUE)))
@@ -323,7 +422,6 @@
   linear <- identical(family$family, "gaussian") && identical(family$link, "identity")
   reason <- NULL
   interval_reason <- if (robust == "CR2") "CR2"
-  missing <- any(lost)
   gap <- NULL
   if (!linear) {
     reason <- "link"
@@ -378,17 +476,20 @@
     randomization <- apply(weights, 1, .weighted_sum, v = arms$mean_all)
     selection <- apply(weights, 1, .weighted_sum, v = arms$shift)
     se_selection <- sqrt(apply(weights^2, 1, .weighted_sum, v = arms$shift_se^2))
+    # The comparisons with no split and no I: every one with covariates,
+    # with the indicator, or without the pretested dropouts' rows; and
+    # those that weight an arm whose dropouts all lack a pretest.
+    blocked <- apply(weights, 1, function(w) any(unknown$unknown[w != 0]))
     if (with_covariates) {
       reason <- "covariates"
     } else if (indicator) {
       reason <- "indicator"
-    } else if (missing && !any(lost & pretested)) {
-      reason <- "no_pretested_dropouts"
+    } else if (any(blocked)) {
+      reason <- unknown$reason
     }
-    if (!is.null(reason)) {
-      randomization[] <- NA_real_
-      selection[] <- NA_real_
-    }
+    if (!is.null(reason) && reason != "dropouts_without_pretest") blocked[] <- TRUE
+    randomization[blocked] <- NA_real_
+    selection[blocked] <- NA_real_
     bias <- -slope * selection
     se_fixed <- abs(slope) * se_selection
     se_delta <- sqrt(se_fixed^2 + selection^2 * slope_se^2)
@@ -396,10 +497,8 @@
       se_fixed[] <- NA_real_
       se_delta[] <- NA_real_
     }
-    if (!is.null(reason)) {
-      se_fixed[] <- NA_real_
-      se_delta[] <- NA_real_
-    }
+    se_fixed[blocked] <- NA_real_
+    se_delta[blocked] <- NA_real_
     z <- stats::qnorm(1 - (1 - conf_level) / 2)
     sd_posttest <- .pooled_cell_sd(df$y[in_model], condition[in_model], df$pretested[in_model])
     g <- lapply(comparisons, function(cmp_name) {
@@ -481,6 +580,20 @@
       }
     ), call = NULL)
   ))
+}
+
+# Where both Pretest x Treatment contrasts can be compared, for a fit of
+# family `family` on a link other than the identity, log, and logit links,
+# on which the two estimate different quantities: on the identity and log
+# links of the same family, and, for a binary outcome, on the risk scales
+# of marginal_solomon(), which takes fits on the logit link.
+.noncollapsible_pointer <- function(family) {
+  if (family %in% c("binomial", "quasibinomial")) {
+    paste("the identity and log links give both, and marginal_solomon(), on a fit with the",
+          "logit link, compares them on the risk scales")
+  } else {
+    "the identity and log links give both"
+  }
 }
 
 # Stop when the comparator failed and `sensitization_contrast =
@@ -590,10 +703,18 @@
 .report_sensitization_sentences <- function(sc, level, digits, md, phrase = function(r) NULL) {
   if (is.null(sc)) return(character(0))
   if (!is.null(sc$link) && !sc$link %in% c("identity", "log")) {
-    return(paste(
-      "The Pretest x Treatment interaction unadjusted for the pretest is not reported on the",
-      sc$link, "link, where the adjusted and unadjusted log odds ratios estimate different",
-      "quantities (Daniel et al., 2021); marginal_solomon() compares them on the risk scales."
+    if (identical(sc$link, "logit")) {
+      return(paste(
+        "The Pretest x Treatment interaction unadjusted for the pretest is not reported on the",
+        sc$link, "link, where the adjusted and unadjusted log odds ratios estimate different",
+        "quantities (Daniel et al., 2021); marginal_solomon() compares them on the risk scales."
+      ))
+    }
+    return(paste0(
+      "The Pretest x Treatment interaction unadjusted for the pretest is not reported on the ",
+      sc$link, " link, where the contrasts adjusted and unadjusted for the pretest estimate ",
+      "different quantities whenever the pretest predicts the outcome (Daniel et al., 2021); ",
+      .noncollapsible_pointer(sc$family), "."
     ))
   }
   e <- sc$estimates

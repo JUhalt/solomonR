@@ -455,10 +455,10 @@
       sqrt(((length(a) - 1) * stats::var(a) + (length(b) - 1) * stats::var(b)) /
              (length(a) + length(b) - 2))
     }, numeric(1))
-    columns <- c("comparison", "selection", "bias", "bias_se_fixed", "bias_conf_low_fixed",
-                 "bias_conf_high_fixed", "bias_se_delta", "bias_conf_low_delta",
-                 "bias_conf_high_delta", "sd_posttest", "bias_sd", "g", "g_conf_low",
-                 "g_conf_high")
+    columns <- c("comparison", "selection", "slope", "slope_se", "bias", "bias_se_fixed",
+                 "bias_conf_low_fixed", "bias_conf_high_fixed", "bias_se_delta",
+                 "bias_conf_low_delta", "bias_conf_high_delta", "sd_posttest", "bias_sd", "g",
+                 "g_conf_low", "g_conf_high")
     selection <- g[columns]
     # The comparisons are named by the conditions of this result, so that a
     # two-level factor and a 0/1 treatment give the same labels.
@@ -824,10 +824,34 @@
     }
     column <- function(v) formatC(num(v), width = max(nchar(num(c(raw$estimate, raw$conf.low,
                                                                     raw$conf.high)))))
-    lines <- c(lines, "  Raw comparison (a fit without the pretest, HC3; 95% CI):",
+    # Since issue #143 the block also holds a row adjusted for the pretest,
+    # from a fit with it, so the heading says where each row comes from, and,
+    # when the two fits analyze different participants, which.
+    heading <- if (is.null(rs)) {
+      "  Raw comparison (a fit without the pretest, HC3; 95% CI):"
+    } else {
+      strwrap(paste(
+        "Raw comparison (HC3; 95% CI): the raw rows from a fit without the pretest, on",
+        "every participant with a posttest; the rows adjusted for the pretest from a fit",
+        "with it:"), width = 80, indent = 2, exdent = 2)
+    }
+    left_out <- if (!is.null(rs) && !is.null(x$missing_pretest)) {
+      sum(x$missing_pretest$n_without_pretest)
+    } else {
+      0L
+    }
+    note <- if (left_out > 0L) {
+      strwrap(sprintf(paste(
+        "The fit with the pretest leaves out the %d pretested participant%s with a posttest",
+        "but no pretest, whom the raw rows keep. So does the unadjusted 2 x 2 contrast that",
+        "fit_solomon_glm() prints, which can therefore differ from the raw row here."
+      ), left_out, if (left_out == 1L) "" else "s"), width = 80, indent = 4, exdent = 4)
+    }
+    lines <- c(lines, heading,
                paste0("    ", formatC(labels, width = -max(nchar(labels))), "  ",
                       column(raw$estimate), "  [", column(raw$conf.low), ", ",
-                      column(raw$conf.high), "]"))
+                      column(raw$conf.high), "]"),
+               note)
   }
   if (x$unverifiable) {
     # Results made since issue #143 (which hold `raw_sensitization`) say
@@ -868,7 +892,7 @@
 .selection_by_arm_lines <- function(x, digits = 2) {
   s <- x$selection_by_arm
   if (is.null(s) || !nrow(s)) return(character(0))
-  num <- function(v) ifelse(is.finite(v), formatC(v, format = "f", digits = digits), "NA")
+  num <- function(v) .sens_num(v, digits)
   wrap <- function(text) strwrap(text, width = 80, indent = 2, exdent = 2)
   reason <- x$selection_bias_reason
   if (identical(reason, "no_pretested_dropouts")) {
@@ -883,18 +907,30 @@
     if (identical(kind, "none")) return("")
     low <- r[[paste0("bias_conf_low_", kind)]]
     high <- r[[paste0("bias_conf_high_", kind)]]
-    if (!is.finite(low) || !is.finite(high)) return("; no interval, as the HC3 standard error of b is undefined")
+    if (!is.finite(low) || !is.finite(high)) {
+      # Results made before the column was added had no other cause.
+      why <- if (is.null(r$slope_se)) "the standard error of b is undefined" else
+        .bias_interval_missing(r)
+      return(paste0("; no interval, as ", why))
+    }
     sprintf("; 95%% CI %s, %s to %s", if (kind == "fixed") "treating b as fixed" else
       "with b's sampling variance", num(low), num(high))
   }
   parts <- vapply(seq_len(nrow(s)), function(i) {
     r <- s[i, ]
     band <- if (is.na(r$g_band)) "" else sprintf(", |g| %s", r$g_band)
+    g_text <- sprintf("completers' pretest g = %s%s", num(r$g), band)
+    if (!is.finite(r$selection)) {
+      return(sprintf(paste0(
+        "%s, selection not estimable, because in an arm compared every pretested ",
+        "participant without a posttest lacks a pretest, so no bias is given; %s"),
+        r$comparison, g_text))
+    }
     sprintf(paste0(
       "%s, selection %s in pretest units (%s pooled pretest SD); adjusted test off by %s, %s ",
-      "outcome SD%s; completers' pretest g = %s%s"),
+      "outcome SD%s; %s"),
       r$comparison, num(r$selection), num(r$selection_sd), num(r$bias), num(r$bias_sd),
-      interval(r), num(r$g), band)
+      interval(r), g_text)
   }, "")
   wrap(sprintf(paste(
     "Selection by arm, the difference of the selection shifts, and the bias it implies for",
@@ -913,7 +949,7 @@
 # condition. Nothing for results made before #143.
 .covariate_by_condition_lines <- function(cv, digits = 2) {
   if (is.null(cv) || !nrow(cv)) return(character(0))
-  num <- function(v) ifelse(is.finite(v), formatC(v, format = "f", digits = digits), "NA")
+  num <- function(v) .sens_num(v, digits)
   wrap <- function(text) strwrap(text, width = 80, indent = 2, exdent = 2)
   by_pretest <- vapply(c(1L, 0L), function(p) {
     r <- cv[cv$pretested == p, , drop = FALSE]

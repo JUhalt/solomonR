@@ -318,14 +318,19 @@
 #'    posttest is in the data while posttests are missing in the
 #'    unpretested groups, the dropouts' rows may have been removed: the
 #'    selection by arm is then not estimable, and the print says so rather
-#'    than give 0.
+#'    than give 0. So it is for a comparison with an arm in which every
+#'    pretested participant without a posttest also lacks a pretest.
 #'
 #'    Whenever a posttest is missing, the **raw comparison** follows: the
 #'    pretest effects of a fit without the pretest (the raw comparison of
 #'    posttest means in each condition), and the raw Pretest x Treatment of
 #'    each comparison beside the one adjusted for the pretest. Earlier
 #'    versions gave the raw comparison only when the Wald test of equal
-#'    shifts gave p < .05; that test no longer decides what is shown.
+#'    shifts gave p < .05; that test no longer decides what is shown. The
+#'    raw rows keep the pretested participants with a posttest but no
+#'    pretest, and the adjusted rows, from a fit with the pretest, leave
+#'    them out, as does the unadjusted contrast that [fit_solomon_glm()]
+#'    prints; the print says so when there are such participants.
 #' 4. **The gap between the centers**: the pretest effects at the analyzed
 #'    center minus those at the observed center, b m1 (completers' minus
 #'    dropouts' mean pretest), with b the pretest slope and m1 the share of
@@ -479,16 +484,18 @@
 #'     the p-value is below .05.
 #'   - `selection_by_arm`: for each comparison of a treatment with the
 #'     control (item 3), the `selection` by arm and `selection_sd`, in
-#'     pooled pretest SD units; the bias of the adjusted Pretest x Treatment
-#'     of a linear model, `bias`, with `bias_se_fixed`,
-#'     `bias_conf_low_fixed`, and `bias_conf_high_fixed` (the pretest slope
-#'     treated as fixed) and `bias_se_delta`, `bias_conf_low_delta`, and
-#'     `bias_conf_high_delta` (its variance added); `sd_posttest` and
-#'     `bias_sd`, the bias in its units; and the completers' pretest `g`,
-#'     `g_conf_low`, `g_conf_high`, and `g_band`. `NULL` when the fit fails.
-#'     `selection_bias_reason` is `NULL`, or `"no_pretested_dropouts"` when
-#'     the selection and the bias are not estimable (and `NA` in the
-#'     table).
+#'     pooled pretest SD units; the pretest `slope` b and its `slope_se`;
+#'     the bias of the adjusted Pretest x Treatment of a linear model,
+#'     `bias`, with `bias_se_fixed`, `bias_conf_low_fixed`, and
+#'     `bias_conf_high_fixed` (the pretest slope treated as fixed) and
+#'     `bias_se_delta`, `bias_conf_low_delta`, and `bias_conf_high_delta`
+#'     (its variance added); `sd_posttest` and `bias_sd`, the bias in its
+#'     units; and the completers' pretest `g`, `g_conf_low`, `g_conf_high`,
+#'     and `g_band`. `NULL` when the fit fails. `selection_bias_reason` is
+#'     `NULL`, `"no_pretested_dropouts"`, or `"dropouts_without_pretest"`
+#'     (see `bias_reason` of `sensitization_check` in [fit_solomon_glm()])
+#'     when the selection and the bias are not estimable for some
+#'     comparison (and `NA` in the table).
 #'   - `gap`: `slope`, `m1`, the mean pretest of the pretested participants
 #'     `analyzed` and `not_analyzed`, the `gap` between the centers, and
 #'     `predicted`, what the pretested dropouts' pretests predict for them.

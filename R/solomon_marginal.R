@@ -2472,7 +2472,7 @@ print.solomon_fisher <- function(x, digits = 3, ...) {
   if (is.null(sc)) return(character(0))
   count <- identical(x$outcome, "count")
   m <- max(digits - 1L, 1L)
-  num <- function(v) ifelse(is.finite(v), formatC(v, format = "f", digits = m), "NA")
+  num <- function(v) .sens_num(v, m)
   wrap <- function(text) strwrap(text, width = 80, indent = 2, exdent = 2)
   e <- sc$estimates
   labels <- sprintf("%s, %s", e$contrast, e$analysis)
@@ -2494,20 +2494,31 @@ print.solomon_fisher <- function(x, digits = 3, ...) {
   ), what)))
   if (sc$missing) {
     arms <- sc$arms
+    # A shift that cannot be estimated (no pretested participant without an
+    # outcome in the data, or none of them with a pretest) is NA.
+    shift <- ifelse(is.finite(arms$shift), num(arms$shift), "not estimable")
     shifts <- if (nrow(arms) == 2L) {
-      sprintf("%s in the treated arm, %s in the control arm", num(arms$shift[2]),
-              num(arms$shift[1]))
+      sprintf("%s in the treated arm, %s in the control arm", shift[2], shift[1])
     } else {
-      paste(sprintf("%s in %s", num(arms$shift), arms$condition), collapse = ", ")
+      paste(sprintf("%s in %s", shift, arms$condition), collapse = ", ")
+    }
+    unknown <- if (any(!is.finite(arms$shift))) {
+      paste(" (not estimable where no pretested participant without an outcome is in the",
+            "data, or where none of them has a pretest)")
+    } else {
+      ""
     }
     lines <- c(lines, wrap(sprintf(paste(
       "With missing outcomes the two can differ: the standardized contrasts adjust the",
       "pretested cells for the pretest, and no pretest exists to adjust the unpretested",
       "cells. Selection shift of the pretested arms (completers' mean pretest minus every",
-      "observed pretest's): %s. No bias of the adjusted contrasts is given on these",
-      "scales, because no linear identity or verified source supplies one. The data cannot",
-      "tell which holds (Campbell, 1957, p. 305). See ?marginal_solomon."
-    ), shifts)))
+      "observed pretest's): %s%s. No bias of the adjusted contrasts is given on these",
+      "scales, because no linear identity or verified source supplies one. The",
+      "standardized contrasts assume that the unpretested groups' completers are balanced",
+      "on baseline, and the unadjusted ones that both pretest conditions lost alike within",
+      "each arm; the data cannot tell which holds (Campbell, 1957, p. 305). See",
+      "?marginal_solomon."
+    ), shifts, unknown)))
   }
   lines
 }

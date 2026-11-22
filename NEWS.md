@@ -44,11 +44,15 @@
   covariates, and with pretested participants kept by
   `missing_pretest = "indicator"`, the gap is given in its exact form,
   without the split and I. When no pretested participant without a
-  posttest is in the data while posttests are missing elsewhere, the
-  print says that the selection cannot be estimated, rather than give 0.
-  Outside the linear model only the two estimates are printed, and on
-  the logit link no link-scale unadjusted contrast. See the new section
-  "Pretest x Treatment when posttests are missing" in `?fit_solomon_glm`.
+  posttest is in the data while posttests are missing elsewhere, or when
+  every pretested participant of an arm without a posttest also lacks a
+  pretest, the print says that the selection cannot be estimated, rather
+  than give 0. Outside the linear model only the two estimates are
+  printed, and on the logit link, as on every link but the identity and
+  log links, no link-scale unadjusted contrast. The print also gives the
+  posttests missing by group, by treatment arm, and by pretest
+  condition, in counts and shares. See the new section "Pretest x
+  Treatment when posttests are missing" in `?fit_solomon_glm`.
 * **`check_solomon_missing()`** adds Fisher's test of loss by treatment
   condition, as a description (Steyn, 2009, step 7); for each
   comparison, the selection by arm, the bias I of a linear model of
@@ -56,18 +60,20 @@
   g with the What Works Clearinghouse (2022, Table 10, p. 54) bands as
   descriptions; each covariate among the completers by treatment
   condition within each pretest condition, with g; and the raw Pretest x
-  Treatment beside the adjusted one. The raw comparison is now given
-  whenever a posttest is missing: the Wald test of equal shifts no
-  longer decides what is shown.
+  Treatment beside the adjusted one, saying which participants each
+  uses. The raw comparison is now given whenever a posttest is missing:
+  the Wald test of equal shifts no longer decides what is shown.
 * **`marginal_solomon()`** gives Pretest x Treatment and Treatment |
   pretested from the observed proportions (or rates), beside the
   standardized ones, on each scale, and no bias, because no linear
   identity or verified source supplies one there.
 * **`fit_solomon_mmrm()`** gives both contrasts at each occasion and
   their change, from the model without the pretest on the same
-  participants, with each occasion's bias I_t and both intervals; the
-  selection shift is taken by who the fit excludes, and with
-  intermittent loss I_t is approximate.
+  participants, with each occasion's bias I_t and both intervals, the
+  split of the completers' pretest difference, their pretest g, and the
+  participants without any posttest by group, arm, and pretest
+  condition; the selection shift is taken by who the fit excludes, and
+  with intermittent loss I_t is approximate.
 * **`report_solomon()`** reports the contrast that is not primary in its
   sentences and its table, and when a posttest is missing and the two
   disagree it says so and gives no verdict on sensitization from either.
@@ -1648,8 +1654,8 @@ reasons are set out in the decision record posted on #135.
   pp. 301–302); each pretested condition's selection shift, with its
   standard error and a Wald test of equal shifts, and the raw comparison of
   posttest means, given when that test gave p < .05 and, since #143,
-  whenever a posttest is missing; the gap between the
-  centers (What Works Clearinghouse, 2022, Equation H.2, p. 207) and the delta
+  whenever a posttest is missing; the gap between the centers (What
+  Works Clearinghouse, 2022, Equation H.2, p. 207) and the delta
   line; loss by each covariate within each pretest condition (Lee, 2005,
   Remark 4, p. 16; Groenwold et al., 2014), by Fisher's exact test for two
   levels and a simulated p-value for more; the pretested participants with

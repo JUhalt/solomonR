@@ -96,16 +96,18 @@ and \code{shift_se}, its standard error.
 the p-value is below .05.
 \item \code{selection_by_arm}: for each comparison of a treatment with the
 control (item 3), the \code{selection} by arm and \code{selection_sd}, in
-pooled pretest SD units; the bias of the adjusted Pretest x Treatment
-of a linear model, \code{bias}, with \code{bias_se_fixed},
-\code{bias_conf_low_fixed}, and \code{bias_conf_high_fixed} (the pretest slope
-treated as fixed) and \code{bias_se_delta}, \code{bias_conf_low_delta}, and
-\code{bias_conf_high_delta} (its variance added); \code{sd_posttest} and
-\code{bias_sd}, the bias in its units; and the completers' pretest \code{g},
-\code{g_conf_low}, \code{g_conf_high}, and \code{g_band}. \code{NULL} when the fit fails.
-\code{selection_bias_reason} is \code{NULL}, or \code{"no_pretested_dropouts"} when
-the selection and the bias are not estimable (and \code{NA} in the
-table).
+pooled pretest SD units; the pretest \code{slope} b and its \code{slope_se};
+the bias of the adjusted Pretest x Treatment of a linear model,
+\code{bias}, with \code{bias_se_fixed}, \code{bias_conf_low_fixed}, and
+\code{bias_conf_high_fixed} (the pretest slope treated as fixed) and
+\code{bias_se_delta}, \code{bias_conf_low_delta}, and \code{bias_conf_high_delta}
+(its variance added); \code{sd_posttest} and \code{bias_sd}, the bias in its
+units; and the completers' pretest \code{g}, \code{g_conf_low}, \code{g_conf_high},
+and \code{g_band}. \code{NULL} when the fit fails. \code{selection_bias_reason} is
+\code{NULL}, \code{"no_pretested_dropouts"}, or \code{"dropouts_without_pretest"}
+(see \code{bias_reason} of \code{sensitization_check} in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}})
+when the selection and the bias are not estimable for some
+comparison (and \code{NA} in the table).
 \item \code{gap}: \code{slope}, \code{m1}, the mean pretest of the pretested participants
 \code{analyzed} and \code{not_analyzed}, the \code{gap} between the centers, and
 \code{predicted}, what the pretested dropouts' pretests predict for them.
@@ -293,14 +295,19 @@ printed one is chosen. When no pretested participant without a
 posttest is in the data while posttests are missing in the
 unpretested groups, the dropouts' rows may have been removed: the
 selection by arm is then not estimable, and the print says so rather
-than give 0.
+than give 0. So it is for a comparison with an arm in which every
+pretested participant without a posttest also lacks a pretest.
 
 Whenever a posttest is missing, the \strong{raw comparison} follows: the
 pretest effects of a fit without the pretest (the raw comparison of
 posttest means in each condition), and the raw Pretest x Treatment of
 each comparison beside the one adjusted for the pretest. Earlier
 versions gave the raw comparison only when the Wald test of equal
-shifts gave p < .05; that test no longer decides what is shown.
+shifts gave p < .05; that test no longer decides what is shown. The
+raw rows keep the pretested participants with a posttest but no
+pretest, and the adjusted rows, from a fit with the pretest, leave
+them out, as does the unadjusted contrast that \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}
+prints; the print says so when there are such participants.
 \item \strong{The gap between the centers}: the pretest effects at the analyzed
 center minus those at the observed center, b m1 (completers' minus
 dropouts' mean pretest), with b the pretest slope and m1 the share of

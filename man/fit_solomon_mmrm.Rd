@@ -102,16 +102,28 @@ functions use.
 unadjusted for the pretest (issue #143), a list with \code{estimates} (at
 each occasion and their change, in the columns of \code{effects}, with
 \code{analysis} and \code{primary}), \code{gap} (at each occasion, the \code{gap}, the
-pretest \code{slope} and \code{slope_se}, the \code{selection} by arm, the \code{bias}
-I_t with \code{bias_se_fixed}, \code{bias_conf_low_fixed},
-\code{bias_conf_high_fixed}, \code{bias_se_delta}, \code{bias_conf_low_delta}, and
-\code{bias_conf_high_delta}, \code{sd_posttest}, and \code{bias_sd}), \code{arms} (the
-selection shift of each pretested arm, with \code{shift_se}), \code{missing},
-\code{bias_reason} (\code{NULL}, or \code{"no_pretested_dropouts"} when no
-pretested participant lacks every posttest while an unpretested one
-does, so that the dropouts' rows may have been removed),
-\code{comparator_covariance}, \code{comparator_error}, \code{df_method}, and
-\code{conf_level}. Outside the stable interface (see \link{solomon_output}).
+pretest \code{slope} and \code{slope_se}, the completers' \code{pretest_difference}
+between the pretested arms with its parts \code{randomization} and
+\code{selection} by arm, the \code{bias} I_t with \code{bias_se_fixed},
+\code{bias_conf_low_fixed}, \code{bias_conf_high_fixed}, \code{bias_se_delta},
+\code{bias_conf_low_delta}, and \code{bias_conf_high_delta}, \code{sd_posttest},
+\code{bias_sd}, and the completers' pretest \code{g} between the pretested arms
+with \code{g_conf_low} and \code{g_conf_high}), \code{arms} (the selection shift of
+each pretested arm, with \code{shift_se}), \code{groups} (each group's
+participants, those \code{analyzed}, and those without any posttest,
+\code{posttest_missing}), \code{tests} (Fisher's test of loss, no posttest at
+any occasion, by treatment condition, and the Wald test of equal
+shifts, as descriptions), \code{missing}, \code{bias_reason} (\code{NULL};
+\code{"no_pretested_dropouts"} when no pretested participant lacks every
+posttest while another participant does, so that the dropouts' rows
+may have been removed; or \code{"dropouts_without_pretest"} when every
+pretested participant of an arm without any posttest also lacks a
+pretest; the shifts, \code{randomization}, \code{selection}, and I_t are then
+\code{NA}), \code{comparator_covariance}, \code{comparator_error}, \code{df_method}, and
+\code{conf_level}. Here "participants" are those whose treatment and
+pretest condition are known, including the pretested participants
+without a pretest whom the model leaves out. Outside the stable
+interface (see \link{solomon_output}).
 }
 
 The \code{effects} table, \code{conf_level}, and \code{\link[=solomon_output]{tidy()}},
@@ -224,7 +236,12 @@ unseen. "Change in Pretest x Treatment" carries -(b_last - b_first)
 selection by arm. And with intermittent loss, I_t is approximate: in
 an unpretested arm a missing first posttest is reached only through the
 later posttests, and only as far as they are missing at random given
-them.
+them. The print also gives the participants without any posttest by
+group, by treatment arm, and by pretest condition. As in
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, no shift and no I_t are given, rather than a
+misleading 0, when no pretested participant without any posttest is in
+the data while others have none, or when every pretested participant of
+an arm without any posttest also lacks a pretest.
 }
 \item \strong{Covariance.} Unstructured within participant, estimated by
 restricted maximum likelihood (Laird & Ware, 1982). With a pretest, it

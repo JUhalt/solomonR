@@ -288,8 +288,10 @@ the two conditions compared (What Works Clearinghouse, 2022,
 Equations E.1--E.3, p. 162), with \code{g_conf_low} and \code{g_conf_high};
 \item \code{arms}: for each condition, the pretested participants with a
 pretest (\code{n_all}, \code{mean_all}) and those analyzed (\code{n_analyzed},
-\code{mean_analyzed}), the selection \code{shift}, and \code{shift_se};
-\item \code{groups}: each group's participants (\code{n}) and those \code{analyzed};
+\code{mean_analyzed}), the selection \code{shift}, and \code{shift_se}, both \code{NA}
+where the shift cannot be estimated (see \code{bias_reason});
+\item \code{groups}: each group's participants (\code{n}), those \code{analyzed}, and
+those without a posttest (\code{posttest_missing});
 \item \code{tests}: Fisher's test of loss by treatment condition
 (\code{loss_by_condition}, with \code{loss_by_condition_test}, \code{"exact"} or
 \code{"simulated"}) and the Wald test of equal shifts (\code{equal_shifts}),
@@ -298,8 +300,11 @@ descriptions only;
 pretest, whose difference is the unadjusted contrast;
 \item \code{missing}: whether a posttest is missing;
 \item \code{bias_reason}: \code{NULL}, or why I is not given: \code{"link"},
-\code{"covariates"}, \code{"indicator"}, or \code{"no_pretested_dropouts"}; and
-\code{interval_reason}: \code{NULL}, or \code{"CR2"};
+\code{"covariates"}, \code{"indicator"}, \code{"no_pretested_dropouts"}, or
+\code{"dropouts_without_pretest"} (in an arm, every pretested
+participant without a posttest lacks a pretest; I is then \code{NA} for
+the comparisons that involve that arm); and \code{interval_reason}:
+\code{NULL}, or \code{"CR2"};
 \item \code{family}, \code{link}, \code{robust}, \code{conf_level}, and \code{comparator_error}
 (the message of a failed comparator, whose rows are then \code{NA}).
 }
@@ -838,12 +843,20 @@ correlation r (about 0.875 at r = .5). Covariates recorded in all four
 groups and adjusted for in both pretest conditions reach selection in
 the unpretested groups too; see \code{\link[=check_solomon_missing]{check_solomon_missing()}}, item 6.
 
+\strong{Losses.} When a posttest is missing, the print also gives the
+posttests missing by group, by treatment arm, and by pretest condition,
+in counts and shares, as trial guidance asks (International Conference
+on Harmonisation of Technical Requirements for Registration of
+Pharmaceuticals for Human Use [ICH], 1998, sec. 7.1). Equal rates do
+not show that the same kinds of participants were lost (Bell et al.,
+2013, p. 1).
+
 \strong{Where the split and I are not given.}
 \itemize{
 \item With covariates, the factor of b is the Pretest x Treatment
 coefficient of a regression of the centered pretest on the terms of
-the comparator, so the gap is still exact, but its split and I are derived for a
-model without covariates and are not given.
+the comparator, so the gap is still exact, but its split and I are
+derived for a model without covariates and are not given.
 \item With pretested participants kept by \code{missing_pretest = "indicator"},
 the gap is -b [p_T (xbar_T - c) - p_C (xbar_C - c)] + gamma (m_C -
 m_T), with p_t and m_t the shares of the pretested participants
@@ -854,6 +867,11 @@ the split and I.
 posttests are missing in the unpretested groups, the dropouts' rows may
 have been removed, and the selection by arm is not estimable: the print
 says so rather than give 0.
+\item When, in an arm, every pretested participant without a posttest also
+lacks a pretest, the data say nothing of the pretests of those lost
+there, and that arm's shift, computed from the others alone, would be
+0. Its shift is then \code{NA}, and the split and I are not given for the
+comparisons that involve it; the print says why.
 \item Outside the linear model the weights of iteratively reweighted least
 squares differ between participants, and no exact identity holds: with
 a binomial or Poisson family on the identity link, and on the log link
@@ -862,7 +880,12 @@ the logit link the log odds ratio is noncollapsible, so the adjusted
 and unadjusted contrasts estimate different quantities (Daniel et al.,
 2021): no link-scale unadjusted contrast is printed,
 \code{\link[=marginal_solomon]{marginal_solomon()}} compares the two on its scales, and
-\code{sensitization_contrast = "unadjusted"} is an error there.
+\code{sensitization_contrast = "unadjusted"} is an error there. The same
+holds on every other link but the identity and log links, such as the
+probit, complementary log-log, and square-root links: the contrast
+conditional on the pretest and the marginal one differ whenever the
+pretest predicts the outcome, so the print and the report give no
+unadjusted contrast there, and \code{"unadjusted"} is an error.
 }
 }
 
@@ -1324,6 +1347,11 @@ https://www.jstor.org/stable/4615733
 Imbens, G. W., & Kolesár, M. (2016). Robust standard errors in small samples:
 Some practical advice. \emph{The Review of Economics and Statistics, 98}(4),
 701–712. https://doi.org/10.1162/REST_a_00552
+
+International Conference on Harmonisation of Technical Requirements for
+Registration of Pharmaceuticals for Human Use. (1998). \emph{ICH harmonised
+tripartite guideline: Statistical principles for clinical trials E9}.
+https://database.ich.org/sites/default/files/E9_Guideline.pdf
 
 Kayembe, M. T., Jolani, S., Tan, F. E. S., & van Breukelen, G. J. P.
 (2020). Imputation of missing covariate in randomized controlled trials

@@ -742,20 +742,23 @@
 # 2 contrast is given beside the adjusted one (Moher et al., 2010, item 18;
 # European Medicines Agency, 2015, sec. 7.5): in one sentence when every
 # posttest is observed, and, when a posttest is missing, in a table
-# followed by the gap and what explains it, for the linear model (the
-# package's own trigger). On the logit link no link-scale unadjusted
-# contrast is given: the log odds ratio is noncollapsible, and
-# marginal_solomon() compares the two on its scales. The interval printed
-# for the bias I is the one `.sensitization_interval` names. character(0)
+# followed by the losses by group, by arm, and by pretest condition, and by
+# the gap and what explains it, for the linear model (the package's own
+# trigger). On the logit link no link-scale unadjusted contrast is given:
+# the log odds ratio is noncollapsible, and marginal_solomon() compares the
+# two on its scales; nor on any other link but the identity and log links.
+# The interval printed for the bias I is the one `.sensitization_interval`
+# names. character(0)
 # for a fit without a pretest and for fits made before #143. `x` is a fit
 # of fit_solomon_glm(), one or several treatments, or its summary.
 .sensitization_block <- function(x, digits = 3) {
   sc <- x$sensitization_check
   if (is.null(sc)) return(character(0))
   m <- max(digits - 1L, 1L)
-  num <- function(v) ifelse(is.finite(v), formatC(v, format = "f", digits = m), "NA")
+  num <- function(v) .sens_num(v, m)
   # A factor of a printed product: in parentheses when negative.
-  factor_num <- function(v) ifelse(is.finite(v) & v < 0, paste0("(", num(v), ")"), num(v))
+  factor_num <- function(v) ifelse(is.finite(v) & num(v) != num(0) & v < 0,
+                                   paste0("(", num(v), ")"), num(v))
   # An interval is kept on one line: its inner space is held as "\001"
   # while the text is wrapped.
   wrap <- function(text) {
@@ -773,8 +776,8 @@
   unadjusted <- e[e$analysis == "unadjusted", , drop = FALSE]
   primary <- sc$contrast
 
-  # The logit link (and any link but the identity and log links).
-  if (!sc$link %in% c("identity", "log")) {
+  # The logit link, and any other link but the identity and log links.
+  if (identical(sc$link, "logit")) {
     return(head_wrap(sprintf(paste(
       "Pretest x Treatment unadjusted for the pretest: not given on the %s link, where",
       "the adjusted and unadjusted contrasts estimate different quantities, because the",
@@ -782,6 +785,23 @@
       "on its scales."
     ), sc$link)))
   }
+  if (!sc$link %in% c("identity", "log")) {
+    pointer <- .noncollapsible_pointer(sc$family)
+    return(head_wrap(sprintf(paste(
+      "Pretest x Treatment unadjusted for the pretest: not given on the %s link, where",
+      "the adjusted and unadjusted contrasts estimate different quantities whenever the",
+      "pretest predicts the outcome (Daniel et al., 2021). %s%s."
+    ), sc$link, toupper(substr(pointer, 1, 1)), substring(pointer, 2))))
+  }
+
+  # The losses by group, by arm, and by pretest condition, when a posttest
+  # is missing; with one treatment the arms are "treated" and "control".
+  w1 <- .sensitization_weights(sc, comparisons[1])
+  arm_names <- if (several) function(l) l else
+    function(l) ifelse(w1[l] > 0, "treated", "control")
+  arm_order <- if (several) c(sc$arms$condition[-1], sc$arms$condition[1]) else
+    names(w1)[order(-w1)]
+  losses <- if (isTRUE(sc$missing)) wrap(.sensitization_losses(sc$groups, arm_names, arm_order))
 
   scale_note <- if (identical(sc$link, "log")) " (log scale)" else ""
   primary_note <- if (identical(primary, "unadjusted")) {
@@ -855,7 +875,7 @@
       "?check_solomon_missing.")
   }
   if (is.null(g)) {
-    return(c(lines, primary_note, wrap(paste(
+    return(c(lines, primary_note, losses, wrap(paste(
       "The difference is not explained here: the identity that splits it holds for the",
       "linear model only (see ?fit_solomon_glm).", closing(FALSE)))))
   }
@@ -918,40 +938,56 @@
       "missing in the unpretested groups. If the dropouts' rows were removed, the",
       "selection by arm cannot be estimated, so neither it nor the bias it implies is",
       "given. Keep a row for every randomized participant, with the posttest missing.")))
-  } else if (is.null(reason)) {
+  } else if (is.null(reason) || identical(reason, "dropouts_without_pretest")) {
+    if (identical(reason, "dropouts_without_pretest")) {
+      blind <- arm_order[arm_order %in% arms$condition[!is.finite(arms$shift)]]
+      where <- if (several) .series_and(blind) else
+        .series_and(paste("the", arm_names(blind), "arm"))
+      explain <- c(explain, wrap(sprintf(paste(
+        "Every pretested participant without a posttest in %s lacks a pretest, so the",
+        "data say nothing of their pretests: the selection by arm there cannot be",
+        "estimated, and neither the split nor the bias it implies is given%s."
+      ), where, if (any(is.finite(g$bias))) " for the comparisons with it" else "")))
+    }
+    # The interval of each row, or why it is missing; under CR2 the reason
+    # is given once, after every comparison's bias.
+    clustered <- identical(sc$interval_reason, "CR2")
+    cr2_text <- paste("no interval: the fit is clustered (robust = \"CR2\"), and the",
+                      "selection shifts' standard errors treat participants as independent")
     interval <- function(r) {
-      if (identical(sc$interval_reason, "CR2")) {
-        return(paste("no interval: the fit is clustered (robust = \"CR2\"), and the",
-                     "selection shifts' standard errors treat participants as independent"))
-      }
+      if (clustered) return(if (several) NULL else cr2_text)
       kind <- .sensitization_interval
       if (identical(kind, "none")) return(NULL)
       low <- r[[paste0("bias_conf_low_", kind)]]
       high <- r[[paste0("bias_conf_high_", kind)]]
       if (!is.finite(low) || !is.finite(high)) {
-        return("no interval: the standard error of b is undefined")
+        return(paste("no interval:", .bias_interval_missing(r)))
       }
       sprintf("%s%% CI for this bias, %s: %s to %s", pct,
               if (kind == "fixed") "treating b as fixed" else "with b's sampling variance",
               num(low), num(high))
     }
-    parts <- vapply(seq_len(nrow(g)), function(i) {
-      r <- g[i, ]
-      within <- interval(r)
-      if (several) {
-        sprintf("%s for %s (%s outcome SD%s)", num(r$bias), r$comparison, num(r$bias_sd),
-                if (is.null(within)) "" else paste0("; ", within))
-      } else {
-        sprintf("%s, %s outcome SD%s", num(r$bias), num(r$bias_sd),
-                if (is.null(within)) "" else paste0(" (", within, ")"))
-      }
-    }, "")
-    bias_text <- sprintf(paste(
-      "If %s, the adjusted test is off by %s; the What Works Clearinghouse (2022, p. 40)",
-      "counts %s SD of attrition bias as high."
-    ), premise_a, .series_and(parts), format(.wwc_attrition_bias))
+    shown <- which(is.finite(g$bias))
+    if (length(shown)) {
+      parts <- vapply(shown, function(i) {
+        r <- g[i, ]
+        within <- interval(r)
+        if (several) {
+          sprintf("%s for %s (%s outcome SD%s)", num(r$bias), r$comparison, num(r$bias_sd),
+                  if (is.null(within)) "" else paste0("; ", within))
+        } else {
+          sprintf("%s, %s outcome SD%s", num(r$bias), num(r$bias_sd),
+                  if (is.null(within)) "" else paste0(" (", within, ")"))
+        }
+      }, "")
+      bias_text <- sprintf(paste(
+        "If %s, the adjusted test is off by %s%s; the What Works Clearinghouse (2022, p. 40)",
+        "counts %s SD of attrition bias as high."
+      ), premise_a, .series_and(parts), if (clustered && several) paste0("; ", cr2_text) else "",
+      format(.wwc_attrition_bias))
+    }
   }
-  c(lines, primary_note, explain, wrap(bias_text), wrap(closing(!is.null(bias_text))))
+  c(lines, primary_note, losses, explain, wrap(bias_text), wrap(closing(!is.null(bias_text))))
 }
 
 # The weights of comparison `name` of `sensitization_check` (`sc`) over the

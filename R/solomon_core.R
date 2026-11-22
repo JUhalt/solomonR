@@ -1123,11 +1123,20 @@ stouffer_solomon <- function(p) {
 #' groups and adjusted for in both pretest conditions reach selection in
 #' the unpretested groups too; see [check_solomon_missing()], item 6.
 #'
+#' **Losses.** When a posttest is missing, the print also gives the
+#' posttests missing by group, by treatment arm, and by pretest condition,
+#' in counts and shares, as trial guidance asks (International Conference
+#' on Harmonisation of Technical Requirements for Registration of
+#' Pharmaceuticals for Human Use \[ICH\], 1998, sec. 7.1). Equal rates do
+#' not show that the same kinds of participants were lost (Bell et al.,
+#' 2013, p. 1).
+#'
 #' **Where the split and I are not given.**
+#'
 #' - With covariates, the factor of b is the Pretest x Treatment
 #'   coefficient of a regression of the centered pretest on the terms of
-#'   the comparator, so the gap is still exact, but its split and I are derived for a
-#'   model without covariates and are not given.
+#'   the comparator, so the gap is still exact, but its split and I are
+#'   derived for a model without covariates and are not given.
 #' - With pretested participants kept by `missing_pretest = "indicator"`,
 #'   the gap is -b \[p_T (xbar_T - c) - p_C (xbar_C - c)\] + gamma (m_C -
 #'   m_T), with p_t and m_t the shares of the pretested participants
@@ -1138,6 +1147,11 @@ stouffer_solomon <- function(p) {
 #'   posttests are missing in the unpretested groups, the dropouts' rows may
 #'   have been removed, and the selection by arm is not estimable: the print
 #'   says so rather than give 0.
+#' - When, in an arm, every pretested participant without a posttest also
+#'   lacks a pretest, the data say nothing of the pretests of those lost
+#'   there, and that arm's shift, computed from the others alone, would be
+#'   0. Its shift is then `NA`, and the split and I are not given for the
+#'   comparisons that involve it; the print says why.
 #' - Outside the linear model the weights of iteratively reweighted least
 #'   squares differ between participants, and no exact identity holds: with
 #'   a binomial or Poisson family on the identity link, and on the log link
@@ -1146,7 +1160,12 @@ stouffer_solomon <- function(p) {
 #'   and unadjusted contrasts estimate different quantities (Daniel et al.,
 #'   2021): no link-scale unadjusted contrast is printed,
 #'   [marginal_solomon()] compares the two on its scales, and
-#'   `sensitization_contrast = "unadjusted"` is an error there.
+#'   `sensitization_contrast = "unadjusted"` is an error there. The same
+#'   holds on every other link but the identity and log links, such as the
+#'   probit, complementary log-log, and square-root links: the contrast
+#'   conditional on the pretest and the marginal one differ whenever the
+#'   pretest predicts the outcome, so the print and the report give no
+#'   unadjusted contrast there, and `"unadjusted"` is an error.
 #'
 #' @section Pretested participants without a pretest:
 #' A pretested participant can have a posttest but no pretest score, as
@@ -1754,8 +1773,10 @@ stouffer_solomon <- function(p) {
 #'       Equations E.1--E.3, p. 162), with `g_conf_low` and `g_conf_high`;
 #'     - `arms`: for each condition, the pretested participants with a
 #'       pretest (`n_all`, `mean_all`) and those analyzed (`n_analyzed`,
-#'       `mean_analyzed`), the selection `shift`, and `shift_se`;
-#'     - `groups`: each group's participants (`n`) and those `analyzed`;
+#'       `mean_analyzed`), the selection `shift`, and `shift_se`, both `NA`
+#'       where the shift cannot be estimated (see `bias_reason`);
+#'     - `groups`: each group's participants (`n`), those `analyzed`, and
+#'       those without a posttest (`posttest_missing`);
 #'     - `tests`: Fisher's test of loss by treatment condition
 #'       (`loss_by_condition`, with `loss_by_condition_test`, `"exact"` or
 #'       `"simulated"`) and the Wald test of equal shifts (`equal_shifts`),
@@ -1764,8 +1785,11 @@ stouffer_solomon <- function(p) {
 #'       pretest, whose difference is the unadjusted contrast;
 #'     - `missing`: whether a posttest is missing;
 #'     - `bias_reason`: `NULL`, or why I is not given: `"link"`,
-#'       `"covariates"`, `"indicator"`, or `"no_pretested_dropouts"`; and
-#'       `interval_reason`: `NULL`, or `"CR2"`;
+#'       `"covariates"`, `"indicator"`, `"no_pretested_dropouts"`, or
+#'       `"dropouts_without_pretest"` (in an arm, every pretested
+#'       participant without a posttest lacks a pretest; I is then `NA` for
+#'       the comparisons that involve that arm); and `interval_reason`:
+#'       `NULL`, or `"CR2"`;
 #'     - `family`, `link`, `robust`, `conf_level`, and `comparator_error`
 #'       (the message of a failed comparator, whose rows are then `NA`).
 #'
@@ -1869,6 +1893,11 @@ stouffer_solomon <- function(p) {
 #' Imbens, G. W., & Kolesár, M. (2016). Robust standard errors in small samples:
 #' Some practical advice. *The Review of Economics and Statistics, 98*(4),
 #' 701–712. https://doi.org/10.1162/REST_a_00552
+#'
+#' International Conference on Harmonisation of Technical Requirements for
+#' Registration of Pharmaceuticals for Human Use. (1998). *ICH harmonised
+#' tripartite guideline: Statistical principles for clinical trials E9*.
+#' https://database.ich.org/sites/default/files/E9_Guideline.pdf
 #'
 #' Kayembe, M. T., Jolani, S., Tan, F. E. S., & van Breukelen, G. J. P.
 #' (2020). Imputation of missing covariate in randomized controlled trials
