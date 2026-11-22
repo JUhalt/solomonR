@@ -572,8 +572,10 @@ test_that("results under MLR and ML are those of master (#133)", {
   # Every part is compared at testthat's default tolerance (issue #161).
   # Against the fixture made on 2ddbc9f, before #151 centered the pretest of
   # the ANCOVA models, the estimates and fit measures of
-  # fit_solomon_sem(ancova = TRUE) differed by up to 2e-6 (relative) and
-  # were compared at 1e-6.
+  # fit_solomon_sem(ancova = TRUE) differ by 1.1e-7 to 3.4e-7 in testthat's
+  # measure, the mean relative difference (up to 2e-6 in a single element),
+  # above the default tolerance of 1.5e-8. They were therefore compared at
+  # 1e-6 until the fixture was remade from e2a0d24.
   for (key in names(now)) {
     expect_named(now[[key]], names(stored$results[[key]]), info = key)
     for (part in names(now[[key]])) {

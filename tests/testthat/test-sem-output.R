@@ -119,11 +119,17 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
     fit <- suppressWarnings(fit_solomon_sem(y_post, treat, pretested, equal_var = TRUE,
                                             estimator = est, data = solomon_example))
     free <- fit_solomon_sem(y_post, treat, pretested, estimator = est, data = solomon_example)
-    # Asking for the CFI repeats that warning; the report does not ask.
-    fm <- suppressWarnings(lavaan::fitMeasures(fit$fit, c(
+    # The basis is checked with lavaan's standard fit measures only (robust =
+    # FALSE). The model is fitted by full-information maximum likelihood,
+    # and lavaan then also computes robust versions of the CFI, whose
+    # correction for the baseline model divides by that model's 0 degrees
+    # of freedom. That warns, or stops with an error when the baseline
+    # chi-square is a rounding residue rather than exactly 0, which depends
+    # on the platform's rounding. The report asks for none of these.
+    fm <- lavaan::fitMeasures(fit$fit, c(
       "chisq", "df", "pvalue", "chisq.scaled", "df.scaled", "pvalue.scaled", "baseline.chisq",
       "baseline.df", "cfi", "logl"
-    )))
+    ), fm.args = list(robust = FALSE))
     stat <- fm[[if (scaled) "chisq.scaled" else "chisq"]]
     p <- fm[[if (scaled) "pvalue.scaled" else "pvalue"]]
 
@@ -179,9 +185,18 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
       if (scaled) "a scaled " else "", stat, apa_p(p)
     ), info = est)
 
-    # The saturated model and the ANCOVA mode are reported as before.
-    for (other in list(free, fit_solomon_sem(y_post, treat, pretested, y_pre, ancova = TRUE,
-                                             estimator = est, data = solomon_example))) {
+    # The saturated model and the ANCOVA mode are reported as before. The
+    # ANCOVA mode has degrees of freedom too, 1 or, with equal_var = TRUE, 2,
+    # and its report is unchanged (not part of #161).
+    others <- list(
+      free,
+      fit_solomon_sem(y_post, treat, pretested, y_pre, ancova = TRUE, estimator = est,
+                      data = solomon_example),
+      fit_solomon_sem(y_post, treat, pretested, y_pre, ancova = TRUE, equal_var = TRUE,
+                      estimator = est, data = solomon_example)
+    )
+    expect_identical(as.numeric(lavaan::fitMeasures(others[[3]]$fit, "df")), 2, info = est)
+    for (other in others) {
       ro <- report_solomon(other)
       expect_false(any(grepl("equal-variance|Widaman|Kenny", c(ro$method, ro$results))), info = est)
       expect_false(any(startsWith(ro$references, "Kenny") | startsWith(ro$references, "Widaman")),
@@ -190,11 +205,12 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
   }
 
   # Data with equal variances in the population, where the chi-square is
-  # below its degrees of freedom. Under ML the baseline chi-square is 0 only
-  # up to rounding (1.3e-14 on Windows), and the CFI is 1. Under MLR lavaan
-  # 0.7-3 cannot compute the fit indices of this fit, which are stored and
-  # printed as NA, as on master; the report still gives the test, since it
-  # asks lavaan for the test's measures only.
+  # below its degrees of freedom. The baseline chi-square is 0 only up to
+  # rounding (1.3e-14 on Windows), and the CFI is 1. Asked for the CFI with
+  # its defaults, lavaan 0.7-3 stops with an error on this fit under MLR on
+  # Windows (see above), so its fit indices are stored and printed as NA, as
+  # on master; the report still gives the test, since it asks lavaan for the
+  # test's measures only.
   d <- withr::with_seed(7004, {
     g <- rep(1:4, each = 30)
     treat <- c(1, 0, 1, 0)[g]
@@ -214,11 +230,9 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
       if (scaled) "a scaled " else "", fm[[if (scaled) "chisq.scaled" else "chisq"]],
       apa_p(fm[[if (scaled) "pvalue.scaled" else "pvalue"]])
     ), info = est)
-    if (!scaled) {
-      base <- suppressWarnings(lavaan::fitMeasures(fit$fit, c("baseline.chisq", "baseline.df",
-                                                              "cfi")))
-      expect_equal(as.numeric(base[c("baseline.chisq", "baseline.df")]), c(0, 0))
-      expect_identical(base[["cfi"]], 1)
-    }
+    base <- lavaan::fitMeasures(fit$fit, c("baseline.chisq", "baseline.df", "cfi"),
+                                fm.args = list(robust = FALSE))
+    expect_equal(as.numeric(base[c("baseline.chisq", "baseline.df")]), c(0, 0), info = est)
+    expect_identical(base[["cfi"]], 1, info = est)
   }
 })
