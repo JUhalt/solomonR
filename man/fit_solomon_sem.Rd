@@ -84,18 +84,23 @@ With the default \code{equal_var = FALSE}, the four-group mean-structure model
 is saturated, so its global fit indices are not diagnostic. With
 \code{equal_var = TRUE} it has 3 degrees of freedom, and it differs from the
 saturated model only by the constraint that the four posttest variances
-are equal. Its chi-square test (the scaled one under MLR) is therefore
-the likelihood ratio test of that constraint, and \code{\link[=report_solomon]{report_solomon()}}
-reports it as such, without the CFI and RMSEA. With one observed
-variable, lavaan's baseline model, which leaves the variance and the mean
-free in each group, is the saturated model itself, an improper comparison
-model whose incremental fit indices have no interpretation (Widaman &
-Thompson, 2003): the CFI is 0 whenever the chi-square exceeds its degrees
-of freedom and 1 otherwise. Kenny et al. (2015) found that with few
-degrees of freedom and small samples the RMSEA too often indicates poor
-fit when the model is correct, and recommend not computing it for such
-models. The print and \code{fitmeasures} still give lavaan's values of these
-indices.
+are equal. Its chi-square test is therefore the likelihood ratio test of
+that constraint (under MLR, a scaled likelihood ratio test), and
+\code{\link[=report_solomon]{report_solomon()}} reports it as such, without the CFI and RMSEA. With
+one observed variable, lavaan's baseline model, which leaves the variance
+and the mean free in each group, is the saturated model itself, an
+improper comparison model whose incremental fit indices have no
+interpretation (Widaman & Thompson, 2003): the CFI is 0 whenever the
+chi-square exceeds its degrees of freedom and 1 otherwise. Kenny et al.
+(2015) found that, when the usual cutoff values are used, the RMSEA of a
+correctly specified model with few degrees of freedom and a small sample
+too often indicates poor fit. They recommend not computing it for such
+models and estimating instead the parameters that the model leaves out:
+here, a separate posttest variance in each group, as the default
+\code{equal_var = FALSE} does. The print and \code{fitmeasures} still give lavaan's
+values of these indices, or \code{NA} where lavaan cannot compute them, as in
+some fits under MLR whose chi-square is below its degrees of freedom; the
+report gives the test in either case.
 
 The contrasts of the four-group model are unadjusted posttest mean
 differences, whereas the ANCOVA mode adjusts for the pretest within the

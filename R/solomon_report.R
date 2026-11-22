@@ -1185,9 +1185,15 @@
 # interpretation. lavaan's CFI is then 1 - max(chisq - df, 0) / max(chisq -
 # df, 0): 0 whenever the chi-square exceeds its degrees of freedom and 1
 # otherwise. The RMSEA is defined for this model, but Kenny et al. (2015)
-# found that with few degrees of freedom and small samples it too often
-# indicates poor fit when the model is correct, and recommend not computing
-# it; this model always has 3.
+# found that, when the usual cutoff values are used, it too often indicates
+# poor fit for a correctly specified model with few degrees of freedom and a
+# small sample, and recommend not computing it for such models; this model
+# always has 3.
+#
+# Only the test's own measures are asked of lavaan, so the sentence is
+# written also when lavaan cannot compute the fit indices, as for some fits
+# under MLR whose chi-square is below its degrees of freedom; the tests of
+# #161 check one.
 .sem_constraint_sentence <- function(fit, scaled, digits, md) {
   what <- if (scaled) c("chisq.scaled", "df.scaled", "pvalue.scaled") else c("chisq", "df", "pvalue")
   fm <- lavaan::fitMeasures(fit, what)

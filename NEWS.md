@@ -22,7 +22,8 @@
   saturated model, an improper comparison model (Widaman & Thompson,
   2003), and the CFI is 0 whenever the chi-square exceeds its degrees
   of freedom and 1 otherwise. With so few degrees of freedom, the RMSEA
-  too often indicates poor fit in small samples (Kenny et al., 2015).
+  of a correct model too often indicates poor fit in small samples when
+  the usual cutoff values are used (Kenny et al., 2015).
   `?fit_solomon_sem` explains the test, and the reference list gains
   both sources, read in their abstracts.
 * **Tests.** The comparison of the SEM results with master's now uses
