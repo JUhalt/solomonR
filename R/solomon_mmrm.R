@@ -324,8 +324,12 @@
 #'   group, by treatment arm, and by pretest condition. As in
 #'   [fit_solomon_glm()], no shift and no I_t are given, rather than a
 #'   misleading 0, when no pretested participant without any posttest is in
-#'   the data while others have none, or when every pretested participant of
-#'   an arm without any posttest also lacks a pretest.
+#'   the data while a posttest is missing at some occasion, or when every
+#'   pretested participant of an arm without any posttest also lacks a
+#'   pretest. The first case covers long data that hold only the observed
+#'   posttests, in which a participant without any posttest has no row.
+#'   Keep a row for every randomized participant at every occasion, with
+#'   the posttest missing.
 #' - **Covariance.** Unstructured within participant, estimated by
 #'   restricted maximum likelihood (Laird & Ware, 1982). With a pretest, it
 #'   is estimated separately for pretested and unpretested participants: the
@@ -544,11 +548,12 @@
 #'     any occasion, by treatment condition, and the Wald test of equal
 #'     shifts, as descriptions), `missing`, `bias_reason` (`NULL`;
 #'     `"no_pretested_dropouts"` when no pretested participant lacks every
-#'     posttest while another participant does, so that the dropouts' rows
-#'     may have been removed; or `"dropouts_without_pretest"` when every
-#'     pretested participant of an arm without any posttest also lacks a
-#'     pretest; the shifts, `randomization`, `selection`, and I_t are then
-#'     `NA`), `comparator_covariance`, `comparator_error`, `df_method`, and
+#'     posttest while a posttest is missing at some occasion, so that the
+#'     dropouts' rows may have been removed; or
+#'     `"dropouts_without_pretest"` when every pretested participant of an
+#'     arm without any posttest also lacks a pretest; the shifts,
+#'     `randomization`, `selection`, and I_t are then `NA`),
+#'     `comparator_covariance`, `comparator_error`, `df_method`, and
 #'     `conf_level`. Here "participants" are those whose treatment and
 #'     pretest condition are known, including the pretested participants
 #'     without a pretest whom the model leaves out. Outside the stable
@@ -1026,9 +1031,9 @@ print.solomon_mmrm <- function(x, digits = 3, ...) {
 #   treatment condition and the Wald test of equal shifts, as in
 #   fit_solomon_glm();
 # - `missing`, `bias_reason` (`NULL`, "no_pretested_dropouts" when no
-#   pretested participant lacks every posttest while another participant
-#   does, or "dropouts_without_pretest" when every pretested participant of
-#   an arm without any posttest also lacks a pretest),
+#   pretested participant lacks every posttest while a posttest is missing
+#   at some occasion, or "dropouts_without_pretest" when every pretested
+#   participant of an arm without any posttest also lacks a pretest),
 #   `comparator_covariance`, `comparator_error`, `df_method`, and
 #   `conf_level`.
 # With intermittent loss, I_t is approximate: a missing first posttest of
@@ -1064,13 +1069,16 @@ print.solomon_mmrm <- function(x, digits = 3, ...) {
   arms <- .selection_shifts(x_observed, rep(1L, length(x_observed)), arm_pretested, levels,
                             analyzed)
   # The shift of an arm cannot be estimated when no pretested participant
-  # without any posttest is in the data while others have none, or when
-  # every pretested participant in the arm without any posttest also lacks a
-  # pretest (.shift_unknown()): it is NA, and so are the split and I.
+  # without any posttest is in the data while a posttest is missing at some
+  # occasion, or when every pretested participant in the arm without any
+  # posttest also lacks a pretest (.shift_unknown()): it is NA, and so are
+  # the split and I. The first case is that of long data that hold only the
+  # observed posttests: a participant without any posttest then has no row,
+  # so a shift of 0 would only say that their rows are gone.
   condition <- ifelse(people$treat == 1L, "treatment", "control")
   lost <- !people$any_post
   unknown <- .shift_unknown(people$pretested == 1L & lost, people$has_pre, condition, levels,
-                            any(lost))
+                            missing || any(lost))
   arms$shift[unknown$unknown] <- NA_real_
   arms$shift_se[unknown$unknown] <- NA_real_
   reason <- unknown$reason
@@ -1221,9 +1229,11 @@ print.solomon_mmrm <- function(x, digits = 3, ...) {
   ), num(arms$shift[2]), num(arms$shift[1]))
   if (!is.null(sc$bias_reason)) shift_text <- NULL
   bias_text <- if (identical(sc$bias_reason, "no_pretested_dropouts")) {
-    paste("No pretested participant without any posttest is in the data, while some",
-          "unpretested participants have none. If the dropouts' rows were removed, the",
-          "selection by arm cannot be estimated, so the bias it implies is not given.")
+    paste("No pretested participant without any posttest is in the data, while posttests",
+          "are missing. Such participants' rows may have been removed, as they are when the",
+          "long data hold only the observed posttests, so the selection by arm cannot be",
+          "estimated, and the bias it implies is not given. Keep a row for every randomized",
+          "participant at every occasion, with the posttest missing.")
   } else if (identical(sc$bias_reason, "dropouts_without_pretest")) {
     blind <- c("the treated arm", "the control arm")[
       c("treatment", "control") %in% arms$condition[!is.finite(arms$shift)]]

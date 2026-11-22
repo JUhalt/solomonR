@@ -115,11 +115,12 @@ participants, those \code{analyzed}, and those without any posttest,
 any occasion, by treatment condition, and the Wald test of equal
 shifts, as descriptions), \code{missing}, \code{bias_reason} (\code{NULL};
 \code{"no_pretested_dropouts"} when no pretested participant lacks every
-posttest while another participant does, so that the dropouts' rows
-may have been removed; or \code{"dropouts_without_pretest"} when every
-pretested participant of an arm without any posttest also lacks a
-pretest; the shifts, \code{randomization}, \code{selection}, and I_t are then
-\code{NA}), \code{comparator_covariance}, \code{comparator_error}, \code{df_method}, and
+posttest while a posttest is missing at some occasion, so that the
+dropouts' rows may have been removed; or
+\code{"dropouts_without_pretest"} when every pretested participant of an
+arm without any posttest also lacks a pretest; the shifts,
+\code{randomization}, \code{selection}, and I_t are then \code{NA}),
+\code{comparator_covariance}, \code{comparator_error}, \code{df_method}, and
 \code{conf_level}. Here "participants" are those whose treatment and
 pretest condition are known, including the pretested participants
 without a pretest whom the model leaves out. Outside the stable
@@ -240,8 +241,12 @@ them. The print also gives the participants without any posttest by
 group, by treatment arm, and by pretest condition. As in
 \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, no shift and no I_t are given, rather than a
 misleading 0, when no pretested participant without any posttest is in
-the data while others have none, or when every pretested participant of
-an arm without any posttest also lacks a pretest.
+the data while a posttest is missing at some occasion, or when every
+pretested participant of an arm without any posttest also lacks a
+pretest. The first case covers long data that hold only the observed
+posttests, in which a participant without any posttest has no row.
+Keep a row for every randomized participant at every occasion, with
+the posttest missing.
 }
 \item \strong{Covariance.} Unstructured within participant, estimated by
 restricted maximum likelihood (Laird & Ware, 1982). With a pretest, it

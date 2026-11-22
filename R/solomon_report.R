@@ -452,7 +452,11 @@
     "Posttest outcomes were analyzed with %s containing treatment, pretesting, and their interaction%s%s, with %s.%s",
     p$model, p$adjust, p$exposure, p$covariance, p$scale
   )
-  method <- paste(c(method, p$leverage), collapse = " ")
+  # With `sensitization_contrast = "unadjusted"`, the Pretest x Treatment
+  # that the results give first comes from the model without the pretest
+  # (issue #143).
+  method <- paste(c(method, p$leverage,
+                    .report_sensitization_method(fit$sensitization_check)), collapse = " ")
 
   used <- .glm_rows_used(fit)
 
@@ -637,7 +641,8 @@
     sprintf("%s, and the Solomon contrasts were estimated for %s.", compared,
             if (n_comp > 1L) "each comparison" else "this comparison"),
     mult$text,
-    p$leverage
+    p$leverage,
+    .report_sensitization_method(fit$sensitization_check, omnibus = TRUE)
   ), collapse = " ")
 
   # Results: the omnibus tests of the interaction and of the conditions
@@ -650,8 +655,12 @@
     paste0(.apa_omnibus(r$statistic, r$df1, r$df2, r$reference, md, digits), ", ",
            .apa_p(r$p.value, md))
   }
+  # With `sensitization_contrast = "unadjusted"`, the omnibus test of
+  # Pretest x Condition is the model's without the pretest (issue #143).
+  unadjusted <- identical(fit$sensitization_check$contrast, "unadjusted")
   results <- sprintf(
-    "The omnibus test of the Pretest x Condition interaction (pretest sensitization) gave %s, and the omnibus test of the conditions, averaged over pretest conditions, gave %s.",
+    "The omnibus test of the Pretest x Condition interaction (pretest sensitization)%s gave %s, and the omnibus test of the conditions, averaged over pretest conditions, gave %s.",
+    if (unadjusted) ", unadjusted for the pretest," else "",
     om_sentence("Pretest x Condition"), om_sentence("Condition (avg over pretest)")
   )
 

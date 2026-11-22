@@ -790,8 +790,11 @@ data (European Medicines Agency, 2015, secs. 6.1 and 7.1; Moher et al.,
 the difference of the pretest effects at the center, and the print gives
 the raw pretest effects whose difference it is; \code{\link[=perm_solomon]{perm_solomon()}},
 \code{\link[=equivalence_solomon]{equivalence_solomon()}}, and \code{\link[=plot_sensitization]{plot_sensitization()}} then use the
-unadjusted contrast and name it. \code{\link[=analysis_plan_solomon]{analysis_plan_solomon()}} recommends
-naming the unadjusted contrast when the treatment may change who stays.
+unadjusted contrast and name it, and \code{\link[=report_solomon]{report_solomon()}} says that it,
+and with several treatments the omnibus test of Pretest x Condition,
+come from the model without the pretest. \code{\link[=analysis_plan_solomon]{analysis_plan_solomon()}}
+recommends naming the unadjusted contrast when the treatment may change
+who stays.
 
 \strong{The gap, for the linear model.} In the linear model (the gaussian
 family on the identity link) with one pretest slope b, adding the pretest

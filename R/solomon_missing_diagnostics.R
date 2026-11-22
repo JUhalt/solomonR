@@ -898,9 +898,10 @@
   if (identical(reason, "no_pretested_dropouts")) {
     return(wrap(paste(
       "Selection by arm: no pretested participant without a posttest is in the data, while",
-      "posttests are missing in the unpretested groups. If the dropouts' rows were removed,",
-      "the selection by arm cannot be estimated, so neither it nor the bias it implies is",
-      "given. Keep a row for every randomized participant, with the posttest missing.")))
+      "posttests are missing in the unpretested groups. The pretested dropouts' rows may",
+      "have been removed, so the selection by arm cannot be estimated, and neither it nor",
+      "the bias it implies is given. Keep a row for every randomized participant, with the",
+      "posttest missing.")))
   }
   kind <- .sensitization_interval
   interval <- function(r) {

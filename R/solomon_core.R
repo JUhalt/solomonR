@@ -1069,8 +1069,11 @@ stouffer_solomon <- function(p) {
 #' the difference of the pretest effects at the center, and the print gives
 #' the raw pretest effects whose difference it is; [perm_solomon()],
 #' [equivalence_solomon()], and [plot_sensitization()] then use the
-#' unadjusted contrast and name it. [analysis_plan_solomon()] recommends
-#' naming the unadjusted contrast when the treatment may change who stays.
+#' unadjusted contrast and name it, and [report_solomon()] says that it,
+#' and with several treatments the omnibus test of Pretest x Condition,
+#' come from the model without the pretest. [analysis_plan_solomon()]
+#' recommends naming the unadjusted contrast when the treatment may change
+#' who stays.
 #'
 #' **The gap, for the linear model.** In the linear model (the gaussian
 #' family on the identity link) with one pretest slope b, adding the pretest

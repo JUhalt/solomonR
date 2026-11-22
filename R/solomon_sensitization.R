@@ -719,7 +719,8 @@
   }
   e <- sc$estimates
   other <- e[!e$primary, , drop = FALSE]
-  lead <- if (identical(sc$contrast, "unadjusted")) {
+  unadjusted_primary <- identical(sc$contrast, "unadjusted")
+  lead <- if (unadjusted_primary) {
     "Adjusted for the pretest"
   } else {
     "Unadjusted for the pretest (the 2 x 2 analysis of the posttests)"
@@ -733,6 +734,20 @@
   listed <- if (n == 1L) clauses else
     paste0(paste(clauses[-n], collapse = "; "), "; and ", clauses[n])
   text <- sprintf("%s, the Pretest x Treatment interaction%s was %s.", lead, scale, listed)
+  # With the unadjusted contrast primary, the reader is told that the
+  # Pretest x Treatment reported above is not the difference of the pretest
+  # effects, which come from the model with the pretest.
+  if (unadjusted_primary) {
+    text <- paste(if (n > 1L) {
+      paste("The Pretest x Treatment interactions reported above are the unadjusted contrasts,",
+            "so they are not the differences between the pretest effects, which come from",
+            "the model adjusted for the pretest.")
+    } else {
+      paste("The Pretest x Treatment interaction reported above is the unadjusted contrast, so",
+            "it is not the difference between the pretest effects, which come from the",
+            "model adjusted for the pretest.")
+    }, text)
+  }
   if (isTRUE(sc$missing)) {
     adjusted <- e[e$analysis == "adjusted", , drop = FALSE]
     unadjusted <- e[e$analysis == "unadjusted", , drop = FALSE]
@@ -752,6 +767,25 @@
     }
   }
   text
+}
+
+# The method sentence of a report whose primary Pretest x Treatment is the
+# unadjusted contrast (`sensitization_contrast = "unadjusted"`; issue
+# #143), since the method paragraph otherwise describes only the model
+# adjusted for the pretest. `omnibus`: whether the result has an omnibus
+# test of Pretest x Condition (several treatments), which then comes from
+# the same model. character(0) otherwise.
+.report_sensitization_method <- function(sc, omnibus = FALSE) {
+  if (is.null(sc) || !identical(sc$contrast, "unadjusted")) return(character(0))
+  plural <- length(unique(sc$estimates$comparison)) > 1L
+  paste0(
+    "The Pretest x Treatment interaction", if (plural) "s", " named as primary",
+    if (omnibus) ", and the omnibus test of the Pretest x Condition interaction,",
+    " came from the same model without the pretest score, fitted to the same participants ",
+    "(the unadjusted 2 x 2 analysis of the posttests); the interaction", if (plural) "s",
+    " adjusted for the pretest ", if (plural) "are" else "is", " reported beside ",
+    if (plural) "them" else "it", " (Moher et al., 2010, item 18)."
+  )
 }
 
 # The references of the sentences above.

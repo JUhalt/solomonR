@@ -73,10 +73,17 @@
   split of the completers' pretest difference, their pretest g, and the
   participants without any posttest by group, arm, and pretest
   condition; the selection shift is taken by who the fit excludes, and
-  with intermittent loss I_t is approximate.
+  with intermittent loss I_t is approximate. When no pretested
+  participant without any posttest is in the data while a posttest is
+  missing, as in long data that hold only the observed posttests, no
+  I_t is given, and the print says why.
 * **`report_solomon()`** reports the contrast that is not primary in its
   sentences and its table, and when a posttest is missing and the two
   disagree it says so and gives no verdict on sensitization from either.
+  With `sensitization_contrast = "unadjusted"`, it says that the
+  Pretest x Treatment it reports first comes from the model without the
+  pretest, as does, with several treatments, the omnibus test of
+  Pretest x Condition.
 * **`analysis_plan_solomon()`** gains `sensitization_contrast` and an
   item that names the primary contrast and its assumption, recommends
   the unadjusted contrast when the treatment may change who stays (the

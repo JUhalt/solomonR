@@ -816,9 +816,14 @@
       "Pretest x Treatment in the table is the unadjusted contrast",
       "(sensitization_contrast = \"unadjusted\"), so it is not the difference of the",
       "pretest effects at the center. It is the difference of the raw pretest effects,",
-      "pretested minus unpretested posttest means (%s%% CI): %s."
+      "pretested minus unpretested posttest means (%s%% CI): %s.%s"
     ), pct, .series_and(sprintf("%s %s %s", labels, num(by_condition$estimate),
-                                ci(by_condition)))))
+                                ci(by_condition))),
+    if (inherits(x, "solomon_ngroup")) {
+      " The omnibus test of Pretest x Condition is the unadjusted model's as well."
+    } else {
+      ""
+    }))
   }
 
   if (!isTRUE(sc$missing)) {
@@ -935,9 +940,10 @@
   } else if (identical(reason, "no_pretested_dropouts")) {
     explain <- c(explain, wrap(paste(
       "No pretested participant without a posttest is in the data, while posttests are",
-      "missing in the unpretested groups. If the dropouts' rows were removed, the",
-      "selection by arm cannot be estimated, so neither it nor the bias it implies is",
-      "given. Keep a row for every randomized participant, with the posttest missing.")))
+      "missing in the unpretested groups. The pretested dropouts' rows may have been",
+      "removed, so the selection by arm cannot be estimated, and neither it nor the bias",
+      "it implies is given. Keep a row for every randomized participant, with the",
+      "posttest missing.")))
   } else if (is.null(reason) || identical(reason, "dropouts_without_pretest")) {
     if (identical(reason, "dropouts_without_pretest")) {
       blind <- arm_order[arm_order %in% arms$condition[!is.finite(arms$shift)]]
