@@ -785,8 +785,9 @@ Research, 44*(3), 486–507. https://doi.org/10.1177/0049124114543236
 > A theoretical analysis and a simulation of correctly specified models
 > with few degrees of freedom: when the usual cutoff values were used with
 > small samples, the RMSEA too often indicated poor fit. The authors
-> recommend not computing it for such models, and estimating instead the
-> parameters that the model leaves out. Only the abstract was read. *In
+> recommend not computing the RMSEA for models with few degrees of freedom,
+> especially with small samples, and estimating instead the parameters that
+> the model leaves out. Only the abstract was read. *In
 > solomonR:* the report of
 > `fit_solomon_sem(equal_var = TRUE)`, whose model has 3 degrees of
 > freedom, gives no RMSEA

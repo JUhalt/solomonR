@@ -91,16 +91,28 @@ one observed variable, lavaan's baseline model, which leaves the variance
 and the mean free in each group, is the saturated model itself, an
 improper comparison model whose incremental fit indices have no
 interpretation (Widaman & Thompson, 2003): the CFI is 0 whenever the
-chi-square exceeds its degrees of freedom and 1 otherwise. Kenny et al.
-(2015) found that, when the usual cutoff values are used, the RMSEA of a
-correctly specified model with few degrees of freedom and a small sample
-too often indicates poor fit. They recommend not computing it for such
-models and estimating instead the parameters that the model leaves out:
-here, a separate posttest variance in each group, as the default
-\code{equal_var = FALSE} does. The print and \code{fitmeasures} still give lavaan's
-values of these indices, or \code{NA} where lavaan cannot compute them, as in
-some fits under MLR whose chi-square is below its degrees of freedom; the
-report gives the test in either case.
+chi-square exceeds its degrees of freedom and 1 otherwise. Widaman and
+Thompson also show how to specify a modified null model. Here a null
+model more restricted than this one would have to fix the common variance
+at an arbitrary value or restrict the four means, and a CFI computed from
+the latter would depend on the differences among the group means, the
+effects that the model estimates, which the test of the constraint does
+not. Kenny et al. (2015) found that, when the usual cutoff values are
+used, the RMSEA of a correctly specified model with few degrees of
+freedom and a small sample too often indicates poor fit. They recommend
+not computing the RMSEA for models with few degrees of freedom,
+especially with small samples, and estimating instead the parameters that
+the model leaves out: here, a separate posttest variance in each group,
+as the default \code{equal_var = FALSE} does.
+
+The print and \code{fitmeasures} still give lavaan's CFI, RMSEA, and SRMR. In
+some fits, under either estimator and whatever the chi-square, all three
+are \code{NA}. The model is fitted by full-information maximum
+likelihood, so lavaan also computes robust versions of the CFI, whose
+correction for the baseline model divides by that model's 0 degrees of
+freedom; when that computation fails, \code{fit_solomon_sem()} stores \code{NA}
+for the three indices. The report asks lavaan only for the test, so it
+gives the test in either case.
 
 The contrasts of the four-group model are unadjusted posttest mean
 differences, whereas the ANCOVA mode adjusts for the pretest within the

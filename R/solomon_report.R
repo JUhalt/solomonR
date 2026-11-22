@@ -1184,16 +1184,24 @@
 # an improper comparison model, whose incremental fit indices have no
 # interpretation. lavaan's CFI is then 1 - max(chisq - df, 0) / max(chisq -
 # df, 0): 0 whenever the chi-square exceeds its degrees of freedom and 1
-# otherwise. The RMSEA is defined for this model, but Kenny et al. (2015)
-# found that, when the usual cutoff values are used, it too often indicates
-# poor fit for a correctly specified model with few degrees of freedom and a
-# small sample, and recommend not computing it for such models; this model
+# otherwise. A modified null model (Widaman & Thompson, 2003) more
+# restricted than this one would have to fix the common variance at an
+# arbitrary value or restrict the four means; a CFI computed from the latter
+# would depend on the group mean differences, which the test of the
+# constraint does not. The RMSEA is defined for this model, but Kenny et al.
+# (2015) found that, when the usual cutoff values are used, it too often
+# indicates poor fit for a correctly specified model with few degrees of
+# freedom and a small sample, and recommend not computing it for models
+# with few degrees of freedom, especially with small samples; this model
 # always has 3.
 #
 # Only the test's own measures are asked of lavaan, so the sentence is
-# written also when lavaan cannot compute the fit indices, as for some fits
-# under MLR whose chi-square is below its degrees of freedom; the tests of
-# #161 check one.
+# written also when lavaan cannot compute the fit indices. With
+# full-information maximum likelihood, lavaan computes robust versions of
+# the CFI whenever the CFI is asked for, and their correction for the
+# baseline model divides by its 0 degrees of freedom; that fails in some
+# fits under either estimator, and .sem_fit_measures() then stores NA for
+# all three indices. The tests of #161 check one such fit.
 .sem_constraint_sentence <- function(fit, scaled, digits, md) {
   what <- if (scaled) c("chisq.scaled", "df.scaled", "pvalue.scaled") else c("chisq", "df", "pvalue")
   fm <- lavaan::fitMeasures(fit, what)
