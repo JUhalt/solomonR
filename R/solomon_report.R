@@ -1187,8 +1187,8 @@
 # otherwise. A modified null model (Widaman & Thompson, 2003) more
 # restricted than this one would have to fix the common variance at an
 # arbitrary value or restrict the four means; a CFI computed from the latter
-# would depend on the group mean differences, which the test of the
-# constraint does not. The RMSEA is defined for this model, but Kenny et al.
+# would depend on the group mean differences, while the test of the
+# constraint does not depend on them. The RMSEA is defined for this model, but Kenny et al.
 # (2015) found that, when the usual cutoff values are used, it too often
 # indicates poor fit for a correctly specified model with few degrees of
 # freedom and a small sample, and recommend not computing it for models

@@ -94,16 +94,16 @@ interpretation (Widaman & Thompson, 2003): the CFI is 0 whenever the
 chi-square exceeds its degrees of freedom and 1 otherwise. Widaman and
 Thompson also show how to specify a modified null model. Here a null
 model more restricted than this one would have to fix the common variance
-at an arbitrary value or restrict the four means, and a CFI computed from
-the latter would depend on the differences among the group means, the
-effects that the model estimates, which the test of the constraint does
-not. Kenny et al. (2015) found that, when the usual cutoff values are
-used, the RMSEA of a correctly specified model with few degrees of
-freedom and a small sample too often indicates poor fit. They recommend
-not computing the RMSEA for models with few degrees of freedom,
-especially with small samples, and estimating instead the parameters that
-the model leaves out: here, a separate posttest variance in each group,
-as the default \code{equal_var = FALSE} does.
+at an arbitrary value or restrict the four means. A CFI computed from
+the latter would depend on the differences among the group means, which
+are the effects that the model estimates; the test of the constraint
+does not depend on them. Kenny et al. (2015) found that, when the usual
+cutoff values are used, the RMSEA of a correctly specified model with few
+degrees of freedom and a small sample too often indicates poor fit. They
+recommend not computing the RMSEA for models with few degrees of
+freedom, especially with small samples, and estimating instead the
+parameters that the model leaves out: here, a separate posttest variance
+in each group, as the default \code{equal_var = FALSE} does.
 
 The print and \code{fitmeasures} still give lavaan's CFI, RMSEA, and SRMR. In
 some fits, under either estimator and whatever the chi-square, all three

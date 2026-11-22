@@ -122,10 +122,11 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
     # The basis is checked with lavaan's standard fit measures only (robust =
     # FALSE). The model is fitted by full-information maximum likelihood,
     # and lavaan then also computes robust versions of the CFI, whose
-    # correction for the baseline model divides by that model's 0 degrees
-    # of freedom. That warns, or stops with an error when the baseline
-    # chi-square is a rounding residue rather than exactly 0, which depends
-    # on the platform's rounding. The report asks for none of these.
+    # correction for the baseline model divides a quantity that should be 0
+    # by that model's 0 degrees of freedom. That warns when the quantity is
+    # exactly 0 and stops with an error when rounding leaves it slightly
+    # away from 0, which depends on the platform. The report asks for none
+    # of these.
     fm <- lavaan::fitMeasures(fit$fit, c(
       "chisq", "df", "pvalue", "chisq.scaled", "df.scaled", "pvalue.scaled", "baseline.chisq",
       "baseline.df", "cfi", "logl"
