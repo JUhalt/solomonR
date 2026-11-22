@@ -18,7 +18,7 @@ on:
       study:
         description: Study key in tools/sim/studies.csv
         type: choice
-        options: [smoke, robustness]
+        options: [smoke, robustness, missing-pretest]
         default: smoke
       package_sha:
         description: Full SHA of the package commit; empty for this workflow's commit
