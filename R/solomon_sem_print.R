@@ -14,6 +14,32 @@
   toupper(unname(estimator))
 }
 
+# The fit lines that the print of the four-group model with equal_var = TRUE
+# shows (issue #161): the test of the equal-variance constraint, scaled when
+# the fit has a scaled test (MLR), and the SRMR without the mean residuals,
+# read from the lavaan model as report_solomon() reads them (see
+# .sem_constraint_sentence()), and no CFI or RMSEA. The stored `fitmeasures`
+# are not shown: their SRMR counts the four mean residuals, which are 0, and
+# all three indices are NA in some fits, where lavaan cannot compute its
+# robust CFI. Without the model or without lavaan the test cannot be read,
+# and the print says so. `df` is the stored degrees of freedom; `p_fmt`
+# formats the p-value as the rest of the print does.
+.sem_print_constraint <- function(fit, df, p_fmt) {
+  if (!inherits(fit, "lavaan") || !requireNamespace("lavaan", quietly = TRUE)) {
+    return(sprintf(paste0(
+      "Fit: equal posttest variances, df=%s; the test of the constraint and the SRMR\n",
+      "need lavaan and the lavaan model in `fit`.\n\n"
+    ), .apa_df(df)))
+  }
+  scaled <- .sem_scaled(fit)
+  m <- .sem_constraint_measures(fit, scaled)
+  srmr <- if (is.na(m[["srmr"]])) "SRMR could not be computed" else sprintf("SRMR=%.3f", m[["srmr"]])
+  c(sprintf("Fit: test of the equal-variance constraint, %schi-square=%.2f, df=%s, p=%s; %s\n",
+            if (scaled) "scaled " else "", m[["chisq"]], .apa_df(m[["df"]]), p_fmt(m[["pvalue"]]),
+            srmr),
+    "CFI and RMSEA are not shown for this model; see ?fit_solomon_sem.\n\n")
+}
+
 #' @export
 print.solomon_sem <- function(x, digits = 3, ...) {
 
@@ -67,6 +93,18 @@ print.solomon_sem <- function(x, digits = 3, ...) {
         "Global CFI/RMSEA/SRMR are not diagnostic for this model.\n\n",
         sep = ""
       )
+
+    } else if (
+      identical(x$mode, "mean") &&
+      length(df_fit) == 1L &&
+      is.finite(df_fit) &&
+      df_fit > 0
+    ) {
+
+      # The model with equal posttest variances (equal_var = TRUE): the test
+      # of the constraint and the SRMR, as report_solomon() gives them, and
+      # no CFI or RMSEA (issue #161).
+      cat(.sem_print_constraint(x[["fit"]], df_fit, p_fmt), sep = "")
 
     } else {
 
