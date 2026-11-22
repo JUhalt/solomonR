@@ -732,7 +732,7 @@ test_that("fits saved by the base print, summarize, report, tidy, and plot as be
   }
 })
 
-# ---- Round of review: the cases below each fail without their fix --------------
+# ---- Further cases, each of which fails without the code it checks -------------
 
 test_that("an arm whose pretested dropouts all lack a pretest gives no shift, no split, and no I", {
   d <- sens_data()
@@ -1083,4 +1083,217 @@ test_that("only the #143 direction sentence is dropped from reports compared wit
     "First. The direction of the Pretest x Treatment interaction depends on the adjustment for",
     "the pretest; its 95% confidence interval includes 0 with and without it. Last.")),
     "First. Last.")
+})
+
+test_that("fit_solomon_mmrm() gives no I_t when the long data lack the rows of those without any posttest", {
+  skip_if_not_installed("mmrm")
+  source(test_path("fixtures", "missing-pretest-master.R"), local = TRUE)
+  source(test_path("fixtures", "sensitization-base.R"), local = TRUE)
+  long <- sensitization_base_data()$long
+  any_post <- tapply(!is.na(long$y_post), long$id, any)
+  none <- as.integer(names(any_post)[!any_post])
+  expect_gt(length(none), 0L)
+  # Long data that hold only the observed posttests, and long data without
+  # every row of the participants who lack every posttest: in both, no
+  # participant without any posttest is in the data, while a posttest is
+  # missing at the second occasion.
+  for (data in list(long[!is.na(long$y_post), ], long[!long$id %in% none, ])) {
+    fit <- fit_solomon_mmrm(y_post, treat, pretested, id, occasion, y_pre, data = data)
+    sc <- fit$sensitization_check
+    expect_true(sc$missing)
+    expect_identical(sc$bias_reason, "no_pretested_dropouts")
+    expect_true(all(is.na(c(sc$arms$shift, sc$arms$shift_se))))
+    expect_true(all(is.na(unlist(sc$gap[c("randomization", "selection", "bias", "bias_sd",
+                                          "bias_se_fixed", "bias_conf_low_fixed",
+                                          "bias_conf_high_fixed", "bias_se_delta",
+                                          "bias_conf_low_delta", "bias_conf_high_delta")]))))
+    # The contrasts, the gap, and the slopes are still given.
+    expect_true(all(is.finite(sc$gap$gap)))
+    expect_true(all(is.finite(sc$gap$slope)))
+    block <- .mmrm_sensitization_block(fit)
+    text <- gsub("\\s+", " ", paste(block, collapse = " "))
+    expect_match(text, paste("No pretested participant without any posttest is in the data,",
+                             "while posttests are missing. Such participants' rows may have",
+                             "been removed, as they are when the long data hold only the",
+                             "observed posttests"), fixed = TRUE)
+    expect_no_match(text, "off by")
+    expect_no_match(text, "Selection shift of the pretested arms")
+    expect_no_match(text, "\\bNA\\b")
+    expect_true(all(block %in% utils::capture.output(print(fit))))
+  }
+  # With every row kept, the shifts and I_t are given.
+  full <- fit_solomon_mmrm(y_post, treat, pretested, id, occasion, y_pre,
+                           data = long)$sensitization_check
+  expect_null(full$bias_reason)
+  expect_true(all(is.finite(full$gap$bias)))
+})
+
+test_that("fit_solomon_mmrm() counts the participants it leaves out for a missing pretest", {
+  skip_if_not_installed("mmrm")
+  source(test_path("fixtures", "missing-pretest-master.R"), local = TRUE)
+  source(test_path("fixtures", "sensitization-base.R"), local = TRUE)
+  long <- sensitization_base_data()$long
+  person <- long[!duplicated(long$id), ]
+  any_post <- as.vector(tapply(!is.na(long$y_post), long$id, any)[as.character(person$id)])
+  pre <- person$pretested == 1L
+  # One pretested participant with a posttest in each arm loses the pretest.
+  blank <- c(person$id[which(pre & any_post & person$treat == 1L)[1]],
+             person$id[which(pre & any_post & person$treat == 0L)[1]])
+  long$y_pre[long$id %in% blank] <- NA
+  fit <- suppressWarnings(fit_solomon_mmrm(y_post, treat, pretested, id, occasion, y_pre,
+                                           data = long))
+  sc <- fit$sensitization_check
+  has_pre <- !person$id %in% blank
+  cells <- expand.grid(pretested = c(1L, 0L), treat = c(0L, 1L))
+  by_cell <- function(rows) {
+    vapply(seq_len(4), function(i) {
+      sum(rows & person$pretested == cells$pretested[i] & person$treat == cells$treat[i])
+    }, integer(1))
+  }
+  expect_identical(sc$groups$n, by_cell(rep(TRUE, nrow(person))))
+  # The model analyzes the participants with a posttest and, if pretested,
+  # a pretest; a participant without any posttest is missing whether or not
+  # they have a pretest.
+  expect_identical(sc$groups$analyzed, by_cell(any_post & (!pre | has_pre)))
+  expect_identical(sc$groups$posttest_missing, by_cell(!any_post))
+  expect_equal(sc$tests$loss_by_condition[["p.value"]],
+               stats::fisher.test(table(person$treat, !any_post))$p.value, tolerance = 1e-12)
+  # The pooled within-cell SD of each occasion's posttests, among the
+  # participants the model analyzes.
+  used <- long[!is.na(long$y_post) & !long$id %in% blank, ]
+  pooled <- vapply(fit$occasions, function(t) {
+    r <- used[used$occasion == t, ]
+    cell <- paste(r$treat, r$pretested)
+    sqrt(sum(tapply(r$y_post, cell, function(v) sum((v - mean(v))^2))) /
+           (nrow(r) - length(unique(cell))))
+  }, numeric(1))
+  expect_equal(sc$gap$sd_posttest, unname(pooled), tolerance = 1e-12)
+  expect_gt(abs(diff(pooled)), 1e-3)
+  expect_equal(sc$gap$bias_sd, sc$gap$bias / unname(pooled), tolerance = 1e-12)
+})
+
+test_that("an arm that keeps a pretest for one of its pretested dropouts keeps its shift", {
+  d <- sens_data()
+  lost <- is.na(d$y_post)
+  dropouts <- which(d$pretested == 1L & d$treat == 0L & lost)
+  expect_gt(length(dropouts), 1L)
+  d$y_pre[dropouts[-1]] <- NA
+  fit <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
+  sc <- fit$sensitization_check
+  expect_null(sc$bias_reason)
+  arm <- d$pretested == 1L & d$treat == 0L & !is.na(d$y_pre)
+  hand <- hand_shift(d$y_pre[arm], !lost[arm])
+  expect_equal(sc$arms$shift[1], hand[["shift"]], tolerance = 1e-12)
+  expect_equal(sc$arms$shift_se[1], hand[["se"]], tolerance = 1e-12)
+  expect_true(is.finite(sc$gap$bias))
+})
+
+test_that("the logit link's print and report say that the odds ratio is noncollapsible", {
+  d <- sens_data()
+  set.seed(20261129)
+  d$passed <- ifelse(is.na(d$y_post), NA, as.integer(d$y_post > 50))
+  logit <- suppressWarnings(fit_solomon_glm(passed, treat, pretested, y_pre, data = d,
+                                            family = stats::binomial()))
+  text <- gsub("\\s+", " ", paste(.sensitization_block(logit), collapse = " "))
+  expect_match(text, paste("Pretest x Treatment unadjusted for the pretest: not given on the",
+                           "logit link, where the adjusted and unadjusted contrasts estimate",
+                           "different quantities, because the odds ratio is noncollapsible",
+                           "(Daniel et al., 2021). marginal_solomon() gives both on its",
+                           "scales."), fixed = TRUE)
+  r <- report_solomon(logit)
+  expect_true(any(grepl(paste("where the adjusted and unadjusted log odds ratios estimate",
+                              "different quantities (Daniel et al., 2021)"),
+                        r$results, fixed = TRUE)))
+})
+
+test_that("check_solomon_missing() bands the completers' pretest g at 0.05 and 0.25", {
+  # Fixed pretests: in each pretested arm 16 completers and 4 dropouts, the
+  # treated completers' pretests shifted by `shift` from the control's.
+  band_of <- function(shift) {
+    base <- c(1:16, 2, 6, 10, 14)
+    d <- data.frame(treat = rep(c(1L, 0L), each = 40),
+                    pretested = rep(rep(c(1L, 0L), each = 20), 2))
+    d$y_pre <- ifelse(d$pretested == 1L, base + shift * (d$treat == 1L), NA)
+    d$y_post <- rep(c(3, 7, 1, 9, 4, 6, 2, 8, 5, 5, 0, 10, 3, 7, 4, 6, NA, NA, NA, NA), 4)
+    x <- suppressWarnings(check_solomon_missing(y_post, treat, pretested, y_pre, data = d))
+    x$selection_by_arm[c("g", "g_band")]
+  }
+  low <- band_of(0.15)
+  middle <- band_of(0.37)
+  high <- band_of(1.5)
+  expect_lt(abs(low$g), 0.05)
+  expect_identical(low$g_band, "0.05 or less")
+  expect_gt(abs(middle$g), 0.05)
+  expect_lt(abs(middle$g), 0.1)
+  expect_identical(middle$g_band, "above 0.05 to 0.25")
+  expect_gt(abs(high$g), 0.25)
+  expect_identical(high$g_band, "above 0.25")
+})
+
+test_that("with the unadjusted contrast primary, the report says which Pretest x Treatment it gives", {
+  d <- sens_data()
+  un <- fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
+                        sensitization_contrast = "unadjusted")
+  r <- report_solomon(un)
+  expect_match(r$method, paste("The Pretest x Treatment interaction named as primary came from",
+                               "the same model without the pretest score, fitted to the same",
+                               "participants (the unadjusted 2 x 2 analysis of the posttests);",
+                               "the interaction adjusted for the pretest is reported beside it",
+                               "(Moher et al., 2010, item 18)."), fixed = TRUE)
+  results <- paste(r$results, collapse = " ")
+  expect_match(results, paste("The Pretest x Treatment interaction reported above is the",
+                              "unadjusted contrast, so it is not the difference between the",
+                              "pretest effects, which come from the model adjusted for the",
+                              "pretest. Adjusted for the pretest, the Pretest x Treatment",
+                              "interaction was"), fixed = TRUE)
+  # The default says neither.
+  r0 <- report_solomon(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
+  expect_no_match(r0$method, "named as primary", fixed = TRUE)
+  expect_no_match(paste(r0$results, collapse = " "), "reported above is the unadjusted",
+                  fixed = TRUE)
+  # Several treatments: the omnibus test of Pretest x Condition is the
+  # unadjusted model's, and the report and the print say so.
+  d6 <- sens_data6()
+  un6 <- fit_solomon_glm(y_post, condition, pretested, y_pre, control = "C", data = d6,
+                         sensitization_contrast = "unadjusted")
+  r6 <- report_solomon(un6)
+  expect_match(r6$method, paste("The Pretest x Treatment interactions named as primary, and the",
+                                "omnibus test of the Pretest x Condition interaction, came from",
+                                "the same model without the pretest score"), fixed = TRUE)
+  expect_match(r6$results[1], paste("The omnibus test of the Pretest x Condition interaction",
+                                    "(pretest sensitization), unadjusted for the pretest, gave"),
+               fixed = TRUE)
+  expect_match(paste(r6$results, collapse = " "),
+               "The Pretest x Treatment interactions reported above are the unadjusted contrasts",
+               fixed = TRUE)
+  text <- gsub("\\s+", " ", paste(utils::capture.output(print(un6)), collapse = " "))
+  expect_match(text, "The omnibus test of Pretest x Condition is the unadjusted model's as well.",
+               fixed = TRUE)
+  r60 <- report_solomon(fit_solomon_glm(y_post, condition, pretested, y_pre, control = "C",
+                                        data = d6))
+  expect_match(r60$results[1], paste("The omnibus test of the Pretest x Condition interaction",
+                                     "(pretest sensitization) gave"), fixed = TRUE)
+  # One comparison of several treatments: its omnibus test is the
+  # unadjusted model's too.
+  w1 <- fit_solomon_glm(y_post, condition, pretested, y_pre, control = "C", data = d6,
+                        sensitization_contrast = "unadjusted",
+                        contrasts = list("T vs C" = c(C = -1, A = 0.5, B = 0.5)))
+  expect_match(report_solomon(w1)$method, paste(
+    "The Pretest x Treatment interaction named as primary, and the omnibus test of the",
+    "Pretest x Condition interaction, came from the same model without the pretest score"),
+    fixed = TRUE)
+})
+
+test_that("without the pretested dropouts' rows, the print says those rows may have been removed", {
+  d <- sens_record_data()
+  d <- d[!(d$P == 1 & d$lost), ]
+  fit <- fit_solomon_glm(y_post, T, P, x, data = d)
+  text <- gsub("\\s+", " ", paste(.sensitization_block(fit), collapse = " "))
+  expect_match(text, paste("The pretested dropouts' rows may have been removed, so the",
+                           "selection by arm cannot be estimated, and neither it nor the bias",
+                           "it implies is given."), fixed = TRUE)
+  x <- check_solomon_missing(y_post, T, P, x, data = d)
+  text <- gsub("\\s+", " ", paste(utils::capture.output(print(x)), collapse = " "))
+  expect_match(text, paste("The pretested dropouts' rows may have been removed, so the",
+                           "selection by arm cannot be estimated"), fixed = TRUE)
 })
