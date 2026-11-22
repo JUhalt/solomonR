@@ -45,7 +45,11 @@ drop_sensitization_sentences <- function(sentences) {
     paste0("From the observed (proportions|rates), unadjusted for the pretest", end),
     paste0("Whether the Pretest x Treatment interaction[^.]*? on the adjustment for the ",
            "pretest\\."),
-    paste0("The directions? of the Pretest x Treatment interaction", end),
+    # The direction sentence of #143 names the adjustment for the pretest;
+    # that of #135 for the risk ratio scale, which names the
+    # standardization, is kept.
+    paste0("The directions? of the Pretest x Treatment interaction[^.]*? depends? on the ",
+           "adjustment for the pretest", end),
     paste0("No verdict on pretest sensitization follows from either test alone", end)
   )
   for (p in patterns) sentences <- gsub(paste0("\\s*", p), "", sentences, perl = TRUE)
