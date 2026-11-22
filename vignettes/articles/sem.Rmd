@@ -44,8 +44,9 @@ sem
   does not report them. With `equal_var = TRUE`, the four posttest
   variances are constrained to be equal, and the model has 3 degrees of
   freedom. Its chi-square then tests that constraint, and
-  `report_solomon()` reports it as such; `?fit_solomon_sem` says why the
-  report gives no CFI or RMSEA.
+  `report_solomon()` and the print give it as such, with the SRMR;
+  `?fit_solomon_sem` says why they give no CFI or RMSEA and how the SRMR
+  is computed here.
 - **Unadjusted contrasts.** The contrasts are unadjusted posttest mean
   differences, which is the SEM counterpart of the two-by-two analysis.
 - **Pretest effects.** The last three rows compare pretested with

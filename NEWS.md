@@ -17,15 +17,28 @@
   four-group model of `fit_solomon_sem()` differs from the saturated
   model only by the equality of the four posttest variances, so its
   chi-square is the likelihood ratio test of that constraint. The
-  report now gives it as such (scaled under MLR), without the CFI and
-  RMSEA. With one observed variable, lavaan's baseline model is the
-  saturated model, an improper comparison model (Widaman & Thompson,
-  2003), and the CFI is 0 whenever the chi-square exceeds its degrees
-  of freedom and 1 otherwise. With so few degrees of freedom, the RMSEA
-  of a correct model too often indicates poor fit in small samples when
-  the usual cutoff values are used (Kenny et al., 2015).
-  `?fit_solomon_sem` explains the test, and the reference list gains
-  both sources, read in their abstracts.
+  report and the print now give it as such (scaled under MLR), with the
+  SRMR and without the CFI and RMSEA. With one observed variable,
+  lavaan's baseline model is the saturated model, an improper
+  comparison model (Widaman & Thompson, 2003), and the CFI is 0
+  whenever the chi-square exceeds its degrees of freedom and 1
+  otherwise. With so few degrees of freedom, the RMSEA of a correct
+  model too often indicates poor fit in small samples when the usual
+  cutoff values are used (Kenny et al., 2015).
+* **The SRMR of the equal-variance model.** The SRMR leaves out the
+  four mean residuals, which are 0 because each group's mean is free,
+  as Shi et al. (2022) do for models whose means are free. It is then
+  the mean, weighted by group size, of the absolute difference between
+  each group's posttest variance and the common variance, relative to
+  the group's variance (.305 on `solomon_example`). It is the sample
+  SRMR, which is biased upward in small samples (Maydeu-Olivares et
+  al., 2018), and no cutoff is applied: the cutoffs of Hu and Bentler
+  (1999) and Shi et al. come from studies of factor models. The stored
+  `fitmeasures` are unchanged; their SRMR, lavaan's default, counts the
+  mean residuals and is .216 on `solomon_example`. If lavaan cannot
+  compute the SRMR, the report and the print say so.
+* `?fit_solomon_sem` explains the test and the SRMR. The reference list
+  gains five sources: two read in full, three in their abstracts.
 * **Tests.** The comparison of the SEM results with master's now uses
   results stored from e2a0d24, after the pretest of the ANCOVA models
   was centered (#137), at the default tolerance of testthat. It still
