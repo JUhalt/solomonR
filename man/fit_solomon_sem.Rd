@@ -90,8 +90,10 @@ that constraint (under MLR, a scaled likelihood ratio test), and
 one observed variable, lavaan's baseline model, which leaves the variance
 and the mean free in each group, is the saturated model itself, an
 improper comparison model whose incremental fit indices have no
-interpretation (Widaman & Thompson, 2003): the CFI is 0 whenever the
-chi-square exceeds its degrees of freedom and 1 otherwise. Widaman and
+interpretation (Widaman & Thompson, 2003): the CFI, which lavaan
+computes from the unscaled (maximum likelihood) chi-square under
+either estimator, is 0 whenever that chi-square exceeds its degrees of
+freedom and 1 otherwise. Widaman and
 Thompson also show how to specify a modified null model. Here a null
 model more restricted than this one would have to fix the common variance
 at an arbitrary value or restrict the four means. A CFI computed from

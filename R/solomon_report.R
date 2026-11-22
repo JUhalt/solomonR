@@ -1183,17 +1183,17 @@
 # restricted than this one; Widaman and Thompson (2003) call such a baseline
 # an improper comparison model, whose incremental fit indices have no
 # interpretation. lavaan's CFI is then 1 - max(chisq - df, 0) / max(chisq -
-# df, 0): 0 whenever the chi-square exceeds its degrees of freedom and 1
-# otherwise. A modified null model (Widaman & Thompson, 2003) more
-# restricted than this one would have to fix the common variance at an
-# arbitrary value or restrict the four means; a CFI computed from the latter
-# would depend on the group mean differences, while the test of the
-# constraint does not depend on them. The RMSEA is defined for this model, but Kenny et al.
-# (2015) found that, when the usual cutoff values are used, it too often
-# indicates poor fit for a correctly specified model with few degrees of
-# freedom and a small sample, and recommend not computing it for models
-# with few degrees of freedom, especially with small samples; this model
-# always has 3.
+# df, 0), from the unscaled chi-square under either estimator: 0 whenever
+# that chi-square exceeds its degrees of freedom and 1 otherwise. A modified
+# null model (Widaman & Thompson, 2003) more restricted than this one would
+# have to fix the common variance at an arbitrary value or restrict the four
+# means; a CFI computed from the latter would depend on the group mean
+# differences, while the test of the constraint does not depend on them. The
+# RMSEA is defined for this model, but Kenny et al. (2015) found that, when
+# the usual cutoff values are used, it too often indicates poor fit for a
+# correctly specified model with few degrees of freedom and a small sample,
+# and recommend not computing it for models with few degrees of freedom,
+# especially with small samples; this model always has 3.
 #
 # Only the test's own measures are asked of lavaan, so the sentence is
 # written also when lavaan cannot compute the fit indices. With

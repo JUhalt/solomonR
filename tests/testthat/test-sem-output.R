@@ -185,6 +185,11 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
       "The test of the equal-variance constraint gave %s*\u03c7*\u00b2(3) = %.2f, *p* %s.",
       if (scaled) "a scaled " else "", stat, apa_p(p)
     ), info = est)
+    # digits sets the decimals of the test's statistic.
+    expect_identical(report_solomon(fit, digits = 3)$results[1], sprintf(
+      "The test of the equal-variance constraint gave %s\u03c7\u00b2(3) = %.3f, p %s.",
+      if (scaled) "a scaled " else "", stat, apa_p(p)
+    ), info = est)
 
     # The saturated model and the ANCOVA mode are reported as before. The
     # ANCOVA mode has degrees of freedom too, 1 or, with equal_var = TRUE, 2,
@@ -227,7 +232,7 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
     expect_lt(fm[["chisq"]], fm[["df"]])
     r <- suppressWarnings(report_solomon(fit))
     expect_identical(r$results[1], sprintf(
-      "The test of the equal-variance constraint gave %sχ²(3) = %.2f, p %s.",
+      "The test of the equal-variance constraint gave %s\u03c7\u00b2(3) = %.2f, p %s.",
       if (scaled) "a scaled " else "", fm[[if (scaled) "chisq.scaled" else "chisq"]],
       apa_p(fm[[if (scaled) "pvalue.scaled" else "pvalue"]])
     ), info = est)
