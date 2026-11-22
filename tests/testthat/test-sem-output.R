@@ -140,8 +140,9 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
     expect_equal(lrt[2, "Pr(>Chisq)"], p, info = est)
     # lavaan's baseline model is the model with free variances, with a
     # chi-square of 0 on 0 degrees of freedom, so the CFI is 0 here, where
-    # the chi-square exceeds its degrees of freedom.
-    expect_identical(as.numeric(fm[c("baseline.chisq", "baseline.df")]), c(0, 0), info = est)
+    # the chi-square exceeds its degrees of freedom. lavaan computes that
+    # chi-square, so it is 0 only up to rounding on some data (see below).
+    expect_equal(as.numeric(fm[c("baseline.chisq", "baseline.df")]), c(0, 0), info = est)
     expect_gt(fm[["chisq"]], fm[["df"]])
     expect_identical(fm[["cfi"]], 0, info = est)
 
@@ -164,9 +165,12 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
     expect_identical(r$results[-1], .four_group_sentences(as.data.frame(fit$effects), 0.95, 2, FALSE),
                      info = est)
     expect_false(any(grepl("CFI|RMSEA|SRMR", r$results)), info = est)
-    for (who in c("Kenny, D. A.", "Widaman, K. F.")) {
-      expect_true(any(startsWith(r$references, who)), info = paste(est, who))
-    }
+    # The references are those of the report of the model with free
+    # variances, and the two sources, and no others, in APA order.
+    added <- gsub("*", "", unname(.solomon_reference_text[c("kenny2015", "widaman2003")]),
+                  fixed = TRUE)
+    expect_identical(sort(r$references), sort(c(report_solomon(free)$references, added)),
+                     info = est)
     expect_identical(r$references, .apa_sort(r$references), info = est)
     md <- report_solomon(fit, format = "markdown")
     expect_identical(md$results[1], sprintf(
@@ -181,6 +185,39 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
       expect_false(any(grepl("equal-variance|Widaman|Kenny", c(ro$method, ro$results))), info = est)
       expect_false(any(startsWith(ro$references, "Kenny") | startsWith(ro$references, "Widaman")),
                    info = est)
+    }
+  }
+
+  # Data with equal variances in the population, where the chi-square is
+  # below its degrees of freedom. Under ML the baseline chi-square is 0 only
+  # up to rounding (1.3e-14 on Windows), and the CFI is 1. Under MLR lavaan
+  # 0.7-3 cannot compute the fit indices of this fit, which are stored and
+  # printed as NA, as on master; the report still gives the test, since it
+  # asks lavaan for the test's measures only.
+  d <- withr::with_seed(7004, {
+    g <- rep(1:4, each = 30)
+    treat <- c(1, 0, 1, 0)[g]
+    data.frame(treat = treat, pretested = c(1, 1, 0, 0)[g],
+               y_post = stats::rnorm(120, 10 + treat, 3))
+  })
+  for (est in c("MLR", "ML")) {
+    scaled <- est == "MLR"
+    fit <- suppressWarnings(fit_solomon_sem(y_post, treat, pretested, equal_var = TRUE,
+                                            estimator = est, data = d))
+    fm <- lavaan::fitMeasures(fit$fit, c("chisq", "df", "pvalue", "chisq.scaled",
+                                         "pvalue.scaled"))
+    expect_lt(fm[["chisq"]], fm[["df"]])
+    r <- suppressWarnings(report_solomon(fit))
+    expect_identical(r$results[1], sprintf(
+      "The test of the equal-variance constraint gave %sχ²(3) = %.2f, p %s.",
+      if (scaled) "a scaled " else "", fm[[if (scaled) "chisq.scaled" else "chisq"]],
+      apa_p(fm[[if (scaled) "pvalue.scaled" else "pvalue"]])
+    ), info = est)
+    if (!scaled) {
+      base <- suppressWarnings(lavaan::fitMeasures(fit$fit, c("baseline.chisq", "baseline.df",
+                                                              "cfi")))
+      expect_equal(as.numeric(base[c("baseline.chisq", "baseline.df")]), c(0, 0))
+      expect_identical(base[["cfi"]], 1)
     }
   }
 })
