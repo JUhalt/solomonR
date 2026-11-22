@@ -201,8 +201,10 @@ test_that("on a ratio scale, marginal_solomon() compares intervals with 1", {
 test_that("a fit made before #135 prints and reports as before", {
   fit <- mai_fit()
   old <- fit
+  # A fit made before #135 was made before #143 too, so it has no
+  # `sensitization_check`, whose block gives the losses by group (#143).
   for (name in c("pretest_center", "pretest_mean_analyzed", "pretest_mean_observed",
-                 "pretest_n", "pretest_sensitivity")) {
+                 "pretest_n", "pretest_sensitivity", "sensitization_check")) {
     old[[name]] <- NULL
   }
   expect_no_match(printed(old), "Every observed pretest|Posttests missing")
