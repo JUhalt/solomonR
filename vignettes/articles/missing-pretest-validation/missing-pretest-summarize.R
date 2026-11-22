@@ -209,12 +209,16 @@ agreement_summary <- function(agreement, sc, preflight, study_run, run_scenarios
   }
   key <- function(x) paste(x$scenario, x$check, x$method, x$quantity, x$scale, x$center, sep = "\r")
   run_sc <- sc[match(run_scenarios, sc$scenario), , drop = FALSE]
+  # The groups present, with their scenarios: in the study run, the rows
+  # just made (one per scenario and group), which spares a pass over its
+  # millions of agreement rows; outside it, the agreement rows themselves.
+  present <- if (!has_rows) NULL else if (study_run) parts[[2L]] else a
   if (nrow(run_sc)) {
     want <- do.call(rbind, lapply(seq_len(nrow(run_sc)), function(j) {
       data.frame(scenario = run_sc$scenario[j], outcome = run_sc$outcome[j], agreement_expected(run_sc[j, , drop = FALSE]),
                  stringsAsFactors = FALSE)
     }))
-    gone <- want[!key(want) %in% (if (has_rows) key(a) else character()), , drop = FALSE]
+    gone <- want[!key(want) %in% (if (is.null(present)) character() else unique(key(present))), , drop = FALSE]
     if (nrow(gone)) {
       gk <- if (study_run) key(gone) else paste(gone$check, gone$outcome, gone$method, gone$quantity, gone$scale,
                                                 gone$center, sep = "\r")
@@ -238,9 +242,9 @@ agreement_summary <- function(agreement, sc, preflight, study_run, run_scenarios
                          label = c("the estimates", "the refits, separation half", "the refits, drop half"),
                          stringsAsFactors = FALSE)
       met <- function(j, scen) {
-        if (!has_rows) return(FALSE)
-        in_set <- a$check == sets$check[j] & (!nzchar(sets$quantity[j]) | a$quantity == sets$quantity[j])
-        any(in_set & a$scenario %in% scen)
+        if (is.null(present)) return(FALSE)
+        in_set <- present$check == sets$check[j] & (!nzchar(sets$quantity[j]) | present$quantity == sets$quantity[j])
+        any(in_set & present$scenario %in% scen)
       }
       for (j in seq_len(nrow(sets))) {
         groups <- if (study_run) as.list(b) else list(b)
@@ -859,7 +863,9 @@ summarize_missing_pretest <- function(results, agreement, failures, scenarios, i
   task1 <- sim_whole(info[["task_size"]], 1L)
   if (is.na(task1)) stop("The plan's task size is not a whole number.", call. = FALSE)
   ag <- agreement_select(agreement, task1)
-  run_scenarios <- if (is.null(results)) integer() else unique(results$scenario)
+  # The run's scenarios, with a hash table sized for the scenario table
+  # (unique() would size it for the 2 x 10^8 rows of a study run).
+  run_scenarios <- if (is.null(results)) integer() else unique(results$scenario, nmax = nrow(sc))
   agreement_out <- agreement_summary(ag, sc, preflight, study_run, run_scenarios)
   bad <- agreement_out[agreement_out$passed %in% FALSE, , drop = FALSE]
   out <- list(agreement = agreement_out, `run-information` = run_information(agreement_failed = nrow(bad) > 0L))
