@@ -1153,6 +1153,49 @@ test_that("fit_solomon_mmrm() gives no I_t when the long data lack the rows of t
   expect_true(all(is.finite(full$gap$bias)))
 })
 
+test_that("fit_solomon_mmrm() gives I_t = 0 on complete long data and withholds it under intermittent loss", {
+  skip_if_not_installed("mmrm")
+  # Two occasions, 25 participants per group, every posttest observed.
+  set.seed(1439102)
+  p <- expand.grid(id = seq_len(25), pretested = c(1L, 0L), treat = c(1L, 0L))
+  p$id <- seq_len(nrow(p))
+  z <- stats::rnorm(nrow(p))
+  p$y_pre <- ifelse(p$pretested == 1L, round(50 + 10 * z, 2), NA)
+  long <- p[rep(seq_len(nrow(p)), each = 2), ]
+  long$occasion <- rep(1:2, nrow(p))
+  long$y_post <- round(50 + 2 * long$treat + 5 * rep(z, each = 2) + long$occasion +
+                         stats::rnorm(nrow(long), sd = 6), 2)
+  rownames(long) <- NULL
+  fit_check <- function(data) {
+    fit_solomon_mmrm(y_post, treat, pretested, id, occasion, y_pre,
+                     data = data)$sensitization_check
+  }
+  # Complete data: nothing is missing, no reason is given, and the shifts
+  # and I_t are exactly 0 at each occasion.
+  sc <- fit_check(long)
+  expect_false(sc$missing)
+  expect_null(sc$bias_reason)
+  expect_identical(sc$arms$shift, c(0, 0))
+  expect_identical(sc$gap$bias, c(0, 0))
+  # Posttests missing at the first occasion only, in both pretested arms,
+  # so that everyone has a posttest at some occasion: with every row kept,
+  # and with the observed rows only, I_t is withheld at each occasion (the
+  # last occasion is complete, so judging loss there alone would give 0).
+  lost1 <- long$occasion == 1L & long$pretested == 1L & long$id %% 4L == 0L
+  expect_gt(sum(lost1 & long$treat == 1L), 0L)
+  expect_gt(sum(lost1 & long$treat == 0L), 0L)
+  intermittent <- long
+  intermittent$y_post[lost1] <- NA
+  for (data in list(intermittent, intermittent[!lost1, ])) {
+    sc <- fit_check(data)
+    expect_true(sc$missing)
+    expect_identical(sc$bias_reason, "no_pretested_dropouts")
+    expect_true(all(is.na(c(sc$arms$shift, sc$gap$bias, sc$gap$bias_conf_low_fixed,
+                            sc$gap$bias_conf_high_fixed))))
+    expect_true(all(is.finite(sc$gap$gap)))
+  }
+})
+
 test_that("fit_solomon_mmrm() counts the participants it leaves out for a missing pretest", {
   skip_if_not_installed("mmrm")
   source(test_path("fixtures", "missing-pretest-master.R"), local = TRUE)
@@ -1276,6 +1319,10 @@ test_that("with the unadjusted contrast primary, the report says which Pretest x
   expect_no_match(r0$method, "named as primary", fixed = TRUE)
   expect_no_match(paste(r0$results, collapse = " "), "reported above is the unadjusted",
                   fixed = TRUE)
+  # A four-group fit has no omnibus test, so its print does not speak of one.
+  text4 <- gsub("\\s+", " ", paste(utils::capture.output(print(un)), collapse = " "))
+  expect_match(text4, "Pretest x Treatment", fixed = TRUE)
+  expect_no_match(text4, "omnibus", ignore.case = TRUE)
   # Several treatments: the omnibus test of Pretest x Condition is the
   # unadjusted model's, and the report and the print say so.
   d6 <- sens_data6()
