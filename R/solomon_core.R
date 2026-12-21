@@ -1749,8 +1749,9 @@ stouffer_solomon <- function(p) {
 #'   - `n_missing_covariate`: by group, named as `"pretested treatment"`,
 #'     the number of participants who have a posttest and every other
 #'     variable of the model but lack a covariate (see "Participants with a
-#'     missing covariate"); `missing_covariates`: for each covariate, the
-#'     number of them who lack it. `NULL` without `covariates`.
+#'     missing covariate"); `missing_covariates`: the covariates they lack,
+#'     each with the number of them who lack it (empty when they lack none).
+#'     `NULL` without `covariates`.
 #'   - `robust`, `family`, `cluster` (the cluster of each participant), and
 #'     `n_clusters`: the settings used. The last two are `NULL` without
 #'     `cluster`.

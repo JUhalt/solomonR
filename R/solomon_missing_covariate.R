@@ -38,9 +38,12 @@
 # for each group, in the order of the design statement of report_solomon()
 # (the pretested groups, then the unpretested, each with the conditions in
 # the order of `levels`, the treatments before the control), named as
-# "pretested treatment". `by_covariate`: for each covariate, the number of
-# those participants who lack it. Both NULL without covariates.
-# `condition` gives each row's condition, as in `levels`.
+# "pretested treatment". `by_covariate`: the covariates that those
+# participants lack, each with the number of them who lack it; empty when
+# they lack none, so that the forms of `covariates` that the model takes
+# alike (a matrix by its name or by its bare name) give the same result.
+# Both NULL without covariates. `condition` gives each row's condition, as
+# in `levels`.
 .missing_covariate_counts <- function(rows, covariates, condition, levels, pretested) {
   if (is.null(rows)) return(list(by_group = NULL, by_covariate = NULL))
   cells <- expand.grid(condition = levels, pretested = c(1L, 0L), stringsAsFactors = FALSE)
@@ -53,7 +56,7 @@
     sum(rows & !stats::complete.cases(covariates[j]))
   }, integer(1))
   names(by_covariate) <- names(covariates)
-  list(by_group = by_group, by_covariate = by_covariate)
+  list(by_group = by_group, by_covariate = by_covariate[by_covariate > 0L])
 }
 
 # The covariates that those participants lack, as words: the name alone

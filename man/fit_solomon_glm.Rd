@@ -254,8 +254,9 @@ and \code{p.value}), the number and the share without a pretest in each
 \item \code{n_missing_covariate}: by group, named as \code{"pretested treatment"},
 the number of participants who have a posttest and every other
 variable of the model but lack a covariate (see "Participants with a
-missing covariate"); \code{missing_covariates}: for each covariate, the
-number of them who lack it. \code{NULL} without \code{covariates}.
+missing covariate"); \code{missing_covariates}: the covariates they lack,
+each with the number of them who lack it (empty when they lack none).
+\code{NULL} without \code{covariates}.
 \item \code{robust}, \code{family}, \code{cluster} (the cluster of each participant), and
 \code{n_clusters}: the settings used. The last two are \code{NULL} without
 \code{cluster}.

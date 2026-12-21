@@ -59,6 +59,9 @@ test_that("a missing covariate of a pretested participant gives the classed warn
                fixed = TRUE)
   expect_identical(fit$n_missing_covariate, stats::setNames(c(1L, 0L, 0L, 0L), mc_groups))
   expect_identical(fit$missing_covariates, c(z = 1L))
+  # A covariate that no one lacks is not listed.
+  fit <- suppressWarnings(mc_fit(d, covariates = c("g", "z")))
+  expect_identical(fit$missing_covariates, c(z = 1L))
 })
 
 test_that("a missing covariate of an unpretested participant gives the classed warning", {
@@ -95,7 +98,7 @@ test_that("nothing is said when no participant is lost to a covariate", {
   r <- mc_capture(mc_fit(d, covariates = c("z", "g")))
   expect_identical(r$classes, character(0))
   expect_identical(r$value$n_missing_covariate, stats::setNames(integer(4), mc_groups))
-  expect_identical(r$value$missing_covariates, c(z = 0L, g = 0L))
+  expect_identical(r$value$missing_covariates, stats::setNames(integer(0), character(0)))
   expect_false(any(grepl("missing covariate", utils::capture.output(print(r$value)))))
   expect_false(any(grepl("covariate was missing", format(report_solomon(r$value)$design))))
 
