@@ -9,6 +9,12 @@
   c(mean = mean(v), lo = mean(v) - crit * se, hi = mean(v) + crit * se, n = n)
 }
 
+# The colours of ggplot2's default discrete scale (scales::hue_pal()) for `n`
+# levels, so that a figure can fix each level's colour by name.
+.default_hues <- function(n) {
+  grDevices::hcl(h = seq(15, 375, length.out = n + 1L)[seq_len(n)], c = 100, l = 65)
+}
+
 #' Pretest-to-posttest change in a Solomon design
 #'
 #' `r lifecycle::badge("stable")`
@@ -21,7 +27,10 @@
 #' Trajectories use pretested participants with both scores observed.
 #' Pretested participants whose pretest is incidentally missing are left out
 #' of the trajectories and counted in the caption, and are never imputed; see
-#' [check_solomon_missing()].
+#' [check_solomon_missing()]. A pretested group in which no participant has
+#' both scores is drawn at posttest only, from its observed posttests, and
+#' the caption names it. Each group keeps its colour whichever groups are
+#' drawn.
 #'
 #' A change reading of this figure applies only to the pretested groups. The
 #' Solomon contrasts the package reports compare posttests, adjusting for the
@@ -29,6 +38,17 @@
 #' behind each analysis.
 #'
 #' The caption is broken into lines for a figure at least 7 inches wide.
+#'
+#' @section Data the figure can draw:
+#' Each row must be one participant's scores. The figure stops with an
+#' error of class `solomonR_summary_data_error` when every group has a
+#' single posttest, as in a table of group means: analyze such a table with
+#' [solomon_from_summary()]. It cannot tell rows that repeat a participant
+#' (long data, with one row per occasion) or participants in clusters from
+#' independent participants: each row is counted as one participant in the
+#' caption, and the intervals assume independent participants. Give one row
+#' per participant, and for clustered data draw the figures of a fit made
+#' with `robust = "CR2"`, such as [plot_sensitization()].
 #'
 #' @section Designs with several treatments:
 #' For a Solomon N-group design, with k treatments and a control each with
@@ -113,6 +133,9 @@ plot_solomon_change <- function(y_post, treat, pretested, y_pre,
     )
   }
 
+  # A table of group means is refused (W7 of issue #198).
+  .stop_group_summaries(as.vector(table(d$group[!is.na(d$y_post)])), "plot_solomon_change()")
+
   pre <- d[d$pretested == 1L, ]
   complete <- pre[!is.na(pre$y_pre) & !is.na(pre$y_post), ]
   incidental <- sum(is.na(pre$y_pre))
@@ -139,7 +162,13 @@ plot_solomon_change <- function(y_post, treat, pretested, y_pre,
     summarise(complete, "Posttest", "y_post")
   )
   posttest_only <- summarise(d[d$pretested == 0L & !is.na(d$y_post), ], "Posttest", "y_post")
-  summaries <- rbind(trajectories, posttest_only)
+  # A pretested group in which no participant has both scores is drawn at
+  # posttest only, from its observed posttests, rather than left out (W7 of
+  # issue #198).
+  traced <- unique(as.character(complete$group))
+  untraced <- pre[!is.na(pre$y_post) & !as.character(pre$group) %in% traced, ]
+  untraced_summaries <- if (nrow(untraced)) summarise(untraced, "Posttest", "y_post")
+  summaries <- rbind(trajectories, untraced_summaries, posttest_only)
   summaries$time <- factor(summaries$time, levels = c("Pretest", "Posttest"))
   rownames(summaries) <- NULL
 
@@ -156,6 +185,15 @@ plot_solomon_change <- function(y_post, treat, pretested, y_pre,
       paste(incidental, "pretested participant(s) with a missing pretest",
             "are excluded from the trajectories, not imputed.")
     )
+  }
+  if (nrow(untraced)) {
+    counts <- table(droplevels(untraced$group))
+    one <- length(counts) == 1L
+    caption <- c(caption, paste0(
+      paste(sprintf("%s (n = %d)", names(counts), as.integer(counts)), collapse = ", "),
+      if (one) " has" else " have", " no participant with both scores and ",
+      if (one) "is" else "are", " drawn at posttest only."
+    ))
   }
   caption <- .wrap_figure_text(caption, .figure_caption_size)
 
@@ -190,7 +228,14 @@ plot_solomon_change <- function(y_post, treat, pretested, y_pre,
   # With several treatments the lines get every group, so that they are
   # dodged as the points are; an unpretested group has one point and draws
   # no line.
-  line_data <- if (ngroup) summaries else summaries[summaries$design == "pretested", ]
+  line_data <- if (ngroup) {
+    summaries
+  } else {
+    summaries[summaries$design == "pretested" & summaries$group %in% traced, ]
+  }
+  # Each group or condition keeps its colour, named, whichever are drawn
+  # (W7 of issue #198): the colours ggplot2 would give all of them.
+  colour_levels <- if (ngroup) levels(d$condition) else levels(d$group)
   # A fixed order of the two legends: groups or conditions, then pretest
   # status. The four groups of the four-group design are set two by two, as
   # in the design, so that their legend fits the width of the figure.
@@ -210,6 +255,9 @@ plot_solomon_change <- function(y_post, treat, pretested, y_pre,
     ggplot2::geom_errorbar(ggplot2::aes(ymin = lo, ymax = hi),
                            width = if (ngroup) 0.04 else 0.08, position = dodge) +
     ggplot2::geom_point(ggplot2::aes(shape = design), size = 3, position = dodge) +
+    ggplot2::scale_colour_manual(
+      values = stats::setNames(.default_hues(length(colour_levels)), colour_levels)
+    ) +
     ggplot2::scale_shape_manual(values = c(pretested = 16, unpretested = 17),
                                 labels = c(pretested = "Pretested", unpretested = "Unpretested (posttest only)")) +
     ggplot2::labs(x = NULL, y = "Mean score", colour = NULL, shape = NULL,

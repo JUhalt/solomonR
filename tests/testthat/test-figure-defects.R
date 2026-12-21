@@ -158,3 +158,73 @@ test_that("the plot_power_solomon() simulation caption fits a 7-inch figure (W6)
                                              sims = 20, seed = 1610804, target = NULL),
                           c(7, 5))
 })
+
+# ---- W7: inputs drawn falsely, with no message --------------------------------
+
+test_that("plot_solomon_means() refuses a table of group means (W7)", {
+  expect_error(plot_solomon_means(mean, treat, pretested, data = lana1959),
+               class = "solomonR_summary_data_error")
+  expect_error(plot_solomon_means(mean, condition, pretested, control = "Control",
+                                  data = steyn2005),
+               "solomon_from_summary", class = "solomonR_summary_data_error")
+  d <- solomon_example
+  expect_error(plot_solomon_means(as.character(d$y_post), d$treat, d$pretested),
+               "numeric scores")
+  expect_error(plot_solomon_means(rep(NA_real_, nrow(d)), d$treat, d$pretested),
+               "no observed scores")
+})
+
+test_that("plot_solomon_means() draws a 0/1 outcome as proportions within [0, 1] (W7)", {
+  d <- withr::with_seed(1610805, data.frame(
+    treat = rep(c(0, 1), each = 50), pretested = rep(c(0, 1, 0, 1), each = 25)
+  ))
+  d$y <- withr::with_seed(1610806, stats::rbinom(100, 1, ifelse(d$treat == 1, 0.12, 0.04)))
+  p <- plot_solomon_means(y, treat, pretested, data = d)
+  cells <- p$data
+  expect_true(all(cells$lo >= 0 & cells$hi <= 1))
+  expect_identical(p$labels$y, "Posttest proportion")
+  expect_match(p$labels$subtitle, "Wilson", fixed = TRUE)
+  # Wilson's (1927) limits, computed by hand for each cell.
+  z <- stats::qnorm(0.975)
+  for (i in seq_len(nrow(cells))) {
+    v <- d$y[d$treat == cells$treat[i] & d$pretested == cells$pretested[i]]
+    n <- length(v)
+    k <- sum(v)
+    centre <- (k + z^2 / 2) / (n + z^2)
+    half <- z * sqrt(n) / (n + z^2) * sqrt(k / n * (1 - k / n) + z^2 / (4 * n))
+    expect_equal(c(cells$mean[i], cells$lo[i], cells$hi[i]),
+                 c(k / n, max(0, centre - half), min(1, centre + half)))
+  }
+  # A logical outcome is the same outcome.
+  expect_equal(plot_solomon_means(y == 1, treat, pretested, data = d)$data, cells)
+})
+
+test_that("plot_solomon_change() refuses a table of group means (W7)", {
+  expect_error(plot_solomon_change(post_mean, treat, pretested, pre_mean, data = data.frame(
+    post_mean = c(50, 55, 52, 57), pre_mean = c(48, 49, NA, NA),
+    treat = c(0, 1, 0, 1), pretested = c(1, 1, 0, 0)
+  )), class = "solomonR_summary_data_error")
+})
+
+test_that("plot_solomon_change() keeps a pretested group with no pretests, in its colour (W7)", {
+  d <- solomon_example
+  # The colour the built figure gives each group it draws.
+  colours <- function(p) {
+    scale <- ggplot2::ggplot_build(p)$plot$scales$get_scales("colour")
+    groups <- levels(droplevels(p$data$group))
+    stats::setNames(scale$map(groups), groups)
+  }
+  full <- plot_solomon_change(y_post, treat, pretested, y_pre, data = d)
+  d$y_pre[d$pretested == 1 & d$treat == 0] <- NA
+  p <- plot_solomon_change(y_post, treat, pretested, y_pre, data = d)
+  # The pretested control's posttest is drawn, from all its posttests.
+  drawn <- p$data[p$data$group == "Pretested control", ]
+  expect_identical(nrow(drawn), 1L)
+  expect_identical(as.character(drawn$time), "Posttest")
+  expect_equal(drawn$mean, mean(d$y_post[d$pretested == 1 & d$treat == 0]))
+  expect_match(p$labels$caption, "Pretested control (n = 30) has no participant",
+               fixed = TRUE)
+  # Every group keeps the colour it has in the full figure.
+  after <- colours(p)
+  expect_identical(after, colours(full)[names(after)])
+})
