@@ -251,6 +251,11 @@ and \code{p.value}), the number and the share without a pretest in each
 (\code{missing_control}, \code{share_control}, \code{missing_treatment}, and
 \code{share_treatment}), and Fisher's exact test of those shares
 (\code{fisher_p}). Otherwise \code{NULL}. Outside the stable interface.
+\item \code{n_missing_covariate}: by group, named as \code{"pretested treatment"},
+the number of participants who have a posttest and every other
+variable of the model but lack a covariate (see "Participants with a
+missing covariate"); \code{missing_covariates}: for each covariate, the
+number of them who lack it. \code{NULL} without \code{covariates}.
 \item \code{robust}, \code{family}, \code{cluster} (the cluster of each participant), and
 \code{n_clusters}: the settings used. The last two are \code{NULL} without
 \code{cluster}.
@@ -858,6 +863,25 @@ pretested participants, so when they were lost by baseline it is biased
 under either handling.
 }
 
+\section{Participants with a missing covariate}{
+
+A participant who lacks a value of a covariate is left out of the model,
+as \code{\link[stats:glm]{stats::glm()}} leaves out any row with a missing value. When such a
+participant has the posttest and every other variable of the model, the
+fit gives a classed warning, \code{solomonR_missing_covariate_warning}, with
+their number, the covariates they lack, and their groups; the print and
+the design statement of \code{\link[=report_solomon]{report_solomon()}} give the same numbers, and
+\code{n_missing_covariate} and \code{missing_covariates} return them. Leaving them
+out assumes that whether a covariate is missing does not depend on the
+posttest, given the other variables of the model; it may depend on the
+covariate's own value (Groenwold et al., 2012, p. 1266; Carpenter &
+Smuk, 2021, Table 2). Under \code{missing_pretest = "drop"}, a pretested
+participant who also lacks the pretest is counted with the participants
+without a pretest instead, since the covariate alone would not bring
+them into the model. No method keeps these participants yet (issue
+#193).
+}
+
 \section{Covariates}{
 
 \code{covariates} enter the model as main effects, beside the pretest. The
@@ -888,7 +912,8 @@ term, and, under HC3, a group with a single participant have passed, so
 a fit that stops at one of these checks gives the error without the
 model fit's warnings. The warnings about the data given, raised before
 the fit (pretested participants with a missing pretest, \code{y_pre} given
-for unpretested participants), still come before that error. An error
+for unpretested participants, participants left out for a missing
+covariate), still come before that error. An error
 inside the fit itself still comes after the warnings the fit gave.
 
 Covariates collinear with the other terms stop the fit wherever they

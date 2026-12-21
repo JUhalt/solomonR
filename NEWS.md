@@ -1,5 +1,31 @@
 # solomonR (development version)
 
+## Participants left out for a missing covariate are named (#193)
+
+* `fit_solomon_glm()` leaves out a participant who lacks a value of a
+  covariate, as `glm()` does, and until now said nothing about it. When
+  such a participant has the posttest and every other variable of the
+  model, the fit now gives a classed warning,
+  `solomonR_missing_covariate_warning`, with their number, the covariates
+  they lack, and their groups, as it does for pretested participants
+  without a pretest. The print, `summary()`, and the design statement of
+  `report_solomon()` give the same numbers, and the new elements
+  `n_missing_covariate` (by group) and `missing_covariates` (by covariate)
+  return them. This holds with one treatment and with several.
+* `?fit_solomon_glm` gains the section "Participants with a missing
+  covariate": leaving them out assumes that whether a covariate is missing
+  does not depend on the posttest, given the other variables of the model;
+  it may depend on the covariate's own value (Groenwold et al., 2012,
+  p. 1266; Carpenter & Smuk, 2021, Table 2).
+* Under `missing_pretest = "drop"`, a pretested participant who lacks both
+  the pretest and a covariate is counted with those without a pretest, as
+  before, since the covariate alone would not bring them into the model;
+  under `"indicator"`, which would keep them, they are counted here.
+* No estimate, standard error, test, or interval changes, and a fit with
+  no participant left out for a missing covariate prints and reports as
+  before. No method keeps these participants yet; that question stays open
+  on #193.
+
 ## A newer version of R is required
 
 * solomonR now requires R 4.5.0 or later; it required R 4.1.0. R 4.5.0 is
