@@ -9,7 +9,6 @@
 #' `plot_solomon()` draws the four-group design only. For a design with
 #' several treatments, use [plot_solomon_means()] with `control`.
 #'
-#' @param y Numeric vector of posttest scores.
 #' The pretested groups are drawn on the left and the unpretested groups on
 #' the right, each labelled by its own codes: "Pre" or "Un" from
 #' `pretested`, and "C" or "T" from `treat`. Before solomonR 0.9.0 the
@@ -17,6 +16,7 @@
 #' that "Pre" stood over the unpretested groups, and "C" over whichever
 #' condition sorted first (issue #198).
 #'
+#' @param y Numeric vector of posttest scores.
 #' @param treat Treatment indicator coded 0 = control and 1 = treatment (or
 #'   logical). Other codings, such as 1/2 or condition labels, are refused,
 #'   as [plot_solomon_means()] refuses them without `control`.

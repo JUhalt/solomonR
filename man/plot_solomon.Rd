@@ -9,14 +9,19 @@ plot_solomon(y, treat, pretested)
 \arguments{
 \item{y}{Numeric vector of posttest scores.}
 
-\item{treat}{Treatment indicator coded 0 = control and 1 = treatment.}
+\item{treat}{Treatment indicator coded 0 = control and 1 = treatment (or
+logical). Other codings, such as 1/2 or condition labels, are refused,
+as \code{\link[=plot_solomon_means]{plot_solomon_means()}} refuses them without \code{control}.}
 
-\item{pretested}{Pretest indicator coded 0 = not pretested and 1 = pretested.}
+\item{pretested}{Pretest indicator coded 0 = not pretested and 1 =
+pretested (or logical).}
 }
 \value{
 Invisibly, a data frame with one row for each cell, in the columns
 \code{pretested}, \code{treat}, \code{n}, \code{mean}, \code{sd}, \code{se}, the limits \code{lo} and \code{hi}
-of the 95\% interval, and \code{x}, the position of the cell on the axis. It
+of the 95\% interval, and \code{x}, the position of the cell on the axis
+(1 and 2 for the pretested control and treatment, 4 and 5 for the
+unpretested). The rows are sorted by \code{pretested} and then \code{treat}. It
 is a tibble grouped by \code{pretested}, as dplyr groups one; it is made with
 dplyr where dplyr is installed and with base R and tibble where it is
 not. Without dplyr's methods, \code{as.data.frame()} keeps its \code{groups}
@@ -34,6 +39,13 @@ draws in base graphics and returns the cell summaries invisibly.
 \details{
 \code{plot_solomon()} draws the four-group design only. For a design with
 several treatments, use \code{\link[=plot_solomon_means]{plot_solomon_means()}} with \code{control}.
+
+The pretested groups are drawn on the left and the unpretested groups on
+the right, each labelled by its own codes: "Pre" or "Un" from
+\code{pretested}, and "C" or "T" from \code{treat}. Before solomonR 0.9.0 the
+labels were set in a fixed order over cells sorted by their values, so
+that "Pre" stood over the unpretested groups, and "C" over whichever
+condition sorted first (issue #198).
 }
 \examples{
 # Use plot_solomon_means() instead:

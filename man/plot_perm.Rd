@@ -16,8 +16,9 @@ A ggplot object
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#stable}{\figure{lifecycle-stable.svg}{options: alt='[Stable]'}}}{\strong{[Stable]}}
 Draws the permutation distribution of the test statistic with the
 observed value marked. The subtitle reports the same p-value as
-\code{\link[=perm_solomon]{perm_solomon()}}, and says whether it came from every possible allocation
-or from sampled permutations.
+\code{\link[=perm_solomon]{perm_solomon()}}, to three decimals without the leading zero, or as
+"p < .001", and says whether it came from every possible allocation or
+from sampled permutations.
 }
 \details{
 The p-value is the object's \code{p_perm}. An object without it is recounted

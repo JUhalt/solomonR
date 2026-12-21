@@ -1,5 +1,65 @@
 # solomonR (development version)
 
+## Figures that showed something false (bug fixes)
+
+These are the defects W1 to W8 of the figures record (#198), which showed
+something false whatever is decided about the figures' design.
+
+* `plot_solomon()` (deprecated) set its labels Pre:C, Pre:T, Un:C, and
+  Un:T in a fixed order over cells sorted by their values, so "Pre" stood
+  over the unpretested groups, and "C" over whichever condition sorted
+  first. Each label now comes from its own cell, and the pretested groups
+  are drawn on the left, as in `plot_solomon_means()`. `treat` and
+  `pretested` must be coded 0/1 (or logical), as `plot_solomon_means()`
+  requires without `control`: condition labels and other codings, such as
+  1/2, are refused. In the returned table, whose rows keep their order,
+  `x` gives each cell's new position: 1 and 2 for the pretested control
+  and treatment, 4 and 5 for the unpretested ones.
+* `plot_sensitization()` took the scale from the family, not the link, so
+  a Gaussian fit with a log link was drawn on the log scale under
+  "Adjusted posttest mean", beside observed means on the outcome's scale.
+  A fit whose link is not the identity is now labelled with its link
+  scale and drawn without observed means; a fit with the identity link,
+  of any family, keeps the outcome's scale.
+* The observed means of `plot_sensitization()` included participants the
+  model did not analyze, such as pretested participants without a pretest
+  under `missing_pretest = "drop"`, whom the help page said the figure
+  left out. They now come from the participants the model analyzed, with
+  several treatments too.
+* `plot_perm()` and `plot_classic_flow()` printed a p-value below .0005 as
+  "p = 0.000", though a permutation p-value is never 0 (Phipson & Smyth,
+  2010). They now give p-values as the package's reports do: "p < .001",
+  and otherwise three decimals without the leading zero, as in
+  "p = .023".
+* The caption of `plot_power_solomon(method = "simulation")`, the only text
+  that says what its bands are, ran past the edge of a figure 7 inches
+  wide. It is now broken into lines and set flush left under the figure.
+* `plot_solomon_means()` and `plot_solomon_change()` drew a table of group
+  means as groups of one participant: `plot_solomon_means()` under a
+  subtitle that promised confidence intervals, `plot_solomon_change()`
+  with false counts in its caption. Both now stop with an error of class
+  `solomonR_summary_data_error`, which points to `solomon_from_summary()`.
+  `plot_solomon_means()` also refuses a `y_post` that is not numeric or
+  has no observed score.
+* `plot_solomon_means()` drew a 0/1 outcome with t intervals, whose limits
+  fall below 0 for a rare outcome. It now draws each group's proportion
+  with Wilson's (1927) score interval, which stays within 0 and 1, under
+  "Posttest proportion".
+* `plot_solomon_change()` left out a pretested group in which no
+  participant had both scores, and gave the other groups new colours. Such
+  a group is now drawn at posttest only and named in the caption, and
+  each group keeps its colour.
+* The help pages of `plot_solomon_means()`, `plot_solomon_change()`, and
+  `plot_solomon_design()` now say that each row is counted as one
+  independent participant: the functions cannot detect long data, with
+  one row per occasion, or clustered data.
+* Three alt texts in the vignettes described what their figures do not
+  draw: equivalence bounds (getting started), offsets of one standard
+  deviation either way (missing data; they run from -25 to +10 points,
+  about -2.4 to +1.0 standard deviations), and treatment effects where the
+  figure draws means (teaching). Each now describes its figure, with its
+  numbers.
+
 ## A newer version of R is required
 
 * solomonR now requires R 4.5.0 or later; it required R 4.1.0. R 4.5.0 is

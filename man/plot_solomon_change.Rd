@@ -56,7 +56,10 @@ and the figure labels it that way.
 Trajectories use pretested participants with both scores observed.
 Pretested participants whose pretest is incidentally missing are left out
 of the trajectories and counted in the caption, and are never imputed; see
-\code{\link[=check_solomon_missing]{check_solomon_missing()}}.
+\code{\link[=check_solomon_missing]{check_solomon_missing()}}. A pretested group in which no participant has
+both scores is drawn at posttest only, from its observed posttests, and
+the caption names it. Each group keeps its colour whichever groups are
+drawn.
 
 A change reading of this figure applies only to the pretested groups. The
 Solomon contrasts the package reports compare posttests, adjusting for the
@@ -65,6 +68,19 @@ behind each analysis.
 
 The caption is broken into lines for a figure at least 7 inches wide.
 }
+\section{Data the figure can draw}{
+
+Each row must be one participant's scores. The figure stops with an
+error of class \code{solomonR_summary_data_error} when every group has a
+single posttest, as in a table of group means: analyze such a table with
+\code{\link[=solomon_from_summary]{solomon_from_summary()}}. It cannot tell rows that repeat a participant
+(long data, with one row per occasion) or participants in clusters from
+independent participants: each row is counted as one participant in the
+caption, and the intervals assume independent participants. Give one row
+per participant, and for clustered data draw the figures of a fit made
+with \code{robust = "CR2"}, such as \code{\link[=plot_sensitization]{plot_sensitization()}}.
+}
+
 \section{Designs with several treatments}{
 
 For a Solomon N-group design, with k treatments and a control each with
