@@ -2,14 +2,15 @@
 
 ## solomonR (development version)
 
-### R 4.2 or later is required
+### A newer version of R is required
 
-- solomonR now requires R 4.2.0 or later; it required R 4.1.0. ggplot2,
-  which solomonR imports, imports S7, and S7 1.0.0 (released on CRAN on
-  November 19, 2026) requires R 4.2.0, so a new installation on R 4.1
-  could no longer install the current ggplot2. No code of solomonR
-  changes. The check of the oldest supported version of R now runs on R
-  4.2.
+- solomonR now requires R 4.5.0 or later; it required R 4.1.0. R 4.5.0
+  is now the minimum for all of the maintainer’s R packages. R 4.2.0
+  would already have been needed: ggplot2, which solomonR imports,
+  imports S7, and S7 1.0.0 (released on CRAN on November 19, 2026)
+  requires R 4.2.0, so a new installation on R 4.1 could no longer
+  install the current ggplot2. No code of solomonR changes. The check of
+  the oldest supported version of R now runs on R 4.5.0.
 
 ### Small-sample omnibus tests for designs with several treatments ([\#45](https://github.com/JUhalt/solomonR/issues/45))
 
@@ -2508,8 +2509,7 @@ what that code needs.
     interaction row agreed with Test A. With equal group sizes the two
     tables have the same sums of squares.
   - `$aov` still works, with a deprecation warning that says so, and
-    returns `anova`: the columns are no longer those of
-    [`broom::tidy()`](https://generics.r-lib.org/reference/tidy.html)
+    returns `anova`: the columns are no longer those of `broom::tidy()`
     (`term`, `df`, `sumsq`, `meansq`, `statistic`, `p.value`), and the
     last row is `Error`, not `Residuals`. `[["aov"]]` is `NULL`. A fit
     saved by an earlier version has no `anova` table, and `$aov` gives
@@ -2564,8 +2564,7 @@ what that code needs.
   - solomonR re-exports
     [`tidy()`](https://generics.r-lib.org/reference/tidy.html) from the
     generics package, so it works without broom attached, and
-    [`broom::tidy()`](https://generics.r-lib.org/reference/tidy.html)
-    uses the same methods.
+    `broom::tidy()` uses the same methods.
   - Results with no table of contrasts have no method:
     [`equivalence_solomon()`](https://juhalt.github.io/solomonR/reference/equivalence_solomon.md),
     [`perm_solomon()`](https://juhalt.github.io/solomonR/reference/perm_solomon.md),
