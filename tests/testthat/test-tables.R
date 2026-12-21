@@ -112,8 +112,9 @@ test_that("without dplyr, plot_solomon() returns the table that dplyr makes", {
   keep <- !(d$pretested == 0 & d$treat == 1)
   inputs <- list(
     standard = list(d$y_post, d$treat, d$pretested),
-    labels = list(d$y_post, ifelse(d$treat == 1, "T", "C"),
-                  factor(d$pretested, levels = c(1, 0))),
+    # Labels are refused since #198 (W2), as plot_solomon_means() refuses
+    # them without `control`; logical indicators are coded as 0/1.
+    logical = list(d$y_post, d$treat == 1, d$pretested == 1),
     unsorted = list(rev(d$y_post), rev(d$treat), rev(d$pretested)),
     integer = list(as.integer(round(d$y_post)), d$treat, d$pretested),
     # Means that keep a class, which dplyr kept.
