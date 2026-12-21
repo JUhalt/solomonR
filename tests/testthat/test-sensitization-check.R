@@ -331,9 +331,34 @@ test_that("several treatments give each comparison's gap and I against the contr
                without$effects[without$effects$contrast == "Pretest x Treatment",
                                c(.solomon_effect_columns[-1], "p.adjusted")],
                tolerance = 1e-12, ignore_attr = TRUE)
-  expect_equal(un$omnibus[2, ], without$omnibus[2, ], tolerance = 1e-12, ignore_attr = TRUE)
   expect_equal(un$effects[!pxt, ], fit$effects[!pxt, ], ignore_attr = TRUE)
   expect_identical(un$sensitization_check$contrast, "unadjusted")
+  # The omnibus row is computed by the rule of the fit's own tests (#45):
+  # the AHT test on HC2 under HC3 with the identity link, the AHT test of
+  # clubSandwich under CR2, and the model-based F test without robust
+  # covariance, each named in `method`; so the print keeps the heading of
+  # the AHT tests where every test is one. The other rows are the fit's.
+  d$site <- rep(seq_len(nrow(d) / 4), each = 4)
+  for (robust in c("HC3", "CR2", "none")) {
+    info <- robust
+    args <- list(y_post = d$y_post, treat = d$condition, pretested = d$pretested,
+                 control = "C", robust = robust, cluster = if (robust == "CR2") d$site)
+    un <- do.call(fit_solomon_glm, c(args, list(y_pre = d$y_pre,
+                                                sensitization_contrast = "unadjusted")))
+    adjusted <- do.call(fit_solomon_glm, c(args, list(y_pre = d$y_pre)))
+    without <- do.call(fit_solomon_glm, args)
+    num <- c("statistic", "df1", "df2", "p.value")
+    expect_identical(names(un$omnibus), names(without$omnibus), info = info)
+    expect_equal(un$omnibus[2, num], without$omnibus[2, num], tolerance = 1e-10,
+                 ignore_attr = TRUE, info = info)
+    expect_identical(un$omnibus[2, c("test", "reference", "method")],
+                     without$omnibus[2, c("test", "reference", "method")], info = info)
+    expect_identical(un$omnibus[-2, ], adjusted$omnibus[-2, ], info = info)
+    expect_identical(un$omnibus$method, rep(.omnibus_methods[[switch(
+      robust, HC3 = "aht_hc2", CR2 = "aht_cr2", none = "f_model")]], 4L), info = info)
+    expect_identical(aht_heading %in% utils::capture.output(print(un)), robust != "none",
+                     info = info)
+  }
 })
 
 test_that("sensitization_contrast = \"unadjusted\" fills the row of effects and says so", {
@@ -666,7 +691,7 @@ test_that("analysis_plan_solomon() states which Pretest x Treatment is primary",
 
 test_that("with the default, every element of the base's results is unchanged", {
   # fixtures/sensitization-base.rds holds results computed by the base of
-  # the implementing pull request (c1df6f8), before sensitization_contrast
+  # the implementing pull request (4f9df77), before sensitization_contrast
   # and sensitization_check were added; fixtures/sensitization-base.R made
   # it and defines the calls. Every element that the base returned must be
   # the same, with the default and with sensitization_contrast =

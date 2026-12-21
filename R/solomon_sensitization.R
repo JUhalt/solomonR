@@ -620,34 +620,9 @@
   row
 }
 
-# The omnibus Wald test of the comparator that every condition has the same
-# Pretest x Treatment (k constraints `L`, one row for each treatment
-# against the control), computed as for the fit's own omnibus tests: an F
-# test with the residual degrees of freedom, a chi-square test with a fixed
-# dispersion, or the HTZ test for CR2 (Pustejovsky & Tipton, 2018). NA
-# when a contrast depends on a participant at leverage 1 (issue #173).
-.comparator_omnibus <- function(cmp, L, robust, label) {
-  k <- nrow(L)
-  b <- as.numeric(L %*% stats::coef(cmp$fit))
-  W <- if (any(.hc3_undefined(cmp$hc3, L))) {
-    NA_real_
-  } else {
-    as.numeric(t(b) %*% solve(L %*% cmp$V %*% t(L), b))
-  }
-  if (robust == "CR2") {
-    wt <- .cr2_wald(L, cmp$fit_cr, cmp$V, cmp$cr2_basis)
-    data.frame(test = label, statistic = wt$Fstat, df1 = wt$df_num, df2 = wt$df_denom,
-               p.value = wt$p_val, reference = "F", stringsAsFactors = FALSE)
-  } else if (is.finite(cmp$df_model)) {
-    data.frame(test = label, statistic = W / k, df1 = k, df2 = cmp$df_model,
-               p.value = stats::pf(W / k, k, cmp$df_model, lower.tail = FALSE),
-               reference = "F", stringsAsFactors = FALSE)
-  } else {
-    data.frame(test = label, statistic = W, df1 = k, df2 = Inf,
-               p.value = stats::pchisq(W, k, lower.tail = FALSE),
-               reference = "chisq", stringsAsFactors = FALSE)
-  }
-}
+# The comparator's omnibus test of Pretest x Condition under
+# `sensitization_contrast = "unadjusted"` is computed by .omnibus_row(), as
+# the fit's own omnibus tests are.
 
 # ---- Reports (issue #143) --------------------------------------------------------
 

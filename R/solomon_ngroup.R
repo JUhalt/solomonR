@@ -1048,16 +1048,12 @@
   }
 
   # Omnibus tests that all conditions are equal on each contrast type: k
-  # constraints, one per treatment against the control. `method` names the
-  # test of each row (.omnibus_methods):
-  # - HC3 with a Gaussian family and the identity link: the AHT test of
-  #   Pustejovsky and Tipton (2018) on the HC2 covariance, with each
-  #   participant as a cluster (.aht_test(); issue #45, amendment 2);
-  # - HC3 with another family or link, and model-based covariance: the Wald
-  #   statistic W, as W / k on F(k, N - p), or on chi-square(k) when the
-  #   dispersion is fixed;
-  # - CR2: the AHT test of clubSandwich with the user's clusters
-  #   (.cr2_wald()).
+  # constraints, one per treatment against the control, each computed by
+  # .omnibus_row(), whose `method` names the test of each row
+  # (.omnibus_methods): the AHT test on HC2 under HC3 with a Gaussian
+  # family and the identity link (issue #45, amendment 2), the Wald test
+  # under HC3 otherwise and with model-based covariance, and the AHT test of
+  # clubSandwich under CR2.
   basis <- lapply(cond$treatments, function(t) {
     w <- stats::setNames(numeric(length(lev)), lev)
     w[t] <- 1
@@ -1073,50 +1069,23 @@
   aht <- robust == "HC3" && .aht_family(stats::family(fit))
   omnibus <- do.call(rbind, lapply(types, function(type) {
     L <- do.call(rbind, lapply(basis, `[[`, type))
-    omnibus_row <- function(statistic, df1, df2, p.value, reference, method) {
-      data.frame(test = omnibus_labels[[type]], statistic = statistic,
-                 df1 = df1, df2 = df2, p.value = p.value, reference = reference,
-                 method = .omnibus_methods[[method]], stringsAsFactors = FALSE)
-    }
-    if (robust == "CR2") {
-      wt <- .cr2_wald(L, fit_cr, vcovM, cr2_basis)
-      return(omnibus_row(wt$Fstat, wt$df_num, wt$df_denom, wt$p_val, "F", "aht_cr2"))
-    }
-    # Under HC3, the test is undefined when one of its contrasts depends on
-    # a participant at leverage 1 (issue #173): HC2 divides that
-    # participant's squared residual by 1 - h, as HC3 does by its square.
-    undefined <- any(.hc3_undefined(hc3, L))
-    if (aht) {
-      at <- if (undefined) {
-        list(statistic = NA_real_, df2 = NA_real_, p.value = NA_real_)
-      } else {
-        .aht_test(fit, L)
-      }
-      return(omnibus_row(at$statistic, k, at$df2, at$p.value, "F", "aht_hc2"))
-    }
-    b <- as.numeric(L %*% cf)
-    W <- if (undefined) {
-      NA_real_
-    } else {
-      as.numeric(t(b) %*% solve(L %*% vcovM %*% t(L), b))
-    }
-    if (is.finite(df_model)) {
-      omnibus_row(W / k, k, df_model, stats::pf(W / k, k, df_model, lower.tail = FALSE), "F",
-                  if (robust == "HC3") "wald_f_hc3" else "f_model")
-    } else {
-      omnibus_row(W, k, Inf, stats::pchisq(W, k, lower.tail = FALSE), "chisq",
-                  if (robust == "HC3") "wald_chisq_hc3" else "chisq_model")
-    }
+    .omnibus_row(omnibus_labels[[type]], fit, L, robust, vcovM, hc3, df_model, fit_cr,
+                 cr2_basis)
   }))
   rownames(omnibus) <- NULL
   # With `sensitization_contrast = "unadjusted"`, the omnibus test of
-  # Pretest x Condition is the comparator's (issue #143).
+  # Pretest x Condition is the comparator's, computed by the same rule as
+  # the fit's own tests, so that it is the test of fit_solomon_glm()
+  # without `y_pre` on the same participants (issue #143). Its warnings,
+  # that it is singular or has few degrees of freedom, are given below with
+  # the fit's.
   if (!is.null(y_pre) && sensitization_contrast == "unadjusted") {
     keep_terms <- .comparator_terms(cn)
     L <- do.call(rbind, lapply(basis, function(b) b[["Pretest x Treatment"]][keep_terms]))
     at_om <- omnibus$test == omnibus_labels[["Pretest x Treatment"]]
-    omnibus[at_om, ] <- .comparator_omnibus(cmp, L, robust,
-                                            omnibus_labels[["Pretest x Treatment"]])
+    omnibus[at_om, ] <- .omnibus_row(omnibus_labels[["Pretest x Treatment"]], cmp$fit, L,
+                                     robust, cmp$V, cmp$hc3, cmp$df_model, cmp$fit_cr,
+                                     cmp$cr2_basis)
   }
 
   # Pretest x Treatment adjusted and unadjusted for the pretest, with the
