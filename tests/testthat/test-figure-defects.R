@@ -64,3 +64,85 @@ test_that("plot_solomon() refuses a treat that is not coded 0/1 (W2)", {
   expect_error(suppressWarnings(plot_solomon(d$y_post, d$treat, d$pretested + 1)),
                "`pretested` must be coded 0/1")
 })
+
+# ---- W3: plot_sensitization() scale for a non-identity link ------------------
+
+test_that("plot_sensitization() names the link scale of a Gaussian log-link fit (W3)", {
+  fit <- fit_solomon_glm(y_post, treat, pretested, y_pre,
+                         family = stats::gaussian(link = "log"), data = solomon_example)
+  p <- plot_sensitization(fit)
+  expect_identical(p$labels$y, "Adjusted mean (log link scale)")
+  # The observed means, on the outcome's scale, are not drawn beside means
+  # on the log scale.
+  expect_length(p$layers, 3L)
+  expect_no_match(p$labels$caption, "Hollow points")
+
+  # An identity link keeps the outcome's scale, whatever the family.
+  identity <- fit_solomon_glm(y_post, treat, pretested, y_pre, data = solomon_example)
+  expect_identical(plot_sensitization(identity)$labels$y, "Adjusted posttest mean")
+})
+
+# ---- W4: observed means of the participants analyzed -------------------------
+
+test_that("plot_sensitization()'s observed means leave out those the fit dropped (W4)", {
+  d <- solomon_example
+  gone <- withr::with_seed(1610800, sample(which(d$pretested == 1), 8))
+  d$y_pre[gone] <- NA
+  # The fit warns of the pretests it leaves out.
+  fit <- suppressWarnings(
+    fit_solomon_glm(y_post, treat, pretested, y_pre, missing_pretest = "drop", data = d)
+  )
+  p <- plot_sensitization(fit)
+  observed <- p$layers[[4]]$data
+  analyzed <- !is.na(d$y_post) & (d$pretested == 0 | !is.na(d$y_pre))
+  for (i in seq_len(nrow(observed))) {
+    rows <- analyzed & d$treat == observed$treat[i] & d$pretested == observed$pretested[i]
+    expect_equal(observed$y[i], mean(d$y_post[rows]))
+  }
+  # The pretested means differ from those of all pretested participants.
+  pre_control <- observed$y[observed$pretested == 1 & observed$treat == 0]
+  expect_false(isTRUE(all.equal(pre_control, mean(d$y_post[d$pretested == 1 & d$treat == 0]))))
+})
+
+test_that("plot_sensitization()'s observed means with several treatments are of those analyzed (W4)", {
+  d <- mai2020
+  gone <- withr::with_seed(1610801, sample(which(d$pretested == 1 & !is.na(d$pre_behavior)), 10))
+  d$pre_behavior[gone] <- NA
+  fit <- suppressWarnings(
+    fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
+                    control = "Control", missing_pretest = "drop", data = d)
+  )
+  observed <- plot_sensitization(fit)$layers[[4]]$data
+  analyzed <- !is.na(d$post_behavior) & (d$pretested == 0 | !is.na(d$pre_behavior))
+  for (i in seq_len(nrow(observed))) {
+    rows <- analyzed & d$condition == observed$treat[i] & d$pretested == observed$pretested[i]
+    expect_equal(observed$y[i], mean(d$post_behavior[rows]), label = observed$treat[i])
+  }
+})
+
+# ---- W5: "p = 0.000" ---------------------------------------------------------
+
+test_that("plot_perm() gives a p-value below .001 as p < .001, never 0.000 (W5)", {
+  fit <- with(solomon_example, fit_solomon_glm(y_post, treat, pretested, y_pre))
+  perm <- perm_solomon(fit, reps = 19, seed = 1610802, return_dist = TRUE)
+  # With the default 5000 permutations and none as extreme, p = 1/5001.
+  perm$p_perm <- 1 / 5001
+  subtitle <- plot_perm(perm)$labels$subtitle
+  expect_match(subtitle, "permutation p < .001 (19 permutations)", fixed = TRUE)
+  expect_no_match(subtitle, "0.000", fixed = TRUE)
+  perm$p_perm <- 0.0234
+  expect_match(plot_perm(perm)$labels$subtitle, "permutation p = .023 ", fixed = TRUE)
+})
+
+test_that("plot_classic_flow() gives a p-value below .001 as p < .001 (W5)", {
+  d <- simulate_solomon(n = 60, delta = 2, seed = 1610803)
+  fit <- with(d, fit_solomon_classic(y_post, treat, pretested, y_pre))
+  expect_lt(min(vapply(fit$tests, function(t) {
+    if (is.null(t$result$p.value)) NA_real_ else as.numeric(t$result$p.value[1])
+  }, numeric(1)), na.rm = TRUE), 0.001)
+  p <- plot_classic_flow(fit)
+  i <- which(vapply(p$layers, function(l) class(l$geom)[1], character(1)) == "GeomLabel")
+  labels <- p$layers[[i[1]]]$data$label
+  expect_true(any(grepl("(p < .001)", labels, fixed = TRUE)))
+  expect_false(any(grepl("0.000", labels, fixed = TRUE)))
+})

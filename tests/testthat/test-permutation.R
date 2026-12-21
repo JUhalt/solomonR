@@ -1348,7 +1348,7 @@ test_that("z_perm has one entry per draw, and plot_perm() and print() read it (#
     expect_true("  The observed statistic is infinite: in an arm the contrast uses, the outcome is at" %in% out)
     pl <- plot_perm(p)
     expect_identical(subtitle(without_p(p)), pl$labels$subtitle)
-    expect_match(pl$labels$subtitle, sprintf("permutation p = %.3f (199 permutations)", p$p_perm), fixed = TRUE)
+    expect_match(pl$labels$subtitle, sprintf("permutation %s (199 permutations)", .apa_p(p$p_perm, md = FALSE)), fixed = TRUE)
     expect_identical(pl$labels$caption, sprintf(paste0(
       "%d of 199 permuted statistics are infinite (an emptied or constant arm, or separation) and ",
       "are counted, not drawn; the observed statistic is infinite."), sum(emptied)))
@@ -1364,15 +1364,15 @@ test_that("z_perm has one entry per draw, and plot_perm() and print() read it (#
   obj <- structure(list(contrast = tu, statistic = "difference", level = "participant", z_obs = 0.1,
                         exact = FALSE, z_perm = c(Inf, NA, 0.1 - 5e-11, 0.05),
                         tie_tolerance = 1e-10, tie_scale = 1), class = "solomon_perm")
-  expect_match(subtitle(obj), "permutation p = 0.750 (3 permutations)", fixed = TRUE)
+  expect_match(subtitle(obj), "permutation p = .750 (3 permutations)", fixed = TRUE)
   expect_identical(plot_perm(obj)$labels$caption, paste0(
     "1 of 3 permuted statistics are infinite (an emptied or constant arm, or separation) and are ",
     "counted, not drawn."))
   expect_length(plot_perm(obj)$layers, 2)
   # A window of 1e-12, or the unit floor 0 (the unit is then 0.1), leaves the
   # near value out.
-  expect_match(subtitle(modifyList(obj, list(tie_tolerance = 1e-12))), "p = 0.500", fixed = TRUE)
-  expect_match(subtitle(modifyList(obj, list(tie_scale = 0))), "p = 0.500", fixed = TRUE)
+  expect_match(subtitle(modifyList(obj, list(tie_tolerance = 1e-12))), "p = .500", fixed = TRUE)
+  expect_match(subtitle(modifyList(obj, list(tie_scale = 0))), "p = .500", fixed = TRUE)
   # An object saved before #134 records neither: 1e-10, and the largest
   # permuted difference (here 0.1 - 5e-11) as the unit, so the near value is
   # left out, as plot_perm() at 70022ef left it out. Differences of order
@@ -1381,13 +1381,13 @@ test_that("z_perm has one entry per draw, and plot_perm() and print() read it (#
   old <- obj[setdiff(names(obj), c("tie_tolerance", "tie_scale"))]
   class(old) <- "solomon_perm"
   old$z_perm <- c(0.1 - 5e-11, 0.05)
-  expect_match(subtitle(old), "permutation p = 0.333 (2 permutations)", fixed = TRUE)
+  expect_match(subtitle(old), "permutation p = .333 (2 permutations)", fixed = TRUE)
   small <- modifyList(old, list(z_obs = 3e-12, z_perm = c(1, -2, 0.5, 2.5, -1, 0.2) * 1e-12))
-  expect_match(subtitle(small), "permutation p = 0.143 (6 permutations)", fixed = TRUE)
+  expect_match(subtitle(small), "permutation p = .143 (6 permutations)", fixed = TRUE)
   # Every allocation used: b / M, the observed allocation among them.
   ex <- structure(list(contrast = tu, statistic = "studentized", level = "cluster", z_obs = 2,
                        exact = TRUE, z_perm = c(2, -2, 1, 0.5)), class = "solomon_perm")
-  expect_match(subtitle(ex), "permutation p = 0.500 (all 4 allocations)", fixed = TRUE)
+  expect_match(subtitle(ex), "permutation p = .500 (all 4 allocations)", fixed = TRUE)
 
   # The print lines, in full.
   obj <- structure(list(contrast = tu, statistic = "studentized", level = "participant",

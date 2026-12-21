@@ -153,12 +153,13 @@ plot_classic_flow <- function(fit = NULL, flow = c("1988", "1990", "1995")) {
       if (is.null(result) || is.null(result$p.value)) NA_real_ else as.numeric(result$p.value[1])
     }, numeric(1))
     # The p-value goes on the first line, beside the test's name, so that a
-    # visited node is no taller than the others.
+    # visited node is no taller than the others. A p below .001 is given as
+    # "p < .001", never "p = 0.000" (W5 of issue #198).
     first_break <- regexpr("\n", nodes$label, fixed = TRUE)
     nodes$label <- ifelse(
       nodes$visited & !is.na(p_values),
       paste0(substr(nodes$label, 1L, first_break - 1L),
-             sprintf(" (p = %s)", formatC(p_values, format = "f", digits = 3)),
+             sprintf(" (%s)", vapply(p_values, .apa_p, character(1), md = FALSE)),
              substring(nodes$label, first_break)),
       nodes$label
     )
