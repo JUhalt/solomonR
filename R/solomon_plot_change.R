@@ -29,7 +29,7 @@
 #' of the trajectories and counted in the caption, and are never imputed; see
 #' [check_solomon_missing()]. A pretested group in which no participant has
 #' both scores is drawn at posttest only, from its observed posttests, and
-#' the caption names it. Each group keeps its colour whichever groups are
+#' the caption names it. Each group keeps its color whichever groups are
 #' drawn.
 #'
 #' A change reading of this figure applies only to the pretested groups. The

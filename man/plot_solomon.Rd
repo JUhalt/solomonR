@@ -41,10 +41,10 @@ draws in base graphics and returns the cell summaries invisibly.
 several treatments, use \code{\link[=plot_solomon_means]{plot_solomon_means()}} with \code{control}.
 
 The pretested groups are drawn on the left and the unpretested groups on
-the right, each labelled by its own codes: "Pre" or "Un" from
-\code{pretested}, and "C" or "T" from \code{treat}. Before solomonR 0.9.0 the
+the right, each labeled by its own codes: \code{"Pre"} or \code{"Un"} from
+\code{pretested}, and \code{"C"} or \code{"T"} from \code{treat}. Before solomonR 0.9.0 the
 labels were set in a fixed order over cells sorted by their values, so
-that "Pre" stood over the unpretested groups, and "C" over whichever
+that \code{"Pre"} stood over the unpretested groups, and \code{"C"} over whichever
 condition sorted first (issue #198).
 }
 \examples{

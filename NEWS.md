@@ -5,8 +5,8 @@
 These are the defects W1 to W8 of the figures record (#198), which showed
 something false whatever is decided about the figures' design.
 
-* `plot_solomon()` (deprecated) set its labels Pre:C, Pre:T, Un:C, and
-  Un:T in a fixed order over cells sorted by their values, so "Pre" stood
+* `plot_solomon()` (deprecated) set its labels `Pre:C`, `Pre:T`, `Un:C`,
+  and `Un:T` in a fixed order over cells sorted by their values, so "Pre" stood
   over the unpretested groups, and "C" over whichever condition sorted
   first. Each label now comes from its own cell, and the pretested groups
   are drawn on the left, as in `plot_solomon_means()`. `treat` and
@@ -18,7 +18,7 @@ something false whatever is decided about the figures' design.
 * `plot_sensitization()` took the scale from the family, not the link, so
   a Gaussian fit with a log link was drawn on the log scale under
   "Adjusted posttest mean", beside observed means on the outcome's scale.
-  A fit whose link is not the identity is now labelled with its link
+  A fit whose link is not the identity is now labeled with its link
   scale and drawn without observed means; a fit with the identity link,
   of any family, keeps the outcome's scale.
 * The observed means of `plot_sensitization()` included participants the
@@ -46,9 +46,9 @@ something false whatever is decided about the figures' design.
   with Wilson's (1927) score interval, which stays within 0 and 1, under
   "Posttest proportion".
 * `plot_solomon_change()` left out a pretested group in which no
-  participant had both scores, and gave the other groups new colours. Such
+  participant had both scores, and gave the other groups new colors. Such
   a group is now drawn at posttest only and named in the caption, and
-  each group keeps its colour.
+  each group keeps its color.
 * The help pages of `plot_solomon_means()`, `plot_solomon_change()`, and
   `plot_solomon_design()` now say that each row is counted as one
   independent participant: the functions cannot detect long data, with

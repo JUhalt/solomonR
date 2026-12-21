@@ -10,10 +10,10 @@
 #' several treatments, use [plot_solomon_means()] with `control`.
 #'
 #' The pretested groups are drawn on the left and the unpretested groups on
-#' the right, each labelled by its own codes: "Pre" or "Un" from
-#' `pretested`, and "C" or "T" from `treat`. Before solomonR 0.9.0 the
+#' the right, each labeled by its own codes: `"Pre"` or `"Un"` from
+#' `pretested`, and `"C"` or `"T"` from `treat`. Before solomonR 0.9.0 the
 #' labels were set in a fixed order over cells sorted by their values, so
-#' that "Pre" stood over the unpretested groups, and "C" over whichever
+#' that `"Pre"` stood over the unpretested groups, and `"C"` over whichever
 #' condition sorted first (issue #198).
 #'
 #' @param y Numeric vector of posttest scores.

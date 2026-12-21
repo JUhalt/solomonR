@@ -82,6 +82,14 @@ test_that("plot_sensitization() names the link scale of a Gaussian log-link fit 
   expect_identical(plot_sensitization(identity)$labels$y, "Adjusted posttest mean")
 })
 
+test_that("plot_sensitization() names the link scale with several treatments (W3)", {
+  fit <- fit_solomon_glm(post_behavior, condition, pretested, pre_behavior, control = "Control",
+                         family = stats::gaussian(link = "log"), data = mai2020)
+  p <- plot_sensitization(fit)
+  expect_identical(p$labels$y, "Adjusted mean (log link scale)")
+  expect_length(p$layers, 3L)
+})
+
 # ---- W4: observed means of the participants analyzed -------------------------
 
 test_that("plot_sensitization()'s observed means leave out those the fit dropped (W4)", {
@@ -226,6 +234,11 @@ test_that("plot_solomon_change() keeps a pretested group with no pretests, in it
                fixed = TRUE)
   # Every group keeps the colour it has in the full figure.
   after <- colours(p)
+  expect_identical(after, colours(full)[names(after)])
+  # A group with no participants at all leaves the others' colours as they are.
+  d <- solomon_example[!(solomon_example$pretested == 0 & solomon_example$treat == 1), ]
+  after <- colours(plot_solomon_change(y_post, treat, pretested, y_pre, data = d))
+  expect_length(after, 3L)
   expect_identical(after, colours(full)[names(after)])
 })
 

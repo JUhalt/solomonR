@@ -280,8 +280,8 @@
     design <- .glm_cell_means_design(fit)
     family <- stats::family(fit$model)
     # The link, not the family, decides the scale: a Gaussian model with a log
-  # link has its means on the log scale (W3 of issue #198).
-  link_scale <- !identical(family$link, "identity")
+    # link has its means on the log scale (W3 of issue #198).
+    link_scale <- !identical(family$link, "identity")
     return(list(
       adjusted = cbind(design$cells, .glm_linear_combination(fit, design$L)),
       pretest_mean = design$pretest_mean,
