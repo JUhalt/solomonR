@@ -32,6 +32,13 @@ summary.solomon_glm <- function(object, digits = 3, ...) {
       res[name] <- list(object[[name]])
     }
   }
+  # The participants left out for a missing covariate (issue #193), for the
+  # block printed when there is one. Fits without covariates, and fits made
+  # by earlier versions, have none.
+  if (!is.null(object$n_missing_covariate)) {
+    res$n_missing_covariate <- object$n_missing_covariate
+    res$missing_covariates <- object$missing_covariates
+  }
   class(res) <- "summary.solomon_glm"
   res
 }
@@ -47,6 +54,7 @@ print.summary.solomon_glm <- function(x, digits = 3, ...) {
   .glm_pretest_note(x, digits)
   .center_output(x, digits)
   .missing_pretest_output(x, digits)
+  .missing_covariate_output(x)
   invisible(x)
 }
 
