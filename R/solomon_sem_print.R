@@ -22,8 +22,11 @@
 # are not shown: their SRMR counts the four mean residuals, which are 0, and
 # all three indices are NA in some fits, where lavaan cannot compute its
 # robust CFI. Without the model or without lavaan the test cannot be read,
-# and the print says so. `df` is the stored degrees of freedom; `p_fmt`
-# formats the p-value as the rest of the print does.
+# and the print says so. When lavaan cannot compute the test (very small
+# groups under MLR), the print says so and still gives the SRMR, as the
+# report does. `df` is the stored degrees of freedom; `p_fmt` formats the
+# p-value as the rest of the print does, and the relation is written once,
+# "p<.001" or "p=0.123", as the print of solomon_from_summary() writes it.
 .sem_print_constraint <- function(fit, df, p_fmt) {
   if (!inherits(fit, "lavaan") || !requireNamespace("lavaan", quietly = TRUE)) {
     return(sprintf(paste0(
@@ -34,9 +37,16 @@
   scaled <- .sem_scaled(fit)
   m <- .sem_constraint_measures(fit, scaled)
   srmr <- if (is.na(m[["srmr"]])) "SRMR could not be computed" else sprintf("SRMR=%.3f", m[["srmr"]])
-  c(sprintf("Fit: test of the equal-variance constraint, %schi-square=%.2f, df=%s, p=%s; %s\n",
-            if (scaled) "scaled " else "", m[["chisq"]], .apa_df(m[["df"]]), p_fmt(m[["pvalue"]]),
-            srmr),
+  test <- if (.sem_constraint_tested(m)) {
+    p <- p_fmt(m[["pvalue"]])
+    sprintf("test of the equal-variance constraint, %schi-square=%.2f, df=%s, %s",
+            if (scaled) "scaled " else "", m[["chisq"]], .apa_df(m[["df"]]),
+            if (startsWith(p, "<")) paste0("p", p) else paste0("p=", p))
+  } else {
+    sprintf("lavaan could not compute the %stest of the equal-variance constraint (df=%s)",
+            if (scaled) "scaled " else "", .apa_df(df))
+  }
+  c(sprintf("Fit: %s; %s\n", test, srmr),
     "CFI and RMSEA are not shown for this model; see ?fit_solomon_sem.\n\n")
 }
 

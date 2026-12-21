@@ -1182,7 +1182,8 @@
     # and the model has 3 degrees of freedom. Its fit is reported as the test
     # of that constraint and the SRMR, without the CFI and RMSEA (issue
     # #161); see .sem_constraint_sentence().
-    refs <- c(refs, "kenny2015", "widaman2003", "shi2022", "maydeuolivares2018", "hu1999")
+    refs <- c(refs, "kenny2015", "widaman2003", "shi2022", "maydeuolivares2017",
+              "maydeuolivares2018", "hu1999", "shi2018")
     constraint <- .sem_constraint_sentence(fp, est$scaled, digits, md)
     "A four-group mean-structure structural equation model, with the posttest variances constrained to be equal across the groups, estimated the posttest means of the Solomon groups."
   }
@@ -1192,10 +1193,10 @@
       method,
       "The model's chi-square test compares it with the same model with a separate posttest variance in each group, so it tests the equal-variance constraint.",
       "The CFI and RMSEA are not reported: with one observed variable, the CFI's baseline model is that model with separate variances, an improper comparison model (Widaman & Thompson, 2003), and the RMSEA is not recommended with so few degrees of freedom (Kenny et al., 2015).",
-      "As for other models whose means are free (Shi et al., 2022), the SRMR counts only the residuals of the variances, since the four mean residuals are 0.",
+      "As Shi et al. (2022) do for models with free means, the SRMR counts only the residuals of the variances, since the four mean residuals are 0.",
       "It is therefore the mean, weighted by group size, of the absolute difference between each group's posttest variance and the common variance, relative to the group's variance.",
-      "It is the sample SRMR, a standardized measure of the size of the misfit that is biased upward, especially in small samples (Maydeu-Olivares et al., 2018).",
-      "No cutoff is applied to it: the cutoffs of Hu and Bentler (1999) and Shi et al. (2022) come from studies of factor models."
+      "It is the sample SRMR, an overall effect size of the misfit (Maydeu-Olivares, 2017) that is biased upward, especially in small samples (Maydeu-Olivares et al., 2018; Shi et al., 2022).",
+      "No cutoff is applied to it: the cutoffs of Hu and Bentler (1999) and Shi et al. (2018) come from studies of factor models."
     )
   }
   eff <- as.data.frame(fit$effects)
@@ -1238,8 +1239,8 @@
 # especially with small samples; this model always has 3.
 #
 # The SRMR is given beside the test, as lavaan's srmr_bentler_nomean: the
-# SRMR of the variances and covariances only (Maydeu-Olivares et al., 2018),
-# which Shi et al. (2022) use for models whose means are free. Each group's
+# SRMR of the variances and covariances only, which Shi et al. (2022, note
+# 4) use for models with a saturated mean structure. Each group's
 # mean is free here, and with one observed variable its maximum likelihood
 # estimate is the group's observed mean whatever the variance, so the four
 # mean residuals are 0. lavaan's default SRMR counts them, which only
@@ -1249,7 +1250,10 @@
 # lavaan's srmr_mplus standardizes each mean by the sample and by the model
 # standard deviation, so its mean residuals are not 0 and change with the
 # origin of the posttest scale; the correlation residuals (CRMR) do not
-# exist with one variable. No cutoff is applied; see ?fit_solomon_sem.
+# exist with one variable. No cutoff is applied; see ?fit_solomon_sem. The
+# SRMR is not bounded by 1 (the term of a group whose variance is a third of
+# the common variance is 2), so it keeps its leading zero (APA 7), unlike
+# the SRMR of the latent models.
 #
 # Only the test's own measures and the SRMR are asked of lavaan, each on its
 # own, so the sentence is written also when lavaan cannot compute the fit
@@ -1259,19 +1263,35 @@
 # some fits under either estimator, and .sem_fit_measures() then stores NA
 # for all three indices. The tests of #161 check one such fit. lavaan
 # computed this SRMR in every fit checked for #161; if it cannot, the
-# sentence says so rather than giving a number.
+# sentence says so rather than giving a number. With very small groups
+# under MLR, lavaan can return NA for the scaled chi-square and its p-value
+# (in the tests of #161, groups of 3 to 39 posttests); the sentence then
+# says that lavaan could not compute the test, and still gives the SRMR.
 .sem_constraint_sentence <- function(fit, scaled, digits, md) {
   m <- .sem_constraint_measures(fit, scaled)
+  test <- paste0(if (scaled) "scaled " else "", "test of the equal-variance constraint")
+  if (!.sem_constraint_tested(m)) {
+    return(if (is.na(m[["srmr"]])) {
+      sprintf("Neither the %s nor the SRMR could be computed by lavaan.", test)
+    } else {
+      sprintf("The %s could not be computed by lavaan; the SRMR was %s.", test,
+              .apa_num(m[["srmr"]], 3))
+    })
+  }
   srmr <- if (is.na(m[["srmr"]])) {
     "lavaan could not compute the SRMR"
   } else {
-    paste("the SRMR was", .apa_unit(m[["srmr"]]))
+    paste("the SRMR was", .apa_num(m[["srmr"]], 3))
   }
   sprintf("The test of the equal-variance constraint gave %s%s, %s; %s.",
           if (scaled) "a scaled " else "",
           .apa_omnibus(m[["chisq"]], m[["df"]], NA, "chisq", md, digits),
           .apa_p(m[["pvalue"]], md), srmr)
 }
+
+# Whether lavaan computed the test of the equal-variance constraint: its
+# statistic, degrees of freedom, and p-value are all finite (issue #161).
+.sem_constraint_tested <- function(m) all(is.finite(m[c("chisq", "df", "pvalue")]))
 
 # The measures that the report and the print of the equal-variance model
 # give (issue #161): its chi-square test, scaled when `scaled`, and the SRMR

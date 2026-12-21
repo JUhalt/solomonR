@@ -108,40 +108,46 @@ freedom, especially with small samples, and estimating instead the
 parameters that the model leaves out: here, a separate posttest variance
 in each group, as the default \code{equal_var = FALSE} does.
 
-The SRMR is lavaan's \code{srmr_bentler_nomean}: the SRMR of the variances and
-covariances (Maydeu-Olivares et al., 2018), which Shi et al. (2022) use
-for models whose means are free. Each group's mean is free here, and with
-one observed variable its maximum likelihood estimate is the group's
-observed mean, whatever the variance, so the four mean residuals are 0
-and are not counted. The SRMR is then
+The SRMR is lavaan's \code{srmr_bentler_nomean}: the SRMR of the residual
+variances and covariances only, which Shi et al. (2022) use for models
+with free means (a saturated mean structure). Each group's mean is free
+here, and with one observed variable its maximum likelihood estimate is
+the group's observed mean, whatever the variance, so the four mean
+residuals are 0 and are not counted. The SRMR is then
 \eqn{\sum_g (n_g / N) |s^2_g - \hat\sigma^2| / s^2_g}{sum_g (n_g / N) |s2_g - v| / s2_g}:
 the mean, weighted by group size, of the absolute difference between
 each group's posttest variance (with divisor \eqn{n_g}) and the common
-variance, relative to the group's variance. It describes, on a
-standardized scale, the differences among the variances that the test
-tests. It is the sample SRMR, which is biased upward, especially in small
-samples (Maydeu-Olivares et al., 2018): it is above 0 whenever the
-groups' variances differ, as they do by chance even when the population
-variances are equal. Maydeu-Olivares et al. recommend an asymptotically
-unbiased estimate instead. lavaan computes that estimate for each group
-separately, from the group's single residual, and in two of the four
-groups of \link{solomon_example} it is 0; the package does not report it. No
-cutoff is applied to the SRMR. The cutoffs of Hu and Bentler (1999) come
-from factor models with misspecified factor covariances or loadings, and
-those that Shi et al. (2022) apply depend on the indicators' average
-communality, which this model, with no factor, does not have.
+variance, relative to the group's variance. It summarizes, as an overall
+effect size of the misfit (Maydeu-Olivares, 2017), the differences among
+the variances that the test tests. It is not bounded by 1: the term of a
+group whose variance is a third of the common variance is 2, so the
+report and the print give it with its leading zero (0.305 on
+\link{solomon_example}). It is
+the sample SRMR, which is biased upward, especially in small samples
+(Maydeu-Olivares et al., 2018; Shi et al., 2022): it is above 0 whenever
+the groups' variances differ, as they do by chance even when the
+population variances are equal. Shi et al. (2022) found that an
+asymptotically unbiased estimate comes closer to the population value in
+small samples. lavaan computes that estimate for each group separately,
+from the group's single residual, and in two of the four groups of
+\link{solomon_example} it is 0; the package does not report it. No cutoff is
+applied to the SRMR. The cutoffs of Hu and Bentler (1999) come from
+factor models with misspecified factor covariances or loadings, and those
+that Shi et al. (2018) proposed, which Shi et al. (2022) describe, scale
+with the average \eqn{R^2}{R2} of the indicators, their communality,
+which this model, with no factor, does not have.
 
 \code{fitmeasures} still holds lavaan's default CFI, RMSEA, and SRMR. Its SRMR
 counts the four mean residuals, so it is the SRMR above divided by
-\eqn{\sqrt{2}}{sqrt(2)}: .216 against .305 on \link{solomon_example}. In some
-fits, under either estimator and whatever the chi-square, all three are
-\code{NA}. The model is fitted by full-information maximum likelihood, so
+\eqn{\sqrt{2}}{sqrt(2)}: 0.216 against 0.305 on \link{solomon_example}. In
+some fits, under either estimator and whatever the chi-square, all three
+are \code{NA}. The model is fitted by full-information maximum likelihood, so
 lavaan also computes robust versions of the CFI, whose correction for the
 baseline model divides by that model's 0 degrees of freedom; when that
 computation fails, \code{fit_solomon_sem()} stores \code{NA} for the three indices.
 The report and the print ask lavaan only for the test and the SRMR, so
-they give both in either case. If lavaan cannot compute the SRMR, they
-say so.
+they give both in either case. If lavaan cannot compute the SRMR, or,
+with very small groups under MLR, the scaled test, they say so.
 
 The contrasts of the four-group model are unadjusted posttest mean
 differences, whereas the ANCOVA mode adjusts for the pretest within the
@@ -199,6 +205,10 @@ Kenny, D. A., Kaniskan, B., & McCoach, D. B. (2015). The performance of
 RMSEA in models with small degrees of freedom. \emph{Sociological Methods &
 Research, 44}(3), 486–507. https://doi.org/10.1177/0049124114543236
 
+Maydeu-Olivares, A. (2017). Assessing the size of model misfit in
+structural equation models. \emph{Psychometrika, 82}(3), 533–558.
+https://doi.org/10.1007/s11336-016-9552-7
+
 Maydeu-Olivares, A., Shi, D., & Rosseel, Y. (2018). Assessing fit in
 structural equation models: A Monte-Carlo evaluation of RMSEA versus SRMR
 confidence intervals and tests of close fit. \emph{Structural Equation
@@ -215,6 +225,11 @@ Rubin, D. B. (1976). Inference and missing data. \emph{Biometrika, 63}(3),
 Shi, D., DiStefano, C., Maydeu-Olivares, A., & Lee, T. (2022). Evaluating
 SEM model fit with small degrees of freedom. \emph{Multivariate Behavioral
 Research, 57}(2–3), 179–207. https://doi.org/10.1080/00273171.2020.1868965
+
+Shi, D., Maydeu-Olivares, A., & DiStefano, C. (2018). The relationship
+between the standardized root mean square residual and model
+misspecification in factor analysis models. \emph{Multivariate Behavioral
+Research, 53}(5), 676–694. https://doi.org/10.1080/00273171.2018.1476221
 
 Widaman, K. F., & Thompson, J. S. (2003). On specifying the null model
 for incremental fit indices in structural equation modeling.

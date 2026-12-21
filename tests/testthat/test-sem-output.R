@@ -103,24 +103,29 @@ test_that("report_solomon() of a latent result without its model stops with a me
 # The sentences on the SRMR that the method statement of the equal-variance
 # model ends with (issue #161, decided on 2026-11-22).
 srmr_method <- paste(
-  "As for other models whose means are free (Shi et al., 2022), the SRMR counts only the",
-  "residuals of the variances, since the four mean residuals are 0. It is therefore the mean,",
-  "weighted by group size, of the absolute difference between each group's posttest variance",
-  "and the common variance, relative to the group's variance. It is the sample SRMR, a",
-  "standardized measure of the size of the misfit that is biased upward, especially in small",
-  "samples (Maydeu-Olivares et al., 2018). No cutoff is applied to it: the cutoffs of Hu and",
-  "Bentler (1999) and Shi et al. (2022) come from studies of factor models."
+  "As Shi et al. (2022) do for models with free means, the SRMR",
+  "counts only the residuals of the variances, since the four mean residuals are 0. It is",
+  "therefore the mean, weighted by group size, of the absolute difference between each group's",
+  "posttest variance and the common variance, relative to the group's variance. It is the sample",
+  "SRMR, an overall effect size of the misfit (Maydeu-Olivares, 2017) that is biased upward,",
+  "especially in small samples (Maydeu-Olivares et al., 2018; Shi et al., 2022). No cutoff is",
+  "applied to it: the cutoffs of Hu and Bentler (1999) and Shi et al. (2018) come from studies",
+  "of factor models."
 )
 # The references that the report of the equal-variance model adds to those
 # of the model with free variances.
-srmr_keys <- c("kenny2015", "widaman2003", "shi2022", "maydeuolivares2018", "hu1999")
+srmr_keys <- c("kenny2015", "widaman2003", "shi2022", "maydeuolivares2017", "maydeuolivares2018",
+               "hu1999", "shi2018")
+# The SRMR of the equal-variance model as the report and the print give it:
+# three decimals and, since it is not bounded by 1, its leading zero (APA 7).
+srmr_text <- function(x) sprintf("%.3f", x)
 
 test_that("with equal_var = TRUE the report gives the test of the equal-variance constraint and the SRMR, without the CFI and RMSEA", {
   skip_if_not_installed("lavaan")
-  # An APA p-value, an APA value below 1, and the estimator's description,
-  # computed independently of the package's formatter.
+  # An APA p-value, the SRMR, and the estimator's description, computed
+  # independently of the package's formatter.
   apa_p <- function(p) if (p < .001) "< .001" else paste("=", sub("^0", "", sprintf("%.3f", p)))
-  apa_unit <- function(x) sub("^0", "", sprintf("%.3f", x))
+  apa_unit <- srmr_text
   estimator_text <- c(
     MLR = paste(
       "maximum likelihood with Huber-White robust standard errors and a scaled test statistic",
@@ -203,8 +208,7 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
       "The test of the equal-variance constraint gave %s*\u03c7*\u00b2(3) = %.2f, *p* %s; the SRMR was %s.",
       if (scaled) "a scaled " else "", stat, apa_p(p), apa_unit(srmr)
     ), info = est)
-    # digits sets the decimals of the test's statistic; the SRMR keeps three,
-    # as in the reports of the latent models.
+    # digits sets the decimals of the test's statistic; the SRMR keeps three.
     expect_identical(report_solomon(fit, digits = 3)$results[1], sprintf(
       "The test of the equal-variance constraint gave %s\u03c7\u00b2(3) = %.3f, p %s; the SRMR was %s.",
       if (scaled) "a scaled " else "", stat, apa_p(p), apa_unit(srmr)
@@ -279,7 +283,7 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
 test_that("with equal_var = TRUE the SRMR leaves out the mean residuals, and the print gives the test and the SRMR as the report does", {
   skip_if_not_installed("lavaan")
   # The p-value as the print and as the report give it.
-  p_print <- function(p) if (p < .001) "<.001" else sprintf("%.3f", p)
+  p_print <- function(p) if (p < .001) "p<.001" else sprintf("p=%.3f", p)
   apa_p <- function(p) if (p < .001) "< .001" else paste("=", sub("^0", "", sprintf("%.3f", p)))
   # Unequal group sizes, so that the weights of the groups differ, and
   # missing posttests.
@@ -339,7 +343,7 @@ test_that("with equal_var = TRUE the SRMR leaves out the mean residuals, and the
     # mean residuals, with no CFI or RMSEA, and the report the same values.
     out <- printed(fit)
     expect_identical(out[3:5], c(
-      sprintf("Fit: test of the equal-variance constraint, %schi-square=%.2f, df=3, p=%s; SRMR=%.3f",
+      sprintf("Fit: test of the equal-variance constraint, %schi-square=%.2f, df=3, %s; SRMR=%.3f",
               if (scaled) "scaled " else "", fm[[1]], p_print(fm[[2]]), fm[["srmr_bentler_nomean"]]),
       "CFI and RMSEA are not shown for this model; see ?fit_solomon_sem.",
       ""
@@ -347,8 +351,7 @@ test_that("with equal_var = TRUE the SRMR leaves out the mean residuals, and the
     expect_false(any(grepl("CFI=|RMSEA=", out)), info = info)
     expect_identical(suppressWarnings(report_solomon(fit))$results[1], sprintf(
       "The test of the equal-variance constraint gave %s\u03c7\u00b2(3) = %.2f, p %s; the SRMR was %s.",
-      if (scaled) "a scaled " else "", fm[[1]], apa_p(fm[[2]]),
-      sub("^0", "", sprintf("%.3f", fm[["srmr_bentler_nomean"]]))
+      if (scaled) "a scaled " else "", fm[[1]], apa_p(fm[[2]]), srmr_text(fm[["srmr_bentler_nomean"]])
     ), info = info)
     # A result saved before the estimator was stored reads it from the
     # model; a result without the model cannot give the test.
@@ -396,4 +399,91 @@ test_that("with equal_var = TRUE, when lavaan cannot compute the SRMR the report
       }, .sem_srmr_nomean = failures[[failure]])
     }
   }
+})
+
+test_that("with equal_var = TRUE, when lavaan cannot compute the test of the constraint the report and the print say so", {
+  skip_if_not_installed("lavaan")
+  # The measures that lavaan returns are replaced: a test whose statistic,
+  # degrees of freedom, or p-value is missing or not finite, with and
+  # without the SRMR; and a test with p < .001 and an SRMR above 1, which
+  # keeps its leading digit (review 4 of #161).
+  srmr <- 0.30534
+  untested <- list(
+    chisq = c(chisq = NA, df = 3, pvalue = NA, srmr = srmr),
+    chisq_only = c(chisq = NaN, df = 3, pvalue = 0.2, srmr = srmr),
+    df_only = c(chisq = 4.5, df = NA, pvalue = 0.2, srmr = srmr),
+    pvalue_only = c(chisq = 4.5, df = 3, pvalue = NA, srmr = srmr),
+    neither = c(chisq = NA, df = 3, pvalue = NA, srmr = NA)
+  )
+  for (est in c("MLR", "ML")) {
+    scaled <- est == "MLR"
+    test <- paste0(if (scaled) "scaled " else "", "test of the equal-variance constraint")
+    fit <- suppressWarnings(fit_solomon_sem(y_post, treat, pretested, equal_var = TRUE,
+                                            estimator = est, data = solomon_example))
+    for (case in names(untested)) {
+      info <- paste(est, case)
+      with_mocked_bindings({
+        report <- if (case == "neither") {
+          sprintf("Neither the %s nor the SRMR could be computed by lavaan.", test)
+        } else {
+          sprintf("The %s could not be computed by lavaan; the SRMR was 0.305.", test)
+        }
+        expect_identical(report_solomon(fit)$results[1], report, info = info)
+        expect_identical(report_solomon(fit, format = "markdown")$results[1], report, info = info)
+        expect_identical(printed(fit)[3:4], c(
+          sprintf("Fit: lavaan could not compute the %s (df=3); %s", test,
+                  if (case == "neither") "SRMR could not be computed" else "SRMR=0.305"),
+          "CFI and RMSEA are not shown for this model; see ?fit_solomon_sem."
+        ), info = info)
+      }, .sem_constraint_measures = function(fit, scaled) untested[[case]])
+    }
+    with_mocked_bindings({
+      expect_identical(report_solomon(fit)$results[1], sprintf(
+        "The test of the equal-variance constraint gave %s\u03c7\u00b2(3) = 30.00, p < .001; the SRMR was 2.641.",
+        if (scaled) "a scaled " else ""
+      ), info = est)
+      expect_identical(printed(fit)[3], sprintf(
+        "Fit: test of the equal-variance constraint, %schi-square=30.00, df=3, p<.001; SRMR=2.641",
+        if (scaled) "scaled " else ""
+      ), info = est)
+    }, .sem_constraint_measures = function(fit, scaled) {
+      c(chisq = 30, df = 3, pvalue = 1e-6, srmr = 2.6414)
+    })
+  }
+})
+
+test_that("with equal_var = TRUE and very small groups under MLR, lavaan cannot scale the test, and the report and the print say so", {
+  skip_if_not_installed("lavaan")
+  # Posttests observed in groups of 3, 4, 39, and 8 (review 4 of #161).
+  tiny <- withr::with_seed(1611104, {
+    n <- c(3, 5, 40, 8)
+    g <- rep(1:4, times = n)
+    sds <- c(1, 6, 2, 3)
+    d <- data.frame(treat = c(1, 0, 1, 0)[g], pretested = c(1, 1, 0, 0)[g],
+                    y_post = 20 + c(3, 0, 2, 1)[g] + sds[g] * stats::rnorm(length(g)))
+    d$y_post[sample(nrow(d), 2)] <- NA
+    d
+  })
+  obs <- tiny[!is.na(tiny$y_post), ]
+  expect_identical(as.vector(table(obs$treat, obs$pretested)), c(8L, 39L, 4L, 3L))
+  fit <- suppressWarnings(fit_solomon_sem(y_post, treat, pretested, equal_var = TRUE,
+                                          estimator = "MLR", data = tiny))
+  fm <- lavaan::fitMeasures(fit$fit, c("chisq", "chisq.scaled", "pvalue.scaled",
+                                       "srmr_bentler_nomean"))
+  if (is.finite(fm[["chisq.scaled"]])) {
+    skip(paste("lavaan", fit$fit@version, "computes the scaled test of these groups"))
+  }
+  # lavaan computes the unscaled test and the SRMR, which, with one group's
+  # variance far below the common variance, exceeds 1.
+  expect_true(is.finite(fm[["chisq"]]))
+  expect_gt(fm[["srmr_bentler_nomean"]], 1)
+  expect_identical(suppressWarnings(report_solomon(fit))$results[1], sprintf(
+    "The scaled test of the equal-variance constraint could not be computed by lavaan; the SRMR was %s.",
+    srmr_text(fm[["srmr_bentler_nomean"]])
+  ))
+  expect_identical(printed(fit)[3], sprintf(
+    "Fit: lavaan could not compute the scaled test of the equal-variance constraint (df=3); SRMR=%.3f",
+    fm[["srmr_bentler_nomean"]]
+  ))
+  expect_false(any(grepl("NA", c(printed(fit)[3], suppressWarnings(report_solomon(fit))$results[1]))))
 })

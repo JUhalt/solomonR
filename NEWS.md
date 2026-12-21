@@ -27,18 +27,21 @@
   cutoff values are used (Kenny et al., 2015).
 * **The SRMR of the equal-variance model.** The SRMR leaves out the
   four mean residuals, which are 0 because each group's mean is free,
-  as Shi et al. (2022) do for models whose means are free. It is then
-  the mean, weighted by group size, of the absolute difference between
-  each group's posttest variance and the common variance, relative to
-  the group's variance (.305 on `solomon_example`). It is the sample
-  SRMR, which is biased upward in small samples (Maydeu-Olivares et
-  al., 2018), and no cutoff is applied: the cutoffs of Hu and Bentler
-  (1999) and Shi et al. come from studies of factor models. The stored
-  `fitmeasures` are unchanged; their SRMR, lavaan's default, counts the
-  mean residuals and is .216 on `solomon_example`. If lavaan cannot
-  compute the SRMR, the report and the print say so.
+  as Shi et al. (2022) do for models with free means (a saturated mean
+  structure). It is then the mean, weighted by group size, of the
+  absolute difference between each group's posttest variance and the
+  common variance, relative to the group's variance (0.305 on
+  `solomon_example`). It is not bounded by 1, so it keeps its leading
+  zero. It is the sample SRMR, which is biased upward in small samples
+  (Maydeu-Olivares et al., 2018; Shi et al., 2022), and no cutoff is
+  applied: the cutoffs of Hu and Bentler (1999) and Shi et al. (2018)
+  come from studies of factor models. The stored `fitmeasures` are
+  unchanged; their SRMR, lavaan's default, counts the mean residuals
+  and is 0.216 on `solomon_example`. If lavaan cannot compute the SRMR,
+  or, with very small groups under MLR, the scaled test, the report and
+  the print say so instead of giving `NA`.
 * `?fit_solomon_sem` explains the test and the SRMR. The reference list
-  gains five sources: two read in full, three in their abstracts.
+  gains seven sources, each with a note on what of it was read.
 * **Tests.** The comparison of the SEM results with master's now uses
   results stored from e2a0d24, after the pretest of the ANCOVA models
   was centered (#137), at the default tolerance of testthat. It still

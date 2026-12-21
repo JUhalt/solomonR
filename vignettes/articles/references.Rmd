@@ -941,21 +941,33 @@ pairwise and network meta-analysis. *Statistics in Medicine, 34*(5),
 > center gives the default's pretest effect
 > ([#135](https://github.com/JUhalt/solomonR/issues/135)).
 
+Maydeu-Olivares, A. (2017). Assessing the size of model misfit in
+structural equation models. *Psychometrika, 82*(3), 533–558.
+https://doi.org/10.1007/s11336-016-9552-7
+
+> Treats the standardized residual covariances as standardized effect
+> sizes of the misfit of a structural equation model, summarized by the
+> SRMR as an overall effect size of the misfit, and gives the statistical
+> theory for its confidence intervals and tests of close fit. Only the
+> abstract was read. *In solomonR:* the SRMR that `report_solomon()` and
+> the print give for `fit_solomon_sem(equal_var = TRUE)` is described as
+> an overall effect size of the misfit
+> ([#161](https://github.com/JUhalt/solomonR/issues/161)).
+
 Maydeu-Olivares, A., Shi, D., & Rosseel, Y. (2018). Assessing fit in
 structural equation models: A Monte-Carlo evaluation of RMSEA versus SRMR
 confidence intervals and tests of close fit. *Structural Equation
 Modeling: A Multidisciplinary Journal, 25*(3), 389–402.
 https://doi.org/10.1080/10705511.2017.1389611
 
-> Defines the SRMR of a covariance structure model from its residual
-> variances and covariances, each standardized by the variances, and
-> describes it as approximately the average standardized residual
-> covariance: a standardized effect size of misfit that can be read
-> without cutoff values. The sample SRMR that software computes is biased upward, more so
-> in small samples, and the authors recommend an asymptotically unbiased
-> estimate instead. The accepted manuscript was read. *In solomonR:* the
-> SRMR that `report_solomon()` and the print give for
-> `fit_solomon_sem(equal_var = TRUE)`, the sample SRMR, which the help
+> A simulation of confidence intervals and tests of close fit based on the
+> RMSEA and on the SRMR, in models with 10 to 60 observed variables; those
+> based on the SRMR were generally accurate. In the supplementary tables,
+> the sample SRMR, labeled the biased SRMR, lies above the population
+> value in every condition, more so in small samples. Only the abstract
+> and the supplementary tables were read. *In solomonR:* the SRMR that
+> `report_solomon()` and the print give for
+> `fit_solomon_sem(equal_var = TRUE)` is the sample SRMR, which the help
 > page describes with its bias
 > ([#161](https://github.com/JUhalt/solomonR/issues/161)).
 
@@ -1119,13 +1131,32 @@ Research, 57*(2–3), 179–207. https://doi.org/10.1080/00273171.2020.1868965
 > A simulation of factor models with few degrees of freedom: the
 > population SRMR and CFI depend less on the degrees of freedom than the
 > RMSEA, and the authors recommend relying more on the SRMR and CFI in
-> such models. For models whose means are free, they compute the SRMR from
-> the residual variances and covariances only, as LISREL, EQS, and lavaan
-> do, and note that Mplus by default counts the means as well. The SRMR
-> cutoffs they apply depend on the indicators' average communality. The
-> accepted manuscript was read. *In solomonR:* the SRMR of
-> `fit_solomon_sem(equal_var = TRUE)` leaves out the four mean residuals,
-> which are 0, and is reported without a cutoff
+> such models. For models with a saturated mean structure, they compute
+> the SRMR from the residual variances and covariances only, following,
+> they write, LISREL, EQS, and lavaan, and note that Mplus by default
+> counts the means as well (note 4). lavaan's default SRMR, however,
+> counts the mean residuals when the model has a mean structure; its
+> `srmr_bentler_nomean` does not. The sample SRMR was biased, and an
+> asymptotically unbiased estimate came closer to the population value in
+> small samples. They describe the cutoffs that Shi et al. (2018)
+> proposed, which scale with the indicators' average communality, and
+> give SRMR ≤ .08 (Hu & Bentler, 1999) as the most common criterion. The
+> accepted manuscript was read where it treats the SRMR. *In solomonR:*
+> the SRMR of `fit_solomon_sem(equal_var = TRUE)` leaves out the four mean
+> residuals, which are 0, and is reported without a cutoff
+> ([#161](https://github.com/JUhalt/solomonR/issues/161)).
+
+Shi, D., Maydeu-Olivares, A., & DiStefano, C. (2018). The relationship
+between the standardized root mean square residual and model
+misspecification in factor analysis models. *Multivariate Behavioral
+Research, 53*(5), 676–694. https://doi.org/10.1080/00273171.2018.1476221
+
+> Relates the population SRMR to misspecifications of factor analysis
+> models and proposes reference values for close fit, SRMR ≤ .05 times the
+> average R² of the indicators, and for acceptable fit, .10 times that
+> average. Only the abstract was read. *In solomonR:* the SRMR of
+> `fit_solomon_sem(equal_var = TRUE)`, a model with no factor, is
+> reported without these cutoffs
 > ([#161](https://github.com/JUhalt/solomonR/issues/161)).
 
 Skene, S. S., & Kenward, M. G. (2010). The analysis of very small samples of
