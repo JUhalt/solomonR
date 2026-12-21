@@ -97,6 +97,9 @@ expect("the gaussian true values (\"True values, gaussian blocks\")",
                                      H_none = c(0.3, 0, 0.3, 0.3, 0, 0, 0),
                                      H_S1 = c(0.3712, 0, 0.3712, 0.3712, 0, 0, 0))) &&
          identical(unname(true_T_nonnull), c(0.4, 0.2, 0.5, 0.3, 0.1, 0.3, 0.2333)))
+expect("the count rate-difference table as amendment 1 corrects it (0.4957, 1.1599, 0.7314)",
+       identical(true_BC$count$difference, list(none = c(0.9121, 0.4957, 1.1599, 0.6642, 0.3155, 0.8113, 0.5634),
+                                                S1 = c(1.0044, 0.5459, 1.2774, 0.7314, 0.3475, 0.8934, 0.6204))))
 
 # ---- The scenario table ---------------------------------------------------------------------------
 
@@ -225,6 +228,16 @@ expect("the control unpretested group's risk is .3 and its mean count 3, within 
 expect("S1 loses 32.9% of the posttests", abs(e_norm(function(v) stats::plogis(-1 - 1.5 * v)) - 0.329) <= 5e-4)
 expect("the participants analyzed under S1 have a mean baseline of 0.3559",
        abs(integrate_mean(function(x) x, "S1") - 0.3559) <= 1e-4)
+# Stricter than the preflight's 1e-4 (the protocol's): each entry of the
+# binary and count tables is the generator's true value rounded to 4
+# decimals, which the three posted count entries were not (amendment 1).
+expect("every entry of the binary and count tables is the generator's true value rounded to 4 decimals",
+       all(vapply(c("binary", "count"), function(o) all(vapply(c("none", "S1"), function(post) {
+         got <- computed_truth_BC(o, post)
+         all(vapply(c("difference", "ratio"), function(sc) {
+           identical(round(unname(got[[sc]]), 4), true_BC[[o]][[sc]][[post]])
+         }, logical(1)))
+       }, logical(1))), logical(1))))
 
 # ---- The package's calls, as the methods table names them ----------------------------------------
 

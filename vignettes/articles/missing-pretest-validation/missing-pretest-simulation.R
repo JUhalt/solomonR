@@ -1488,6 +1488,12 @@ replicate_missing_pretest <- function(s, rep) {
 
 # The protocol's tables ("Estimands and true values"), in the order of
 # contrasts_all; the summary takes the truth of each scenario from them.
+# Amendment 1 corrects three entries of the count rate-difference table to
+# the values of the stated intercept 1.0536, which the generator uses:
+# Pretest x Treatment and Treatment | pretested with no posttest lost,
+# 0.4957 and 1.1599 (posted 0.4958 and 1.1600), and Treatment | unpretested
+# under S1, 0.7314 (posted 0.7315). The posted values are those of the
+# exact intercept ln 3 - 0.045 = 1.053612.
 true_gaussian <- list(
   null = rep(0, 7),
   nonnull = c(0.4, 0.2, 0.5, 0.3, 0.1, 0.3, 0.2),
@@ -1505,8 +1511,8 @@ true_BC <- list(
     ratio = list(none = c(0.3213, 0.0877, 0.3611, 0.2734, 0.1421, 0.2298, 0.1929),
                  S1 = c(0.2937, 0.0749, 0.3280, 0.2531, 0.1323, 0.2072, 0.1751))),
   count = list(
-    difference = list(none = c(0.9121, 0.4958, 1.1600, 0.6642, 0.3155, 0.8113, 0.5634),
-                      S1 = c(1.0044, 0.5459, 1.2774, 0.7315, 0.3475, 0.8934, 0.6204)),
+    difference = list(none = c(0.9121, 0.4957, 1.1599, 0.6642, 0.3155, 0.8113, 0.5634),
+                      S1 = c(1.0044, 0.5459, 1.2774, 0.7314, 0.3475, 0.8934, 0.6204)),
     ratio = list(none = c(0.2537, 0.1000, 0.3000, 0.2000, 0.1000, 0.2000, 0.1562),
                  S1 = c(0.2537, 0.1000, 0.3000, 0.2000, 0.1000, 0.2000, 0.1562))))
 
