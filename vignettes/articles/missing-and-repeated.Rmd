@@ -161,7 +161,7 @@ that its conclusion holds throughout that range, so the range is widened
 to show where it would change. The offsets are applied to the treatment
 groups, the departure that bears on the treatment effect:
 
-```{r tipping, fig.width = 7, fig.height = 4.5, fig.alt = "Pooled average treatment effect with its confidence band as the offset added to imputed treatment-group posttests goes from minus to plus one standard deviation."}
+```{r tipping, fig.width = 7, fig.height = 4.5, fig.alt = "Pooled average treatment effect with its 95% confidence band as the offset added to the imputed treatment-group posttests goes from −25 to +10 points, about −2.4 to +1.0 standard deviations of the observed posttests. The effect falls as the offset falls, and a dashed line marks the offset at which it loses statistical significance."}
 tp <- tipping_point_solomon(y_post, treat, pretested, y_pre, groups = "treatment",
                             deltas = seq(-25, 10, by = 2.5), seed = 1, data = d)
 tp$tipping

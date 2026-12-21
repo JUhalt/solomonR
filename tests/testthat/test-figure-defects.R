@@ -228,3 +228,32 @@ test_that("plot_solomon_change() keeps a pretested group with no pretests, in it
   after <- colours(p)
   expect_identical(after, colours(full)[names(after)])
 })
+
+# ---- W8: vignette alt texts -------------------------------------------------
+
+# The fig.alt of the chunk `label` in a vignette of the source package. The
+# vignettes are not installed with the tests, so the test runs only from the
+# source tree (devtools::test()).
+vignette_alt <- function(file, label) {
+  path <- testthat::test_path("..", "..", "vignettes", file)
+  testthat::skip_if_not(file.exists(path), "the vignettes are not beside the tests")
+  lines <- readLines(path, encoding = "UTF-8", warn = FALSE)
+  header <- grep(paste0("^```\\{r ", label, "[ ,]"), lines, value = TRUE)
+  expect_length(header, 1L)
+  sub('.*fig\\.alt = "([^"]*)".*', "\\1", header)
+}
+
+test_that("the vignette alt texts describe what their figures draw (W8)", {
+  # plot_sensitization() draws adjusted means; with `bounds` it reports the
+  # equivalence test in the caption and draws no bounds.
+  alt <- vignette_alt("getting-started.Rmd", "sensitization-plot")
+  expect_match(alt, "^Model-adjusted posttest means")
+  expect_match(alt, "the bounds are not drawn", fixed = TRUE)
+  alt <- vignette_alt(file.path("articles", "teaching.Rmd"), "lesson2-plot")
+  expect_match(alt, "^Model-adjusted posttest means")
+  # The offsets run over the deltas of the chunk, -25 to 10 points, not
+  # one standard deviation either way.
+  alt <- vignette_alt(file.path("articles", "missing-and-repeated.Rmd"), "tipping")
+  expect_match(alt, "from \u221225 to +10 points", fixed = TRUE)
+  expect_no_match(alt, "one standard deviation", fixed = TRUE)
+})
