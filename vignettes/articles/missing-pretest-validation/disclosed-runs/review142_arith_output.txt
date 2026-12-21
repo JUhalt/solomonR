@@ -1,0 +1,67 @@
+== 1. Loss intercepts, S1, outcome SDs
+share 0.15 a = -2.370744 
+share 0.33 a = -0.9953592 
+S1 share lost: 0.329261   mean X among observed: 0.355935 
+H, S1 truth: 0.371187 
+binary base risk: 0.3000001  SD: 0.4582576 
+count mean: 2.999963  SD with baseline: 1.961507  SD sqrt(3): 1.732051  tolerances: 0.03923015 0.03464102 
+
+== 2. Critical values
+C 6332  z* = 4.317 
+C 5516  z* = 4.287 
+C 460  z* = 3.698 
+C 3024  z* = 4.151 
+C 2160  z* = 4.074 
+
+== 3. R3 at C3 = 460, R = 5,000
+fails at >= 310  (rate 0.062 ) size 9.27e-05  P(fail | .06) 0.284  P(fail | .065) 0.813 
+
+== 4. The adopted R4 count rule, with the pairing to REF
+              rho            p_cell          expected            P_fail 
+           0.9038            0.0207            7.4631            0.9954 
+unpaired_expected 
+          21.7706 
+              rho            p_cell          expected            P_fail 
+           0.8076            0.0290           10.4231            0.9997 
+unpaired_expected 
+          21.7706 
+              rho            p_cell          expected            P_fail 
+           0.5190            0.0438           15.7804            1.0000 
+unpaired_expected 
+          21.7706 
+              rho            p_cell          expected            P_fail 
+          0.78947           0.00045           0.16308           0.01191 
+unpaired_expected 
+          0.21184 
+
+== 5. R4 thresholds (paired bias, paired coverage)
+z 2.58 K 360: bias limit 0.00519; coverage limit (delta .02) 0.00527, (delta .05) 0.00543
+z 2.58 K  72: bias limit 0.00543; coverage limit (delta .02) 0.00561, (delta .05) 0.00596
+z 4.32 K 360: bias limit 0.00532; coverage limit (delta .02) 0.00546, (delta .05) 0.00572
+z 4.32 K  72: bias limit 0.00571; coverage limit (delta .02) 0.00602, (delta .05) 0.00661
+
+== 6. Missing-estimate tests outside C: worst-case added familywise error
+3,024 tests at .05/6,332 with every true share at .05: 0.02387871 
+
+== 7. Separation in logistic and Poisson fits with the indicator
+share 0.33 MCAR none n 50 (100 pretested), null: binary P(all kept same outcome) 2.97e-05; count P(all kept zero) 1.13e-16; E[kept] 33.0
+share 0.33 MCAR S1   n 50 (100 pretested), null: binary P(all kept same outcome) 2.45e-04; count P(all kept zero) 4.29e-11; E[kept] 22.1
+share 0.33 P1   none n 50 (100 pretested), null: binary P(all kept same outcome) 2.43e-03; count P(all kept zero) 7.33e-16; E[kept] 33.0
+share 0.33 P1   S1   n 50 (100 pretested), null: binary P(all kept same outcome) 2.31e-02; count P(all kept zero) 1.00e-07; E[kept] 16.0
+share 0.15 MCAR none n 50 (100 pretested), null: binary P(all kept same outcome) 1.00e-02; count P(all kept zero) 2.09e-07; E[kept] 15.0
+share 0.15 MCAR S1   n 50 (100 pretested), null: binary P(all kept same outcome) 2.61e-02; count P(all kept zero) 1.87e-05; E[kept] 10.1
+share 0.15 P1   none n 50 (100 pretested), null: binary P(all kept same outcome) 1.11e-01; count P(all kept zero) 7.25e-07; E[kept] 15.0
+share 0.15 P1   S1   n 50 (100 pretested), null: binary P(all kept same outcome) 2.90e-01; count P(all kept zero) 1.51e-03; E[kept] 6.1
+Small binary studies, risk .3, loss at random:
+   40 pretested, 5% missing: P(k >= 1 and all kept share an outcome) 0.530; P(k = 1) 0.271
+   40 pretested, 10% missing: P(k >= 1 and all kept share an outcome) 0.321; P(k = 1) 0.066
+  100 pretested, 2% missing: P(k >= 1 and all kept share an outcome) 0.527; P(k = 1) 0.271
+  100 pretested, 5% missing: P(k >= 1 and all kept share an outcome) 0.237; P(k = 1) 0.031
+   60 pretested, 10% missing: P(k >= 1 and all kept share an outcome) 0.170; P(k = 1) 0.012
+
+== 8. Exactly one kept participant in the smallest gaussian cell (check)
+P1 + S1, n 50, share .15: q = 0.06101095  P(k = 1) = 0.01198947 
+
+== 9. Arm check under P1T
+n 50: 34 per arm, mean 0.357, g 0.380, approximate power 0.33
+n 200: 134 per arm, mean 0.357, g 0.380, approximate power 0.87

@@ -1,0 +1,110 @@
+== Loss intercepts: E[plogis(a - 1.5 V)] = s, V ~ N(0, 1)
+share 0.15 : a = -2.3707 
+share 0.33 : a = -0.9954 
+P1 at a = -1 (the issue's check): 0.3293 
+== Posttest loss S1/S2: plogis(-1 - 1.5 X)
+share lost: 0.3293  E[X | posttest observed]: 0.3559 
+H under S1: T|pre = T|unpre = ATE = 0.3712 
+== Binary: base risk .3 in the control unpretested group, beta = 1
+beta0 = -1.0184 (qlogis(.3) = -0.8473 )
+binary null none cells: pt 0.3000 pc 0.3000 ut 0.3000 uc 0.3000 
+  ATE                        diff 0.0000  log-ratio 0.0000
+  Pretest x Treatment        diff 0.0000  log-ratio 0.0000
+  Treatment | pretested      diff 0.0000  log-ratio 0.0000
+  Treatment | unpretested    diff 0.0000  log-ratio 0.0000
+  Pretest effect | control   diff 0.0000  log-ratio 0.0000
+  Pretest effect | treated   diff 0.0000  log-ratio 0.0000
+  Pretest main effect        diff 0.0000  log-ratio 0.0000
+binary non-null none cells: pt 0.4962 pc 0.3458 ut 0.3943 uc 0.3000 
+  ATE                        diff 0.1224  log-ratio 0.3213
+  Pretest x Treatment        diff 0.0561  log-ratio 0.0877
+  Treatment | pretested      diff 0.1504  log-ratio 0.3611
+  Treatment | unpretested    diff 0.0943  log-ratio 0.2734
+  Pretest effect | control   diff 0.0458  log-ratio 0.1421
+  Pretest effect | treated   diff 0.1019  log-ratio 0.2298
+  Pretest main effect        diff 0.0738  log-ratio 0.1929
+binary null S1 cells: pt 0.3604 pc 0.3604 ut 0.3604 uc 0.3604 
+  ATE                        diff 0.0000  log-ratio 0.0000
+  Pretest x Treatment        diff 0.0000  log-ratio 0.0000
+  Treatment | pretested      diff 0.0000  log-ratio 0.0000
+  Treatment | unpretested    diff 0.0000  log-ratio 0.0000
+  Pretest effect | control   diff 0.0000  log-ratio 0.0000
+  Pretest effect | treated   diff 0.0000  log-ratio 0.0000
+  Pretest main effect        diff 0.0000  log-ratio 0.0000
+binary non-null S1 cells: pt 0.5711 pc 0.4114 ut 0.4642 uc 0.3604 
+  ATE                        diff 0.1317  log-ratio 0.2937
+  Pretest x Treatment        diff 0.0559  log-ratio 0.0749
+  Treatment | pretested      diff 0.1597  log-ratio 0.3280
+  Treatment | unpretested    diff 0.1038  log-ratio 0.2531
+  Pretest effect | control   diff 0.0510  log-ratio 0.1323
+  Pretest effect | treated   diff 0.1069  log-ratio 0.2072
+  Pretest main effect        diff 0.0789  log-ratio 0.1751
+binary outcome SD at .3: 0.4583  tolerance 0.02 SD: 0.0092 
+== Count: mean 3 in the control unpretested group, beta = 0.3
+beta0 = 1.0536 
+count null none cells: pt 3.0000 pc 3.0000 ut 3.0000 uc 3.0000 
+  ATE                        diff 0.0000  log-ratio 0.0000
+  Pretest x Treatment        diff 0.0000  log-ratio 0.0000
+  Treatment | pretested      diff 0.0000  log-ratio 0.0000
+  Treatment | unpretested    diff 0.0000  log-ratio 0.0000
+  Pretest effect | control   diff 0.0000  log-ratio 0.0000
+  Pretest effect | treated   diff 0.0000  log-ratio 0.0000
+  Pretest main effect        diff 0.0000  log-ratio 0.0000
+count non-null none cells: pt 4.4755 pc 3.3155 ut 3.6642 uc 3.0000 
+  ATE                        diff 0.9121  log-ratio 0.2537
+  Pretest x Treatment        diff 0.4958  log-ratio 0.1000
+  Treatment | pretested      diff 1.1600  log-ratio 0.3000
+  Treatment | unpretested    diff 0.6642  log-ratio 0.2000
+  Pretest effect | control   diff 0.3155  log-ratio 0.1000
+  Pretest effect | treated   diff 0.8113  log-ratio 0.2000
+  Pretest main effect        diff 0.5634  log-ratio 0.1562
+count null S1 cells: pt 3.3037 pc 3.3037 ut 3.3037 uc 3.3037 
+  ATE                        diff 0.0000  log-ratio 0.0000
+  Pretest x Treatment        diff 0.0000  log-ratio 0.0000
+  Treatment | pretested      diff 0.0000  log-ratio 0.0000
+  Treatment | unpretested    diff 0.0000  log-ratio 0.0000
+  Pretest effect | control   diff 0.0000  log-ratio 0.0000
+  Pretest effect | treated   diff 0.0000  log-ratio 0.0000
+  Pretest main effect        diff 0.0000  log-ratio 0.0000
+count non-null S1 cells: pt 4.9286 pc 3.6512 ut 4.0352 uc 3.3037 
+  ATE                        diff 1.0044  log-ratio 0.2537
+  Pretest x Treatment        diff 0.5459  log-ratio 0.1000
+  Treatment | pretested      diff 1.2774  log-ratio 0.3000
+  Treatment | unpretested    diff 0.7315  log-ratio 0.2000
+  Pretest effect | control   diff 0.3475  log-ratio 0.1000
+  Pretest effect | treated   diff 0.8934  log-ratio 0.2000
+  Pretest main effect        diff 0.6204  log-ratio 0.1562
+count SD in the control unpretested group: 1.9615  tolerance: 0.0392 
+== Multiplicity and thresholds
+C per method: 6332 R1 3024 R2 3024 R4 284  alpha/C: 7.9e-06  z*: 4.3173 
+R2(i): fails if misses >= 320 of 5000 -> coverage <= 0.9360  P(fail | true .95): 7.08e-06 
+  P(fail | true coverage 0.945 ) = 0.0034 
+  P(fail | true coverage 0.94 ) = 0.1234 
+  P(fail | true coverage 0.935 ) = 0.6210 
+  P(fail | true coverage 0.93 ) = 0.9560 
+  P(fail | true coverage 0.925 ) = 0.9988 
+  at R = 4000 : fails if coverage <= 0.9343 ; P(fail | .945) = 0.0020 ; P(fail | .94) = 0.0686 ; P(fail | .935) = 0.4327 ; P(fail | .93) = 0.8613 
+  at R = 3000 : fails if coverage <= 0.9317 ; P(fail | .945) = 0.0011 ; P(fail | .94) = 0.0317 ; P(fail | .935) = 0.2392 ; P(fail | .93) = 0.6498 
+coverage MCSE at .95: R=5000 0.0031  R=4000 0.0034  R=3000 0.0040  R=2000 0.0049 
+R1: a cell fails when |d| > 0.02 + z* MCSE(d):
+  SD(d) 0.02: MCSE 0.0003, threshold 0.0212; P(fail | bias .025) 1.000, | .03 1.000, | .04 1.000
+  SD(d) 0.05: MCSE 0.0007, threshold 0.0231; P(fail | bias .025) 0.997, | .03 1.000, | .04 1.000
+  SD(d) 0.10: MCSE 0.0014, threshold 0.0261; P(fail | bias .025) 0.217, | .03 0.997, | .04 1.000
+  SD(d) 0.15: MCSE 0.0021, threshold 0.0292; P(fail | bias .025) 0.025, | .03 0.654, | .04 1.000
+R4: mean over K cells; MCSE of the mean = sqrt(sum MCSE_k^2)/K
+  K 72, cell MCSE 0.0014: mean MCSE 0.00016; bias fails above 0.0057
+  K 120, cell MCSE 0.0014: mean MCSE 0.00013; bias fails above 0.0056
+  K 180, cell MCSE 0.0014: mean MCSE 0.00010; bias fails above 0.0055
+  K 360, cell MCSE 0.0014: mean MCSE 0.00007; bias fails above 0.0053
+  K 72, discordance 0.02: cell MCSE 0.0020, mean MCSE 0.00024; coverage difference fails below -0.0060
+  K 72, discordance 0.05: cell MCSE 0.0032, mean MCSE 0.00037; coverage difference fails below -0.0066
+  K 120, discordance 0.02: cell MCSE 0.0020, mean MCSE 0.00018; coverage difference fails below -0.0058
+  K 120, discordance 0.05: cell MCSE 0.0032, mean MCSE 0.00029; coverage difference fails below -0.0062
+  K 180, discordance 0.02: cell MCSE 0.0020, mean MCSE 0.00015; coverage difference fails below -0.0056
+  K 180, discordance 0.05: cell MCSE 0.0032, mean MCSE 0.00024; coverage difference fails below -0.0060
+  K 360, discordance 0.02: cell MCSE 0.0020, mean MCSE 0.00011; coverage difference fails below -0.0055
+  K 360, discordance 0.05: cell MCSE 0.0032, mean MCSE 0.00017; coverage difference fails below -0.0057
+R3 (arm check): family size and thresholds
+  C3 = 460  alpha/C3 = 0.000109  fails if rejections >= 310 of 5000 (rate 0.0620 )  P(fail | .06): 0.2838  | .065: 0.8126 
+Missing estimates: more than 1% of 5000 is more than 50 
+k = 1 kept participant: P at n = 50 per group, share .15 (100 pretested): 1.54e-06 ; share .33: 1.99e-16 

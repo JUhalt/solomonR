@@ -1,0 +1,152 @@
+C share 0.33 j 1 seed 1449092 (tries   4): k  7 (1 with the rarer outcome; 3 control, 4 treated), failures  26 (rank   0, risk  26, cell  0), separated refits 362 of which failed  26, withheld FALSE
+C share 0.33 j 1 seed 1449093 (tries  20): k 13 (1 with the rarer outcome; 6 control, 7 treated), failures 367 (rank   0, risk 366, cell  1), separated refits 363 of which failed 344, withheld TRUE
+C share 0.33 j 1 seed 1449094 (tries  10): k 11 (1 with the rarer outcome; 9 control, 2 treated), failures  93 (rank   0, risk  93, cell  0), separated refits 357 of which failed  91, withheld FALSE
+C share 0.33 j 1 seed 1449095 (tries   9): k 12 (1 with the rarer outcome; 9 control, 3 treated), failures  95 (rank   0, risk  93, cell  2), separated refits 350 of which failed  90, withheld FALSE
+C share 0.33 j 1 seed 1449096 (tries   1): k 21 (1 with the rarer outcome; 12 control, 9 treated), failures 115 (rank   0, risk 115, cell  0), separated refits 362 of which failed 114, withheld TRUE
+C share 0.33 j 1 seed 1449097 (tries   3): k  8 (1 with the rarer outcome; 6 control, 2 treated), failures  10 (rank   0, risk  10, cell  0), separated refits 347 of which failed   4, withheld FALSE
+C share 0.33 j 1 seed 1449098 (tries  54): k 14 (1 with the rarer outcome; 5 control, 9 treated), failures  62 (rank   0, risk  62, cell  0), separated refits 377 of which failed  60, withheld FALSE
+C share 0.33 j 1 seed 1449099 (tries  17): k 10 (1 with the rarer outcome; 6 control, 4 treated), failures  45 (rank   0, risk  45, cell  0), separated refits 350 of which failed  43, withheld FALSE
+C share 0.33 j 1 seed 1449100 (tries  63): k 18 (1 with the rarer outcome; 8 control, 10 treated), failures 175 (rank   0, risk 175, cell  0), separated refits 357 of which failed 175, withheld TRUE
+C share 0.33 j 1 seed 1449101 (tries  15): k 19 (1 with the rarer outcome; 5 control, 14 treated), failures 273 (rank   0, risk 273, cell  0), separated refits 353 of which failed 269, withheld TRUE
+C share 0.33 j 1 seed 1449102 (tries  24): k 11 (1 with the rarer outcome; 4 control, 7 treated), failures  51 (rank   0, risk  51, cell  0), separated refits 342 of which failed  50, withheld FALSE
+C share 0.33 j 1 seed 1449103 (tries  12): k  7 (1 with the rarer outcome; 2 control, 5 treated), failures  11 (rank   0, risk  11, cell  0), separated refits 378 of which failed  11, withheld FALSE
+C share 0.33 j 1 seed 1449104 (tries   2): k 18 (1 with the rarer outcome; 11 control, 7 treated), failures 188 (rank   0, risk 186, cell  2), separated refits 337 of which failed 185, withheld TRUE
+C share 0.33 j 1 seed 1449105 (tries  15): k 18 (1 with the rarer outcome; 10 control, 8 treated), failures  93 (rank   0, risk  93, cell  0), separated refits 386 of which failed  93, withheld FALSE
+C share 0.33 j 1 seed 1449106 (tries  15): k 18 (1 with the rarer outcome; 7 control, 11 treated), failures 163 (rank   0, risk 163, cell  0), separated refits 392 of which failed 161, withheld TRUE
+C share 0.33 j 1 seed 1449107 (tries  16): k 11 (1 with the rarer outcome; 4 control, 7 treated), failures  43 (rank   0, risk  42, cell  1), separated refits 358 of which failed  41, withheld FALSE
+C share 0.33 j 1 seed 1449108 (tries   9): k 13 (1 with the rarer outcome; 8 control, 5 treated), failures  62 (rank   0, risk  62, cell  0), separated refits 370 of which failed  59, withheld FALSE
+C share 0.33 j 1 seed 1449109 (tries   8): k 10 (1 with the rarer outcome; 4 control, 6 treated), failures  36 (rank   0, risk  36, cell  0), separated refits 364 of which failed  36, withheld FALSE
+C share 0.33 j 1 seed 1449110 (tries  15): k  9 (1 with the rarer outcome; 6 control, 3 treated), failures  16 (rank   0, risk  16, cell  0), separated refits 375 of which failed  11, withheld FALSE
+C share 0.33 j 1 seed 1449111 (tries  13): k  9 (1 with the rarer outcome; 6 control, 3 treated), failures  31 (rank   1, risk  30, cell  0), separated refits 386 of which failed  30, withheld FALSE
+C share 0.33 j 1 seed 1449112 (tries   9): k 18 (1 with the rarer outcome; 13 control, 5 treated), failures 162 (rank   0, risk 160, cell  2), separated refits 356 of which failed 160, withheld TRUE
+C share 0.33 j 1 seed 1449113 (tries   7): k 15 (1 with the rarer outcome; 7 control, 8 treated), failures  35 (rank   0, risk  35, cell  0), separated refits 349 of which failed  35, withheld FALSE
+C share 0.33 j 1 seed 1449114 (tries   5): k 18 (1 with the rarer outcome; 7 control, 11 treated), failures 282 (rank   0, risk 282, cell  0), separated refits 360 of which failed 280, withheld TRUE
+C share 0.33 j 1 seed 1449115 (tries   4): k 11 (1 with the rarer outcome; 6 control, 5 treated), failures  56 (rank   0, risk  56, cell  0), separated refits 375 of which failed  56, withheld FALSE
+C share 0.33 j 1 seed 1449116 (tries  13): k 17 (1 with the rarer outcome; 11 control, 6 treated), failures  38 (rank   0, risk  38, cell  0), separated refits 355 of which failed  38, withheld FALSE
+C share 0.33 j 1 seed 1449117 (tries   5): k 14 (1 with the rarer outcome; 7 control, 7 treated), failures  35 (rank   0, risk  35, cell  0), separated refits 355 of which failed  35, withheld FALSE
+C share 0.33 j 1 seed 1449118 (tries  14): k 10 (1 with the rarer outcome; 6 control, 4 treated), failures  33 (rank   0, risk  33, cell  0), separated refits 352 of which failed  33, withheld FALSE
+C share 0.33 j 1 seed 1449119 (tries  11): k 10 (1 with the rarer outcome; 3 control, 7 treated), failures  46 (rank   0, risk  46, cell  0), separated refits 354 of which failed  40, withheld FALSE
+C share 0.33 j 1 seed 1449120 (tries  12): k 15 (1 with the rarer outcome; 7 control, 8 treated), failures 215 (rank   0, risk 211, cell  4), separated refits 372 of which failed 211, withheld TRUE
+C share 0.33 j 1 seed 1449121 (tries   8): k 17 (1 with the rarer outcome; 10 control, 7 treated), failures  62 (rank   0, risk  62, cell  0), separated refits 391 of which failed  62, withheld FALSE
+C share 0.33 j 1 seed 1449122 (tries  16): k  9 (1 with the rarer outcome; 3 control, 6 treated), failures 151 (rank   1, risk 150, cell  0), separated refits 353 of which failed 137, withheld TRUE
+C share 0.33 j 1 seed 1449123 (tries  17): k 11 (1 with the rarer outcome; 6 control, 5 treated), failures  27 (rank   0, risk  27, cell  0), separated refits 371 of which failed  24, withheld FALSE
+C share 0.33 j 1 seed 1449124 (tries   2): k 11 (1 with the rarer outcome; 7 control, 4 treated), failures  26 (rank   0, risk  26, cell  0), separated refits 383 of which failed  23, withheld FALSE
+C share 0.33 j 1 seed 1449125 (tries  12): k 16 (1 with the rarer outcome; 9 control, 7 treated), failures 113 (rank   0, risk 113, cell  0), separated refits 373 of which failed 112, withheld TRUE
+C share 0.33 j 1 seed 1449126 (tries  23): k 11 (1 with the rarer outcome; 8 control, 3 treated), failures  21 (rank   0, risk  21, cell  0), separated refits 335 of which failed  19, withheld FALSE
+C share 0.33 j 1 seed 1449127 (tries   9): k 15 (1 with the rarer outcome; 8 control, 7 treated), failures  70 (rank   0, risk  68, cell  2), separated refits 359 of which failed  67, withheld FALSE
+C share 0.33 j 1 seed 1449128 (tries  13): k 20 (1 with the rarer outcome; 10 control, 10 treated), failures 289 (rank   0, risk 289, cell  0), separated refits 340 of which failed 274, withheld TRUE
+C share 0.33 j 1 seed 1449129 (tries  14): k 14 (1 with the rarer outcome; 6 control, 8 treated), failures  74 (rank   0, risk  74, cell  0), separated refits 371 of which failed  74, withheld FALSE
+C share 0.33 j 1 seed 1449130 (tries   8): k 12 (1 with the rarer outcome; 7 control, 5 treated), failures  29 (rank   0, risk  29, cell  0), separated refits 343 of which failed  26, withheld FALSE
+C share 0.33 j 1 seed 1449131 (tries   7): k 10 (1 with the rarer outcome; 6 control, 4 treated), failures  40 (rank   0, risk  40, cell  0), separated refits 356 of which failed  40, withheld FALSE
+C share 0.33 j 2 seed 1449132 (tries   5): k 14 (2 with the rarer outcome; 9 control, 5 treated), failures  38 (rank   0, risk  38, cell  0), separated refits 125 of which failed  37, withheld FALSE
+C share 0.33 j 2 seed 1449133 (tries  14): k 13 (2 with the rarer outcome; 7 control, 6 treated), failures  28 (rank   0, risk  28, cell  0), separated refits 126 of which failed  28, withheld FALSE
+C share 0.33 j 2 seed 1449134 (tries   4): k 19 (2 with the rarer outcome; 8 control, 11 treated), failures  72 (rank   0, risk  72, cell  0), separated refits 122 of which failed  72, withheld FALSE
+C share 0.33 j 2 seed 1449135 (tries   3): k 18 (2 with the rarer outcome; 8 control, 10 treated), failures  75 (rank   0, risk  75, cell  0), separated refits 135 of which failed  75, withheld FALSE
+C share 0.33 j 2 seed 1449136 (tries   6): k 18 (2 with the rarer outcome; 8 control, 10 treated), failures  95 (rank   0, risk  95, cell  0), separated refits 142 of which failed  95, withheld FALSE
+C share 0.33 j 2 seed 1449137 (tries   1): k 12 (2 with the rarer outcome; 7 control, 5 treated), failures  13 (rank   0, risk  13, cell  0), separated refits 145 of which failed  13, withheld FALSE
+C share 0.33 j 2 seed 1449138 (tries   2): k  9 (2 with the rarer outcome; 4 control, 5 treated), failures  11 (rank   0, risk  11, cell  0), separated refits 120 of which failed  11, withheld FALSE
+C share 0.33 j 2 seed 1449139 (tries  14): k 15 (2 with the rarer outcome; 8 control, 7 treated), failures  27 (rank   0, risk  27, cell  0), separated refits 137 of which failed  27, withheld FALSE
+C share 0.33 j 2 seed 1449140 (tries  22): k 13 (2 with the rarer outcome; 7 control, 6 treated), failures  34 (rank   0, risk  34, cell  0), separated refits 125 of which failed  34, withheld FALSE
+C share 0.33 j 2 seed 1449141 (tries   3): k 14 (2 with the rarer outcome; 7 control, 7 treated), failures  70 (rank   0, risk  70, cell  0), separated refits 137 of which failed  70, withheld FALSE
+C share 0.33 j 2 seed 1449142 (tries   1): k 16 (2 with the rarer outcome; 8 control, 8 treated), failures  74 (rank   0, risk  74, cell  0), separated refits 123 of which failed  74, withheld FALSE
+C share 0.33 j 2 seed 1449143 (tries   3): k  9 (2 with the rarer outcome; 6 control, 3 treated), failures   3 (rank   0, risk   3, cell  0), separated refits 120 of which failed   3, withheld FALSE
+C share 0.33 j 2 seed 1449144 (tries  31): k 15 (2 with the rarer outcome; 9 control, 6 treated), failures  48 (rank   0, risk  47, cell  1), separated refits 136 of which failed  47, withheld FALSE
+C share 0.33 j 2 seed 1449145 (tries   3): k 19 (2 with the rarer outcome; 10 control, 9 treated), failures 104 (rank   0, risk 104, cell  0), separated refits 136 of which failed  97, withheld TRUE
+C share 0.33 j 2 seed 1449146 (tries   1): k 19 (2 with the rarer outcome; 11 control, 8 treated), failures  66 (rank   0, risk  66, cell  0), separated refits 143 of which failed  66, withheld FALSE
+C share 0.33 j 2 seed 1449147 (tries   8): k 10 (2 with the rarer outcome; 3 control, 7 treated), failures  16 (rank   0, risk  16, cell  0), separated refits 124 of which failed  16, withheld FALSE
+C share 0.33 j 2 seed 1449148 (tries   2): k 14 (2 with the rarer outcome; 5 control, 9 treated), failures  32 (rank   0, risk  32, cell  0), separated refits 128 of which failed  32, withheld FALSE
+C share 0.33 j 2 seed 1449149 (tries   9): k 18 (2 with the rarer outcome; 10 control, 8 treated), failures  99 (rank   0, risk  99, cell  0), separated refits 133 of which failed  99, withheld FALSE
+C share 0.33 j 2 seed 1449150 (tries   1): k 17 (2 with the rarer outcome; 8 control, 9 treated), failures  93 (rank   0, risk  93, cell  0), separated refits 132 of which failed  93, withheld FALSE
+C share 0.33 j 2 seed 1449151 (tries   1): k 17 (2 with the rarer outcome; 9 control, 8 treated), failures 112 (rank   0, risk 112, cell  0), separated refits 135 of which failed 111, withheld TRUE
+C share 0.33 j 2 seed 1449152 (tries   4): k 15 (2 with the rarer outcome; 8 control, 7 treated), failures  61 (rank   0, risk  61, cell  0), separated refits 123 of which failed  59, withheld FALSE
+C share 0.33 j 2 seed 1449153 (tries   2): k 15 (2 with the rarer outcome; 8 control, 7 treated), failures 131 (rank   0, risk  89, cell 42), separated refits 117 of which failed  89, withheld TRUE
+C share 0.33 j 2 seed 1449154 (tries   1): k 14 (2 with the rarer outcome; 7 control, 7 treated), failures  52 (rank   0, risk  52, cell  0), separated refits 126 of which failed  52, withheld FALSE
+C share 0.33 j 2 seed 1449155 (tries   2): k 20 (2 with the rarer outcome; 8 control, 12 treated), failures  87 (rank   0, risk  87, cell  0), separated refits 127 of which failed  87, withheld FALSE
+C share 0.33 j 2 seed 1449156 (tries   1): k 15 (2 with the rarer outcome; 7 control, 8 treated), failures  33 (rank   0, risk  33, cell  0), separated refits 120 of which failed  33, withheld FALSE
+C share 0.33 j 2 seed 1449157 (tries   1): k 14 (2 with the rarer outcome; 6 control, 8 treated), failures  29 (rank   0, risk  29, cell  0), separated refits 141 of which failed  29, withheld FALSE
+C share 0.33 j 2 seed 1449158 (tries   2): k 23 (2 with the rarer outcome; 7 control, 16 treated), failures 108 (rank   0, risk 105, cell  3), separated refits 120 of which failed 104, withheld TRUE
+C share 0.33 j 2 seed 1449159 (tries  11): k 19 (2 with the rarer outcome; 11 control, 8 treated), failures  70 (rank   0, risk  70, cell  0), separated refits 119 of which failed  70, withheld FALSE
+C share 0.33 j 2 seed 1449160 (tries   2): k 12 (2 with the rarer outcome; 8 control, 4 treated), failures  49 (rank   0, risk  49, cell  0), separated refits 137 of which failed  49, withheld FALSE
+C share 0.33 j 2 seed 1449161 (tries   1): k 10 (2 with the rarer outcome; 3 control, 7 treated), failures   2 (rank   0, risk   2, cell  0), separated refits 134 of which failed   2, withheld FALSE
+D share 0.15 j 1 seed 1449162 (tries   2): k  4 (1 with the rarer outcome; 2 control, 2 treated), failures  65 (rank  18, risk  46, cell  1), separated refits 370 of which failed  35, withheld FALSE
+D share 0.15 j 1 seed 1449163 (tries   2): k  7 (1 with the rarer outcome; 4 control, 3 treated), failures  15 (rank   1, risk  14, cell  0), separated refits 390 of which failed  14, withheld FALSE
+D share 0.15 j 1 seed 1449164 (tries   1): k  4 (1 with the rarer outcome; 1 control, 3 treated), failures  24 (rank  21, risk   3, cell  0), separated refits 356 of which failed   3, withheld FALSE
+D share 0.15 j 1 seed 1449165 (tries   5): k  8 (1 with the rarer outcome; 3 control, 5 treated), failures  19 (rank   0, risk  19, cell  0), separated refits 348 of which failed  18, withheld FALSE
+D share 0.15 j 1 seed 1449166 (tries   3): k  8 (1 with the rarer outcome; 6 control, 2 treated), failures  23 (rank   0, risk  22, cell  1), separated refits 331 of which failed  22, withheld FALSE
+D share 0.15 j 1 seed 1449167 (tries   1): k  6 (1 with the rarer outcome; 1 control, 5 treated), failures   8 (rank   3, risk   5, cell  0), separated refits 381 of which failed   5, withheld FALSE
+D share 0.15 j 1 seed 1449168 (tries   6): k  4 (1 with the rarer outcome; 1 control, 3 treated), failures  18 (rank  18, risk   0, cell  0), separated refits 373 of which failed   0, withheld FALSE
+D share 0.15 j 1 seed 1449169 (tries   1): k  7 (1 with the rarer outcome; 5 control, 2 treated), failures   5 (rank   0, risk   5, cell  0), separated refits 339 of which failed   2, withheld FALSE
+D share 0.15 j 1 seed 1449170 (tries   1): k  5 (1 with the rarer outcome; 2 control, 3 treated), failures  28 (rank   4, risk  24, cell  0), separated refits 391 of which failed  22, withheld FALSE
+D share 0.15 j 1 seed 1449171 (tries   2): k  6 (1 with the rarer outcome; 3 control, 3 treated), failures 119 (rank   0, risk 118, cell  1), separated refits 388 of which failed 101, withheld TRUE
+D share 0.15 j 1 seed 1449172 (tries   1): k  8 (1 with the rarer outcome; 5 control, 3 treated), failures  16 (rank   0, risk  16, cell  0), separated refits 372 of which failed  16, withheld FALSE
+D share 0.15 j 1 seed 1449173 (tries   4): k  6 (1 with the rarer outcome; 3 control, 3 treated), failures  15 (rank   6, risk   9, cell  0), separated refits 376 of which failed   9, withheld FALSE
+D share 0.15 j 1 seed 1449174 (tries   5): k  9 (1 with the rarer outcome; 6 control, 3 treated), failures  45 (rank   0, risk  44, cell  1), separated refits 371 of which failed  44, withheld FALSE
+D share 0.15 j 1 seed 1449175 (tries   3): k  5 (1 with the rarer outcome; 1 control, 4 treated), failures   5 (rank   4, risk   0, cell  1), separated refits 372 of which failed   0, withheld FALSE
+D share 0.15 j 1 seed 1449176 (tries   2): k  7 (1 with the rarer outcome; 5 control, 2 treated), failures  28 (rank   1, risk  27, cell  0), separated refits 356 of which failed  24, withheld FALSE
+D share 0.15 j 2 seed 1449177 (tries   9): k  6 (2 with the rarer outcome; 3 control, 3 treated), failures   5 (rank   2, risk   3, cell  0), separated refits 153 of which failed   3, withheld FALSE
+D share 0.15 j 2 seed 1449178 (tries   3): k  5 (2 with the rarer outcome; 3 control, 2 treated), failures   7 (rank   6, risk   1, cell  0), separated refits 163 of which failed   1, withheld FALSE
+D share 0.15 j 2 seed 1449179 (tries   1): k  4 (2 with the rarer outcome; 2 control, 2 treated), failures  16 (rank  16, risk   0, cell  0), separated refits 234 of which failed   0, withheld FALSE
+D share 0.15 j 2 seed 1449180 (tries   1): k  4 (2 with the rarer outcome; 2 control, 2 treated), failures  16 (rank  16, risk   0, cell  0), separated refits 252 of which failed   0, withheld FALSE
+D share 0.15 j 2 seed 1449181 (tries   2): k  9 (2 with the rarer outcome; 7 control, 2 treated), failures   7 (rank   0, risk   7, cell  0), separated refits 120 of which failed   7, withheld FALSE
+D share 0.15 j 2 seed 1449182 (tries   4): k  7 (2 with the rarer outcome; 3 control, 4 treated), failures   4 (rank   0, risk   4, cell  0), separated refits 123 of which failed   4, withheld FALSE
+D share 0.15 j 2 seed 1449183 (tries   1): k  9 (2 with the rarer outcome; 3 control, 6 treated), failures   7 (rank   1, risk   6, cell  0), separated refits 139 of which failed   6, withheld FALSE
+D share 0.15 j 2 seed 1449184 (tries   2): k  5 (2 with the rarer outcome; 4 control, 1 treated), failures   4 (rank   3, risk   1, cell  0), separated refits 186 of which failed   1, withheld FALSE
+D share 0.15 j 2 seed 1449185 (tries   2): k 10 (2 with the rarer outcome; 5 control, 5 treated), failures  21 (rank   0, risk  21, cell  0), separated refits 140 of which failed  21, withheld FALSE
+D share 0.15 j 2 seed 1449186 (tries   3): k  8 (2 with the rarer outcome; 3 control, 5 treated), failures  10 (rank   0, risk  10, cell  0), separated refits 133 of which failed   9, withheld FALSE
+
+== Withheld share by stratum, with exact (Clopper-Pearson) 95% intervals ==
+share 0.15, j = 1: 1 of 15 withheld (0.067; 95% CI 0.002 to 0.319); k from 4 to 9 (median 6)
+   withheld
+k   FALSE TRUE
+  4     3    0
+  5     2    0
+  6     2    1
+  7     3    0
+  8     3    0
+  9     1    0
+share 0.33, j = 1: 12 of 40 withheld (0.300; 95% CI 0.166 to 0.465); k from 7 to 21 (median 12.5)
+    withheld
+k    FALSE TRUE
+  7      2    0
+  8      1    0
+  9      2    1
+  10     5    0
+  11     7    0
+  12     2    0
+  13     1    1
+  14     3    0
+  15     2    1
+  16     0    1
+  17     2    0
+  18     1    5
+  19     0    1
+  20     0    1
+  21     0    1
+share 0.15, j = 2: 0 of 10 withheld (0.000; 95% CI 0.000 to 0.308); k from 4 to 10 (median 6.5)
+    withheld
+k    FALSE
+  4      2
+  5      2
+  6      1
+  7      1
+  8      1
+  9      2
+  10     1
+share 0.33, j = 2: 4 of 30 withheld (0.133; 95% CI 0.038 to 0.307); k from 9 to 23 (median 15)
+    withheld
+k    FALSE TRUE
+  9      2    0
+  10     2    0
+  12     2    0
+  13     2    0
+  14     5    0
+  15     4    1
+  16     1    0
+  17     1    1
+  18     3    0
+  19     3    1
+  20     1    0
+  23     0    1
+
+Accepted separated refits against the limiting model, largest |difference| (risk difference): 1.71e-07 
+Failures replicated in all 95 data sets: TRUE 

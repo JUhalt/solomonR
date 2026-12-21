@@ -21,3 +21,4 @@ articles/invariance-validation/cache/
 articles/ngroup-validation/checkpoints/
 !articles/robustness-validation/*.R
 !articles/missing-pretest-validation/*.R
+!articles/missing-pretest-validation/disclosed-runs/*.R

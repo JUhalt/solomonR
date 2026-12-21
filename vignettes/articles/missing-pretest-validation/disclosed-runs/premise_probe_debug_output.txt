@@ -1,0 +1,35 @@
+failures package 999 replicated 999 withheld TRUE 
+max |SE package - SE replicated| -Inf 
+Warning message:
+In max(abs(p$se_pkg - p$se_rep), na.rm = TRUE) :
+  no non-missing arguments to max; returning -Inf
+      
+       FALSE TRUE
+  rank    42    0
+  risk     0  957
+kept main distance to limit 8.153373e-08  main vs limit 3.650765e-09 9.966532e-09 
+pre_obs of kept 0  maxit 0  cells 35 32  deviance 160.2919 
+   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+     NA      NA      NA     NaN      NA      NA 
+   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+     NA      NA      NA     NaN      NA      NA 
+   
+    risk
+  3  204
+  4  695
+  5   57
+  6    1
+  i status k_drawn kept_events sep_m iter    kept_dist     min_tail lim_diff
+1 1   risk       3           0  TRUE    4 1.026320e-09 1.026320e-09       NA
+2 2   risk       1           0  TRUE    3 4.059325e-09 4.059325e-09       NA
+3 3   risk       5           0  TRUE    3 4.494097e-09 2.228295e-09       NA
+4 4   risk       1           0  TRUE    3 2.789826e-09 2.789826e-09       NA
+5 5   risk       2           0  TRUE    4 1.698814e-09 8.444657e-10       NA
+  lim_logratio               risk_kind
+1           NA fitted risk within 1e-8
+2           NA fitted risk within 1e-8
+3           NA fitted risk within 1e-8
+4           NA fitted risk within 1e-8
+5           NA fitted risk within 1e-8
+warnings fit: With the logit link and a pretest covariate, the Pretest x Treatment contrast compares a treatment effect conditional on the pretest (pretested participants) with a marginal one (unpretested participants). These differ whenever the pretest predicts the outcome, even without sensitization (Daniel et al., 2021). Use marginal_solomon() to compare the effects on a common scale. 
+warnings mg: The logistic fit failed in 999 of 999 bootstrap resamples (more than 10%), so intervals are not reported. Of these, 957 had a fitted risk within 1e-8 of 0 or 1 and 42 had a design not of full rank, as when a resample lacks a level of a factor or makes nearly collinear covariates collinear. Fitted risks near 0 or 1 come from separation or near separation, from extreme covariate values, or from a refit that diverged: each refit takes full steps from the model's coefficients, without step halving. method = "delta" does not resample; in the package's simulation study (issue #43), its risk-difference intervals met the registered tolerances in most designs in which the bootstrap failed this often. 

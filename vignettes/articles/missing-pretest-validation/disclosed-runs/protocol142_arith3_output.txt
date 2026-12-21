@@ -1,0 +1,71 @@
+== 1. Family sizes and critical values
+O5       C =  6716  level 7.44e-06  z* = 4.330
+O3       C =  5516  level 9.06e-06  z* = 4.287
+O5w+O5s  C = 11032  level 4.53e-06  z* = 4.438
+O5: R1 3216, R2 3216, R4 284
+Outline (a Holm family per rule): first critical value for R1 with 3216 tests 4.165; with 3,024 4.151; with 2,160 4.074
+R3 (C3 = 460): z = 3.698
+
+== 2. R2 tiers (one-sided exact binomial tests at .05/C)
+O5       R 5000 | documented when coverage <= 0.9360; size 7.1e-06; P at .945 0.003, .94 0.123, .935 0.621, .93 0.956
+                | material test when coverage <= 0.9082; size 6.8e-06; P at .92 0.001, .915 0.046, .91 0.335, .90 0.976
+O5       R 4000 | documented when coverage <= 0.9343; size 6.9e-06; P at .945 0.002, .94 0.069, .935 0.433, .93 0.861
+                | material test when coverage <= 0.9060; size 5.9e-06; P at .92 0.001, .915 0.023, .91 0.195, .90 0.903
+O5       R 3000 | documented when coverage <= 0.9317; size 6.8e-06; P at .945 0.001, .94 0.032, .935 0.239, .93 0.650
+                | material test when coverage <= 0.9030; size 6.2e-06; P at .92 0.000, .915 0.011, .91 0.096, .90 0.717
+O3       R 5000 | documented when coverage <= 0.9360; size 7.1e-06; P at .945 0.003, .94 0.123, .935 0.621, .93 0.956
+                | material test when coverage <= 0.9084; size 8.5e-06; P at .92 0.002, .915 0.051, .91 0.353, .90 0.978
+O3       R 4000 | documented when coverage <= 0.9343; size 6.9e-06; P at .945 0.002, .94 0.069, .935 0.433, .93 0.861
+                | material test when coverage <= 0.9062; size 7.6e-06; P at .92 0.001, .915 0.026, .91 0.211, .90 0.911
+O3       R 3000 | documented when coverage <= 0.9317; size 6.8e-06; P at .945 0.001, .94 0.032, .935 0.239, .93 0.650
+                | material test when coverage <= 0.9033; size 8.4e-06; P at .92 0.001, .915 0.013, .91 0.108, .90 0.737
+O5w+O5s  R 5000 | documented when coverage <= 0.9356; size 4.1e-06; P at .945 0.002, .94 0.101, .935 0.576, .93 0.944
+                | material test when coverage <= 0.9078; size 4.3e-06; P at .92 0.001, .915 0.037, .91 0.300, .90 0.970
+O5w+O5s  R 4000 | documented when coverage <= 0.9337; size 3.7e-06; P at .945 0.001, .94 0.053, .935 0.383, .93 0.831
+                | material test when coverage <= 0.9055; size 3.5e-06; P at .92 0.001, .915 0.018, .91 0.167, .90 0.883
+O5w+O5s  R 3000 | documented when coverage <= 0.9310; size 3.4e-06; P at .945 0.001, .94 0.023, .935 0.196, .93 0.595
+                | material test when coverage <= 0.9023; size 3.4e-06; P at .92 0.000, .915 0.008, .91 0.077, .90 0.674
+
+== 3. The paired part of the material test, z = (REF - method - .025)/MCSE(d) > z*
+O5       discordance .05, R 5000: P(paired part met) at gaps .03 0.003, .035 0.130, .04 0.688, .05 1.000
+O3       discordance .05, R 5000: P(paired part met) at gaps .03 0.004, .035 0.139, .04 0.703, .05 1.000
+O5w+O5s  discordance .05, R 5000: P(paired part met) at gaps .03 0.002, .035 0.108, .04 0.649, .05 1.000
+One cell at .91, REF at .95, R 5000, O5: the binomial part alone is met with P 0.335 (an upper bound for the cell)
+
+== 4. Coverage .945 in every cell, as REF's (2,640 R2 tests of blocks G and T)
+R 5000: documented limitations expected 9.1 of 2,640; P(any material) <= 2.0e-22; outline (first step .05/2160 against .95): P(any of 2,160) 1.000
+R 3000: documented limitations expected 2.9 of 2,640; P(any material) <= 8.5e-17; outline (first step .05/2160 against .95): P(any of 2,160) 0.992
+
+== 5. R1 and R4 at z* for O5
+SD(d) 0.05: MCSE 0.0007, fails above 0.0231; P(fail | .025) 0.997, .03 1.000, .04 1.000
+SD(d) 0.10: MCSE 0.0014, fails above 0.0261; P(fail | .025) 0.213, .03 0.997, .04 1.000
+SD(d) 0.15: MCSE 0.0021, fails above 0.0292; P(fail | .025) 0.024, .03 0.649, .04 1.000
+z 2.580 K 360: bias limit 0.00519; coverage limit (discordance .02) 0.00527, (.05) 0.00543
+z 2.580 K  72: bias limit 0.00543; coverage limit (discordance .02) 0.00561, (.05) 0.00596
+z 4.330 K 360: bias limit 0.00532; coverage limit (discordance .02) 0.00546, (.05) 0.00572
+z 4.330 K  72: bias limit 0.00571; coverage limit (discordance .02) 0.00602, (.05) 0.00661
+R3 unchanged: fails at >= 310 of 5,000; P(fail | .06) 0.284, .065 0.813
+
+== 6. Missing-estimate tiers (per method, scenario and judged contrast)
+O5       documented/failure at R 5000, 4000, 3000: 84/320, 71/263, 57/205; P(failure | .065) 0.62, .07 0.96
+O3       documented/failure at R 5000, 4000, 3000: 84/320, 71/263, 57/205; P(failure | .065) 0.62, .07 0.96
+O5w+O5s  documented/failure at R 5000, 4000, 3000: 85/322, 72/265, 58/207; P(failure | .065) 0.58, .07 0.94
+O5       3216 missing-estimate tests at .05/6716, every true share .05: adds at most 0.0239
+O3       2640 missing-estimate tests at .05/5516, every true share .05: adds at most 0.0239
+O5w+O5s  5280 missing-estimate tests at .05/11032, every true share .05: adds at most 0.0239
+
+== 7. The outline's R2 test (against .95, first Holm step) at a true coverage of .948
+2160 tests: per test 0.00030; P(any fails) 0.47
+3024 tests: per test 0.00024; P(any fails) 0.51
+3216 tests: per test 0.00019; P(any fails) 0.46
+
+== 8. Compute (timing142_output.csv, seconds per replication as the protocol's table)
+8 added cells of block B at n = 50 (3.5 s): 38.9 worker-hours; of block C (0.25 s): 2.8; together 41.7
+All: about 252; with 20% and the 1.3 allowance: 393 at R = 5,000 and 236 at R = 3,000; over 64 workers 6.1 hours
+Block B: about 148 worker-hours, share 0.59; block C about 9
+
+== 9. Separation at n = 200 per group (400 pretested), no effects (review142_arith.R gives n = 50)
+share .33 MCAR none n 200: P(kept share an outcome) 7.8e-19; P(two or fewer of one outcome) <= 7.8e-16
+share .33 MCAR S1   n 200: P(kept share an outcome) 3.6e-15; P(two or fewer of one outcome) <= 2.3e-12
+share .33 P1   none n 200: P(kept share an outcome) 3.5e-11; P(two or fewer of one outcome) <= 1.2e-08
+share .33 P1   S1   n 200: P(kept share an outcome) 2.9e-07; P(two or fewer of one outcome) <= 3.8e-05

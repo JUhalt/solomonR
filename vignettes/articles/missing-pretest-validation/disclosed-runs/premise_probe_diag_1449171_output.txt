@@ -1,0 +1,32 @@
+coefficients of the main fit (standardized):
+    (Intercept)           treat       pretested         pre_obs               m 
+        -0.8844          0.1398          0.9060          1.0410         -0.2416 
+treat:pretested 
+        -1.4230 
+
+resample 5: kept drawn 8, converged TRUE at iteration 16; smallest tail 3.93e-09 at a kept row (treat 1, pretested 1, pre_obs 0.000, y 0); kept rows' largest distance 2.57e-08
+refit coefficients:
+    (Intercept)           treat       pretested         pre_obs               m 
+        -1.7680         -0.1178          1.4710          0.9732         -3.6900 
+treat:pretested 
+        -1.7590 
+that pretested cell's non-kept rows: pre_obs of events -0.4 0.08 0.91 1.66 
+  pre_obs of non-events -1.31 -1.19 -1.04 -0.83 -0.83 -0.55 -0.54 -0.4 -0.25 0.19 0.39 0.4 1.28 
+
+resample 16: kept drawn 9, converged TRUE at iteration 16; smallest tail 1.67e-09 at a kept row (treat 1, pretested 1, pre_obs 0.000, y 0); kept rows' largest distance 2.48e-08
+refit coefficients:
+    (Intercept)           treat       pretested         pre_obs               m 
+        -1.5940          0.8329          0.7099          1.1960         -3.5720 
+treat:pretested 
+        -3.5320 
+that pretested cell's non-kept rows: pre_obs of events 0.08 0.91 
+  pre_obs of non-events -1.53 -1.31 -1.3 -0.83 -0.83 -0.81 -0.56 -0.54 -0.4 -0.25 -0.06 0.15 0.26 0.39 0.4 1.28 
+
+resample 36: kept drawn 6, converged TRUE at iteration 15; smallest tail 5.46e-09 at a kept row (treat 1, pretested 1, pre_obs 0.000, y 0); kept rows' largest distance 7.83e-08
+refit coefficients:
+    (Intercept)           treat       pretested         pre_obs               m 
+        -1.2880         -0.8618          0.8238          1.6300         -3.4150 
+treat:pretested 
+        -1.8020 
+that pretested cell's non-kept rows: pre_obs of events 0.08 0.91 1.66 
+  pre_obs of non-events -1.53 -1.31 -1.3 -1.19 -1.04 -0.83 -0.56 -0.06 0.15 0.19 0.32 0.39 0.39 0.4 1.18 1.28 

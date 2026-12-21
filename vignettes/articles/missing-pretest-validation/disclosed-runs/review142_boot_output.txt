@@ -1,0 +1,18 @@
+P(no draw of k in a cell of 33): 0.362 0.127 0.043 0.014 
+P(no draw of k in a cell of 50): 0.364 0.13 0.045 0.015 
+share 0.33 MCAR none null    n 50: E[kept] 33.0, E[kept with Y = 1] 9.9; P(min(m1, m0) <= 2) = 0.002; P(<= 1) = 0.000
+share 0.33 MCAR none nonnull n 50: E[kept] 33.0, E[kept with Y = 1] 13.9; P(min(m1, m0) <= 2) = 0.000; P(<= 1) = 0.000
+share 0.33 MCAR S1   null    n 50: E[kept] 22.1, E[kept with Y = 1] 8.0; P(min(m1, m0) <= 2) = 0.012; P(<= 1) = 0.002
+share 0.33 MCAR S1   nonnull n 50: E[kept] 22.1, E[kept with Y = 1] 10.9; P(min(m1, m0) <= 2) = 0.001; P(<= 1) = 0.000
+share 0.33 P1   none null    n 50: E[kept] 33.0, E[kept with Y = 1] 5.8; P(min(m1, m0) <= 2) = 0.064; P(<= 1) = 0.018
+share 0.33 P1   none nonnull n 50: E[kept] 33.0, E[kept with Y = 1] 9.2; P(min(m1, m0) <= 2) = 0.004; P(<= 1) = 0.001
+share 0.33 P1   S1   null    n 50: E[kept] 16.0, E[kept with Y = 1] 3.7; P(min(m1, m0) <= 2) = 0.281; P(<= 1) = 0.112
+share 0.33 P1   S1   nonnull n 50: E[kept] 16.0, E[kept with Y = 1] 5.6; P(min(m1, m0) <= 2) = 0.078; P(<= 1) = 0.022
+share 0.15 MCAR none null    n 50: E[kept] 15.0, E[kept with Y = 1] 4.5; P(min(m1, m0) <= 2) = 0.168; P(<= 1) = 0.057
+share 0.15 MCAR none nonnull n 50: E[kept] 15.0, E[kept with Y = 1] 6.3; P(min(m1, m0) <= 2) = 0.050; P(<= 1) = 0.012
+share 0.15 MCAR S1   null    n 50: E[kept] 10.1, E[kept with Y = 1] 3.6; P(min(m1, m0) <= 2) = 0.323; P(<= 1) = 0.128
+share 0.15 MCAR S1   nonnull n 50: E[kept] 10.1, E[kept with Y = 1] 4.9; P(min(m1, m0) <= 2) = 0.220; P(<= 1) = 0.071
+share 0.15 P1   none null    n 50: E[kept] 15.0, E[kept with Y = 1] 2.2; P(min(m1, m0) <= 2) = 0.629; P(<= 1) = 0.357
+share 0.15 P1   none nonnull n 50: E[kept] 15.0, E[kept with Y = 1] 3.5; P(min(m1, m0) <= 2) = 0.313; P(<= 1) = 0.129
+share 0.15 P1   S1   null    n 50: E[kept] 6.1, E[kept with Y = 1] 1.2; P(min(m1, m0) <= 2) = 0.889; P(<= 1) = 0.663
+share 0.15 P1   S1   nonnull n 50: E[kept] 6.1, E[kept with Y = 1] 1.9; P(min(m1, m0) <= 2) = 0.764; P(<= 1) = 0.470

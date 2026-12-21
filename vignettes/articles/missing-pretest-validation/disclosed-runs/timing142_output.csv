@@ -1,0 +1,17 @@
+"n","step","ms"
+50,"fit_solomon_glm, gaussian, y_pre with missing (drop)",116.5
+50,"fit_solomon_glm, gaussian, full y_pre (reference)",23.8
+50,"fit_solomon_glm, gaussian, no y_pre",24.5
+50,"lm + sandwich HC3 (direct fit)",4.5
+50,"data generation",0.8
+200,"fit_solomon_glm, gaussian, y_pre with missing (drop)",31.5
+200,"fit_solomon_glm, gaussian, full y_pre (reference)",35.7
+200,"fit_solomon_glm, gaussian, no y_pre",26.8
+200,"lm + sandwich HC3 (direct fit)",6.2
+200,"data generation",1.5
+50,"fit_solomon_glm binomial + marginal_solomon (difference)",1586.5
+50,"fit_solomon_glm poisson + marginal_solomon (difference)",61.5
+50,"fit_solomon_glm, two treatments, y_pre with missing",53.2
+200,"fit_solomon_glm binomial + marginal_solomon (difference)",2918.5
+200,"fit_solomon_glm poisson + marginal_solomon (difference)",80
+200,"fit_solomon_glm, two treatments, y_pre with missing",84

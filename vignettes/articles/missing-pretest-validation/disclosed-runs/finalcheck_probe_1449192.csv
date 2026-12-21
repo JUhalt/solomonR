@@ -1,0 +1,6 @@
+"seed","share","draw","class","k","k1","calls","separated_cells","ok","risk","rank","maxit","failures_pkg","withheld","sep_refits","sep_failed","sep_failed_share","max_lim_diff_accepted","max_lim_diff_failed","max_lim_lr_accepted","kept_dist_main","main_vs_limit","seconds","msg_counts"
+1449192,0.33,1,"j1",21,1,997,2,850,147,0,0,149,TRUE,340,147,0.432352941176471,9.68870042528103e-09,1.28945453203855e-08,-Inf,NA,NA,5.4,"2 had a Solomon cell with only events or only non-events and 147 had a fitted risk within 1e-8 of 0 or 1"
+1449192,0.33,2,"j2",9,2,999,0,988,11,0,0,11,FALSE,108,8,0.0740740740740741,1.76996854395206e-08,6.36621694249939e-09,-Inf,NA,NA,4.6,""
+1449192,0.33,7,"j1",16,1,999,0,891,108,0,0,108,TRUE,338,99,0.292899408284024,1.49977054109129e-08,2.03097890172366e-08,-Inf,NA,NA,5.8,"108 had a fitted risk within 1e-8 of 0 or 1"
+1449192,0.33,19,"share3",6,0,999,0,0,997,2,0,999,TRUE,997,997,1,-Inf,1.07892972334156e-08,-Inf,NA,7.30009647176288e-09,3.1,"997 had a fitted risk within 1e-8 of 0 or 1 and 2 had a design not of full rank, as when a resample lacks a level of a factor or makes nearly collinear covariates collinear"
+1449192,0.33,158,"share3",11,0,998,1,0,998,0,0,999,TRUE,998,998,1,-Inf,1.33625235876345e-08,-Inf,NA,7.7733987580153e-09,2.9,"1 had a Solomon cell with only events or only non-events and 998 had a fitted risk within 1e-8 of 0 or 1"

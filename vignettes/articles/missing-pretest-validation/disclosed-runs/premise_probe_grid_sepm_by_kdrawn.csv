@@ -1,0 +1,24 @@
+"start","k_band","n","ok","risk","risk_inside","share_failed"
+"data set not separated","(0,2]",3339,3337,2,0,0.001
+"separated data set","(0,2]",9443,446,8997,0,0.953
+"data set not separated","(2,5]",1898,1877,21,0,0.011
+"separated data set","(2,5]",8637,68,8569,1,0.992
+"data set not separated","(5,9]",1352,1242,110,0,0.081
+"separated data set","(5,9]",5223,0,5223,0,1
+"data set not separated","(9,12]",1586,1351,235,0,0.148
+"separated data set","(9,12]",3119,0,3119,0,1
+"data set not separated","(12,14]",1198,840,358,0,0.299
+"separated data set","(12,14]",1850,0,1850,3,1
+"data set not separated","(14,16]",1121,631,490,2,0.437
+"separated data set","(14,16]",1679,0,1679,8,1
+"data set not separated","(16,18]",1145,513,632,1,0.552
+"separated data set","(16,18]",1201,0,1201,3,1
+"data set not separated","(18,20]",1064,341,723,1,0.68
+"separated data set","(18,20]",810,0,810,5,1
+"data set not separated","(20,23]",1237,241,996,0,0.805
+"separated data set","(20,23]",488,0,488,3,1
+"data set not separated","(23,26]",732,140,592,1,0.809
+"separated data set","(23,26]",117,0,117,5,1
+"data set not separated","(26,30]",371,53,318,0,0.857
+"separated data set","(26,30]",17,0,17,0,1
+"data set not separated","(30,40]",57,2,55,0,0.965
