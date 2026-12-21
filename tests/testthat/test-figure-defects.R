@@ -146,3 +146,15 @@ test_that("plot_classic_flow() gives a p-value below .001 as p < .001 (W5)", {
   expect_true(any(grepl("(p < .001)", labels, fixed = TRUE)))
   expect_false(any(grepl("0.000", labels, fixed = TRUE)))
 })
+
+# ---- W6: the plot_power_solomon() caption ------------------------------------
+
+test_that("the plot_power_solomon() simulation caption fits a 7-inch figure (W6)", {
+  p <- plot_power_solomon(n = c(10, 20), estimand = "ate", method = "simulation",
+                          sims = 20, seed = 1610804)
+  expect_match(p$labels$caption, "bands are 2 MCSE", fixed = TRUE)
+  expect_figure_text_fits(p, c(7, 5))
+  expect_figure_text_fits(plot_power_solomon(n = c(10, 20), estimand = "ate", method = "simulation",
+                                             sims = 20, seed = 1610804, target = NULL),
+                          c(7, 5))
+})
