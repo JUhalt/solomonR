@@ -1152,7 +1152,11 @@ stouffer_solomon <- function(p) {
 #' - When no pretested participant without a posttest is in the data while
 #'   posttests are missing in the unpretested groups, the dropouts' rows may
 #'   have been removed, and the selection by arm is not estimable: the print
-#'   says so rather than give 0.
+#'   says so rather than give 0. The removal of only some dropouts' rows,
+#'   such as those of one arm's pretested dropouts, cannot be detected: that
+#'   arm's shift is then 0, and I leaves out that arm's selection without a
+#'   sign of it. Keep a row for every randomized participant, with the
+#'   posttest missing.
 #' - When, in an arm, every pretested participant without a posttest also
 #'   lacks a pretest, the data say nothing of the pretests of those lost
 #'   there, and that arm's shift, computed from the others alone, would be

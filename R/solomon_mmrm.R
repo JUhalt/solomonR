@@ -328,8 +328,11 @@
 #'   pretested participant of an arm without any posttest also lacks a
 #'   pretest. The first case covers long data that hold only the observed
 #'   posttests, in which a participant without any posttest has no row.
-#'   Keep a row for every randomized participant at every occasion, with
-#'   the posttest missing.
+#'   The removal of only some dropouts' rows, such as those of one arm's
+#'   pretested dropouts, cannot be detected: that arm's shift is then 0, and
+#'   I_t leaves out that arm's selection without a sign of it. Keep a row
+#'   for every randomized participant at every occasion, with the posttest
+#'   missing.
 #' - **Covariance.** Unstructured within participant, estimated by
 #'   restricted maximum likelihood (Laird & Ware, 1982). With a pretest, it
 #'   is estimated separately for pretested and unpretested participants: the
