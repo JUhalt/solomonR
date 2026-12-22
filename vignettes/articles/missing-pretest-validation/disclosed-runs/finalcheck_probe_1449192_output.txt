@@ -1,0 +1,54 @@
+     seed share draw class  k k1 calls separated_cells  ok risk rank maxit
+1 1449192  0.33    1    j1 21  1   997               2 850  147    0     0
+  failures_pkg withheld sep_refits sep_failed sep_failed_share
+1          149     TRUE        340        147            0.432
+  max_lim_diff_accepted max_lim_diff_failed max_lim_lr_accepted kept_dist_main
+1              9.69e-09            1.29e-08                -Inf             NA
+  main_vs_limit
+1            NA
+     seed share draw class k k1 calls separated_cells  ok risk rank maxit
+1 1449192  0.33    2    j2 9  2   999               0 988   11    0     0
+  failures_pkg withheld sep_refits sep_failed sep_failed_share
+1           11    FALSE        108          8           0.0741
+  max_lim_diff_accepted max_lim_diff_failed max_lim_lr_accepted kept_dist_main
+1              1.77e-08            6.37e-09                -Inf             NA
+  main_vs_limit
+1            NA
+     seed share draw class  k k1 calls separated_cells  ok risk rank maxit
+1 1449192  0.33    7    j1 16  1   999               0 891  108    0     0
+  failures_pkg withheld sep_refits sep_failed sep_failed_share
+1          108     TRUE        338         99            0.293
+  max_lim_diff_accepted max_lim_diff_failed max_lim_lr_accepted kept_dist_main
+1               1.5e-08            2.03e-08                -Inf             NA
+  main_vs_limit
+1            NA
+     seed share draw  class k k1 calls separated_cells ok risk rank maxit
+1 1449192  0.33   19 share3 6  0   999               0  0  997    2     0
+  failures_pkg withheld sep_refits sep_failed sep_failed_share
+1          999     TRUE        997        997                1
+  max_lim_diff_accepted max_lim_diff_failed max_lim_lr_accepted kept_dist_main
+1                  -Inf            1.08e-08                -Inf             NA
+  main_vs_limit
+1       7.3e-09
+     seed share draw  class  k k1 calls separated_cells ok risk rank maxit
+1 1449192  0.33  158 share3 11  0   998               1  0  998    0     0
+  failures_pkg withheld sep_refits sep_failed sep_failed_share
+1          999     TRUE        998        998                1
+  max_lim_diff_accepted max_lim_diff_failed max_lim_lr_accepted kept_dist_main
+1                  -Inf            1.34e-08                -Inf             NA
+  main_vs_limit
+1      7.77e-09
+Warning messages:
+1: In fitted(mf)[kept_m] - mf$y[kept_m] :
+  longer object length is not a multiple of shorter object length
+2: In fitted(mf)[kept_m] - mf$y[kept_m] :
+  longer object length is not a multiple of shorter object length
+3: In fitted(mf)[kept_m] - mf$y[kept_m] :
+  longer object length is not a multiple of shorter object length
+4: glm.fit: fitted probabilities numerically 0 or 1 occurred 
+5: glm.fit: fitted probabilities numerically 0 or 1 occurred 
+6: In fitted(mf)[kept_m] - mf$y[kept_m] :
+  longer object length is not a multiple of shorter object length
+7: In fitted(mf)[kept_m] - mf$y[kept_m] :
+  longer object length is not a multiple of shorter object length
+Data sets drawn: 158 

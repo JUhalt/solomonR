@@ -222,13 +222,14 @@
 
 # The axis title of the cell means of a fit of fit_solomon_glm(). Without a
 # pretest, covariates, or an exposure in the model they are not adjusted, as
-# in the figure of an unadjusted Pretest x Treatment (issue #143).
+# in the figure of an unadjusted Pretest x Treatment (issue #143). The link,
+# not the family, decides the scale (W3 of issue #198).
 .cell_mean_label <- function(fit) {
-  family <- stats::family(fit$model)
-  gaussian <- identical(family$family, "gaussian")
-  label <- if (gaussian) "posttest mean" else "mean"
+  link <- stats::family(fit$model)$link
+  identity <- identical(link, "identity")
+  label <- if (identity) "posttest mean" else "mean"
   if (.fit_adjusts(fit) || "log_exposure" %in% names(fit$data)) label <- paste("adjusted", label)
-  paste0(.capitalize(label), if (!gaussian) sprintf(" (%s link scale)", family$link))
+  paste0(.capitalize(label), if (!identity) sprintf(" (%s link scale)", link))
 }
 
 # Model-adjusted cell means of a solomon_ngroup fit, with intervals, in the
@@ -236,19 +237,22 @@
 .ngroup_sensitization_cells <- function(fit) {
   design <- .ngroup_cell_means_design(fit)
   family <- stats::family(fit$model)
-  link_scale <- !identical(family$family, "gaussian")
+  # The link, not the family, decides the scale: a Gaussian model with a log
+  # link has its means on the log scale (W3 of issue #198).
+  link_scale <- !identical(family$link, "identity")
   list(
     adjusted = cbind(design$cells, .glm_linear_combination(fit, design$L)),
     pretest_mean = design$pretest_mean,
     y_label = .cell_mean_label(fit),
     link_scale = link_scale,
     inference = .solomon_vcov_label(fit),
+    # The participants the model analyzed (W4 of issue #198).
     observed = data.frame(
       y = fit$data$y,
       treat = as.character(fit$data$condition),
       pretested = fit$data$pretested,
       stringsAsFactors = FALSE
-    )
+    )[.glm_rows_used(fit), , drop = FALSE]
   )
 }
 
@@ -289,14 +293,19 @@
     }
     design <- .glm_cell_means_design(fit)
     family <- stats::family(fit$model)
-    link_scale <- !identical(family$family, "gaussian")
+    # The link, not the family, decides the scale: a Gaussian model with a log
+    # link has its means on the log scale (W3 of issue #198).
+    link_scale <- !identical(family$link, "identity")
     return(list(
       adjusted = cbind(design$cells, .glm_linear_combination(fit, design$L)),
       pretest_mean = design$pretest_mean,
       y_label = .cell_mean_label(fit),
       link_scale = link_scale,
       inference = .solomon_vcov_label(fit),
-      observed = fit$data[, c("y", "treat", "pretested")]
+      # The participants the model analyzed: under missing_pretest = "drop",
+      # not the pretested participants it left out for want of a pretest, nor
+      # those without a covariate (W4 of issue #198).
+      observed = fit$data[.glm_rows_used(fit), c("y", "treat", "pretested")]
     ))
   }
 
@@ -354,7 +363,10 @@
 #' what each handling assumes. Because neither model has a
 #' treatment-by-pretest-score term, the difference of differences among these
 #' adjusted means equals the fitted Pretest x Treatment estimate exactly.
-#' Observed cell means are shown as hollow points for comparison.
+#' Observed cell means are shown as hollow points for comparison. They are
+#' the means of the participants the model analyzed, so that they leave
+#' out those the fit left out, such as pretested participants without a
+#' pretest under `missing_pretest = "drop"`.
 #'
 #' For a fit with `sensitization_contrast = "unadjusted"` (issue #143), whose
 #' primary Pretest x Treatment is unadjusted for the pretest, the figure
@@ -370,8 +382,11 @@
 #' distribution of the model whose means are drawn:
 #'
 #' - for [fit_solomon_glm()], t with residual degrees of freedom, Satterthwaite
-#'   t for CR2, or the normal distribution for binomial and Poisson models,
-#'   whose means are shown on the link scale;
+#'   t for CR2, or the normal distribution for binomial and Poisson models.
+#'   The means of a model whose link is not the identity, such as a binomial
+#'   model with the logit link, a Poisson model, or a Gaussian model with a
+#'   log link, are shown on the link scale, which the y axis names, and the
+#'   observed means, on the outcome's scale, are not drawn;
 #' - for [fit_solomon_ml()], t with the residual degrees of freedom of the
 #'   cell's pretest condition under its default Satterthwaite inference (the
 #'   Welch-Satterthwaite degrees of freedom of Satterthwaite, 1946, and Welch,
@@ -411,8 +426,8 @@
 #'   with several treatments.
 #' @param alpha Significance level for the equivalence test when `bounds` is
 #'   supplied. Default is 0.05.
-#' @param show_observed Logical; if `TRUE` (default), overlay observed cell
-#'   means as hollow points.
+#' @param show_observed Logical; if `TRUE` (default), overlay the observed
+#'   cell means of the participants the model analyzed as hollow points.
 #'
 #' @return A ggplot object.
 #'

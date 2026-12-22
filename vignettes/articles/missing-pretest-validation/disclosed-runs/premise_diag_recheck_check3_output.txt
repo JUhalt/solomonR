@@ -1,0 +1,27 @@
+==== cell 33, kept 8 
+start: dev 201.775502, min mu 4.121e-02, max mu 0.894712
+iter  1: dev 154.9145150877, rel change 3.023e-01, gamma -1.6376, min mu 1.119e-02
+iter  2: dev 146.9657221104, rel change 5.405e-02, gamma -2.2306, min mu 3.557e-02
+iter  3: dev 144.3514949370, rel change 1.810e-02, gamma -3.3460, min mu 1.360e-02
+iter  4: dev 144.1798891353, rel change 1.189e-03, gamma -4.3377, min mu 4.965e-03
+iter  5: dev 144.1242553528, rel change 3.857e-04, gamma -5.3426, min mu 1.822e-03
+iter  6: dev 144.1038980605, rel change 1.412e-04, gamma -6.3447, min mu 6.697e-04
+iter  7: dev 144.0964232438, rel change 5.184e-05, gamma -7.3454, min mu 2.463e-04
+iter  8: dev 144.0936753297, rel change 1.906e-05, gamma -8.3457, min mu 9.059e-05
+iter  9: dev 144.0926646878, rel change 7.009e-06, gamma -9.3458, min mu 3.332e-05
+iter 10: dev 144.0922929284, rel change 2.578e-06, gamma -10.3458, min mu 1.226e-05
+iter 11: dev 144.0921561706, rel change 9.484e-07, gamma -11.3459, min mu 4.510e-06
+iter 12: dev 144.0921058608, rel change 3.489e-07, gamma -12.3459, min mu 1.659e-06
+iter 13: dev 144.0920873530, rel change 1.284e-07, gamma -13.3459, min mu 6.103e-07
+iter 14: dev 144.0920805443, rel change 4.722e-08, gamma -14.3459, min mu 2.245e-07
+iter 15: dev 144.0920780396, rel change 1.737e-08, gamma -15.3459, min mu 8.260e-08
+iter 16: dev 144.0920771181, rel change 6.390e-09, gamma -16.3459, min mu 3.039e-08
+converged
+package: TRUE 
+==== cell 33, kept 12 
+start: dev 227.351129, min mu 2.458e-02, max mu 0.976425
+iter  1: dev 167.6541097875, rel change 3.559e-01, gamma -0.9396, min mu 9.811e-05
+iter  2: dev 299.2426026186, rel change 4.396e-01, gamma -2.1483, min mu 7.512e-04
+iter  3: dev 467.5311200122, rel change 3.599e-01, gamma -1.0374, min mu 1.683e-17
+iter 4 : z not finite
+package: FALSE risk 

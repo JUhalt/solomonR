@@ -184,7 +184,7 @@ test_that("small designs are enumerated exactly", {
   q <- res
   q$p_perm <- NULL
   expect_identical(plot_perm(q)$labels$subtitle, plot_perm(res)$labels$subtitle)
-  expect_match(plot_perm(q)$labels$subtitle, sprintf("permutation p = %.3f (all 20 allocations)", res$p_perm),
+  expect_match(plot_perm(q)$labels$subtitle, sprintf("permutation %s (all 20 allocations)", .apa_p(res$p_perm, md = FALSE)),
                fixed = TRUE)
 })
 

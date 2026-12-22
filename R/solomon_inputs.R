@@ -24,7 +24,7 @@
   if (!is.numeric(x)) {
     stop(
       "`", name, "` must be a numeric 0/1 (or logical) indicator, not ",
-      class(x)[1], ". Recode it before fitting, for example ",
+      class(x)[1], ". Recode it, for example ",
       "`as.integer(", name, " == \"yes\")`.",
       call. = FALSE
     )

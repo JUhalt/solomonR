@@ -1,0 +1,8 @@
+0.15 MCAR none  P(share) 0.01002  P(small) 1.503e-05 | fd|share joint 6.96e-08 (sum-of-arms 6.94e-08) | fd|small joint 2.51e-06 (sum-of-arms 2.51e-06)
+0.15 MCAR S1    P(share) 0.02612  P(small) 0.001815 | fd|share joint 5.33e-05 (sum-of-arms 5.24e-05) | fd|small joint 0.00017 (sum-of-arms 0.00017)
+0.15 P1   none  P(share) 0.1108  P(small) 1.502e-05 | fd|share joint 3.66e-11 (sum-of-arms 3.66e-11) | fd|small joint 2e-07 (sum-of-arms 2e-07)
+0.15 P1   S1    P(share) 0.2898  P(small) 0.05055 | fd|share joint 4.2e-06 (sum-of-arms 4.19e-06) | fd|small joint 3.8e-05 (sum-of-arms 3.8e-05)
+0.33 MCAR none  P(share) 2.968e-05  P(small) 5.063e-15 | fd|share joint 2.87e-11 (sum-of-arms 2.85e-11) | fd|small joint 2.55e-06 (sum-of-arms 2.55e-06)
+0.33 MCAR S1    P(share) 0.0002453  P(small) 5.84e-09 | fd|share joint 6.23e-06 (sum-of-arms 5.88e-06) | fd|small joint 0.0005 (sum-of-arms 0.0005)
+0.33 P1   none  P(share) 0.002431  P(small) 5.068e-15 | fd|share joint 2.38e-17 (sum-of-arms 2.38e-17) | fd|small joint 2.68e-08 (sum-of-arms 2.68e-08)
+0.33 P1   S1    P(share) 0.02311  P(small) 5.547e-06 | fd|share joint 4.76e-08 (sum-of-arms 4.7e-08) | fd|small joint 4.65e-05 (sum-of-arms 4.65e-05)

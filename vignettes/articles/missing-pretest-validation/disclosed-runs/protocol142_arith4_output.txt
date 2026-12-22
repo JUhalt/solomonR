@@ -1,0 +1,9 @@
+Share with a posttest under S1 0.6707; null risk among them 0.3604; with no posttest loss 0.3000
+Data sets with at least one such resample (4 cells, null, n = 50): none 0.031; S1 0.150
+  so a check of 'no failed resample' over 20 such data sets would fail by chance with probability 0.46 (none) and 0.96 (S1)
+P(O5 - REF >= 50 | p): p = .02 1.7e-14; .05 2.2e-07; .13 5.0e-04; .36 1.1e-02; .5 1.3e-02
+P(false defect) per data set: none 3.4e-08; S1 1.1e-06; over 300 data sets, all S1: 3.4e-04
+Cell of 20: one minority participant 0.358; two in one cell 0.122; one in each of two cells 0.129
+Cell of 33: one minority participant 0.362; two in one cell 0.127; one in each of two cells 0.131
+Cell of 50: one minority participant 0.364; two in one cell 0.130; one in each of two cells 0.133
+P(the check passes without the rule), O5 share .12, REF share .02: 1.6e-06

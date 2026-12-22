@@ -1,0 +1,180 @@
+A seed 1449001 k  1 all0  rep 1: failures 999 (rank 378, risk 621, cell 0), sep_m 621 (ok   0, risk 621), withheld TRUE
+A seed 1449002 k  1 all0  rep 2: failures 999 (rank 376, risk 623, cell 0), sep_m 623 (ok   0, risk 623), withheld TRUE
+A seed 1449003 k  1 all0  rep 3: failures 896 (rank 351, risk 545, cell 0), sep_m 648 (ok 103, risk 545), withheld TRUE
+A seed 1449004 k  1 all1  rep 1: failures 999 (rank 368, risk 631, cell 0), sep_m 631 (ok   0, risk 631), withheld TRUE
+A seed 1449005 k  1 all1  rep 2: failures 999 (rank 361, risk 638, cell 0), sep_m 638 (ok   0, risk 638), withheld TRUE
+A seed 1449006 k  1 all1  rep 3: failures 764 (rank 377, risk 387, cell 0), sep_m 622 (ok 235, risk 387), withheld TRUE
+A seed 1449007 k  2 all0  rep 1: failures 970 (rank 133, risk 837, cell 0), sep_m 866 (ok  29, risk 837), withheld TRUE
+A seed 1449008 k  2 all0  rep 2: failures 950 (rank 122, risk 828, cell 0), sep_m 877 (ok  49, risk 828), withheld TRUE
+A seed 1449009 k  2 all0  rep 3: failures 999 (rank 134, risk 865, cell 0), sep_m 865 (ok   0, risk 865), withheld TRUE
+A seed 1449010 k  2 all1  rep 1: failures 999 (rank 146, risk 853, cell 0), sep_m 853 (ok   0, risk 853), withheld TRUE
+A seed 1449011 k  2 all1  rep 2: failures 956 (rank 134, risk 822, cell 0), sep_m 865 (ok  43, risk 822), withheld TRUE
+A seed 1449012 k  2 all1  rep 3: failures 944 (rank 137, risk 807, cell 0), sep_m 862 (ok  55, risk 807), withheld TRUE
+A seed 1449013 k  2 mixed rep 1: failures 134 (rank 134, risk   0, cell 0), sep_m 485 (ok 485, risk   0), withheld TRUE
+A seed 1449014 k  2 mixed rep 2: failures 126 (rank 126, risk   0, cell 0), sep_m 459 (ok 459, risk   0), withheld TRUE
+A seed 1449015 k  2 mixed rep 3: failures 127 (rank 127, risk   0, cell 0), sep_m 471 (ok 471, risk   0), withheld TRUE
+A seed 1449016 k  3 all0  rep 1: failures 999 (rank  51, risk 948, cell 0), sep_m 948 (ok   0, risk 948), withheld TRUE
+A seed 1449017 k  3 all0  rep 2: failures 999 (rank  58, risk 941, cell 0), sep_m 941 (ok   0, risk 941), withheld TRUE
+A seed 1449018 k  3 all0  rep 3: failures 999 (rank  48, risk 951, cell 0), sep_m 951 (ok   0, risk 951), withheld TRUE
+A seed 1449019 k  3 all1  rep 1: failures 999 (rank  52, risk 947, cell 0), sep_m 947 (ok   0, risk 947), withheld TRUE
+A seed 1449020 k  3 all1  rep 2: failures 999 (rank  41, risk 958, cell 0), sep_m 958 (ok   0, risk 958), withheld TRUE
+A seed 1449021 k  3 all1  rep 3: failures 999 (rank  59, risk 939, cell 1), sep_m 939 (ok   0, risk 939), withheld TRUE
+A seed 1449022 k  3 mixed rep 1: failures  30 (rank  27, risk   3, cell 0), sep_m 429 (ok 426, risk   3), withheld FALSE
+A seed 1449023 k  3 mixed rep 2: failures  41 (rank  41, risk   0, cell 0), sep_m 406 (ok 406, risk   0), withheld FALSE
+A seed 1449024 k  3 mixed rep 3: failures  58 (rank  48, risk  10, cell 0), sep_m 381 (ok 374, risk   7), withheld FALSE
+A seed 1449025 k  3 one1  rep 1: failures  49 (rank  49, risk   0, cell 0), sep_m 408 (ok 408, risk   0), withheld FALSE
+A seed 1449026 k  3 one1  rep 2: failures  56 (rank  55, risk   1, cell 0), sep_m 371 (ok 370, risk   1), withheld FALSE
+A seed 1449027 k  3 one1  rep 3: failures  37 (rank  35, risk   1, cell 1), sep_m 406 (ok 405, risk   1), withheld FALSE
+A seed 1449028 k  5 all0  rep 1: failures 999 (rank   6, risk 988, cell 5), sep_m 988 (ok   0, risk 988), withheld TRUE
+A seed 1449029 k  5 all0  rep 2: failures 999 (rank   8, risk 990, cell 1), sep_m 990 (ok   0, risk 990), withheld TRUE
+A seed 1449030 k  5 all0  rep 3: failures 999 (rank   6, risk 992, cell 1), sep_m 992 (ok   0, risk 992), withheld TRUE
+A seed 1449031 k  5 all1  rep 1: failures 999 (rank   6, risk 993, cell 0), sep_m 993 (ok   0, risk 993), withheld TRUE
+A seed 1449032 k  5 all1  rep 2: failures 999 (rank   5, risk 993, cell 1), sep_m 993 (ok   0, risk 993), withheld TRUE
+A seed 1449033 k  5 all1  rep 3: failures 999 (rank   8, risk 991, cell 0), sep_m 991 (ok   0, risk 991), withheld TRUE
+A seed 1449034 k  5 mixed rep 1: failures   6 (rank   6, risk   0, cell 0), sep_m 174 (ok 174, risk   0), withheld FALSE
+A seed 1449035 k  5 mixed rep 2: failures   8 (rank   8, risk   0, cell 0), sep_m 154 (ok 154, risk   0), withheld FALSE
+A seed 1449036 k  5 mixed rep 3: failures  10 (rank   7, risk   3, cell 0), sep_m 167 (ok 164, risk   3), withheld FALSE
+A seed 1449037 k  5 one1  rep 1: failures  16 (rank   3, risk  13, cell 0), sep_m 393 (ok 380, risk  13), withheld FALSE
+A seed 1449038 k  5 one1  rep 2: failures   7 (rank   1, risk   6, cell 0), sep_m 365 (ok 359, risk   6), withheld FALSE
+A seed 1449039 k  5 one1  rep 3: failures  30 (rank   6, risk  24, cell 0), sep_m 353 (ok 331, risk  22), withheld FALSE
+A seed 1449040 k 10 all0  rep 1: failures 999 (rank   0, risk 994, cell 5), sep_m 994 (ok   0, risk 994), withheld TRUE
+A seed 1449041 k 10 all0  rep 2: failures 999 (rank   0, risk 999, cell 0), sep_m 999 (ok   0, risk 999), withheld TRUE
+A seed 1449042 k 10 all0  rep 3: failures 999 (rank   0, risk 999, cell 0), sep_m 999 (ok   0, risk 999), withheld TRUE
+A seed 1449043 k 10 all1  rep 1: failures 999 (rank   0, risk 999, cell 0), sep_m 999 (ok   0, risk 999), withheld TRUE
+A seed 1449044 k 10 all1  rep 2: failures 999 (rank   1, risk 998, cell 0), sep_m 998 (ok   0, risk 998), withheld TRUE
+A seed 1449045 k 10 all1  rep 3: failures 999 (rank   0, risk 999, cell 0), sep_m 999 (ok   0, risk 999), withheld TRUE
+A seed 1449046 k 10 mixed rep 1: failures   1 (rank   0, risk   1, cell 0), sep_m  14 (ok  13, risk   1), withheld FALSE
+A seed 1449047 k 10 mixed rep 2: failures   0 (rank   0, risk   0, cell 0), sep_m  12 (ok  12, risk   0), withheld FALSE
+A seed 1449048 k 10 mixed rep 3: failures   1 (rank   0, risk   1, cell 0), sep_m  12 (ok  11, risk   1), withheld FALSE
+A seed 1449049 k 10 one1  rep 1: failures  12 (rank   0, risk  12, cell 0), sep_m 348 (ok 336, risk  12), withheld FALSE
+A seed 1449050 k 10 one1  rep 2: failures  29 (rank   0, risk  29, cell 0), sep_m 354 (ok 330, risk  24), withheld FALSE
+A seed 1449051 k 10 one1  rep 3: failures  43 (rank   0, risk  43, cell 0), sep_m 354 (ok 311, risk  43), withheld FALSE
+A seed 1449052 k 16 all0  rep 1: failures 999 (rank   0, risk 999, cell 0), sep_m 999 (ok   0, risk 999), withheld TRUE
+A seed 1449053 k 16 all0  rep 2: failures 999 (rank   0, risk 999, cell 0), sep_m 999 (ok   0, risk 999), withheld TRUE
+A seed 1449054 k 16 all0  rep 3: failures 999 (rank   0, risk 999, cell 0), sep_m 999 (ok   0, risk 999), withheld TRUE
+A seed 1449055 k 16 all1  rep 1: failures 999 (rank   0, risk 999, cell 0), sep_m 999 (ok   0, risk 999), withheld TRUE
+A seed 1449056 k 16 all1  rep 2: failures 999 (rank   0, risk 999, cell 0), sep_m 999 (ok   0, risk 999), withheld TRUE
+A seed 1449057 k 16 all1  rep 3: failures 999 (rank   0, risk 999, cell 0), sep_m 999 (ok   0, risk 999), withheld TRUE
+A seed 1449058 k 16 mixed rep 1: failures   0 (rank   0, risk   0, cell 0), sep_m   0 (ok   0, risk   0), withheld FALSE
+A seed 1449059 k 16 mixed rep 2: failures   1 (rank   0, risk   1, cell 0), sep_m   1 (ok   0, risk   1), withheld FALSE
+A seed 1449060 k 16 mixed rep 3: failures   0 (rank   0, risk   0, cell 0), sep_m   1 (ok   1, risk   0), withheld FALSE
+A seed 1449061 k 16 one1  rep 1: failures  89 (rank   0, risk  89, cell 0), sep_m 357 (ok 269, risk  88), withheld FALSE
+A seed 1449062 k 16 one1  rep 2: failures  78 (rank   0, risk  78, cell 0), sep_m 377 (ok 302, risk  75), withheld FALSE
+A seed 1449063 k 16 one1  rep 3: failures  70 (rank   0, risk  70, cell 0), sep_m 399 (ok 330, risk  69), withheld FALSE
+B seed 1449064 k 12 one1  rep 1: failures  60 (rank   0, risk  60, cell 0), sep_m 374 (ok 315, risk  59), withheld FALSE
+B seed 1449065 k 12 one1  rep 2: failures 104 (rank   0, risk 104, cell 0), sep_m 379 (ok 276, risk 103), withheld TRUE
+B seed 1449066 k 12 one1  rep 3: failures  34 (rank   0, risk  34, cell 0), sep_m 356 (ok 326, risk  30), withheld FALSE
+B seed 1449067 k 12 one1  rep 4: failures  16 (rank   0, risk  16, cell 0), sep_m 357 (ok 342, risk  15), withheld FALSE
+B seed 1449068 k 16 one1  rep 1: failures 290 (rank   0, risk 270, cell 20), sep_m 368 (ok  99, risk 269), withheld TRUE
+B seed 1449069 k 16 one1  rep 2: failures  56 (rank   0, risk  56, cell 0), sep_m 364 (ok 309, risk  55), withheld FALSE
+B seed 1449070 k 16 one1  rep 3: failures  68 (rank   0, risk  68, cell 0), sep_m 375 (ok 309, risk  66), withheld FALSE
+B seed 1449071 k 16 one1  rep 4: failures 265 (rank   0, risk 258, cell 7), sep_m 357 (ok 102, risk 255), withheld TRUE
+B seed 1449072 k 20 one1  rep 1: failures 258 (rank   0, risk 258, cell 0), sep_m 383 (ok 126, risk 257), withheld TRUE
+B seed 1449073 k 20 one1  rep 2: failures 315 (rank   0, risk 315, cell 0), sep_m 377 (ok  63, risk 314), withheld TRUE
+B seed 1449074 k 20 one1  rep 3: failures 224 (rank   0, risk 212, cell 12), sep_m 315 (ok 103, risk 212), withheld TRUE
+B seed 1449075 k 20 one1  rep 4: failures 281 (rank   0, risk 281, cell 0), sep_m 389 (ok 109, risk 280), withheld TRUE
+B seed 1449076 k 24 one1  rep 1: failures 225 (rank   0, risk 225, cell 0), sep_m 389 (ok 166, risk 223), withheld TRUE
+B seed 1449077 k 24 one1  rep 2: failures 225 (rank   0, risk 225, cell 0), sep_m 374 (ok 152, risk 222), withheld TRUE
+B seed 1449078 k 24 one1  rep 3: failures 330 (rank   0, risk 328, cell 2), sep_m 354 (ok  26, risk 328), withheld TRUE
+B seed 1449079 k 24 one1  rep 4: failures 330 (rank   0, risk 330, cell 0), sep_m 363 (ok  33, risk 330), withheld TRUE
+B seed 1449080 k 16 two1  rep 1: failures  47 (rank   0, risk  47, cell 0), sep_m 132 (ok  85, risk  47), withheld FALSE
+B seed 1449081 k 16 two1  rep 2: failures  63 (rank   0, risk  62, cell 1), sep_m 127 (ok  69, risk  58), withheld FALSE
+B seed 1449082 k 16 two1  rep 3: failures  58 (rank   0, risk  58, cell 0), sep_m 130 (ok  72, risk  58), withheld FALSE
+B seed 1449083 k 16 two1  rep 4: failures  78 (rank   0, risk  78, cell 0), sep_m 124 (ok  46, risk  78), withheld FALSE
+B seed 1449084 k 20 two1  rep 1: failures 114 (rank   0, risk 112, cell 2), sep_m 141 (ok  29, risk 112), withheld TRUE
+B seed 1449085 k 20 two1  rep 2: failures 121 (rank   0, risk 120, cell 1), sep_m 150 (ok  30, risk 120), withheld TRUE
+B seed 1449086 k 20 two1  rep 3: failures  98 (rank   0, risk  98, cell 0), sep_m 130 (ok  32, risk  98), withheld FALSE
+B seed 1449087 k 20 two1  rep 4: failures  99 (rank   0, risk  99, cell 0), sep_m 137 (ok  39, risk  98), withheld FALSE
+B seed 1449088 k 24 two1  rep 1: failures 112 (rank   0, risk 112, cell 0), sep_m 119 (ok   7, risk 112), withheld TRUE
+B seed 1449089 k 24 two1  rep 2: failures 102 (rank   0, risk 102, cell 0), sep_m 121 (ok  19, risk 102), withheld TRUE
+B seed 1449090 k 24 two1  rep 3: failures 125 (rank   0, risk 120, cell 5), sep_m 120 (ok   0, risk 120), withheld TRUE
+B seed 1449091 k 24 two1  rep 4: failures 141 (rank   0, risk 141, cell 0), sep_m 144 (ok   3, risk 141), withheld TRUE
+
+== Data sets: withheld by k and pattern (grid A and B) ==
+   grid  k pattern withheld    failures_pkg
+1     A  1    all0    1/1/1     999/999/896
+2     A  2    all0    1/1/1     970/950/999
+3     A  3    all0    1/1/1     999/999/999
+4     A  5    all0    1/1/1     999/999/999
+5     A 10    all0    1/1/1     999/999/999
+6     A 16    all0    1/1/1     999/999/999
+7     A  1    all1    1/1/1     999/999/764
+8     A  2    all1    1/1/1     999/956/944
+9     A  3    all1    1/1/1     999/999/999
+10    A  5    all1    1/1/1     999/999/999
+11    A 10    all1    1/1/1     999/999/999
+12    A 16    all1    1/1/1     999/999/999
+13    A  2   mixed    1/1/1     134/126/127
+14    A  3   mixed    0/0/0        30/41/58
+15    A  5   mixed    0/0/0          6/8/10
+16    A 10   mixed    0/0/0           1/0/1
+17    A 16   mixed    0/0/0           0/1/0
+18    A  3    one1    0/0/0        49/56/37
+19    A  5    one1    0/0/0         16/7/30
+20    A 10    one1    0/0/0        12/29/43
+21    B 12    one1  0/1/0/0    60/104/34/16
+22    A 16    one1    0/0/0        89/78/70
+23    B 16    one1  1/0/0/1   290/56/68/265
+24    B 20    one1  1/1/1/1 258/315/224/281
+25    B 24    one1  1/1/1/1 225/225/330/330
+26    B 16    two1  0/0/0/0     47/63/58/78
+27    B 20    two1  1/1/0/0   114/121/98/99
+28    B 24    two1  1/1/1/1 112/102/125/141
+
+== Resamples separated in the indicator, by start and kept rows drawn ==
+                  start  k_band    n   ok risk risk_inside share_failed
+ data set not separated   (0,2] 3339 3337    2           0        0.001
+     separated data set   (0,2] 9443  446 8997           0        0.953
+ data set not separated   (2,5] 1898 1877   21           0        0.011
+     separated data set   (2,5] 8637   68 8569           1        0.992
+ data set not separated   (5,9] 1352 1242  110           0        0.081
+     separated data set   (5,9] 5223    0 5223           0        1.000
+ data set not separated  (9,12] 1586 1351  235           0        0.148
+     separated data set  (9,12] 3119    0 3119           0        1.000
+ data set not separated (12,14] 1198  840  358           0        0.299
+     separated data set (12,14] 1850    0 1850           3        1.000
+ data set not separated (14,16] 1121  631  490           2        0.437
+     separated data set (14,16] 1679    0 1679           8        1.000
+ data set not separated (16,18] 1145  513  632           1        0.552
+     separated data set (16,18] 1201    0 1201           3        1.000
+ data set not separated (18,20] 1064  341  723           1        0.680
+     separated data set (18,20]  810    0  810           5        1.000
+ data set not separated (20,23] 1237  241  996           0        0.805
+     separated data set (20,23]  488    0  488           3        1.000
+ data set not separated (23,26]  732  140  592           1        0.809
+     separated data set (23,26]  117    0  117           5        1.000
+ data set not separated (26,30]  371   53  318           0        0.857
+     separated data set (26,30]   17    0   17           0        1.000
+ data set not separated (30,40]   57    2   55           0        0.965
+
+== Accepted refits separated in the indicator ==
+count 11082 
+largest distance of a kept participant's fitted risk from the shared outcome: 4.76e-07 ; smallest: 1.02e-08 
+largest |package - limiting model|, risk-difference scale: 1.42e-07 ; log risk-ratio scale: 1.31e-06 
+iterations, accepted, by start:
+                        
+                            3   11   12   13   14   15   16
+  data set not separated    0   11   12  115 2855 7193  382
+  separated data set      514    0    0    0    0    0    0
+
+== Failed refits separated in the indicator ==
+count 36602 ; failed inside the refit (no fitted values): 33 
+iterations, failed by the 1e-8 check, by start:
+                        
+                             3     4     5     6     7     8     9    10    14
+  data set not separated     0     0     0     0     0     0     0     0     3
+  separated data set      6101 23069  2662   186    19     3     1     1     0
+                        
+                            15    16    17  <NA>
+  data set not separated  2611  1910     3     5
+  separated data set         0     0     0    28
+
+== Agreement of the replication with the package ==
+failures equal in all 91 data sets: TRUE 
+bootstrap SEs equal (where defined): TRUE in 61 data sets
+kept participants' centered pretest is 0 in every data set: TRUE 
+maxit calls: 0 
+
+== Main estimates of separated data sets against the limiting model ==
+largest kept fitted-risk distance from the shared outcome in the main fit: 4.72e-07 
+largest |estimate - limit|: risk difference 9.13e-09 ; log risk ratio 3.83e-08 

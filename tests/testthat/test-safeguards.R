@@ -55,7 +55,9 @@ test_that("plot_perm reports the same p-value as perm_solomon", {
     p$labels
   }
 
-  expect_match(labels$subtitle, sprintf("%.3f", perm$p_perm), fixed = TRUE)
+  # In the form of the package's reports since #198 (W5): "p = .690", or
+  # "p < .001".
+  expect_match(labels$subtitle, .apa_p(perm$p_perm, md = FALSE), fixed = TRUE)
 })
 
 

@@ -2319,6 +2319,18 @@ test_that("results of the unadjusted contrast name it in their reports and figur
   expect_identical(plot_sensitization(count)$labels$y, "Mean (log link scale)")
   plain <- fit_solomon_glm(y_post, treat, pretested, data = d)
   expect_identical(plot_sensitization(plain)$labels$y, "Posttest mean")
+  # The link, not the family, decides the scale (W3 of issue #198), for the
+  # model without the pretest too, with one treatment and with several.
+  positive <- transform(d, y_up = y_post - min(y_post, na.rm = TRUE) + 5)
+  log_link <- text_fit(positive, y_up, family = stats::gaussian(link = "log"))$fit
+  log_plot <- plot_sensitization(log_link)
+  expect_identical(log_plot$labels$y, "Mean (log link scale)")
+  expect_no_match(log_plot$labels$caption, "Hollow points")
+  positive6 <- transform(sens_data6(), y_up = y_post - min(y_post, na.rm = TRUE) + 5)
+  log6 <- fit_solomon_glm(y_up, condition, pretested, y_pre, control = "C", data = positive6,
+                          family = stats::gaussian(link = "log"),
+                          sensitization_contrast = "unadjusted")
+  expect_identical(plot_sensitization(log6)$labels$y, "Mean (log link scale)")
   un6 <- fit_solomon_glm(y_post, condition, pretested, y_pre, control = "C",
                          data = sens_data6(), sensitization_contrast = "unadjusted")
   plot6 <- plot_sensitization(un6)

@@ -113,3 +113,53 @@ test_that("miscoded or mismatched inputs are refused", {
                     plot_solomon_change(y_post[-1], treat, pretested, y_pre)))
   expect_error(change_plot(conf_level = 2))
 })
+
+
+test_that("each line ends at its group's points (row C1 of #198)", {
+
+  # The drawn line and point positions, each as "colour x y": the four
+  # groups have four colours.
+  drawn <- function(p) {
+    built <- ggplot2::ggplot_build(p)
+    geoms <- vapply(p$layers, function(l) class(l$geom)[1], "")
+    at <- function(layer) {
+      paste(layer$colour, format(round(layer$x, 8)), format(round(layer$y, 8)))
+    }
+    list(line = at(built$data[[which(geoms == "GeomLine")]]),
+         point = at(built$data[[which(geoms == "GeomPoint")]]))
+  }
+
+  # The lines were dodged among the two pretested groups and the points among
+  # all four, so at posttest the lines ended 0.025 and 0.075 beside their
+  # points.
+  full <- drawn(change_plot())
+  expect_true(all(full$line %in% full$point))
+  # Two ends for each pretested group; an unpretested group has one point
+  # and draws no line.
+  expect_identical(sort(as.vector(table(sub(" .*", "", full$line)))), c(1L, 1L, 2L, 2L))
+
+  # With the pretested control drawn at posttest only (W7), the pretested
+  # treatment's line still ends at its points.
+  d <- solomon_example
+  d$y_pre[d$pretested == 1 & d$treat == 0] <- NA
+  untraced <- drawn(change_plot(d))
+  expect_true(all(untraced$line %in% untraced$point))
+  expect_length(unique(sub(" .*", "", untraced$line)), 4L)
+
+  # With no pretest at all, no line is drawn, and the figure draws without
+  # a message about groups of one observation.
+  d$y_pre <- NA_real_
+  p <- change_plot(d)
+  expect_identical(nrow(p$layers[[1]]$data), 0L)
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  expect_silent(ggplot2::ggplotGrob(p))
+
+  # The same with several treatments.
+  m <- mai2020
+  m$pre_behavior <- NA_real_
+  p <- plot_solomon_change(post_behavior, condition, pretested, pre_behavior,
+                           control = "Control", data = m)
+  expect_identical(nrow(p$layers[[1]]$data), 0L)
+  expect_silent(ggplot2::ggplotGrob(p))
+})
