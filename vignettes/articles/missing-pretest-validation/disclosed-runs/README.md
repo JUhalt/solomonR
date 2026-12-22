@@ -8,7 +8,7 @@ These are the files that the protocol posted on issue #142 discloses and says go
 - `premise-measurements.md`, line 185: the name of the folder that held the per-resample records was replaced by "a temporary working folder".
 - `premise_diag_recheck_check3.R`, line 4, a comment: the name of the folder that held `sep_irls_check3.R` was removed, and "in a temporary working folder" was added after the file's name.
 
-They are not part of the study, and `tools/check-validation-scripts.R` does not run them: it skips this folder. The arithmetic scripts draw no random numbers. The probe scripts that use the package load it at `e97bdc2`, installed in a library whose folder is given as an argument, and those that draw random numbers use the seeds in `probe-seeds.md`. The timing runs load the package at `70022ef` with `pkgload::load_all()` from a `git archive` copy of its source given as an argument, and use the protocol's timing seeds, 1421901 and 1421902.
+They are not part of the study, and `tools/check-validation-scripts.R` does not run them: it skips this folder. The arithmetic scripts draw no random numbers. The probe scripts that use the package load it at `e97bdc2`, installed in a private library that an argument names (the library's folder, or, for `premise_diag_recheck_check3.R`, the folder that holds it as `lib/`), and those that draw random numbers use the seeds in `probe-seeds.md`. The timing runs load the package at `70022ef` with `pkgload::load_all()` from a `git archive` copy of its source given as an argument, and use the protocol's timing seeds, 1421901 and 1421902.
 
 The files:
 
