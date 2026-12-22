@@ -276,7 +276,7 @@ plot_classic_flow <- function(fit = NULL, flow = c("1988", "1990", "1995")) {
                    linewidth = visited),
       colour = "black"
     ) +
-    # A little above the middle, because the text is centred without the
+    # A little above the middle, because the text is centered without the
     # descent of its last line.
     ggplot2::geom_text(
       data = nodes, ggplot2::aes(x = x, y = y + 0.015, label = label),

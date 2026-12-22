@@ -292,12 +292,13 @@ go to the pretested relapse-prevention group alone (`groups = 1`), where
 `r lost_rp_pre[["missing"]]` of `r lost_rp_pre[["n"]]` posttests are
 missing:
 
-```{r tipping-sens, fig.width = 7, fig.height = 4.5, fig.alt = "Pooled Pretest x Treatment contrast with its confidence band as the offset added to the imputed posttests of the pretested relapse-prevention group goes from minus to plus one pooled within-group standard deviation."}
+```{r tipping-sens, fig.width = 7, fig.height = 5, fig.alt = ggplot2::get_alt_text(tp_sens_figure)}
 tp_sens <- with(rp, tipping_point_solomon(post_behavior, treat, pretested, pre_behavior,
                                           contrast = "Pretest x Treatment", groups = 1,
                                           m = 2000, seed = 82))
 tp_sens$tipping_sd
-plot_tipping_point(tp_sens)
+tp_sens_figure <- plot_tipping_point(tp_sens)
+tp_sens_figure
 ```
 
 ```{r tipping-sens-values, include = FALSE}
@@ -315,6 +316,11 @@ Assuming missing at random, the contrast is not significant
 `r if (!is.na(neg)) sprintf("It would be significant at the .05 level if the missing posttests of the pretested relapse-prevention group were about %.1f standard deviations lower on the scale than the imputation model predicts.", abs(neg)) else "It stays nonsignificant for every lower offset tried."`
 `r if (!is.na(pos)) sprintf("It would also be significant if they were about %.1f standard deviations higher.", pos) else "No higher offset in the range changes the conclusion."`
 `r if (length(ctl)) sprintf("The same analysis for the pretested control group (groups = 2), where %d of %d posttests are missing, changes the conclusion at %s standard deviations.", lost_ctl_pre[["missing"]], lost_ctl_pre[["n"]], paste(sprintf("%+.1f", ctl), collapse = " and ")) else sprintf("The same analysis for the pretested control group (groups = 2), where %d of %d posttests are missing, does not change the conclusion within the range.", lost_ctl_pre[["missing"]], lost_ctl_pre[["n"]])`
+
+These are the first offsets tried, in steps of 0.1 standard deviations, at
+which the conclusion differs from the one under missing at random; the
+dashed line of the figure marks where the confidence limit reaches 0,
+between two of them.
 
 Whether departures of these sizes are plausible is a substantive judgment,
 and White et al. (2011) advise specifying sensitivity analyses in detail

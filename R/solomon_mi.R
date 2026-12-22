@@ -881,7 +881,7 @@ plot_tipping_point <- function(tipping) {
     ) +
     ggplot2::scale_y_continuous(labels = .analysis_minus_labels) +
     ggplot2::labs(
-      # The title of the axis is centred on the panel, which is narrower than
+      # The title of the axis is centered on the panel, which is narrower than
       # the figure by the y axis and the key.
       x = .wrap_figure_text(sprintf("Offset added to the imputed posttests, in posttest units (%s)", groups),
                             .figure_subtitle_size, 5.3),

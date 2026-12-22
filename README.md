@@ -255,7 +255,8 @@ strata**, preserving the Solomon design.
 The test uses an HC3-studentized statistic and a finite Monte Carlo
 correction for the permutation p-value.
 
-The permutation distribution can also be visualized:
+The permutation distribution can also be visualized, with both tails that
+the p-value counts filled:
 
 ``` r
 plot_perm(perm)

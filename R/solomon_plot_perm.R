@@ -14,7 +14,7 @@
 #' **The filled bars.** A statistic counts toward the p-value when it is at
 #' least as extreme as the observed one in either direction, ties included,
 #' by the rule of [perm_solomon()] (Phipson & Smyth, 2010), and each
-#' statistic is filled by that rule. The bars are centred on zero and, when
+#' statistic is filled by that rule. The bars are centered on zero and, when
 #' the observed statistic is not close to zero, their widths are chosen so
 #' that plus and minus the observed statistic are bar edges; otherwise the
 #' bar at zero is split into the part that counts and the part that does
@@ -37,7 +37,7 @@
 #' **Infinite statistics** (an emptied or constant arm, or separation; at the
 #' cluster level, constant arms) count in the p-value but have no place on
 #' the axis. They are drawn as one bar to the right of the axis, off its
-#' scale, labelled with their number; the sign of an infinite statistic is
+#' scale, labeled with their number; the sign of an infinite statistic is
 #' not recorded. The caption says how many there are, and whether the
 #' observed statistic is infinite, in which case no line marks it and only
 #' the infinite statistics count.
@@ -54,8 +54,8 @@
 #' @param perm An object returned by `perm_solomon(..., return_dist = TRUE)`.
 #' @return A ggplot object
 #' @references
-#' Phipson, B., & Smyth, G. K. (2010). Permutation *P*-values should never be
-#' zero: Calculating exact *P*-values when permutations are randomly drawn.
+#' Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be
+#' zero: Calculating exact p-values when permutations are randomly drawn.
 #' *Statistical Applications in Genetics and Molecular Biology, 9*(1),
 #' Article 39. https://doi.org/10.2202/1544-6115.1585
 #' @examples
@@ -208,7 +208,7 @@ plot_perm <- function(perm) {
 
 # The bars of plot_perm(): `left`, `right`, `bottom`, and `top` of each bar,
 # and whether its statistics count in the p-value. About 40 bars of equal
-# width, centred on zero. When the observed statistic is at least a quarter
+# width, centered on zero. When the observed statistic is at least a quarter
 # of a bar from zero, the width is changed so that |z_obs| is k + 1/2 widths
 # from zero for a whole number k, which makes plus and minus the observed
 # statistic edges of bars. Statistics are then placed by the count itself, not

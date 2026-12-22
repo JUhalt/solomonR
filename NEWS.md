@@ -1,5 +1,57 @@
 # solomonR (development version)
 
+## Figures of the analyses
+
+The permutation, tipping-point, historical-sequence, and power figures now
+show what the results count and assume (#198). No default analysis changes.
+All four set their text flush left within a figure 7 inches wide, use a true
+minus sign, and carry an alternative text with their numbers
+(`ggplot2::get_alt_text()`), which the vignettes use.
+
+* `plot_perm()` marks both plus and minus the observed statistic, because the
+  test is two-sided, and fills both tails: the filled bars hold exactly the
+  statistics the p-value counts, and the caption gives the count behind it.
+  For an exact enumeration the subtitle gives the smallest p-value the design
+  can reach. Infinite statistics, which were only named in the caption, are
+  drawn as a labeled bar off the scale, and the x axis names the statistic
+  and its scale.
+* The result of `perm_solomon()` has a new element, `scale`: the scale of the
+  estimate, such as `"outcome units"` or `"log odds ratio"`.
+* `plot_tipping_point()` puts its dashed line where a confidence limit reaches
+  0, by linear interpolation between the last offset tried with the conclusion
+  under MAR and the first with another. The line stood at the first offset
+  tried after the change, up to one step too far from 0. The caption names
+  both offsets, which `tipping_point_solomon()` still reports as before. A
+  second axis gives the offsets in standard deviations, a dotted line marks
+  offset 0 (MAR), and the caption gives the missing posttests of each group.
+* `plot_classic_flow()` names what each test estimates in the package's terms
+  and gives the statistic, the degrees of freedom, and the p-value of every
+  test on the path; under an alpha allocation each box gives the level of its
+  test. "Stop: effect detected" shows where each version of the sequence ends
+  when a test is significant, Tests B and C stand side by side, and the
+  caption gives the experiment-wise Type I error rate of the sequence in the
+  package's replication: .137 for the 1988 and 1990 versions and .135 for the
+  1995 revision, against a level of .05.
+* `plot_power_solomon()` labels a panel whose true effect is 0, such as that
+  of the sensitization contrast under the default `sens = 0`, "Type I error
+  rate (true effect 0)" instead of power. The caption names the estimands
+  whose target is not reached within the sizes plotted, the subtitle gives
+  `sigma` and the effects in standard deviations, analytic curves are drawn
+  through every size instead of joining the points, and several curves differ
+  in line type and shape as well as in color.
+* `plot_power_solomon(method = "simulation")` marked the designs of the
+  normal-theory plan on simulated curves. Its crosses now come from
+  `plan_solomon(method = "simulation")` with the same `sims` and `seed`. In
+  one example (`delta = 0.6`, the average treatment effect, 150 replications)
+  the cross moves from 20 to 21 participants per cell. The search takes
+  additional simulations; `target = NULL` skips it.
+* `plot_power_solomon()` refuses by name what it drew as an empty panel or
+  stopped on with an unrelated error: `rho` of -1 or 1, more than one
+  `target`, `alpha`, or `sigma`, sizes that are all the same, and a plan given
+  as `n`. `sims` is checked only for simulated curves.
+* The help page of `fit_solomon_classic()` gave .059 for the replicated error
+  rate of the conservative first allocation. It is .058 (.05845).
+
 ## Figures that showed something false (bug fixes)
 
 These are the defects W1 to W8 of the figures record (#198), which showed

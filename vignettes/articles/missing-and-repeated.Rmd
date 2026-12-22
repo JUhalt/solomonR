@@ -161,21 +161,26 @@ that its conclusion holds throughout that range, so the range is widened
 to show where it would change. The offsets are applied to the treatment
 groups, the departure that bears on the treatment effect:
 
-```{r tipping, fig.width = 7, fig.height = 4.5, fig.alt = "Pooled average treatment effect with its 95% confidence band as the offset added to the imputed treatment-group posttests goes from −25 to +10 points, about −2.4 to +1.0 pooled within-group standard deviations of the observed posttests. The effect falls as the offset falls. A dashed line marks −12.5 points, the offset at which it is no longer statistically significant at the .05 level; hollow points mark the offsets with p of .05 or more."}
+```{r tipping, fig.width = 7, fig.height = 5, fig.alt = ggplot2::get_alt_text(tp_figure)}
 tp <- tipping_point_solomon(y_post, treat, pretested, y_pre, groups = "treatment",
                             deltas = seq(-25, 10, by = 2.5), seed = 1, data = d)
 tp$tipping
 tp$tipping_sd
-plot_tipping_point(tp)
+tp_figure <- plot_tipping_point(tp)
+tp_figure
 ```
 
-`tp$tipping` gives the smallest offsets, in points, at which the
-conclusion about the average treatment effect changes, and `tp$tipping_sd`
-gives them in standard deviations of the observed posttests (`NA` means
-the conclusion did not change within the range tried). Here the effect
-would lose its statistical significance only if the missing treatment-group
-posttests were about `r abs(round(tp$tipping_sd[["negative"]], 1))`
-standard deviations lower than the imputation model predicts.
+`tp$tipping` gives the smallest offsets tried, in points, at which the
+conclusion about the average treatment effect differs from the one at offset
+0, and `tp$tipping_sd` gives them in standard deviations of the observed
+posttests (`NA` means the conclusion did not change within the range tried).
+Here the effect has lost its statistical significance when the missing
+treatment-group posttests are `r abs(tp$tipping[["negative"]])` points, or
+`r abs(round(tp$tipping_sd[["negative"]], 1))` standard deviations, lower
+than the imputation model predicts. The change itself lies between that
+offset and the one tried before it, `r abs(tp$tipping[["negative"]]) - 2.5`
+points lower; the dashed line of the figure marks where the lower confidence
+limit reaches 0, and the caption gives its value.
 Whether such an offset is plausible is a substantive judgment. White et al.
 (2011) advise specifying sensitivity analyses in detail before the
 unblinded data are seen, and `analysis_plan_solomon()` includes this

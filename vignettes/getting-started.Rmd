@@ -246,15 +246,23 @@ A Solomon study powered only for the ATE is usually underpowered for the
 question the design exists to answer. `?plan_solomon` also shows how to
 trade pretested against unpretested participants when pretesting is costly.
 
-Power curves show the same planning problem across sample sizes. Each cross
-marks the design `plan_solomon()` returns for the target:
+Power curves show the same planning problem across sample sizes, here with a
+treatment effect of 5 points among unpretested participants and
+sensitization of 5 points. Each cross marks the design `plan_solomon()`
+returns for the target; the one for sensitization (Pretest x Treatment) is
+the design planned above:
 
-```{r power-curves, fig.width = 8, fig.height = 5, fig.alt = "Power curves for the average treatment effect and the two simple treatment effects across sample sizes, with crosses marking the designs that reach 90% power."}
-plot_power_solomon(
-  n = seq(10, 150, by = 5), delta = 5, sens = 0, rho = 0.6, sigma = 10,
-  estimand = c("ate", "pretested", "unpretested"), target = 0.90
+```{r power-curves, fig.width = 8, fig.height = 5, fig.alt = ggplot2::get_alt_text(power_curves)}
+power_curves <- plot_power_solomon(
+  n = seq(10, 150, by = 10), delta = 5, sens = 5, rho = 0.6, sigma = 10,
+  target = 0.80
 )
+power_curves
 ```
+
+With `sens = 0`, the panel for sensitization would not show power: the true
+effect would be 0, and the figure would label the flat line at .05 as the
+Type I error rate of the test.
 
 ## Step 4: Ask whether sensitization is negligible
 
