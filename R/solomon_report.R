@@ -2663,8 +2663,13 @@ report_solomon <- function(fit, design = NULL, digits = 2, format = c("text", "m
     }
     design$prespecified <- planned
   }
-  if (!is.null(design$assignment) && !design$assignment %in% c("random", "nonrandom")) {
-    stop("`design$assignment` must be \"random\" or \"nonrandom\".", call. = FALSE)
+  if (!is.null(design$assignment)) {
+    if (!design$assignment %in% c("random", "nonrandom")) {
+      stop("`design$assignment` must be \"random\" or \"nonrandom\".", call. = FALSE)
+    }
+    # The value alone, without a name or factor levels, because identical()
+    # compares it below and in .report_design().
+    design$assignment <- as.character(design$assignment)
   }
   if (inherits(fit, "solomon_baseline")) {
     # A baseline comparison records the assignment too (issue #192).

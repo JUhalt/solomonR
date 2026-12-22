@@ -9,13 +9,14 @@
   difference, its confidence interval, and Hedges's g. For the former
   output, use the new argument: `baseline_solomon(..., assignment =
   "nonrandom")`.
-* **Why.** After random assignment, any baseline difference is due to
-  chance, and Hopewell et al. (2025, item 25) advise that significance
-  tests of baseline differences not be reported for a randomized trial.
-  The analysis plan of `analysis_plan_solomon()` already said that the
-  difference is "reported, not tested for significance". When the
-  treatment was not assigned at random, the test is a check of the
-  pretested groups' equivalence, and `assignment = "nonrandom"` keeps it.
+* **Why.** When the randomization was carried out properly, any baseline
+  difference is due to chance, and Hopewell et al. (2025, item 25) advise
+  that significance tests of baseline differences not be reported for a
+  randomized trial. The analysis plan of `analysis_plan_solomon()` already
+  said that the difference is "reported, not tested for significance".
+  When the treatment was not assigned at random, the test is a check of
+  the pretested groups' equivalence, and `assignment = "nonrandom"` keeps
+  it.
 * With several treatments, the default print and report now say that the
   confidence intervals, not the p values, are unadjusted for the number of
   comparisons, and the `table` of the report has no `statistic`, `df`, or
@@ -23,6 +24,11 @@
 * `report_solomon()` stops with an error when `design$assignment` differs
   from the `assignment` of the baseline comparison it reports. For a
   nonrandomized design, give `"nonrandom"` to both.
+* `report_solomon()` now follows a `design$assignment` that has a name or
+  is a factor, such as `c(assignment = "nonrandom")`. It used to accept
+  such a value and ignore it, for every analysis, so the report of a
+  nonrandomized design did not say that the groups were not formed by
+  random assignment.
 * No stored result changes: the object keeps `statistic`, `df`, `p.value`,
   and the columns of `comparisons` under either value, and gains
   `assignment`. An object saved by an earlier version, which has no

@@ -171,17 +171,75 @@ former_output <- list(
   )
 )
 
+# The lines and sentences of the same commit that give the comparisons, at
+# `digits = 3` and `conf_level = 0.9`. The print has two decimals for t at
+# every `digits`; the report follows `digits`.
+former_precise <- list(
+  one_data = list(
+    print = c(
+      "Difference: 0.067, 90% CI [-4.591, 4.724]{, t(58) = 0.02, p = .981}",
+      "Hedges's g: 0.006, 90% CI [-0.419, 0.431] (noncentral t)"
+    ),
+    results = paste0(
+      "At pretest, the treated group scored M = 49.633 (SD = 11.506) and the control group ",
+      "M = 49.567 (SD = 10.026), a difference of 0.067, 90% CI [-4.591, 4.724]",
+      "{, t(58) = 0.024, p = .981}, g = 0.006, 90% CI [-0.419, 0.431]."
+    )
+  ),
+  one_summary = list(
+    print = c(
+      "Difference: 1.750, 90% CI [-0.033, 3.533]{, t(32) = 1.66, p = .106}",
+      "Hedges's g: 0.631, 90% CI [-0.012, 1.294] (noncentral t)"
+    ),
+    results = paste0(
+      "At pretest, the treated group scored M = 9.610 (SD = 2.670) and the control group ",
+      "M = 7.860 (SD = 2.720), a difference of 1.750, 90% CI [-0.033, 3.533]",
+      "{, t(32) = 1.663, p = .106}, g = 0.631, 90% CI [-0.012, 1.294]."
+    )
+  ),
+  several_data = list(
+    print = c(
+      "  Difference: 0.020, 90% CI [-0.107, 0.146]{, t(83) = 0.26, p = .797}",
+      "  Hedges's g: 0.056, 90% CI [-0.306, 0.419] (noncentral t)",
+      "  Difference: 0.096, 90% CI [-0.035, 0.227]{, t(81) = 1.22, p = .225}",
+      "  Hedges's g: 0.272, 90% CI [-0.097, 0.644] (noncentral t)"
+    ),
+    results = c(
+      paste0("The difference of RP relative to Control was 0.020, 90% CI [-0.107, 0.146]",
+             "{, t(83) = 0.257, p = .797}, g = 0.056, 90% CI [-0.306, 0.419]."),
+      paste0("The difference of GS relative to Control was 0.096, 90% CI [-0.035, 0.227]",
+             "{, t(81) = 1.223, p = .225}, g = 0.272, 90% CI [-0.097, 0.644].")
+    )
+  ),
+  several_summary = list(
+    print = c(
+      "  Difference: 1.000, 90% CI [0.326, 1.674]{, t(39) = 2.50, p = .017}",
+      "  Hedges's g: 0.766, 90% CI [0.242, 1.310] (noncentral t)",
+      "  Difference: -0.500, 90% CI [-1.411, 0.411]{, t(41) = -0.92, p = .361}",
+      "  Hedges's g: -0.277, 90% CI [-0.785, 0.224] (noncentral t)"
+    ),
+    results = c(
+      paste0("The difference of GS relative to Control was 1.000, 90% CI [0.326, 1.674]",
+             "{, t(39) = 2.498, p = .017}, g = 0.766, 90% CI [0.242, 1.310]."),
+      paste0("The difference of RP relative to Control was -0.500, 90% CI [-1.411, 0.411]",
+             "{, t(41) = -0.924, p = .361}, g = -0.277, 90% CI [-0.785, 0.224].")
+    )
+  )
+)
+
+# The former text with its marked tests, or without them.
+former_text <- function(x, assignment) {
+  if (assignment == "nonrandom") gsub("[{}]", "", x) else gsub("[{][^}]*[}]", "", x)
+}
+
 # The print and the report of a comparison: the former ones, or without
 # their t tests and with intervals in place of p-values.
 expected_output <- function(case, assignment) {
   tested <- assignment == "nonrandom"
-  edit <- function(x) {
-    if (tested) gsub("[{}]", "", x) else gsub("[{][^}]*[}]", "", x)
-  }
   several <- startsWith(case, "several")
   list(
     print = c(
-      edit(former_output[[case]]$print),
+      former_text(former_output[[case]]$print, assignment),
       if (several && tested) {
         c("", "Each comparison uses the two groups it compares; the p-values are not",
           "adjusted for the number of comparisons.")
@@ -209,7 +267,7 @@ expected_output <- function(case, assignment) {
       )
     },
     results = c(
-      edit(former_output[[case]]$results),
+      former_text(former_output[[case]]$results, assignment),
       "The unpretested arms have no pretest, so their baseline could not be checked."
     )
   )
@@ -269,6 +327,21 @@ test_that("`assignment = \"nonrandom\"` prints and reports as before (#192)", {
   }
 })
 
+test_that("the output follows `digits` and `conf_level` under either assignment (#192)", {
+  for (case in names(assignment_cases)) {
+    for (assignment in c("random", "nonrandom")) {
+      info <- paste(case, assignment)
+      b <- assignment_cases[[case]](assignment = assignment, conf_level = 0.9)
+      out <- utils::capture.output(print(b, digits = 3))
+      expect_identical(grep("Difference:|Hedges's g:", out, value = TRUE),
+                       former_text(former_precise[[case]]$print, assignment), info = info)
+      results <- report_solomon(b, digits = 3)$results
+      expect_identical(grep(" difference of ", results, value = TRUE, ignore.case = TRUE),
+                       former_text(former_precise[[case]]$results, assignment), info = info)
+    }
+  }
+})
+
 test_that("`assignment` changes no stored result (#192)", {
   # The elements of a comparison before `assignment` was added.
   one <- c("groups", "difference", "std.error", "statistic", "df", "p.value", "conf.low",
@@ -283,6 +356,8 @@ test_that("`assignment` changes no stored result (#192)", {
     expect_identical(without_assignment(random), without_assignment(nonrandom), info = case)
     expect_identical(random$assignment, "random")
     expect_identical(nonrandom$assignment, "nonrandom")
+    # A name of the value given is not kept.
+    expect_identical(f(assignment = c(assignment = "nonrandom")), nonrandom, info = case)
   }
 
   # The test that the default leaves out of its output is still there.
@@ -358,6 +433,37 @@ test_that("a baseline report and its design agree on the assignment (#192)", {
   expect_error(report_solomon(f(), design = list(assignment = "maybe")), "must be")
 })
 
+test_that("a named or factor `design$assignment` is read by its value (#192)", {
+  fits <- list(
+    random = assignment_cases$one_data(),
+    nonrandom = assignment_cases$one_data(assignment = "nonrandom"),
+    # A comparison that does not record its assignment, and another analysis.
+    stored = without_assignment(assignment_cases$several_data()),
+    glm = with(solomon_example, fit_solomon_glm(y_post, treat, pretested, y_pre))
+  )
+  report <- function(fit, value) report_solomon(fit, design = list(assignment = value))
+  for (assignment in c("random", "nonrandom")) {
+    other <- setdiff(c("random", "nonrandom"), assignment)
+    for (k in setdiff(names(fits), other)) {
+      expected <- report(fits[[k]], assignment)
+      expect_match(
+        expected$design,
+        if (assignment == "random") "randomly assigned" else "not formed by random assignment",
+        fixed = TRUE, all = FALSE
+      )
+      for (value in list(c(assignment = assignment), factor(assignment))) {
+        expect_identical(report(fits[[k]], value), expected, info = paste(k, assignment))
+      }
+    }
+  }
+  expect_error(
+    report(fits$random, c(assignment = "nonrandom")),
+    "`design$assignment` is \"nonrandom\", but the baseline comparison was made with `assignment = \"random\"`",
+    fixed = TRUE
+  )
+  expect_error(report(fits$random, factor("maybe")), "must be")
+})
+
 test_that("a comparison made by an earlier version is shown without a test (#192)", {
   for (case in names(assignment_cases)) {
     f <- assignment_cases[[case]]
@@ -371,6 +477,10 @@ test_that("a comparison made by an earlier version is shown without a test (#192
       expect_identical(report_solomon(stored, design = design),
                        report_solomon(f(assignment = assignment), design = design), info = case)
     }
+    # Only an element of exactly this name records the assignment.
+    stored$assignment_note <- "nonrandom"
+    expect_identical(utils::capture.output(print(stored)),
+                     expected_output(case, "random")$print, info = case)
   }
 })
 
