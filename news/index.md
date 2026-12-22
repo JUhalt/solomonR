@@ -2,6 +2,53 @@
 
 ## solomonR (development version)
 
+### Participants left out for a missing covariate are named ([\#193](https://github.com/JUhalt/solomonR/issues/193))
+
+- [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
+  leaves out a participant who lacks a value of a covariate, as
+  [`glm()`](https://rdrr.io/r/stats/glm.html) does, and until now said
+  nothing about it. When such a participant has the posttest and every
+  other variable of the model, the fit now gives a classed warning,
+  `solomonR_missing_covariate_warning`, with their number, the
+  covariates they lack, and their groups, as it does for pretested
+  participants without a pretest. The print,
+  [`summary()`](https://rdrr.io/r/base/summary.html), and the design
+  statement of
+  [`report_solomon()`](https://juhalt.github.io/solomonR/reference/report_solomon.md)
+  give the same numbers, and the new elements `n_missing_covariate` (by
+  group) and `missing_covariates` (by covariate) return them. This holds
+  with one treatment and with several.
+- [`?fit_solomon_glm`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
+  gains the section “Participants with a missing covariate”: leaving
+  them out assumes that whether a covariate is missing does not depend
+  on the posttest, given the other variables of the model; it may depend
+  on the covariate’s own value (Groenwold et al., 2012, p. 1266;
+  Carpenter & Smuk, 2021, Table 2). It also says when a covariate
+  correlated with the pretest can bias the contrasts of those who
+  remain.
+- A pretested participant who has the posttest but lacks both the
+  pretest and a covariate gets a classed warning of their own,
+  `solomonR_missing_pretest_covariate_warning`, which names them by
+  their row numbers in the data (the first 10, and how many more), with
+  the covariates they lack and their groups, under either
+  `missing_pretest`; the new element `missing_pretest_covariate_rows`
+  returns those row numbers. Under `missing_pretest = "drop"` the
+  warning on missing pretests counts them, since the covariate alone
+  would not bring them into the model, and neither `n_missing_pretest`
+  nor `n_missing_covariate` does; under `"indicator"`, which would keep
+  them, they are counted in `n_missing_covariate`. No one is counted
+  twice.
+- In a four-group design, the groups are named as in the design
+  statement of
+  [`report_solomon()`](https://juhalt.github.io/solomonR/reference/report_solomon.md)
+  (“pretested treatment” and so on), whatever the conditions are called;
+  with several treatments, by the conditions, as the design statement
+  names them.
+- No estimate, standard error, test, or interval changes, and a fit with
+  no participant left out for a missing covariate prints and reports as
+  before. No method keeps these participants yet; whether one should,
+  and which, is left to a separate issue.
+
 ### Clearer output from the SEM functions ([\#161](https://github.com/JUhalt/solomonR/issues/161))
 
 - **The estimator in the prints.**

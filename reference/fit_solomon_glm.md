@@ -318,6 +318,17 @@ An object of class `solomon_glm`, a list with:
   `share_treatment`), and Fisher's exact test of those shares
   (`fisher_p`). Otherwise `NULL`. Outside the stable interface.
 
+- `n_missing_covariate`: by group, named as `"pretested treatment"`, the
+  number of participants who have a posttest and every other variable of
+  the model but lack a covariate (see "Participants with a missing
+  covariate"); `missing_covariates`: the covariates they lack, each with
+  the number of them who lack it (empty when they lack none). `NULL`
+  without `covariates`. `missing_pretest_covariate_rows`: the row
+  numbers in the data of the pretested participants who have a posttest
+  and every other variable of the model but lack both the pretest and a
+  covariate (empty when there are none); `NULL` without `covariates` or
+  without `y_pre`.
+
 - `robust`, `family`, `cluster` (the cluster of each participant), and
   `n_clusters`: the settings used. The last two are `NULL` without
   `cluster`.
@@ -960,6 +971,48 @@ effects under `"indicator"` describe assignment to pretesting. With
 were missing completely at random among the pretested participants, so
 when they were lost by baseline it is biased under either handling.
 
+## Participants with a missing covariate
+
+A participant who lacks a value of a covariate is left out of the model,
+as [`stats::glm()`](https://rdrr.io/r/stats/glm.html) leaves out any row
+with a missing value. When such a participant has the posttest and every
+other variable of the model, the fit gives a classed warning,
+`solomonR_missing_covariate_warning`, with their number, the covariates
+they lack, and their groups; the print and the design statement of
+[`report_solomon()`](https://juhalt.github.io/solomonR/reference/report_solomon.md)
+give the same numbers, and `n_missing_covariate` and
+`missing_covariates` return them. Leaving them out assumes that whether
+a covariate is missing does not depend on the posttest, given the other
+variables of the model; it may depend on the covariate's own value
+(Groenwold et al., 2012, p. 1266; Carpenter & Smuk, 2021, Table 2). It
+also assumes that the model is right in every group. The model gives a
+covariate one slope, but one that is correlated with the pretest needs a
+smaller or larger slope in the pretested groups, whose model has the
+pretest, than in the unpretested groups. That does no harm when the
+covariate is missing in the same way in every group. When it is not,
+Pretest x Treatment and the other contrasts can be biased, even if the
+covariate explains all of the missingness (a simulation; issue \#193).
+
+The warning, the print, the report, and `n_missing_covariate` name the
+groups as the design statement does: in a four-group design "pretested
+treatment", "pretested control", "unpretested treatment", and
+"unpretested control", whatever the conditions are called; with several
+treatments, by the conditions.
+
+A pretested participant who has the posttest and every other variable of
+the model but lacks both the pretest and a covariate gets a classed
+warning of their own, `solomonR_missing_pretest_covariate_warning`,
+which names them by their row numbers in the data (the first 10, and how
+many more), with the covariates they lack and their groups;
+`missing_pretest_covariate_rows` returns those row numbers. Under
+`missing_pretest = "drop"` the covariate alone would not bring them into
+the model, so the warning on missing pretests counts them and
+`n_missing_covariate` does not; under `"indicator"`, which would keep
+them if the covariate were observed, `n_missing_covariate` counts them
+and `n_missing_pretest`, the number the indicator keeps, does not. No
+one is counted in both. No method keeps these participants yet (issue
+\#193).
+
 ## Covariates
 
 `covariates` enter the model as main effects, beside the pretest. The
@@ -990,8 +1043,10 @@ term, and, under HC3, a group with a single participant have passed, so
 a fit that stops at one of these checks gives the error without the
 model fit's warnings. The warnings about the data given, raised before
 the fit (pretested participants with a missing pretest, `y_pre` given
-for unpretested participants), still come before that error. An error
-inside the fit itself still comes after the warnings the fit gave.
+for unpretested participants, participants left out for a missing
+covariate, pretested participants who lack both the pretest and a
+covariate), still come before that error. An error inside the fit itself
+still comes after the warnings the fit gave.
 
 Covariates collinear with the other terms stop the fit wherever they
 lie. Far from zero, the rounding error of the stored values can make
