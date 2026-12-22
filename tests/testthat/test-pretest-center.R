@@ -330,11 +330,16 @@ test_that("the two centers are the means over the participants they name", {
   analyzed <- mean(d$y_pre[in_model])
   expect_false(isTRUE(all.equal(every, analyzed)))
 
+  # The two participants without an age are left out, and each fit says so
+  # (issue #193).
   for (robust in c("HC3", "none")) {
-    fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = "age",
-                           robust = robust, data = d)
-    observed <- fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = "age",
-                                robust = robust, data = d, pretest_center = "observed")
+    expect_warning(fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = "age",
+                                          robust = robust, data = d),
+                   class = "solomonR_missing_covariate_warning")
+    expect_warning(observed <- fit_solomon_glm(y_post, treat, pretested, y_pre,
+                                               covariates = "age", robust = robust, data = d,
+                                               pretest_center = "observed"),
+                   class = "solomonR_missing_covariate_warning")
     expect_equal(fit$pretest_mean, analyzed, tolerance = 1e-12)
     expect_identical(fit$pretest_mean, fit$pretest_mean_analyzed)
     expect_equal(fit$pretest_mean_observed, every, tolerance = 1e-12)
@@ -1043,7 +1048,9 @@ test_that("a pretested participant outside the model for want of a covariate mak
   d <- solomon_example
   d$age <- seq_len(nrow(d)) %% 7
   d$age[which(d$pretested == 1)[c(4, 22)]] <- NA
-  fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = "age", data = d)
+  expect_warning(fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = "age",
+                                        data = d),
+                 class = "solomonR_missing_covariate_warning")
   expect_true(fit$pretest_sensitivity$differ)
   expect_identical(fit$pretest_n, c(analyzed = 58L, observed = 60L, no_posttest = 0L))
   expect_identical(sum(fit$pretest_sensitivity$attrition$posttest_missing), 0L)
