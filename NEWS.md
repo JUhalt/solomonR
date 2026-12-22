@@ -20,7 +20,7 @@
   says which estimate fills the Pretest x Treatment row of `effects`,
   and is fixed before the data are seen. The default, `"adjusted"`, is
   the released behavior: every element that an existing call returned
-  is unchanged (but for the standard errors with a given theta that
+  is unchanged (but for the results with a given theta that
   development versions had wrong, below), as a fixture made by the
   previous code checks on a battery of fits (four groups and several
   treatments, every family, covariance, and pretest center, both values
@@ -87,9 +87,12 @@
   pretest, as does, with several treatments, the omnibus test of
   Pretest x Condition. With `design$assignment = "nonrandom"`, it says
   that the data cannot tell which test's assumption holds, even when every
-  unpretested participant has a posttest, and that the unadjusted test
-  assumes that, within each arm, the completers of both pretest conditions
-  are alike on baseline.
+  unpretested participant has a posttest; that the adjusted test assumes,
+  besides balanced unpretested groups, that the pretest (with the
+  covariates) accounts for whatever else the pretested groups' completers
+  differed in on baseline; and that the unadjusted test assumes that,
+  within each arm, the completers of both pretest conditions are alike on
+  baseline.
 * **`analysis_plan_solomon()`** gains `sensitization_contrast` and an
   item that names the primary contrast and its assumption, recommends
   the unadjusted contrast when the treatment may change who stays (the
@@ -128,7 +131,7 @@
     none of them has a posttest.
   - The notes that point to `marginal_solomon()` do so only for the fits
     it takes.
-* **Standard errors with a given theta (an error of development versions
+* **Results with a given theta (an error of development versions
   only).** For a fit with `family = MASS::negative.binomial(theta)` and a
   pretest or a numeric covariate, development versions took some results
   from a model whose theta was estimated again, not from the one with the

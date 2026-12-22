@@ -1127,19 +1127,35 @@ stouffer_solomon <- function(p) {
 #' shifts' standard errors treat participants as independent, and a
 #' clustered interval has not been validated.
 #'
-#' **Which test is right.** The adjusted Pretest x Treatment is unbiased
-#' when the pretested participants' loss depends at most on the pretest and
-#' the arm, and on the covariates and the exposure when the model has them,
-#' and the unpretested groups' completers are balanced on baseline between
-#' the arms. The unadjusted one is unbiased when both pretest conditions of
-#' each arm lost the same kinds of participants, whatever drives the loss;
-#' under the design's full null that holds by randomization. Without random
-#' assignment, equal losses are not enough; it is unbiased when the
-#' completers of both pretest conditions of each arm are alike on baseline.
-#' The data cannot tell which holds, because the unpretested groups' losses
-#' cannot be checked against baseline (Campbell, 1957, p. 305), and equal
-#' loss rates do not show that the same kinds of participants were lost
-#' (Bell et al., 2013, p. 1). The adjusted test is
+#' **Which test is right.** With the pretest's term correctly specified, the
+#' adjusted Pretest x Treatment is unbiased when the pretested participants'
+#' loss depends at most on the pretest and the arm, and the unpretested
+#' groups' completers are balanced on baseline between the arms. The loss
+#' may depend on the model's covariates and exposure as well if each
+#' covariate has the same slope in the pretested groups, given the pretest,
+#' as in the unpretested groups, without it. The model has one slope for
+#' each covariate, and a covariate related to the pretest usually needs two;
+#' a loss that depends on such a covariate then biases the contrast. The
+#' unadjusted contrast is unbiased when both pretest conditions of each arm
+#' lost the same kinds of participants, whatever drives the loss; under the
+#' design's full null that holds by randomization. The data cannot tell
+#' which holds, because the unpretested groups' losses cannot be checked
+#' against baseline (Campbell, 1957, p. 305), and equal loss rates do not
+#' show that the same kinds of participants were lost (Bell et al., 2013, p.
+#' 1).
+#'
+#' Without random assignment the groups can have differed from the start,
+#' and each contrast needs more, with or without losses. The adjusted one
+#' also needs the pretest and the covariates, with the same condition on the
+#' covariates' slopes, to account for whatever else the pretested arms
+#' differed in from the start. A pretest that is not perfectly reliable
+#' usually leaves a part of the difference in what it measures (Campbell and
+#' Stanley, 1963/1966, p. 49, give the caution for the analysis of
+#' covariance of nonequivalent groups). For the unadjusted one, equal losses
+#' are not enough: it is unbiased when the completers of both pretest
+#' conditions of each arm are alike on baseline.
+#'
+#' The adjusted test is
 #' the more precise: with equal cell sizes and complete data, its variance
 #' is about 1 - r^2 / 2 times the unadjusted one's, for a pretest-posttest
 #' correlation r (about 0.875 at r = .5). Covariates recorded in all four
