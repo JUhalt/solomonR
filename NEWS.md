@@ -1,5 +1,33 @@
 # solomonR (development version)
 
+## No significance test of a baseline difference after random assignment (#192)
+
+* **The default print of a stable function changes.** By default, the
+  print of `baseline_solomon()` and its `report_solomon()` text no longer
+  give the t test of the pretest difference: no t statistic, degrees of
+  freedom, or p value, with one treatment or with several. They give the
+  difference, its confidence interval, and Hedges's g. For the former
+  output, use the new argument: `baseline_solomon(..., assignment =
+  "nonrandom")`.
+* **Why.** After random assignment, any baseline difference is due to
+  chance, and Hopewell et al. (2025, item 25) advise that significance
+  tests of baseline differences not be reported for a randomized trial.
+  The analysis plan of `analysis_plan_solomon()` already said that the
+  difference is "reported, not tested for significance". When the
+  treatment was not assigned at random, the test is a check of the
+  pretested groups' equivalence, and `assignment = "nonrandom"` keeps it.
+* With several treatments, the default print and report now say that the
+  confidence intervals, not the p values, are unadjusted for the number of
+  comparisons, and the `table` of the report has no `statistic`, `df`, or
+  `p.value` column.
+* `report_solomon()` stops with an error when `design$assignment` differs
+  from the `assignment` of the baseline comparison it reports. For a
+  nonrandomized design, give `"nonrandom"` to both.
+* No stored result changes: the object keeps `statistic`, `df`, `p.value`,
+  and the columns of `comparisons` under either value, and gains
+  `assignment`. An object saved by an earlier version, which has no
+  `assignment`, is printed as with the default.
+
 ## Participants left out for a missing covariate are named (#193)
 
 * `fit_solomon_glm()` leaves out a participant who lacks a value of a

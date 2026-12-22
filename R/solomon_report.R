@@ -1965,20 +1965,24 @@
 
 # Baseline report for a design with several treatments: the pretests of
 # each treatment's pretested group against those of the pretested control
-# group (baseline_solomon() with `control`).
+# group (baseline_solomon() with `control`). As in the four-group report,
+# the t tests are given only for groups not formed by random assignment
+# (issue #192).
 .report_baseline_ngroup <- function(fit, digits, md) {
   conditions <- fit$conditions$condition[order(fit$conditions$role != "control")]
   design <- .ngroup_design_parts(conditions)
   g <- fit$groups
   cmp <- fit[["comparisons"]]
+  tested <- identical(.baseline_assignment(fit), "nonrandom")
   m_sym <- if (md) "*M*" else "M"
   sd_sym <- if (md) "*SD*" else "SD"
   method <- paste(
     "Baseline equivalence of the pretested arms was examined by comparing the pretest",
     "scores of each treatment's pretested group with those of the pretested control group,",
     "with Hedges's g and a noncentral-t interval (Cumming & Finch, 2001; Kelley, 2007).",
-    "Each comparison used only the two groups it compared, and the p-values were not",
-    "adjusted for the number of comparisons."
+    "Each comparison used only the two groups it compared, and the",
+    if (tested) "p-values" else "confidence intervals",
+    "were not adjusted for the number of comparisons."
   )
   scores <- sprintf(
     "the %s group scored %s = %s (%s = %s)", sub("^Pretested, ", "", g$group),
@@ -1987,10 +1991,10 @@
   differences <- vapply(seq_len(nrow(cmp)), function(i) {
     r <- cmp[i, ]
     sprintf(
-      "The difference of %s was %s, %s, %s, %s, g = %s, %s.",
+      "The difference of %s was %s, %s, %sg = %s, %s.",
       .comparison_clause(r$comparison), .apa_num(r$difference, digits),
       .apa_ci(r$conf.low, r$conf.high, fit$conf_level, digits),
-      .apa_stat(r$statistic, r$df, md, "t", digits), .apa_p(r$p.value, md),
+      if (tested) .baseline_test(r, digits, md) else "",
       .apa_num(r[["g"]], digits), .apa_ci(r$g.low, r$g.high, fit$conf_level, digits)
     )
   }, "")
@@ -2001,12 +2005,18 @@
       differences,
       "The unpretested arms have no pretest, so their baseline could not be checked."
     ),
-    table = cmp,
+    # The table holds the values that the sentences give.
+    table = if (tested) cmp else cmp[setdiff(names(cmp), c("statistic", "df", "p.value"))],
     refs = c(.solomon_function_refs$baseline_solomon, design$refs),
     cells = NULL,
     groups = design$groups,
     design_text = design$design_text
   )
+}
+
+# The t test of a baseline difference, with the comma that follows it.
+.baseline_test <- function(r, digits, md) {
+  sprintf("%s, %s, ", .apa_stat(r$statistic, r$df, md, "t", digits), .apa_p(r$p.value, md))
 }
 
 .report_baseline <- function(fit, digits, md) {
@@ -2016,17 +2026,18 @@
     return(.report_baseline_ngroup(fit, digits, md))
   }
   g <- fit$groups
+  tested <- identical(.baseline_assignment(fit), "nonrandom")
   method <- paste(
     "Baseline equivalence of the pretested arms was examined by comparing their pretest",
     "scores, with Hedges's g and a noncentral-t interval (Cumming & Finch, 2001; Kelley, 2007)."
   )
   results <- c(
     sprintf(
-      "At pretest, the treated group scored %s = %s (%s = %s) and the control group %s = %s (%s = %s), a difference of %s, %s, %s, %s, g = %s, %s.",
+      "At pretest, the treated group scored %s = %s (%s = %s) and the control group %s = %s (%s = %s), a difference of %s, %s, %sg = %s, %s.",
       if (md) "*M*" else "M", .apa_num(g$mean[1], digits), if (md) "*SD*" else "SD", .apa_num(g$sd[1], digits),
       if (md) "*M*" else "M", .apa_num(g$mean[2], digits), if (md) "*SD*" else "SD", .apa_num(g$sd[2], digits),
       .apa_num(fit$difference, digits), .apa_ci(fit$conf.low, fit$conf.high, fit$conf_level, digits),
-      .apa_stat(fit$statistic, fit$df, md, "t", digits), .apa_p(fit$p.value, md),
+      if (tested) .baseline_test(fit, digits, md) else "",
       .apa_num(fit$g, digits), .apa_ci(fit$g.low, fit$g.high, fit$conf_level, digits)
     ),
     "The unpretested arms have no pretest, so their baseline could not be checked."
@@ -2545,6 +2556,11 @@
 #' that the pretest mean inferred for Control Group II assumes an
 #' equivalence of the groups that cannot be checked.
 #'
+#' The report of a [baseline_solomon()] comparison gives the t test of the
+#' pretest difference only when the comparison was made with `assignment =
+#' "nonrandom"`; that help page gives the reason. If `design$assignment` is
+#' given too, it must be the same, or the report stops with an error.
+#'
 #' **What the report does not decide.** It states results; it does not
 #' interpret them. Whether the analysis was pre-specified must be supplied,
 #' never inferred, and the choice of analysis, the reading of the results,
@@ -2647,11 +2663,15 @@ report_solomon <- function(fit, design = NULL, digits = 2, format = c("text", "m
     }
     design$prespecified <- planned
   }
-  parts <- .report_parts(fit, digits, md)
-  nonrandom <- identical(design$assignment, "nonrandom")
   if (!is.null(design$assignment) && !design$assignment %in% c("random", "nonrandom")) {
     stop("`design$assignment` must be \"random\" or \"nonrandom\".", call. = FALSE)
   }
+  if (inherits(fit, "solomon_baseline")) {
+    # A baseline comparison records the assignment too (issue #192).
+    fit$assignment <- .baseline_assignment(fit, design$assignment)
+  }
+  parts <- .report_parts(fit, digits, md)
+  nonrandom <- identical(design$assignment, "nonrandom")
   if (nonrandom) {
     # Without random assignment, contrasts are differences between groups,
     # not treatment effects.

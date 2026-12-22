@@ -40,7 +40,8 @@
 #' @examples
 #' with(elkarkri2025a, solomon_from_summary(n, mean, sd))
 #' pre <- elkarkri2025a[elkarkri2025a$pretested == 1, ]
-#' baseline_solomon(n = pre$n, mean = pre$pre_mean, sd = pre$pre_sd)
+#' baseline_solomon(n = pre$n, mean = pre$pre_mean, sd = pre$pre_sd,
+#'                  assignment = "nonrandom")
 "elkarkri2025a"
 
 #' Condom use in the Solomon study of Kvalem et al. (1996)

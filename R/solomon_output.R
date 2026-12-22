@@ -242,7 +242,10 @@ generics::tidy
 #'   and the randomization p-value, named `p.value`, for [perm_solomon()];
 #'   and `contrast`, `estimate`, `p_equivalence`, and `outcome` for
 #'   [equivalence_solomon()], after `comparison` for a design with several
-#'   treatments.
+#'   treatments. For [baseline_solomon()] it is `groups` or, for a design
+#'   with several treatments, `comparisons`, without the columns of the
+#'   t test (`statistic`, `df`, and `p.value`) unless `assignment` is
+#'   `"nonrandom"`.
 #'
 #' **Results for one contrast.** [equivalence_solomon()] tests one contrast
 #' against two bounds, with two one-sided tests, a test against zero, and

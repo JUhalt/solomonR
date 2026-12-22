@@ -251,9 +251,12 @@ validity in quasi-experimental research (Edmonds & Kennedy, 2017, p. 7),
 and with instrumentation it is the threat most common in quasi-experimental
 Solomon designs (p. 94).
 
-- **Baseline in the pretested arms.** `baseline_solomon()` compares the
-  pretested groups' pretests. In El Karkri et al. (2025a, p. 10), the
-  pretested classes already differed at baseline, 9.61 against 7.86.
+- **Baseline in the pretested arms.** `baseline_solomon(assignment =
+  "nonrandom")` compares the pretested groups' pretests and tests the
+  difference. Its default, `"random"`, gives no test, as Hopewell et al.
+  (2025, item 25) advise for randomized trials. In El Karkri et al.
+  (2025a, p. 10), the pretested classes already differed at baseline, 9.61
+  against 7.86.
 - **No baseline in the unpretested arms.** The unpretested arms form the
   posttest-only control group design, which relies on randomization rather
   than a pretest for the equivalence of its groups (Campbell & Stanley,
@@ -584,6 +587,14 @@ size and related estimators. *Journal of Educational Statistics, 6*(2),
 Holm, S. (1979). A simple sequentially rejective multiple test procedure.
 *Scandinavian Journal of Statistics, 6*(2), 65–70.
 https://www.jstor.org/stable/4615733
+
+Hopewell, S., Chan, A.-W., Collins, G. S., Hróbjartsson, A., Moher, D.,
+Schulz, K. F., Tunn, R., Aggarwal, R., Berkwits, M., Berlin, J. A.,
+Bhandari, N., Butcher, N. J., Campbell, M. K., Chidebe, R. C. W.,
+Elbourne, D., Farmer, A., Fergusson, D. A., Golub, R. M., Goodman, S. N.,
+. . . Boutron, I. (2025). CONSORT 2025 explanation and elaboration:
+Updated guideline for reporting randomised trials. *BMJ, 389*, Article
+e081124. https://doi.org/10.1136/bmj-2024-081124
 
 Huck, S. W., & Sandler, H. M. (1973). A note on the Solomon 4-group design:
 Appropriate statistical analyses. *The Journal of Experimental Education,

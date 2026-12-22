@@ -786,6 +786,11 @@ Elbourne, D., Farmer, A., Fergusson, D. A., Golub, R. M., Goodman, S. N.,
 Updated guideline for reporting randomised trials. *BMJ, 389*, Article
 e081124. https://doi.org/10.1136/bmj-2024-081124
 
+> Advises against significance tests of baseline differences in a
+> randomized trial (item 25). *In solomonR:* `baseline_solomon()`, whose
+> default, `assignment = "random"`, prints and reports no test
+> ([#192](https://github.com/JUhalt/solomonR/issues/192)).
+
 Hu, L.-t., & Bentler, P. M. (1999). Cutoff criteria for fit indexes in
 covariance structure analysis: Conventional criteria versus new
 alternatives. *Structural Equation Modeling: A Multidisciplinary Journal,

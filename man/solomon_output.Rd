@@ -306,7 +306,10 @@ a four-group \code{\link[=solomon_from_summary]{solomon_from_summary()}} result;
 and the randomization p-value, named \code{p.value}, for \code{\link[=perm_solomon]{perm_solomon()}};
 and \code{contrast}, \code{estimate}, \code{p_equivalence}, and \code{outcome} for
 \code{\link[=equivalence_solomon]{equivalence_solomon()}}, after \code{comparison} for a design with several
-treatments.
+treatments. For \code{\link[=baseline_solomon]{baseline_solomon()}} it is \code{groups} or, for a design
+with several treatments, \code{comparisons}, without the columns of the
+t test (\code{statistic}, \code{df}, and \code{p.value}) unless \code{assignment} is
+\code{"nonrandom"}.
 }
 
 \strong{Results for one contrast.} \code{\link[=equivalence_solomon]{equivalence_solomon()}} tests one contrast
