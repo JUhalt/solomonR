@@ -104,13 +104,39 @@
   "posttest, given the other variables of the model (Groenwold et al., 2012)."
 )
 
-# The classed warning, from the counts of .missing_covariate_counts().
-.warn_missing_covariate <- function(counts) {
+# What the Pretest x Treatment of the model without the pretest assumes
+# besides (`sensitization_contrast = "unadjusted"`; issue #143): the pretest
+# is not one of that model's variables. "" for any other fit.
+.missing_covariate_unadjusted <- function(unadjusted) {
+  if (!unadjusted) return("")
+  paste(" For Pretest x Treatment, whose model has no pretest, it also assumes that whether a",
+        "covariate is missing does not depend on the pretest.")
+}
+
+# How many of the participants left out for a missing covariate lack the
+# pretest as well: `missing_pretest = "indicator"` counts those among them
+# (`rows`, .missing_pretest_covariate_rows()), and "drop" does not.
+.n_lacks_both <- function(rows, handling) {
+  if (identical(handling, "indicator")) length(rows) else 0L
+}
+
+# "every other variable of the model", with those who also lack the pretest
+# (`n`) excepted.
+.every_other_variable <- function(n) {
+  paste0("every other variable of the model",
+         if (n > 0L) sprintf(" (but, for %d of them, the pretest)", n) else "")
+}
+
+# The classed warning, from the counts of .missing_covariate_counts();
+# `unadjusted` and `lacks_both` as in the two functions above.
+.warn_missing_covariate <- function(counts, unadjusted = FALSE, lacks_both = 0L) {
   k <- sum(counts$by_group)
   text <- paste0(
-    k, " participant(s) who have a posttest and every other variable of the model are left ",
+    k, " participant(s) who have a posttest and ", .every_other_variable(lacks_both),
+    " are left ",
     "out because a covariate is missing (", .missing_covariate_names(counts$by_covariate),
     "): ", .missing_covariate_groups(counts$by_group), ". ", .missing_covariate_assumes,
+    .missing_covariate_unadjusted(unadjusted),
     " See \"Participants with a missing covariate\" in ?fit_solomon_glm."
   )
   warning(structure(
@@ -193,12 +219,14 @@
   if (!.has_missing_covariate(x)) return(character(0))
   k <- sum(x$n_missing_covariate)
   c("Participants left out for a missing covariate", strwrap(sprintf(paste(
-    "%d participant%s who had a posttest and every other variable of the model %s left out",
-    "because a covariate was missing (%s): %s. %s See \"Participants with a missing",
+    "%d participant%s who had a posttest and %s %s left out",
+    "because a covariate was missing (%s): %s. %s%s See \"Participants with a missing",
     "covariate\" in ?fit_solomon_glm."
-  ), k, if (k == 1L) "" else "s", if (k == 1L) "was" else "were",
-  .missing_covariate_names(x$missing_covariates),
-  .missing_covariate_groups(x$n_missing_covariate), .missing_covariate_assumes),
+  ), k, if (k == 1L) "" else "s",
+  .every_other_variable(.n_lacks_both(x$missing_pretest_covariate_rows, x$missing_pretest)),
+  if (k == 1L) "was" else "were", .missing_covariate_names(x$missing_covariates),
+  .missing_covariate_groups(x$n_missing_covariate), .missing_covariate_assumes,
+  .missing_covariate_unadjusted(.unadjusted_primary(x))),
   width = 80, indent = 2, exdent = 2))
 }
 
@@ -210,17 +238,26 @@
   invisible(NULL)
 }
 
-# The sentence of the design statement of report_solomon() on those
-# participants, after the numbers analyzed; NULL when there is none.
+# The sentences of the design statement of report_solomon() on those
+# participants, after the numbers analyzed; NULL when there is none. The
+# pretested participants who lacked both the pretest and a covariate are in
+# neither count under missing_pretest = "drop", so they are named apart.
 .missing_covariate_sentence <- function(x) {
-  if (!.has_missing_covariate(x)) return(NULL)
+  both <- if (identical(x$missing_pretest, "drop")) length(x$missing_pretest_covariate_rows) else 0L
+  apart <- if (both > 0L) {
+    sprintf(paste("In addition, %d pretested participant%s who had a posttest but lacked both the",
+                  "pretest and a covariate %s not analyzed."),
+            both, if (both == 1L) "" else "s", if (both == 1L) "was" else "were")
+  }
+  if (!.has_missing_covariate(x)) return(apart)
   k <- sum(x$n_missing_covariate)
-  sprintf(paste(
+  paste(c(sprintf(paste(
     "In addition, %d participant%s who had a posttest %s not analyzed because a covariate",
-    "was missing (%s): %s. %s"
+    "was missing (%s): %s. %s%s"
   ), k, if (k == 1L) "" else "s", if (k == 1L) "was" else "were",
   .missing_covariate_names(x$missing_covariates),
-  .missing_covariate_groups(x$n_missing_covariate), .missing_covariate_assumes)
+  .missing_covariate_groups(x$n_missing_covariate), .missing_covariate_assumes,
+  .missing_covariate_unadjusted(.unadjusted_primary(x))), apart), collapse = " ")
 }
 
 # The reference of that sentence.

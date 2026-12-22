@@ -662,7 +662,10 @@ test_that("check_solomon_missing() leaves out the gap when the fit fails on a co
   without <- check_solomon_missing(y_post, treat, pretested, y_pre, data = d)
   expect_false(is.null(without$gap))
   expect_false(is.null(without$unpretested))
-  kept <- setdiff(names(without), c("gap", "unpretested", "covariates"))
+  # The tables by covariate, and those by condition that issue #143 added,
+  # differ with the covariate.
+  kept <- setdiff(names(without), c("gap", "unpretested", "covariates",
+                                    "covariates_by_condition"))
   lines <- "^  (Gap between the centers|Unpretested groups, the share)"
   expect_length(grep(lines, utils::capture.output(print(without))), 2L)
   for (name in c("one", "const")) {
@@ -1336,6 +1339,13 @@ test_that("the forms master used give master's model data, formulas, and results
   source(test_path("fixtures", "covariate-forms-master.R"), local = TRUE)
   stored <- readRDS(test_path("fixtures", "covariate-forms-master.rds"))
   now <- covariate_forms_results(stored$data)
+  # Issue #143 added Fisher's test of loss by condition to the attrition
+  # of check_solomon_missing(); master's elements are compared.
+  for (name in names(now)) {
+    a <- now[[name]]$exact$attrition
+    if (!is.null(a)) now[[name]]$exact$attrition <- a[setdiff(names(a), c("condition_p.value",
+                                                                          "condition_test"))]
+  }
 
   expect_identical(names(now), names(stored$results))
   for (name in names(stored$results)) {

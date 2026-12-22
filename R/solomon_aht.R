@@ -261,3 +261,60 @@
   tau <- 10 * length(outcome) * .Machine$double.eps * sqrt(mean(outcome^2))
   min(eigen(M, symmetric = TRUE, only.values = TRUE)$values) <= tau^2
 }
+
+# One omnibus test of a design with several treatments, as a row of the
+# omnibus table labeled `test`: the test of the constraints L b = 0 (one
+# row of `L` for each treatment against the control) on the coefficients
+# of `fit`, with its covariance `V`, its participants at leverage 1 `hc3`
+# (.hc3_leverage()), its reference degrees of freedom `df_model`, and,
+# under CR2, the complete-case refit `fit_cr` and the basis `cr2_basis`.
+# `method` names the test (.omnibus_methods):
+# - HC3 with a Gaussian family and the identity link: the AHT test on HC2,
+#   with each participant as a cluster (.aht_test());
+# - HC3 with another family or link, and model-based covariance: the Wald
+#   statistic W, as W / q on F(q, N - p), or on chi-square(q) when the
+#   dispersion is fixed;
+# - CR2: the AHT test of clubSandwich with the user's clusters
+#   (.cr2_wald()).
+# Under HC3, the test is undefined when one of its contrasts depends on a
+# participant at leverage 1 (issue #173): HC2 divides that participant's
+# squared residual by 1 - h, as HC3 does by its square. fit_solomon_glm()
+# computes its own tests here, and, under `sensitization_contrast =
+# "unadjusted"`, the test of Pretest x Condition of its comparator without
+# the pretest (issue #143), which is then that of a fit without `y_pre` on
+# the same participants.
+.omnibus_row <- function(test, fit, L, robust, V, hc3, df_model, fit_cr = fit,
+                         cr2_basis = NULL) {
+  q <- nrow(L)
+  row <- function(statistic, df1, df2, p.value, reference, method) {
+    data.frame(test = test, statistic = statistic, df1 = df1, df2 = df2, p.value = p.value,
+               reference = reference, method = .omnibus_methods[[method]],
+               stringsAsFactors = FALSE)
+  }
+  if (robust == "CR2") {
+    wt <- .cr2_wald(L, fit_cr, V, cr2_basis)
+    return(row(wt$Fstat, wt$df_num, wt$df_denom, wt$p_val, "F", "aht_cr2"))
+  }
+  undefined <- any(.hc3_undefined(hc3, L))
+  if (robust == "HC3" && .aht_family(stats::family(fit))) {
+    at <- if (undefined) {
+      list(statistic = NA_real_, df2 = NA_real_, p.value = NA_real_)
+    } else {
+      .aht_test(fit, L)
+    }
+    return(row(at$statistic, q, at$df2, at$p.value, "F", "aht_hc2"))
+  }
+  b <- as.numeric(L %*% stats::coef(fit))
+  W <- if (undefined) {
+    NA_real_
+  } else {
+    as.numeric(t(b) %*% solve(L %*% V %*% t(L), b))
+  }
+  if (is.finite(df_model)) {
+    row(W / q, q, df_model, stats::pf(W / q, q, df_model, lower.tail = FALSE), "F",
+        if (robust == "HC3") "wald_f_hc3" else "f_model")
+  } else {
+    row(W, q, Inf, stats::pchisq(W, q, lower.tail = FALSE), "chisq",
+        if (robust == "HC3") "wald_chisq_hc3" else "chisq_model")
+  }
+}

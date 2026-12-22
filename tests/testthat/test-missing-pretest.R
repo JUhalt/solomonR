@@ -1744,9 +1744,11 @@ test_that("the print gives the participants without a pretest under either handl
       p$mean_with[1], p$n_with[1], p$mean_without[2], p$n_without[2], p$mean_with[2],
       p$n_with[2]), info = info)
     expect_match(text, sprintf(paste0(
-      "Pretests missing: control %.1f%%, treatment %.1f%% \\(Fisher's exact test, p = [.0-9]+\\); ",
-      "mean observed pretest %.2f and %.2f \\(Hedges' g = %.2f, Welch p = [.0-9]+\\)\\. ",
-      "A description; see \\?check_solomon_missing\\."), 100 * a$share_control,
+      "Among the pretested participants analyzed%s, pretests missing: control %.1f%%, treatment ",
+      "%.1f%% \\(Fisher's exact test, p = [.0-9]+\\); mean pretest %.2f and %.2f ",
+      "\\(Hedges' g = %.2f, Welch p = [.0-9]+\\)\\. A description; see ",
+      "\\?check_solomon_missing\\."),
+      if (fit$missing_pretest == "drop") " and those dropped" else "", 100 * a$share_control,
       100 * a$share_treatment, a$mean_control, a$mean_treatment, a$g), info = info)
     expect_false(grepl("missing completely at random", text), info = info)
     # The summary prints the same block, and tidy() the effects table.
@@ -2343,6 +2345,11 @@ test_that("\"drop\", and fits without a missing pretest, give the results of mas
         ref <- stored$results[[name]][[part]]
         got <- now[[name]][[part]]
         info <- paste(run, name, part)
+        # Issue #143 added the unadjusted Pretest x Treatment to printed
+        # output and reports; it is dropped before comparing.
+        if (part == "text") got <- drop_sensitization_lines(got)
+        if (part == "sentences") got <- drop_sensitization_sentences(got)
+        if (part == "table") got <- drop_sensitization_rows(got)
         if (part == "warnings") {
           # The warning on missing pretests now has a class.
           if (!complete) ref[ref == "simpleWarning"] <- "solomonR_missing_pretest_warning"

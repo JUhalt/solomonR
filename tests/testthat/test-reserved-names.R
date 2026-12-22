@@ -11,6 +11,17 @@
 # covariate is read correctly too. (A fit made before #104 has no
 # `pretest_mean` to ask; .has_pretest_column().)
 
+# The report of a fit without its line breaks, and with the name of its
+# first covariate, `name`, which the method gives (the text review of #143),
+# replaced, so that the reports of fits whose covariates differ in name only
+# can be compared.
+report_without_name <- function(fit, name) {
+  text <- gsub("\\s+", " ", paste(capture.output(print(report_solomon(fit))), collapse = " "))
+  named <- sprintf("(adjusting for the covariates?) %s\\b", name)
+  expect_match(text, named)
+  sub(named, "\\1 [name]", text)
+}
+
 # A four-group design with a binary and a continuous outcome, posttests
 # missing in both pretest conditions, and a pretest.
 reserved_four <- function() {
@@ -245,8 +256,7 @@ test_that("a fit made before #174 with a covariate named pre_obs and no pretest 
   }
 
   # The report and the warnings say nothing of a pretest.
-  expect_identical(capture.output(print(report_solomon(fit_p))),
-                   capture.output(print(report_solomon(fit_x))))
+  expect_identical(report_without_name(fit_p, "pre_obs"), report_without_name(fit_x, "x"))
   for (run in list(
     function(fit) equivalence_solomon(fit, bounds = c(-1, 1)),
     function(fit) perm_solomon(fit, contrast = "Pretest x Treatment", reps = 99, seed = 3),
@@ -279,8 +289,7 @@ test_that("a fit made before #174 with a covariate named pre_obs and no pretest 
   }
   six_p <- six(earlier_fit, data.frame(pre_obs = s$x))
   six_x <- six(fit_solomon_glm, data.frame(x = s$x))
-  expect_identical(capture.output(print(report_solomon(six_p))),
-                   capture.output(print(report_solomon(six_x))))
+  expect_identical(report_without_name(six_p, "pre_obs"), report_without_name(six_x, "x"))
   equivalence <- function(fit) {
     equivalence_solomon(fit, bounds = c(-1, 1), comparison = "A vs Control")
   }
@@ -307,8 +316,7 @@ test_that("a four-group fit made before #174 with a covariate named condition co
   expect_identical(missing_line(capture.output(print(fit_c))), line)
   expect_identical(missing_line(capture.output(print(summary(fit_c)))),
                    missing_line(capture.output(print(summary(fit_h)))))
-  expect_identical(capture.output(print(report_solomon(fit_c))),
-                   capture.output(print(report_solomon(fit_h))))
+  expect_identical(report_without_name(fit_c, "condition"), report_without_name(fit_h, "health"))
   mc <- marginal_solomon(fit_c, method = "delta")
   mh <- marginal_solomon(fit_h, method = "delta")
   expect_identical(mc$attrition, mh$attrition)

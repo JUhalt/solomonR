@@ -38,8 +38,12 @@
 }
 
 
-# Confidence limits for the noncentrality parameter of a t statistic.
+# Confidence limits for the noncentrality parameter of a t statistic. NA
+# for an infinite one, as when neither group's scores vary and their means
+# differ: no value of the parameter gives it, and the search would not end.
+# An undefined one (a group of one, say) is an error, which callers catch.
 .ncp_t_limits <- function(t, df, conf_level = 0.95) {
+  if (is.infinite(t)) return(c(lower = NA_real_, upper = NA_real_))
   alpha <- 1 - conf_level
   cdf <- function(ncp) suppressWarnings(stats::pt(t, df = df, ncp = ncp))
   width <- 10 + abs(t)

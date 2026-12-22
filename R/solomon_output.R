@@ -115,7 +115,10 @@ generics::tidy
 #'   participants and among unpretested participants;
 #' - `Pretest x Treatment`: the treatment effect among pretested
 #'   participants minus that among unpretested participants (pretest
-#'   sensitization);
+#'   sensitization). In a fit of [fit_solomon_glm()] with
+#'   `sensitization_contrast = "unadjusted"`, the row comes from the model
+#'   without the pretest, so it is not the difference of the two rows below,
+#'   which come from the model with it;
 #' - `Treatment | pretested`: the treatment effect among pretested
 #'   participants;
 #' - `Treatment | unpretested`: the treatment effect among unpretested
@@ -237,7 +240,12 @@ generics::tidy
 #'   [marginal_solomon()], and [solomon_from_summary()] for designs with
 #'   several treatments; `results` for [tipping_point_solomon()]; and, for
 #'   [fit_solomon_classic()], the rows of `effects` for the tests on the
-#'   path. For the other results it is a table of another kind: `anova` for
+#'   path. For a fit with a pretest of [fit_solomon_glm()] or
+#'   [fit_solomon_mmrm()], or a [marginal_solomon()] result, the table has
+#'   added rows: those of the contrasts adjusted and unadjusted for the
+#'   pretest that `effects` does not give (issue #143), labeled, for
+#'   example, `Pretest x Treatment, unadjusted`. For the other results it is
+#'   a table of another kind: `anova` for
 #'   a four-group [solomon_from_summary()] result; `contrast`, `estimate`,
 #'   and the randomization p-value, named `p.value`, for [perm_solomon()];
 #'   and `contrast`, `estimate`, `p_equivalence`, and `outcome` for

@@ -486,12 +486,21 @@ mmrm_rows <- function(long) {
 
 # The arguments fit_solomon_mmrm() passes to its internal fitting function,
 # and what that function returns for them.
+# With a pretest, fit_solomon_mmrm() also calls the function for the model
+# without the pretest on the same participants (issue #143), with the
+# arguments of a fit without `y_pre`; the first call, the fit's own, is
+# returned, and the others in `others`.
 mmrm_internal_call <- function(data, df, pre) {
   call <- NULL
+  others <- list()
   current <- solomonR:::.mmrm_fit_contrasts
   testthat::local_mocked_bindings(.mmrm_fit_contrasts = function(...) {
     result <- current(...)
-    call <<- list(args = list(...), result = result)
+    if (is.null(call)) {
+      call <<- list(args = list(...), result = result)
+    } else {
+      others[[length(others) + 1L]] <<- list(args = list(...), result = result)
+    }
     result
   })
   suppressWarnings(
@@ -501,6 +510,7 @@ mmrm_internal_call <- function(data, df, pre) {
       fit_solomon_mmrm(y_post, treat, pretested, id, occasion, df = df, data = data)
     }
   )
+  call$others <- others
   call
 }
 
@@ -550,6 +560,12 @@ test_that("fit_solomon_mmrm() does not offer or pass `structures` and `vcov` (#5
                                 vcov = "Empirical-Jackknife"))
   call <- mmrm_internal_call(long, "kenward-roger", TRUE)
   expect_named(call$args, c("", "", "", "grouped", "df", "conf_level", "center", "other"))
+  # The comparator of issue #143 is fitted as without a pretest, and passes
+  # neither argument either.
+  expect_length(call$others, 1L)
+  expect_named(call$others[[1]]$args, c("", "", "pre", "grouped", "df", "conf_level"))
+  expect_false(call$others[[1]]$args$pre)
+  expect_false(call$others[[1]]$args$grouped)
 })
 
 test_that("at its defaults the internal fit is that of 70022ef (#57)", {

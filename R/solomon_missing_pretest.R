@@ -103,14 +103,17 @@
 # names the handling. `n` counts them, `with_posttest` those of them who
 # have a posttest, and `kept` those whom "indicator" keeps: those who also
 # have every covariate and the exposure (.n_missing_pretest_kept()).
-.warn_missing_pretest <- function(n, with_posttest, kept, handling) {
+# `unadjusted` says that Pretest x Treatment comes from the model without
+# the pretest (issue #143).
+.warn_missing_pretest <- function(n, with_posttest, kept, handling, unadjusted = FALSE) {
   text <- if (handling == "drop") {
     paste0(
       n, " pretested participant(s) have missing pretest scores and are excluded ",
       "from the model (missing_pretest = \"drop\"). Incidental missingness is not ",
       "imputed. Excluding them assumes that, in each pretested group, those without ",
       "a pretest would have had the same mean posttest as those with one; ",
-      "missing_pretest = \"indicator\" keeps those who have a posttest. See ",
+      "missing_pretest = \"indicator\" keeps those who have a posttest",
+      if (kept < with_posttest) " and every other variable of the model", ". See ",
       "\"Pretested participants without a pretest\" in ?fit_solomon_glm."
     )
   } else if (kept > 0L) {
@@ -126,8 +129,11 @@
       " are kept by the missing-indicator method (missing_pretest = \"indicator\"; ",
       "Groenwold et al., 2012): their centered pretest is set to 0, and the column ",
       .missing_pretest_column, " marks them. This assumes that losing the pretest did ",
-      "not depend on the treatment condition. See \"Pretested participants without a ",
-      "pretest\" in ?fit_solomon_glm."
+      "not depend on the treatment condition",
+      if (unadjusted) {
+        paste0("; Pretest x Treatment, from the model without the pretest, does not need this ",
+               "assumption")
+      }, ". See \"Pretested participants without a pretest\" in ?fit_solomon_glm."
     )
   } else {
     paste0(
@@ -149,8 +155,10 @@
 # that assumes. Those fits drop such participants; the handling of
 # fit_solomon_glm(missing_pretest = "indicator") waits for an amendment to
 # the protocol of each (issues #57 and #82). `of` is the number excluded
-# in all, when some were excluded for another reason.
-.excluded_pretest_lines <- function(n, of = n) {
+# in all, when some were excluded for another reason. `unadjusted` says
+# that the result gives the unadjusted Pretest x Treatment too, as
+# fit_solomon_mmrm() does (issue #143): its model leaves them out as well.
+.excluded_pretest_lines <- function(n, of = n, unadjusted = FALSE) {
   who <- if (of > n) {
     sprintf("%d of them %s pretested with no pretest score.", n, if (n == 1L) "is" else "are")
   } else if (n == 1L) {
@@ -158,11 +166,14 @@
   } else {
     "Pretested participants with no pretest score."
   }
-  strwrap(paste(
-    who, "Excluding them assumes, for the pretest effects, that in each pretested group",
-    "they would have had the same mean posttest as those with a pretest; when their loss",
-    "relates to baseline, the pretest effects are biased. See \"Pretested participants",
-    "without a pretest\" in ?fit_solomon_glm."
+  strwrap(paste0(
+    who, " Excluding them assumes, for the pretest effects",
+    if (unadjusted) " and the unadjusted Pretest x Treatment", ", that in each pretested group ",
+    "they would have had the same mean posttest as those with a pretest; when their loss ",
+    "relates to baseline, the pretest effects are biased",
+    if (unadjusted) {
+      ", and so is the unadjusted Pretest x Treatment when it does so differently in the two arms"
+    }, ". See \"Pretested participants without a pretest\" in ?fit_solomon_glm."
   ), width = 78, indent = 2, exdent = 2)
 }
 
@@ -188,7 +199,7 @@
 # (.indicator_separation()): the estimates that weight the indicator's
 # coefficient, the pretest effects, are infinite on the model's scale and
 # have no standard error.
-.warn_indicator_separation <- function(k, direction, family) {
+.warn_indicator_separation <- function(k, direction, family, robust, several = FALSE) {
   outcome <- if (family$family %in% c("binomial", "quasibinomial")) {
     if (direction < 0) "the outcome 0" else "the outcome 1"
   } else {
@@ -206,9 +217,10 @@
       "the ", .separation_scale(family), " scale (separation; Albert & Anderson, 1984). ",
       "The pretest effects with them kept are ", if (direction < 0) "minus " else "",
       "infinity on that scale and have no standard error, test, or interval; the ",
-      "treatment contrasts keep theirs. marginal_solomon() estimates the pretest ",
-      "effects from standardized ", if (.is_count_family(family)) "rates" else "risks",
-      ", which are defined."
+      "treatment contrasts keep theirs.",
+      .marginal_advice(paste0("estimates the pretest effects from standardized ",
+                              if (.is_count_family(family)) "rates" else "risks",
+                              ", which are defined"), family, robust, several)
     ), call = NULL)
   ))
 }
@@ -548,7 +560,7 @@
     d$y, d$treat, d$pretested, y_pre,
     covariates = if (ncol(covariates)) covariates,
     robust = "none",
-    family = if (.is_negbin(fit$family)) "negative_binomial" else fit$family,
+    family = .refit_family(fit),
     conf_level = fit$conf_level,
     exposure = if ("log_exposure" %in% names(d)) exp(d$log_exposure),
     pretest_center = fit$pretest_center,
@@ -573,6 +585,11 @@
     missing_pretest_sensitivity = NULL,
     missing_pretest_arm_check = fit$missing_pretest_arm_check
   )
+  # Those who lack a covariate as well (issue #193), whom "drop" leaves out
+  # for the missing pretest too, so that the print can count them.
+  if (length(fit$missing_pretest_covariate_rows)) {
+    out$missing_pretest_covariate_rows <- fit$missing_pretest_covariate_rows
+  }
   if (!isTRUE(sum(fit$n_missing_pretest) > 0L) || !other_handling) return(out)
   used <- effects[effects$contrast %in% .solomon_pretest_order, c("scale", "contrast", "estimate")]
   other <- rep(NA_real_, nrow(used))
