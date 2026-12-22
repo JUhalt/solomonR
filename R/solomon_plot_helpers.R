@@ -1,0 +1,688 @@
+# What the figures of the data share (issue #198, the figures record):
+#
+# - the participants of the data or of a fit, with the reason each one left
+#   out of the analysis was left out, and the cell table made from them (row
+#   U1);
+# - the colours and the shapes of the conditions (U2);
+# - the interval of a group's mean (N4, U5);
+# - text: true minus signs, condition labels, and alternative text (N5, U6,
+#   U7).
+#
+# plot_solomon_means(), plot_solomon_change(), plot_solomon_design(), and
+# plot_solomon() use them. Before, each counted its participants with code
+# of its own, and the counts and means of one data set differed from figure
+# to figure and from report_solomon() (finding G3 of the record).
+
+
+# ---- Participants --------------------------------------------------------------
+
+# Why a participant in the data was not analyzed. Each is counted once,
+# under the first reason that applies, in this order: the outcome comes
+# first because no analysis can use a participant without it, whatever else
+# is missing (the order is a judgment of the record). The first four are the
+# record's. The exposure of a count model is the only other variable whose
+# missing value keeps a participant out of the model; with it, the analyzed
+# and those not analyzed always add up to the participants in the data.
+.not_analyzed_reasons <- c(
+  posttest = "without a posttest",
+  pretest = "pretested without a pretest",
+  covariate = "without a covariate",
+  cluster = "without a cluster ID",
+  exposure = "without an exposure"
+)
+
+# The groups of a design, one row each, in the order of the design
+# statement of report_solomon() (.cell_counts()): the pretested treatments,
+# the pretested control, then the unpretested groups in the same order.
+# `conditions` holds the names of the conditions, the control first.
+# `coded` is TRUE for a four-group design, whose `treat` is 0/1. `group` is
+# the report's name for the group: "pretested treatment" in a four-group
+# design, whatever its conditions are called (decided on issue #193), and
+# "pretested RP" with several treatments.
+.figure_cells <- function(conditions, coded) {
+  cells <- if (coded) .solomon_cells() else .solomon_cells(conditions)
+  condition <- if (coded) conditions[cells$treat + 1L] else cells$treat
+  data.frame(
+    group = paste(ifelse(cells$pretested == 1L, "pretested", "unpretested"),
+                  if (coded) c("control", "treatment")[cells$treat + 1L] else cells$treat),
+    condition = condition,
+    treat = cells$treat,
+    pretested = cells$pretested,
+    stringsAsFactors = FALSE
+  )
+}
+
+# The participants that a figure draws or counts: one row for each row of
+# the data, with
+#   cell       the row of `cells` it belongs to, NA without an assignment
+#   y, y_pre   the posttest and the pretest, NA where missing; the pretest
+#              of an unpretested participant is NA, whatever was recorded
+#   cluster    the cluster ID, as character, or NULL
+#   analyzed   whether the analysis used the participant
+#   reason     why not, one of names(.not_analyzed_reasons), NA if analyzed
+# and, beside the rows, the design. For data there is no model, so a
+# participant is analyzed when the mean of the posttests can use them: they
+# have a posttest and, with `cluster`, a cluster ID.
+.solomon_participants <- function(cond, pretested, y, y_pre = NULL, cluster = NULL) {
+  coded <- cond$k == 1L
+  conditions <- if (is.null(cond$control)) c("Control", "Treatment") else
+    c(cond$control, cond$treatments)
+  treat <- if (coded) cond$treat else as.character(cond$condition)
+  .new_participants(
+    conditions, coded, treat, pretested, y, y_pre, cluster,
+    no_cluster = if (!is.null(cluster)) {
+      .missing_cluster_ids(cluster) | .empty_cluster_ids(cluster)
+    }
+  )
+}
+
+# `used` is NULL for data. `model` gives, for a fit, the rows that lack a
+# pretest the model needs, a covariate, a cluster ID, or an exposure.
+.new_participants <- function(conditions, coded, treat, pretested, y, y_pre, cluster,
+                              used = NULL, no_pretest = NULL, no_covariate = NULL,
+                              no_cluster = NULL, fit = NULL) {
+  cells <- .figure_cells(conditions, coded)
+  in_cell <- match(paste(treat, pretested), paste(cells$treat, cells$pretested))
+  in_cell[is.na(treat) | is.na(pretested)] <- NA_integer_
+  n <- length(y)
+  none <- rep(FALSE, n)
+  given <- function(x) if (is.null(x)) none else x %in% TRUE
+
+  lacks <- list(posttest = is.na(y), pretest = given(no_pretest),
+                covariate = given(no_covariate), cluster = given(no_cluster))
+  analyzed <- if (is.null(used)) !Reduce(`|`, lacks) else used
+  lacks$exposure <- rep(TRUE, n)
+  reason <- rep(NA_character_, n)
+  for (r in rev(names(lacks))) reason[!analyzed & lacks[[r]]] <- r
+  analyzed <- analyzed & !is.na(in_cell)
+
+  rows <- data.frame(cell = in_cell, analyzed = analyzed, stringsAsFactors = FALSE)
+  rows$reason <- factor(reason, levels = names(.not_analyzed_reasons))
+  rows$y <- y
+  if (!is.null(y_pre)) {
+    y_pre[!pretested %in% 1L] <- NA
+    rows$y_pre <- y_pre
+  }
+  if (!is.null(cluster)) {
+    cluster <- as.character(cluster)
+    cluster[given(no_cluster)] <- NA_character_
+    rows$cluster <- cluster
+  }
+  structure(
+    list(rows = rows[!is.na(in_cell), , drop = FALSE], cells = cells,
+         conditions = conditions, coded = coded, fit = fit),
+    class = "solomon_participants"
+  )
+}
+
+# The participants of a fit that holds them: fit_solomon_glm(), with one
+# treatment or several, and fit_solomon_ml().
+.fit_participants <- function(fit) {
+  d <- fit$data
+  if (inherits(fit, "solomon_ml")) {
+    # fit_solomon_ml() takes complete data, so every row is analyzed.
+    return(.new_participants(c("Control", "Treatment"), TRUE, d$treat, d$pretested,
+                             d$y_post, d$y_pre, NULL, used = rep(TRUE, nrow(d)), fit = fit))
+  }
+
+  ngroup <- inherits(fit, "solomon_ngroup")
+  used <- .glm_rows_used(fit)
+  y <- d$y
+  if (is.factor(y)) y <- as.integer(y != levels(y)[1])
+  if (is.logical(y)) y <- as.integer(y)
+
+  # The pretest on its own scale: the fit holds it centered, 0 where the
+  # indicator marks a missing one (issue #142).
+  y_pre <- NULL
+  no_pretest <- NULL
+  if (.fit_has_pretest(fit)) {
+    y_pre <- d$pre_obs + fit$pretest_mean
+    kept <- .kept_rows(fit)
+    if (!is.null(kept)) y_pre[kept] <- NA
+    if (!identical(fit$missing_pretest, "indicator")) {
+      no_pretest <- d$pretested == 1L & is.na(d$pre_obs)
+    }
+  }
+  covariates <- setdiff(names(d), c(.design_names(fit), "condition",
+                                    if (ngroup) fit$conditions$term))
+  .new_participants(
+    .fit_conditions(fit), !ngroup, if (ngroup) as.character(d$condition) else d$treat,
+    d$pretested, y, y_pre, fit$cluster, used = used, no_pretest = no_pretest,
+    no_covariate = if (length(covariates)) !stats::complete.cases(d[covariates]),
+    no_cluster = if (!is.null(fit$cluster)) {
+      .missing_cluster_ids(fit$cluster) | .empty_cluster_ids(fit$cluster)
+    },
+    fit = fit
+  )
+}
+
+# Whether a fit of fit_solomon_glm() holds a pretest on a scale that can be
+# drawn.
+.fit_has_pretest <- function(fit) {
+  "pre_obs" %in% names(fit$data) && is.finite(.null_na(fit$pretest_mean))
+}
+
+# The names of a fit's conditions, the control first. A four-group fit keeps
+# the names that `control` gave only in its attrition table, which a fit
+# without a pretest does not have.
+.fit_conditions <- function(fit) {
+  if (inherits(fit, "solomon_ngroup")) return(fit$conditions$condition)
+  a <- fit$pretest_sensitivity$attrition
+  named <- unique(as.character(a$condition))
+  if (length(named) == 2L && !identical(named, c("control", "treatment"))) {
+    return(named)
+  }
+  c("Control", "Treatment")
+}
+
+
+# ---- The cell table (row U1) ---------------------------------------------------
+
+# One row for each group, in the order of the design statement of
+# report_solomon():
+#   group, condition, treat, pretested
+#   n            participants in the data
+#   n_pretest    those with a pretest score (NA for the unpretested groups,
+#                whose pretest is absent by design, and without a pretest)
+#   n_analyzed   those analyzed; report_solomon() gives the same counts
+#   clusters     clusters among the participants in the data
+#   mean         observed mean posttest of those analyzed
+#   adjusted     the adjusted mean plot_sensitization() draws, on the scale
+#                of the link (attribute "adjusted_scale")
+#   no_posttest, no_pretest, no_covariate, no_cluster, no_exposure
+#                those not analyzed, by the first reason that applies
+#
+# `x` is a fit or what .solomon_participants() returns. The results that
+# hold counts but not the participants (fits from summary statistics, of
+# fit_solomon_classic(), fit_solomon_mmrm(), and the other analyses that
+# report_solomon() counts) fill what they hold; the rest is NA. Any other
+# object gives NULL.
+.solomon_cell_table <- function(x, adjusted = TRUE) {
+  people <- if (inherits(x, "solomon_participants")) {
+    x
+  } else if (inherits(x, .participant_fits)) {
+    .fit_participants(x)
+  }
+  if (is.null(people)) return(.counted_cells(x))
+
+  rows <- people$rows
+  cells <- people$cells
+  per_cell <- function(f, type) {
+    vapply(seq_len(nrow(cells)), function(i) f(rows[rows$cell == i, , drop = FALSE]), type)
+  }
+  out <- cells
+  out$n <- per_cell(nrow, integer(1))
+  out$n_pretest <- if (is.null(rows$y_pre)) NA_integer_ else
+    ifelse(cells$pretested == 1L, per_cell(function(r) sum(!is.na(r$y_pre)), integer(1)),
+           NA_integer_)
+  out$n_analyzed <- per_cell(function(r) sum(r$analyzed), integer(1))
+  out$clusters <- if (is.null(rows$cluster)) NA_integer_ else
+    per_cell(function(r) length(unique(stats::na.omit(r$cluster))), integer(1))
+  out$mean <- per_cell(function(r) {
+    if (any(r$analyzed)) as.numeric(mean(r$y[r$analyzed])) else NA_real_
+  }, numeric(1))
+  out$adjusted <- NA_real_
+  if (adjusted && !is.null(people$fit)) {
+    cell_means <- .adjusted_cells(people$fit)
+    at <- match(paste(cells$treat, cells$pretested),
+                paste(cell_means$treat, cell_means$pretested))
+    out$adjusted <- cell_means$estimate[at]
+    attr(out, "adjusted_scale") <- cell_means$scale[1]
+  }
+  for (r in names(.not_analyzed_reasons)) {
+    out[[paste0("no_", r)]] <- per_cell(function(d) sum(d$reason %in% r), integer(1))
+  }
+  out
+}
+
+# The fits that hold their participants.
+.participant_fits <- c("solomon_glm", "solomon_ngroup", "solomon_ml")
+
+# The adjusted means that plot_sensitization() draws, one row per cell.
+.adjusted_cells <- function(fit) {
+  if (inherits(fit, "solomon_ml")) {
+    adjusted <- .sensitization_cells(fit)$adjusted
+    link <- "identity"
+  } else {
+    design <- if (inherits(fit, "solomon_ngroup")) {
+      .ngroup_cell_means_design(fit)
+    } else {
+      .glm_cell_means_design(fit)
+    }
+    adjusted <- cbind(design$cells, .glm_linear_combination(fit, design$L))
+    link <- stats::family(fit$model)$link
+  }
+  data.frame(treat = adjusted$treat, pretested = adjusted$pretested,
+             estimate = adjusted$estimate, scale = link, stringsAsFactors = FALSE)
+}
+
+# The cell table of a result that holds counts but not its participants.
+.counted_cells <- function(x) {
+  known <- .counted_n(x)
+  if (is.null(known)) return(NULL)
+  conditions <- if (is.null(known$conditions)) c("Control", "Treatment") else known$conditions
+  out <- .figure_cells(conditions, coded = is.null(known$conditions))
+  if (length(known$n_analyzed) != nrow(out)) return(NULL)
+  as_count <- function(v) if (is.null(v)) NA_integer_ else as.integer(v)
+  out$n <- as_count(known$n)
+  out$n_pretest <- NA_integer_
+  out$n_analyzed <- as_count(known$n_analyzed)
+  out$clusters <- NA_integer_
+  out$mean <- if (is.null(known$mean)) NA_real_ else known$mean
+  out$adjusted <- NA_real_
+  for (r in names(.not_analyzed_reasons)) {
+    out[[paste0("no_", r)]] <- as_count(known[[paste0("no_", r)]])
+  }
+  out
+}
+
+# What such a result holds: `n_analyzed` for each group, in the order of
+# .figure_cells(), and `n`, `mean`, and `no_posttest` where it has them.
+# `conditions` is given for a design with several treatments.
+.counted_n <- function(x) {
+  rows <- function(d) .cell_counts(d$treat, d$pretested)
+  whole <- function(d, excluded) if (isTRUE(excluded == 0)) rows(d)
+
+  if (inherits(x, "solomon_summary_fit")) {
+    return(list(n = x$cells$n, n_analyzed = x$cells$n, mean = x$cells$mean))
+  }
+  if (inherits(x, "solomon_summary_ngroup")) {
+    control <- x$conditions$role == "control"
+    return(list(n = x$cells$n, n_analyzed = x$cells$n, mean = x$cells$mean,
+                conditions = c(x$conditions$condition[control],
+                               x$conditions$condition[!control])))
+  }
+  if (inherits(x, "solomon_classic")) {
+    # The participants of Test A, with a posttest.
+    frame <- x$tests$A$model$model
+    return(list(n_analyzed = rows(frame)))
+  }
+  if (inherits(x, c("solomon_mi", "solomon_tipping"))) {
+    # A missing posttest is imputed, so its participant is analyzed. The
+    # result counts the participants left out, but not by group.
+    return(list(n = whole(x$data, x$excluded), n_analyzed = rows(x$data)))
+  }
+  if (inherits(x, "solomon_mmrm")) {
+    # A participant with a posttest at any occasion is analyzed
+    # (?fit_solomon_mmrm); one with none is not. A fit made before the
+    # column `analyzed` was added does not say who has none.
+    used <- if (is.null(x$data$analyzed)) rep(TRUE, nrow(x$data)) else x$data$analyzed
+    n <- rows(x$data)
+    n_analyzed <- rows(x$data[used, , drop = FALSE])
+    return(list(n = whole(x$data, x$excluded), n_analyzed = n_analyzed,
+                no_posttest = n - n_analyzed))
+  }
+  if (inherits(x, "solomon_fisher")) {
+    t <- x$tests
+    return(list(n_analyzed = c(t$n_treatment[1], t$n_control[1],
+                               t$n_treatment[2], t$n_control[2])))
+  }
+  if (inherits(x, "solomon_1949") && identical(x$design, "four-group") &&
+      !anyNA(x$groups$n)) {
+    return(list(n_analyzed = x$groups$n, mean = x$groups$post_mean))
+  }
+  if (inherits(x, "solomon_steyn")) {
+    s <- x$n
+    control <- s$condition[s$pretested == 1L][sum(s$pretested == 1L)]
+    treatments <- setdiff(s$condition, control)
+    return(list(n = s$n, n_analyzed = s$n_post, no_posttest = s$n - s$n_post,
+                conditions = if (length(treatments) > 1L) c(control, treatments)))
+  }
+  if (inherits(x, "solomon_sem_latent") && inherits(x$fit, "lavaan")) {
+    return(list(n_analyzed = .sem_group_sizes(x$fit)))
+  }
+  if (inherits(x, "solomon_invariance") && inherits(x$fits$configural, "lavaan")) {
+    return(list(n_analyzed = .sem_group_sizes(x$fits$configural)))
+  }
+  NULL
+}
+
+# The participants not analyzed, in words: "78 without a posttest and 2
+# without a covariate", or NULL when all were, for a caption.
+.not_analyzed_text <- function(cells) {
+  counts <- vapply(names(.not_analyzed_reasons),
+                   function(r) sum(cells[[paste0("no_", r)]]), numeric(1))
+  counts <- counts[!is.na(counts) & counts > 0]
+  if (!length(counts)) return(NULL)
+  .series_and(sprintf("%d %s", as.integer(counts), .not_analyzed_reasons[names(counts)]))
+}
+
+
+# ---- What a figure is given ----------------------------------------------------
+
+# The fit a figure is given, as `fit` or by position as its first argument,
+# or NULL for data. `taken` names the other arguments that were given and
+# that a fit already holds.
+.figure_fit <- function(y_post, fit, fun, taken = character()) {
+  is_result <- function(x) {
+    is.list(x) && !is.data.frame(x) && any(startsWith(class(x), "solomon_"))
+  }
+  if (is_result(y_post)) {
+    if (!is.null(fit)) stop("Supply the fit once, as `fit`.", call. = FALSE)
+    fit <- y_post
+  } else if (!is.null(fit) && !is.null(y_post)) {
+    stop("Give `fit` or the data, not both.", call. = FALSE)
+  }
+  if (is.null(fit)) return(NULL)
+  if (!inherits(fit, .participant_fits)) .stop_figure_fit(fit, fun)
+  if (length(taken)) {
+    holds <- c(control = "names the control", cluster = "holds the clusters",
+               id = "holds one row for each participant",
+               data = "holds the data",
+               treat = "holds the groups", pretested = "holds the groups",
+               y_pre = "holds the pretest")
+    stop("The fit already ", holds[[taken[1]]], "; leave `", taken[1], "` unset.",
+         call. = FALSE)
+  }
+  fit
+}
+
+# Stops for a result whose participants a figure cannot draw, with the
+# reason for its class.
+.stop_figure_fit <- function(fit, fun) {
+  takes <- paste0("`", fun, "` takes a fit from fit_solomon_glm() or fit_solomon_ml()")
+  why <- if (inherits(fit, c("solomon_summary_fit", "solomon_summary_ngroup"))) {
+    paste0("A fit from solomon_from_summary() holds the groups' sizes, means, and ",
+           "standard deviations, not the participants' scores.")
+  } else if (inherits(fit, "solomon_mmrm")) {
+    paste0("A fit from fit_solomon_mmrm() has several posttests for each participant ",
+           "and does not keep them. For one occasion, give that occasion's data.")
+  } else {
+    paste0("It cannot draw an object of class \"", class(fit)[1], "\".")
+  }
+  stop(structure(
+    class = c("solomonR_figure_fit_error", "error", "condition"),
+    list(message = paste0(takes, ", or data with one row per participant. ", why),
+         call = NULL)
+  ))
+}
+
+# Stops for long data, with several rows for a participant: each would be
+# drawn and counted as a participant (W7, C5, and D3 of the record). Only an
+# identifier shows it, so nothing is checked without `id`: rows that repeat a
+# participant cannot be told from the rows of two participants with the same
+# scores.
+.stop_repeated_ids <- function(id, fun) {
+  if (is.null(id)) return(invisible(NULL))
+  if (!is.atomic(id)) stop("`id` must hold one identifier for each row.", call. = FALSE)
+  if (anyNA(id)) {
+    stop("`id` is missing for ", sum(is.na(id)), " row(s), so participants with ",
+         "several rows cannot be ruled out.", call. = FALSE)
+  }
+  repeated <- unique(id[duplicated(id)])
+  if (!length(repeated)) return(invisible(NULL))
+  stop(structure(
+    class = c("solomonR_long_data_error", "error", "condition"),
+    list(
+      message = paste0(
+        length(repeated), " participant(s) have more than one row (`id` ",
+        paste(utils::head(format(repeated, trim = TRUE), 3L), collapse = ", "),
+        if (length(repeated) > 3L) ", ..." else "", "). `", fun,
+        "` takes one row per participant and would count each row as a ",
+        "participant. Draw one occasion at a time, and analyze repeated ",
+        "posttests with fit_solomon_mmrm()."
+      ),
+      call = NULL
+    )
+  ))
+}
+
+# The name of the outcome, from the expression given as `y_post`, for the
+# axis of a figure (row N5): the bare name of a variable or a column, the
+# string that names a column, or the last name of `d$score` and
+# `d[["score"]]`. NULL for any other expression, and for the names that say
+# no more than "posttest": the arguments' own.
+.outcome_name <- function(expr, data = NULL) {
+  name <- if (is.symbol(expr)) {
+    as.character(expr)
+  } else if (is.character(expr) && length(expr) == 1L && expr %in% names(data)) {
+    expr
+  } else if (is.call(expr) && length(expr) == 3L &&
+             as.character(expr[[1]])[1] %in% c("$", "[[") &&
+             (is.symbol(expr[[3]]) || is.character(expr[[3]]))) {
+    if (identical(as.character(expr[[1]]), "[[") && is.symbol(expr[[3]])) NULL else
+      as.character(expr[[3]])
+  }
+  if (is.null(name) || !nzchar(name) || name %in% c("y_post", "y")) NULL else name
+}
+
+
+# ---- Intervals (rows N4 and U5) ------------------------------------------------
+
+# The mean of the scores `v` of one group, with its interval: `n`, `mean`,
+# `sd`, `se`, `df`, `clusters`, `lo`, and `hi`.
+# - Scores 0/1: Wilson's (1927) interval (.wilson_interval()).
+# - Other scores: the t interval with n - 1 degrees of freedom.
+# - With `cluster`, the cluster-robust interval of .cr2_interval().
+# `v` and `cluster` have no missing values.
+.group_interval <- function(v, level, binary = FALSE, cluster = NULL) {
+  n <- length(v)
+  sd <- if (n > 1L) stats::sd(v) else NA_real_
+  out <- data.frame(
+    n = n, mean = if (n) mean(v) else NA_real_, sd = sd,
+    se = if (n > 1L) sd / sqrt(n) else NA_real_, df = NA_real_,
+    clusters = NA_integer_, lo = NA_real_, hi = NA_real_
+  )
+  if (!is.null(cluster)) {
+    ci <- .cr2_interval(v, cluster, level, binary)
+    out$clusters <- length(unique(cluster))
+    out[c("se", "df", "lo", "hi")] <- ci
+    return(out)
+  }
+  ci <- if (binary) .wilson_interval(v, level) else .t_interval(v, level)
+  if (!binary && n > 1L) out$df <- n - 1
+  out$lo <- ci[["lo"]]
+  out$hi <- ci[["hi"]]
+  out
+}
+
+# The interval of one group's mean when its participants come in clusters:
+# the CR2 standard error of the intercept of a model with nothing else, and
+# the t distribution with Satterthwaite degrees of freedom (Pustejovsky &
+# Tipton, 2018), as clubSandwich computes them and fit_solomon_glm(robust =
+# "CR2") uses them. Participants of one cluster are alike, so an interval
+# that takes them as independent is too narrow.
+#
+# For 0/1 scores the limits are set on the logit scale, so that they stay
+# within 0 and 1, as Wilson's do: logit(p) plus and minus t times SE / (p (1
+# - p)). That is the CR2 interval of a logistic model with an intercept
+# alone. Its weights are one constant, p (1 - p), so its CR2 variance is
+# that of p divided by p^2 (1 - p)^2, on the same degrees of freedom
+# (derivation; checked in test-cell-table.R).
+#
+# A group with one cluster has no such interval, nor has one whose scores
+# are all alike: its estimated variance is 0, and its degrees of freedom are
+# not defined. Their limits are NA.
+.cr2_interval <- function(v, cluster, level, binary = FALSE) {
+  none <- list(se = NA_real_, df = NA_real_, lo = NA_real_, hi = NA_real_)
+  if (length(unique(cluster)) < 2L || length(unique(v)) < 2L) return(none)
+  model <- stats::lm(v ~ 1)
+  test <- as.data.frame(clubSandwich::coef_test(
+    model, vcov = "CR2", cluster = as.character(cluster), test = "Satterthwaite"
+  ))
+  se <- test$SE
+  df <- test$df_Satt
+  if (!is.finite(se) || se <= 0 || !is.finite(df) || df <= 0) return(none)
+  m <- mean(v)
+  crit <- stats::qt(1 - (1 - level) / 2, df)
+  limits <- if (binary) {
+    stats::plogis(stats::qlogis(m) + c(-1, 1) * crit * se / (m * (1 - m)))
+  } else {
+    m + c(-1, 1) * crit * se
+  }
+  list(se = se, df = df, lo = limits[1], hi = limits[2])
+}
+
+# How the intervals of the rows `s` of .group_interval() were made, for a
+# caption: one sentence for t, Wilson, and CR2 intervals.
+.interval_method <- function(s, binary, clustered) {
+  if (clustered) {
+    df <- range(s$df, na.rm = TRUE)
+    if (!all(is.finite(df))) return(NULL)
+    text <- .num(df, 1L)
+    return(paste0(
+      "Intervals: cluster-robust (CR2), t with Satterthwaite df, ",
+      if (text[1] == text[2]) paste0("df = ", text[1]) else
+        sprintf("%s to %s by row", text[1], text[2]), "."
+    ))
+  }
+  if (binary) return("Intervals: Wilson (1927) score, for a proportion.")
+  paste0("Intervals: t with n ", .minus("-"), " 1 df in each group.")
+}
+
+
+# ---- Colours, shapes, and places of the participants (row U2) ------------------
+
+# The Okabe-Ito colours (Okabe & Ito, 2008), which readers with colour
+# vision deficiencies can tell apart, in the record's order: the blue for
+# the control, then vermillion, bluish green, and the others. They are
+# written out because grDevices::palette.colors() returns them without
+# names in R 4.6. `conditions` holds the conditions in order, the control
+# first; the colours are named by them, so that a condition keeps its colour
+# whichever groups are drawn. A ninth condition starts the colours again
+# with another shape. Colour is never the only sign of a condition (WCAG 2.2,
+# success criterion 1.4.1): each condition has a shape of its own too.
+.solomon_palette <- function(conditions) {
+  colours <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9",
+               "#F0E442", "#000000")
+  stats::setNames(rep_len(colours, length(conditions)), conditions)
+}
+
+# The shapes, named by the conditions in the same way: a circle for the
+# control, then a triangle, a square, a diamond, and a triangle on its
+# point. They are R's shapes with an outline and a fill, so that a
+# participant who was not analyzed can be drawn open in the same shape;
+# there are five of them, so a sixth condition starts them again with
+# another colour, and no two of 40 conditions share both.
+.solomon_shapes <- function(conditions) {
+  stats::setNames(rep_len(c(21L, 24L, 22L, 23L, 25L), length(conditions)), conditions)
+}
+
+# Offsets that spread points of the scores `y` over plus and minus `width`,
+# so that equal scores do not cover each other. The offsets come from the
+# golden-ratio sequence over the ranks of the scores: neighbours in rank lie
+# far apart, and no random number is drawn, so a figure is the same each
+# time and .Random.seed is left alone.
+.spread <- function(y, width) {
+  if (!length(y)) return(numeric(0))
+  r <- rank(y, ties.method = "first", na.last = "keep")
+  2 * width * ((r * 0.6180339887) %% 1 - 0.5)
+}
+
+# Size and opacity of the participants' points for the largest group of `n`:
+# smaller and lighter where there are many, so that a dense group shows its
+# shape instead of a filled block (judgment; the record sets an opacity of
+# .7).
+.point_look <- function(n) {
+  if (n <= 60) list(size = 1.5, alpha = 0.7, stroke = 0.35)
+  else if (n <= 200) list(size = 1.2, alpha = 0.55, stroke = 0.3)
+  else list(size = 0.9, alpha = 0.4, stroke = 0.25)
+}
+
+
+# ---- Text (rows N5, U3, U6, and U7) --------------------------------------------
+
+# A hyphen-minus as a minus sign (row U7).
+.minus <- function(x) gsub("-", "\u2212", x, fixed = TRUE)
+
+# A number for a figure: fixed decimals, no negative zero, a minus sign.
+.num <- function(x, digits = 2L) {
+  ifelse(is.na(x), "NA", .minus(.apa_num(x, digits)))
+}
+
+# A proportion for a figure, without the zero before the point, as
+# report_solomon() gives it.
+.prop <- function(x, digits = 2L) {
+  ifelse(is.na(x), "NA", .minus(.apa_unit(x, digits)))
+}
+
+# "a", "a and b", or "a, b, and 3 others" for a caption.
+.some_of <- function(x, most = 4L) {
+  if (length(x) > most + 1L) {
+    x <- c(x[seq_len(most)], paste(length(x) - most, "others"))
+  }
+  .series_and(x)
+}
+
+# The first letter in upper case: "Pretested treatment".
+.capitalized <- function(x) paste0(toupper(substr(x, 1L, 1L)), substring(x, 2L))
+
+# Condition labels set on lines of at most `width` characters, so that
+# neighbouring labels do not overlap (A1 F-M11 of the record). Lines are
+# broken at spaces and after "_", "-", "/", and "."; a word longer than a
+# line is cut into parts of about the same length, each ended by a hyphen.
+.wrap_labels <- function(labels, width) {
+  width <- max(4L, as.integer(width))
+  cut_word <- function(w) {
+    if (nchar(w) <= width) return(w)
+    parts <- ceiling(nchar(w) / (width - 1))
+    at <- round(seq(0, nchar(w), length.out = parts + 1L))
+    out <- substring(w, at[-length(at)] + 1L, at[-1])
+    # A break after a mark needs no hyphen.
+    open <- !grepl("[-_/.]$", out)
+    open[parts] <- FALSE
+    paste0(out, ifelse(open, "-", ""))
+  }
+  vapply(as.character(labels), function(label) {
+    if (is.na(label)) return("NA")
+    words <- strsplit(label, "(?<=[ _/.-])", perl = TRUE)[[1]]
+    lines <- character()
+    current <- ""
+    for (word in words) {
+      for (piece in cut_word(word)) {
+        if (nchar(trimws(paste0(current, piece))) <= width) {
+          current <- paste0(current, piece)
+        } else {
+          lines <- c(lines, trimws(current))
+          current <- piece
+        }
+      }
+    }
+    lines <- c(lines, trimws(current))
+    paste(lines[nzchar(lines)], collapse = "\n")
+  }, character(1), USE.NAMES = FALSE)
+}
+
+# Characters of `size` points that fit in `width` inches, by the rule of
+# .figure_text_chars().
+.label_chars <- function(width, size = 9.6) .figure_text_chars(size, width)
+
+# Axis breaks within the range of what is drawn, so that the room set aside
+# below the data for the group sizes and the missing scores carries no
+# scores. 0 to 1 by quarters for proportions.
+.figure_breaks <- function(range, binary = FALSE) {
+  if (binary) return(seq(0, 1, 0.25))
+  if (diff(range) <= 0) return(range[1])
+  b <- pretty(range, 5)
+  slack <- diff(range) * 0.02
+  b[b >= range[1] - slack & b <= range[2] + slack]
+}
+
+# Labels of those breaks, with one number of decimals and minus signs.
+.figure_break_labels <- function(breaks) {
+  .minus(format(breaks, trim = TRUE, scientific = FALSE, drop0trailing = FALSE,
+                digits = 7))
+}
+
+# The theme of the figures of the data. The title, the subtitle, and the
+# caption start at the left edge of the figure, where they have its whole
+# width (row U3).
+.figure_theme <- function() {
+  ggplot2::theme_minimal(base_size = 12) +
+    ggplot2::theme(
+      plot.title.position = "plot",
+      plot.subtitle = ggplot2::element_text(size = .figure_note_size, colour = "grey25"),
+      plot.caption = ggplot2::element_text(hjust = 0, size = .figure_caption_size,
+                                           colour = "grey25"),
+      plot.caption.position = "plot"
+    )
+}
+
+# Point size of the subtitle that says what the intervals are.
+.figure_note_size <- 10.5
+
+# "54.50 [50.90, 58.10]" for alternative text.
+.estimate_text <- function(mean, lo, hi, format = .num) {
+  ifelse(is.na(lo) | is.na(hi), format(mean),
+         sprintf("%s [%s, %s]", format(mean), format(lo), format(hi)))
+}
