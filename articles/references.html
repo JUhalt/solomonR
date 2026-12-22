@@ -841,6 +841,18 @@ Elbourne, D., Farmer, A., Fergusson, D. A., Golub, R. M., Goodman, S.
 N., . . . Boutron, I. (2025). CONSORT 2025 explanation and elaboration:
 Updated guideline for reporting randomised trials. <em>BMJ, 389</em>,
 Article e081124. <a href="https://doi.org/10.1136/bmj-2024-081124" class="external-link uri">https://doi.org/10.1136/bmj-2024-081124</a></p>
+<p>Hu, L.-t., &amp; Bentler, P. M. (1999). Cutoff criteria for fit
+indexes in covariance structure analysis: Conventional criteria versus
+new alternatives. <em>Structural Equation Modeling: A Multidisciplinary
+Journal, 6</em>(1), 1–55. <a href="https://doi.org/10.1080/10705519909540118" class="external-link uri">https://doi.org/10.1080/10705519909540118</a></p>
+<blockquote>
+<p>A simulation of factor models, with misspecified factor covariances
+or loadings, that proposed cutoff values for fit indices, among them a
+value close to .08 for the SRMR. Only the abstract was read. <em>In
+solomonR:</em> the SRMR of
+<code>fit_solomon_sem(equal_var = TRUE)</code>, a model with no factor,
+is reported without a cutoff (<a href="https://github.com/JUhalt/solomonR/issues/161" class="external-link">#161</a>).</p>
+</blockquote>
 <p>Imbens, G. W., &amp; Kolesár, M. (2016). Robust standard errors in
 small samples: Some practical advice. <em>The Review of Economics and
 Statistics, 98</em>(4), 701–712. <a href="https://doi.org/10.1162/REST_a_00552" class="external-link uri">https://doi.org/10.1162/REST_a_00552</a></p>
@@ -851,6 +863,20 @@ trials with a continuous outcome: Scoping review and new results.
 <p>Kelley, K. (2007). Confidence intervals for standardized effect
 sizes: Theory, application, and implementation. <em>Journal of
 Statistical Software, 20</em>(8), 1–24. <a href="https://doi.org/10.18637/jss.v020.i08" class="external-link uri">https://doi.org/10.18637/jss.v020.i08</a></p>
+<p>Kenny, D. A., Kaniskan, B., &amp; McCoach, D. B. (2015). The
+performance of RMSEA in models with small degrees of freedom.
+<em>Sociological Methods &amp; Research, 44</em>(3), 486–507. <a href="https://doi.org/10.1177/0049124114543236" class="external-link uri">https://doi.org/10.1177/0049124114543236</a></p>
+<blockquote>
+<p>A theoretical analysis and a simulation of correctly specified models
+with few degrees of freedom: when the usual cutoff values were used with
+small samples, the RMSEA too often indicated poor fit. The authors
+recommend not computing the RMSEA for models with few degrees of
+freedom, especially with small samples, and estimating instead the
+parameters that the model leaves out. Only the abstract was read. <em>In
+solomonR:</em> the report of
+<code>fit_solomon_sem(equal_var = TRUE)</code>, whose model has 3
+degrees of freedom, gives no RMSEA (<a href="https://github.com/JUhalt/solomonR/issues/161" class="external-link">#161</a>).</p>
+</blockquote>
 <p>Kenward, M. G., &amp; Molenberghs, G. (1998). Likelihood based
 frequentist inference when data are missing at random. <em>Statistical
 Science, 13</em>(3), 236–247. <a href="https://doi.org/10.1214/ss/1028905886" class="external-link uri">https://doi.org/10.1214/ss/1028905886</a></p>
@@ -944,6 +970,33 @@ between the mean outcome of the participants with a missing outcome and
 that of those observed, in each arm (secs. 1–2). <em>In solomonR:</em>
 the delta line of <code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code>, the offset at which
 the observed pretest center gives the default’s pretest effect (<a href="https://github.com/JUhalt/solomonR/issues/135" class="external-link">#135</a>).</p>
+</blockquote>
+<p>Maydeu-Olivares, A. (2017). Assessing the size of model misfit in
+structural equation models. <em>Psychometrika, 82</em>(3), 533–558. <a href="https://doi.org/10.1007/s11336-016-9552-7" class="external-link uri">https://doi.org/10.1007/s11336-016-9552-7</a></p>
+<blockquote>
+<p>Treats the standardized residual covariances as standardized effect
+sizes of the misfit of a structural equation model, summarized by the
+SRMR as an overall effect size of the misfit, and gives the statistical
+theory for its confidence intervals and tests of close fit. Only the
+abstract was read. <em>In solomonR:</em> the SRMR that
+<code><a href="../reference/report_solomon.html">report_solomon()</a></code> and the print give for
+<code>fit_solomon_sem(equal_var = TRUE)</code> is described as an
+overall effect size of the misfit (<a href="https://github.com/JUhalt/solomonR/issues/161" class="external-link">#161</a>).</p>
+</blockquote>
+<p>Maydeu-Olivares, A., Shi, D., &amp; Rosseel, Y. (2018). Assessing fit
+in structural equation models: A Monte-Carlo evaluation of RMSEA versus
+SRMR confidence intervals and tests of close fit. <em>Structural
+Equation Modeling: A Multidisciplinary Journal, 25</em>(3), 389–402. <a href="https://doi.org/10.1080/10705511.2017.1389611" class="external-link uri">https://doi.org/10.1080/10705511.2017.1389611</a></p>
+<blockquote>
+<p>A simulation of confidence intervals and tests of close fit based on
+the RMSEA and on the SRMR, in models with 10 to 60 observed variables;
+those based on the SRMR were generally accurate. In the supplementary
+tables, the sample SRMR, labeled the biased SRMR, lies above the
+population value in every condition, more so in small samples. Only the
+abstract and the supplementary tables were read. <em>In solomonR:</em>
+the SRMR that <code><a href="../reference/report_solomon.html">report_solomon()</a></code> and the print give for
+<code>fit_solomon_sem(equal_var = TRUE)</code> is the sample SRMR, which
+the help page describes with its bias (<a href="https://github.com/JUhalt/solomonR/issues/161" class="external-link">#161</a>).</p>
 </blockquote>
 <p>Meredith, W. (1993). Measurement invariance, factor analysis and
 factorial invariance. <em>Psychometrika, 58</em>(4), 525–543. <a href="https://doi.org/10.1007/BF02294825" class="external-link uri">https://doi.org/10.1007/BF02294825</a></p>
@@ -1074,6 +1127,42 @@ uses. <em>In solomonR:</em> its Definition 3 is cited for the assumption
 of the observed pretest center of <code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code> in the
 pretested groups, a mapping that is the package’s inference (<a href="https://github.com/JUhalt/solomonR/issues/135" class="external-link">#135</a>).</p>
 </blockquote>
+<p>Shi, D., DiStefano, C., Maydeu-Olivares, A., &amp; Lee, T. (2022).
+Evaluating SEM model fit with small degrees of freedom. <em>Multivariate
+Behavioral Research, 57</em>(2–3), 179–207. <a href="https://doi.org/10.1080/00273171.2020.1868965" class="external-link uri">https://doi.org/10.1080/00273171.2020.1868965</a></p>
+<blockquote>
+<p>A simulation of factor models with few degrees of freedom: the
+population SRMR and CFI depend less on the degrees of freedom than the
+RMSEA, and the authors recommend relying more on the SRMR and CFI in
+such models. For models with a saturated mean structure, they compute
+the SRMR from the residual variances and covariances only, following,
+they write, LISREL, EQS, and lavaan, and note that Mplus by default
+counts the means as well (note 4). lavaan’s default SRMR, however,
+counts the mean residuals when the model has a mean structure; its
+<code>srmr_bentler_nomean</code> does not. The sample SRMR was biased,
+and an asymptotically unbiased estimate came closer to the population
+value in small samples. They describe the cutoffs that Shi et al. (2018)
+proposed, which scale with the indicators’ average communality, and give
+SRMR ≤ .08 (Hu &amp; Bentler, 1999) as the most common criterion. The
+accepted manuscript was read where it treats the SRMR. <em>In
+solomonR:</em> the SRMR of
+<code>fit_solomon_sem(equal_var = TRUE)</code> leaves out the four mean
+residuals, which are 0, and is reported without a cutoff (<a href="https://github.com/JUhalt/solomonR/issues/161" class="external-link">#161</a>).</p>
+</blockquote>
+<p>Shi, D., Maydeu-Olivares, A., &amp; DiStefano, C. (2018). The
+relationship between the standardized root mean square residual and
+model misspecification in factor analysis models. <em>Multivariate
+Behavioral Research, 53</em>(5), 676–694. <a href="https://doi.org/10.1080/00273171.2018.1476221" class="external-link uri">https://doi.org/10.1080/00273171.2018.1476221</a></p>
+<blockquote>
+<p>Relates the population SRMR to misspecifications of factor analysis
+models and proposes reference values for close fit, SRMR ≤ .05 times the
+average R² of the indicators, and for acceptable fit, .10 times that
+average, each used together with a limit on the largest absolute
+standardized residual covariance (.10 and .15). Only the abstract was
+read. <em>In solomonR:</em> the SRMR of
+<code>fit_solomon_sem(equal_var = TRUE)</code>, a model with no factor,
+is reported without these cutoffs (<a href="https://github.com/JUhalt/solomonR/issues/161" class="external-link">#161</a>).</p>
+</blockquote>
 <p>Skene, S. S., &amp; Kenward, M. G. (2010). The analysis of very small
 samples of repeated measurements I: An adjusted sandwich estimator.
 <em>Statistics in Medicine, 29</em>(27), 2825–2837. <a href="https://doi.org/10.1002/sim.4073" class="external-link uri">https://doi.org/10.1002/sim.4073</a></p>
@@ -1167,6 +1256,20 @@ with missing outcome data. <em>BMJ, 342</em>, Article d40. <a href="https://doi.
 <p>White, I. R., &amp; Thompson, S. G. (2005). Adjusting for partially
 missing baseline measurements in randomized trials. <em>Statistics in
 Medicine, 24</em>(7), 993–1007. <a href="https://doi.org/10.1002/sim.1981" class="external-link uri">https://doi.org/10.1002/sim.1981</a></p>
+<p>Widaman, K. F., &amp; Thompson, J. S. (2003). On specifying the null
+model for incremental fit indices in structural equation modeling.
+<em>Psychological Methods, 8</em>(1), 16–37. <a href="https://doi.org/10.1037/1082-989X.8.1.16" class="external-link uri">https://doi.org/10.1037/1082-989X.8.1.16</a></p>
+<blockquote>
+<p>Incremental fit indices compare a model with a null model, and the
+standard null model leaves the variance (and the mean) of each observed
+variable unconstrained. For many models that null model is an improper
+comparison model, and the indices then have no interpretation. Only the
+abstract was read. <em>In solomonR:</em> the report of
+<code>fit_solomon_sem(equal_var = TRUE)</code> gives no CFI: with one
+observed variable, that null model is the saturated model, which is less
+restricted than the model it would be compared with, so the CFI is 0 or
+1 by construction (<a href="https://github.com/JUhalt/solomonR/issues/161" class="external-link">#161</a>).</p>
+</blockquote>
 <p>Wu, J., &amp; Ding, P. (2021). Randomization tests for weak null
 hypotheses in randomized experiments. <em>Journal of the American
 Statistical Association, 116</em>(536), 1898–1913. <a href="https://doi.org/10.1080/01621459.2020.1750415" class="external-link uri">https://doi.org/10.1080/01621459.2020.1750415</a></p>

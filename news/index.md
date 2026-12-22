@@ -2,6 +2,67 @@
 
 ## solomonR (development version)
 
+### Clearer output from the SEM functions ([\#161](https://github.com/JUhalt/solomonR/issues/161))
+
+- **The estimator in the prints.**
+  [`print()`](https://rdrr.io/r/base/print.html) of
+  [`fit_solomon_sem()`](https://juhalt.github.io/solomonR/reference/fit_solomon_sem.md)
+  and
+  [`fit_solomon_sem_latent()`](https://juhalt.github.io/solomonR/reference/fit_solomon_sem_latent.md)
+  results now shows the estimator, as the print of
+  [`invariance_solomon()`](https://juhalt.github.io/solomonR/reference/invariance_solomon.md)
+  does.
+- **The estimator error.** An estimator other than MLR or ML stops with
+  an error that now says these are the two estimators solomonR plans to
+  validate and points to the help page of the function called, instead
+  of citing issue numbers.
+- **A latent result without its model.**
+  [`report_solomon()`](https://juhalt.github.io/solomonR/reference/report_solomon.md)
+  of a
+  [`fit_solomon_sem_latent()`](https://juhalt.github.io/solomonR/reference/fit_solomon_sem_latent.md)
+  result whose `fit` was removed now stops with a message that says what
+  the report needs, as it does for a
+  [`fit_solomon_sem()`](https://juhalt.github.io/solomonR/reference/fit_solomon_sem.md)
+  result. It failed inside lavaan before.
+- **The fit of the equal-variance model.** With `equal_var = TRUE`, the
+  four-group model of
+  [`fit_solomon_sem()`](https://juhalt.github.io/solomonR/reference/fit_solomon_sem.md)
+  differs from the saturated model only by the equality of the four
+  posttest variances, so its chi-square is the likelihood ratio test of
+  that constraint. The report and the print now give it as such (scaled
+  under MLR), with the SRMR and without the CFI and RMSEA. With one
+  observed variable, lavaan’s baseline model is the saturated model, an
+  improper comparison model (Widaman & Thompson, 2003), and the CFI is 0
+  whenever the chi-square exceeds its degrees of freedom and 1
+  otherwise. With so few degrees of freedom, the RMSEA of a correct
+  model too often indicates poor fit in small samples when the usual
+  cutoff values are used (Kenny et al., 2015).
+- **The SRMR of the equal-variance model.** The SRMR leaves out the four
+  mean residuals, which are 0 because each group’s mean is free, as Shi
+  et al. (2022) do for models with free means (a saturated mean
+  structure). It is then the mean, weighted by group size, of the
+  absolute difference between each group’s posttest variance and the
+  common variance, relative to the group’s variance (0.305 on
+  `solomon_example`). It is not bounded by 1, so it keeps its leading
+  zero. It is the sample SRMR, which is biased upward, especially in
+  small samples (Maydeu-Olivares et al., 2018; Shi et al., 2022), and no
+  cutoff is applied: the cutoffs of Hu and Bentler (1999) and Shi et al.
+  2018. come from studies of factor models. The stored `fitmeasures` are
+        unchanged and still ask for lavaan’s default SRMR, which counts
+        the mean residuals (0.216 for `solomon_example`). If lavaan
+        cannot compute the SRMR, or, with very small groups under MLR,
+        the scaled test, the report and the print say so instead of
+        giving `NA`.
+- [`?fit_solomon_sem`](https://juhalt.github.io/solomonR/reference/fit_solomon_sem.md)
+  explains the test and the SRMR. The reference list gains seven
+  sources, each with a note on what of it was read.
+- **Tests.** The comparison of the SEM results with master’s now uses
+  results stored from e2a0d24, after the pretest of the ANCOVA models
+  was centered ([\#137](https://github.com/JUhalt/solomonR/issues/137)),
+  at the default tolerance of testthat. It still runs only under lavaan
+  0.7-3, the version that made them.
+- No estimate, standard error, test, or interval changes.
+
 ### A newer version of R is required
 
 - solomonR now requires R 4.5.0 or later; it required R 4.1.0. R 4.5.0

@@ -87,6 +87,26 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="solomonr-development-version">solomonR (development version)<a class="anchor" aria-label="anchor" href="#solomonr-development-version"></a></h2>
 <div class="section level3">
+<h3 id="clearer-output-from-the-sem-functions-development-version">Clearer output from the SEM functions (<a href="https://github.com/JUhalt/solomonR/issues/161" class="external-link">#161</a>)<a class="anchor" aria-label="anchor" href="#clearer-output-from-the-sem-functions-development-version"></a></h3>
+<ul><li>
+<strong>The estimator in the prints.</strong> <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> of <code><a href="../reference/fit_solomon_sem.html">fit_solomon_sem()</a></code> and <code><a href="../reference/fit_solomon_sem_latent.html">fit_solomon_sem_latent()</a></code> results now shows the estimator, as the print of <code><a href="../reference/invariance_solomon.html">invariance_solomon()</a></code> does.</li>
+<li>
+<strong>The estimator error.</strong> An estimator other than MLR or ML stops with an error that now says these are the two estimators solomonR plans to validate and points to the help page of the function called, instead of citing issue numbers.</li>
+<li>
+<strong>A latent result without its model.</strong> <code><a href="../reference/report_solomon.html">report_solomon()</a></code> of a <code><a href="../reference/fit_solomon_sem_latent.html">fit_solomon_sem_latent()</a></code> result whose <code>fit</code> was removed now stops with a message that says what the report needs, as it does for a <code><a href="../reference/fit_solomon_sem.html">fit_solomon_sem()</a></code> result. It failed inside lavaan before.</li>
+<li>
+<strong>The fit of the equal-variance model.</strong> With <code>equal_var = TRUE</code>, the four-group model of <code><a href="../reference/fit_solomon_sem.html">fit_solomon_sem()</a></code> differs from the saturated model only by the equality of the four posttest variances, so its chi-square is the likelihood ratio test of that constraint. The report and the print now give it as such (scaled under MLR), with the SRMR and without the CFI and RMSEA. With one observed variable, lavaan’s baseline model is the saturated model, an improper comparison model (Widaman &amp; Thompson, 2003), and the CFI is 0 whenever the chi-square exceeds its degrees of freedom and 1 otherwise. With so few degrees of freedom, the RMSEA of a correct model too often indicates poor fit in small samples when the usual cutoff values are used (Kenny et al., 2015).</li>
+<li>
+<strong>The SRMR of the equal-variance model.</strong> The SRMR leaves out the four mean residuals, which are 0 because each group’s mean is free, as Shi et al. (2022) do for models with free means (a saturated mean structure). It is then the mean, weighted by group size, of the absolute difference between each group’s posttest variance and the common variance, relative to the group’s variance (0.305 on <code>solomon_example</code>). It is not bounded by 1, so it keeps its leading zero. It is the sample SRMR, which is biased upward, especially in small samples (Maydeu-Olivares et al., 2018; Shi et al., 2022), and no cutoff is applied: the cutoffs of Hu and Bentler (1999) and Shi et al.
+<ol start="2018" style="list-style-type: decimal"><li>come from studies of factor models. The stored <code>fitmeasures</code> are unchanged and still ask for lavaan’s default SRMR, which counts the mean residuals (0.216 for <code>solomon_example</code>). If lavaan cannot compute the SRMR, or, with very small groups under MLR, the scaled test, the report and the print say so instead of giving <code>NA</code>.</li>
+</ol></li>
+<li>
+<code><a href="../reference/fit_solomon_sem.html">?fit_solomon_sem</a></code> explains the test and the SRMR. The reference list gains seven sources, each with a note on what of it was read.</li>
+<li>
+<strong>Tests.</strong> The comparison of the SEM results with master’s now uses results stored from e2a0d24, after the pretest of the ANCOVA models was centered (<a href="https://github.com/JUhalt/solomonR/issues/137" class="external-link">#137</a>), at the default tolerance of testthat. It still runs only under lavaan 0.7-3, the version that made them.</li>
+<li>No estimate, standard error, test, or interval changes.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="a-newer-version-of-r-is-required-development-version">A newer version of R is required<a class="anchor" aria-label="anchor" href="#a-newer-version-of-r-is-required-development-version"></a></h3>
 <ul><li>solomonR now requires R 4.5.0 or later; it required R 4.1.0. R 4.5.0 is now the minimum for all of the maintainer’s R packages. R 4.2.0 would already have been needed: ggplot2, which solomonR imports, imports S7, and S7 1.0.0 (released on CRAN on November 19, 2026) requires R 4.2.0, so a new installation on R 4.1 could no longer install the current ggplot2. No code of solomonR changes. The check of the oldest supported version of R now runs on R 4.5.0.</li>
 </ul></div>

@@ -30,6 +30,7 @@ and the other fits use:
 sem <- with(solomon_example, fit_solomon_sem(y_post, treat, pretested))
 sem
 #> Solomon SEM (multi-group mean structure)
+#> Estimator: MLR
 #> Fit: saturated four-group mean structure (df = 0)
 #> Global CFI/RMSEA/SRMR are not diagnostic for this model.
 #> 
@@ -43,9 +44,15 @@ sem
 #> Pretest main effect       2.450 (1.726)    1.42  0.156  [-0.932, 5.832]
 ```
 
-- **No global fit test.** The four-group mean-structure model is
+- **Global fit.** By default the four-group mean-structure model is
   saturated, so its global fit indices are not diagnostic, and the
-  function does not report them.
+  function does not report them. With `equal_var = TRUE`, the four
+  posttest variances are constrained to be equal, and the model has 3
+  degrees of freedom. Its chi-square then tests that constraint, and
+  [`report_solomon()`](https://juhalt.github.io/solomonR/reference/report_solomon.md)
+  and the print give it as such, with the SRMR;
+  [`?fit_solomon_sem`](https://juhalt.github.io/solomonR/reference/fit_solomon_sem.md)
+  says why they give no CFI or RMSEA and how the SRMR is computed here.
 - **Unadjusted contrasts.** The contrasts are unadjusted posttest mean
   differences, which is the SEM counterpart of the two-by-two analysis.
 - **Pretest effects.** The last three rows compare pretested with
@@ -63,6 +70,7 @@ those groups:
 
 with(solomon_example, fit_solomon_sem(y_post, treat, pretested, y_pre, ancova = TRUE))
 #> Solomon SEM (ANCOVA in pretested groups)
+#> Estimator: MLR
 #> Fit: CFI=0.929, RMSEA=0.247, SRMR=0.125; df=1
 #> 
 #> Key contrasts          Est (SE)          z      p           95% CI
@@ -114,6 +122,7 @@ items <- data.frame(
 latent <- fit_solomon_sem_latent(items, c("y1", "y2", "y3", "y4"), treat, pretested)
 latent
 #> Solomon SEM (latent)
+#> Estimator: MLR
 #> POST measurement invariance: scalar
 #> Latent mean reference: U0 (unpretested control) fixed at 0
 #> 

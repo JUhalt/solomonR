@@ -109,15 +109,86 @@ lavaan object in `fit` is not; see
 ## Details
 
 With the default `equal_var = FALSE`, the four-group mean-structure
-model is saturated, so its global fit indices are not diagnostic; with
-`equal_var = TRUE` it has 3 degrees of freedom. Its contrasts are
-unadjusted posttest mean differences, whereas the ANCOVA mode adjusts
-for the pretest within the pretested groups. The ANCOVA mode centers the
-pretest at its mean among the pretested participants before the model is
-fitted, so the group intercepts `mu_P1` and `mu_P0` of the lavaan model
-are the posttest means adjusted to that pretest. The contrast does not
-depend on the center, and the fit stays accurate when the pretest lies
-far from zero (issue \#137).
+model is saturated, so its global fit indices are not diagnostic. With
+`equal_var = TRUE` it has 3 degrees of freedom, and it differs from the
+saturated model only by the constraint that the four posttest variances
+are equal. Its chi-square test is therefore the likelihood ratio test of
+that constraint (under MLR, a scaled likelihood ratio test).
+[`report_solomon()`](https://juhalt.github.io/solomonR/reference/report_solomon.md)
+and the print give it as such, with the SRMR and without the CFI and
+RMSEA. With one observed variable, lavaan's baseline model, which leaves
+the variance and the mean free in each group, is the saturated model
+itself, an improper comparison model whose incremental fit indices have
+no interpretation (Widaman & Thompson, 2003): the CFI, which lavaan
+computes from the unscaled (maximum likelihood) chi-square under either
+estimator, is 0 whenever that chi-square exceeds its degrees of freedom
+and 1 otherwise. Widaman and Thompson also show how to specify a
+modified null model. Here a null model more restricted than this one
+would have to fix the common variance at an arbitrary value or restrict
+the four means. A CFI computed from the latter would depend on the
+differences among the group means, which are the effects that the model
+estimates; the test of the constraint does not depend on them. Kenny et
+al. (2015) found that, when the usual cutoff values are used, the RMSEA
+of a correctly specified model with few degrees of freedom and a small
+sample too often indicates poor fit. They recommend not computing the
+RMSEA for models with few degrees of freedom, especially with small
+samples, and estimating instead the parameters that the model leaves
+out: here, a separate posttest variance in each group, as the default
+`equal_var = FALSE` does.
+
+The SRMR is lavaan's `srmr_bentler_nomean`: the SRMR of the residual
+variances and covariances only, which Shi et al. (2022) use for models
+with free means (a saturated mean structure). Each group's mean is free
+here, and with one observed variable its maximum likelihood estimate is
+the group's observed mean, whatever the variance, so the four mean
+residuals are 0 and are not counted. The SRMR is then \\\sum_g (n_g / N)
+\|s^2_g - \hat\sigma^2\| / s^2_g\\: the mean, weighted by group size, of
+the absolute difference between each group's posttest variance (with
+divisor \\n_g\\) and the common variance, relative to the group's
+variance. It summarizes, as an overall effect size of the misfit
+(Maydeu-Olivares, 2017), the differences among the variances that the
+test tests. It is not bounded by 1: the term of a group whose variance
+is a third of the common variance is 2, so the report and the print give
+it with its leading zero (0.305 on
+[solomon_example](https://juhalt.github.io/solomonR/reference/solomon_example.md)).
+It is the sample SRMR, which is biased upward, especially in small
+samples (Maydeu-Olivares et al., 2018; Shi et al., 2022): it is above 0
+whenever the groups' variances differ, as they do by chance even when
+the population variances are equal. Shi et al. (2022) found that an
+asymptotically unbiased estimate comes closer to the population value in
+small samples. lavaan computes that estimate for each group separately,
+from the group's single residual, and in two of the four groups of
+[solomon_example](https://juhalt.github.io/solomonR/reference/solomon_example.md)
+it is 0; the package does not report it. No cutoff is applied to the
+SRMR. The cutoffs of Hu and Bentler (1999) come from factor models with
+misspecified factor covariances or loadings, and those that Shi et al.
+(2018) proposed, which Shi et al. (2022) describe, scale with the
+average \\R^2\\ of the indicators, their communality, which this model,
+with no factor, does not have.
+
+`fitmeasures` still holds lavaan's default CFI, RMSEA, and SRMR.
+lavaan's default SRMR counts the four mean residuals, so it is the SRMR
+above divided by \\\sqrt{2}\\: 0.216 against 0.305 for
+[solomon_example](https://juhalt.github.io/solomonR/reference/solomon_example.md).
+In some fits, under either estimator and whatever the chi-square, all
+three are `NA`; for the same data, this can differ between platforms.
+The model is fitted by full-information maximum likelihood, so lavaan
+also computes robust versions of the CFI, whose correction for the
+baseline model divides by that model's 0 degrees of freedom; when that
+computation fails, `fit_solomon_sem()` stores `NA` for the three
+indices. The report and the print ask lavaan only for the test and the
+SRMR, so they give both in either case. If lavaan cannot compute the
+SRMR, or, with very small groups under MLR, the scaled test, they say
+so.
+
+The contrasts of the four-group model are unadjusted posttest mean
+differences, whereas the ANCOVA mode adjusts for the pretest within the
+pretested groups. The ANCOVA mode centers the pretest at its mean among
+the pretested participants before the model is fitted, so the group
+intercepts `mu_P1` and `mu_P0` of the lavaan model are the posttest
+means adjusted to that pretest. The contrast does not depend on the
+center, and the fit stays accurate when the pretest lies far from zero
+(issue \#137).
 
 The pretest effects are differences between the group means, pretested
 minus unpretested participants: among controls
@@ -153,9 +224,28 @@ change after such a study.
 
 ## References
 
+Hu, L.-t., & Bentler, P. M. (1999). Cutoff criteria for fit indexes in
+covariance structure analysis: Conventional criteria versus new
+alternatives. *Structural Equation Modeling: A Multidisciplinary
+Journal, 6*(1), 1–55. https://doi.org/10.1080/10705519909540118
+
 Huck, S. W., & Sandler, H. M. (1973). A note on the Solomon 4-group
 design: Appropriate statistical analyses. *The Journal of Experimental
 Education, 42*(2), 54–55. https://doi.org/10.1080/00220973.1973.11011460
+
+Kenny, D. A., Kaniskan, B., & McCoach, D. B. (2015). The performance of
+RMSEA in models with small degrees of freedom. *Sociological Methods &
+Research, 44*(3), 486–507. https://doi.org/10.1177/0049124114543236
+
+Maydeu-Olivares, A. (2017). Assessing the size of model misfit in
+structural equation models. *Psychometrika, 82*(3), 533–558.
+https://doi.org/10.1007/s11336-016-9552-7
+
+Maydeu-Olivares, A., Shi, D., & Rosseel, Y. (2018). Assessing fit in
+structural equation models: A Monte-Carlo evaluation of RMSEA versus
+SRMR confidence intervals and tests of close fit. *Structural Equation
+Modeling: A Multidisciplinary Journal, 25*(3), 389–402.
+https://doi.org/10.1080/10705511.2017.1389611
 
 Rosseel, Y. (2012). lavaan: An R package for structural equation
 modeling. *Journal of Statistical Software, 48*(2), 1–36.
@@ -164,6 +254,21 @@ https://doi.org/10.18637/jss.v048.i02
 Rubin, D. B. (1976). Inference and missing data. *Biometrika, 63*(3),
 581–592. https://doi.org/10.1093/biomet/63.3.581
 
+Shi, D., DiStefano, C., Maydeu-Olivares, A., & Lee, T. (2022).
+Evaluating SEM model fit with small degrees of freedom. *Multivariate
+Behavioral Research, 57*(2–3), 179–207.
+https://doi.org/10.1080/00273171.2020.1868965
+
+Shi, D., Maydeu-Olivares, A., & DiStefano, C. (2018). The relationship
+between the standardized root mean square residual and model
+misspecification in factor analysis models. *Multivariate Behavioral
+Research, 53*(5), 676–694. https://doi.org/10.1080/00273171.2018.1476221
+
+Widaman, K. F., & Thompson, J. S. (2003). On specifying the null model
+for incremental fit indices in structural equation modeling.
+*Psychological Methods, 8*(1), 16–37.
+https://doi.org/10.1037/1082-989X.8.1.16
+
 ## Examples
 
 ``` r
@@ -171,6 +276,7 @@ if (requireNamespace("lavaan", quietly = TRUE)) {
   with(solomon_example, fit_solomon_sem(y_post, treat, pretested, y_pre))
 }
 #> Solomon SEM (multi-group mean structure)
+#> Estimator: MLR
 #> Fit: saturated four-group mean structure (df = 0)
 #> Global CFI/RMSEA/SRMR are not diagnostic for this model.
 #> 

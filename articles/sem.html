@@ -142,6 +142,7 @@ Solomon contrasts and the three pretest effects, under the labels that
 <code class="sourceCode R"><span><span class="va">sem</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">solomon_example</span>, <span class="fu"><a href="../reference/fit_solomon_sem.html">fit_solomon_sem</a></span><span class="op">(</span><span class="va">y_post</span>, <span class="va">treat</span>, <span class="va">pretested</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">sem</span></span>
 <span><span class="co">#&gt; Solomon SEM (multi-group mean structure)</span></span>
+<span><span class="co">#&gt; Estimator: MLR</span></span>
 <span><span class="co">#&gt; Fit: saturated four-group mean structure (df = 0)</span></span>
 <span><span class="co">#&gt; Global CFI/RMSEA/SRMR are not diagnostic for this model.</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -155,9 +156,15 @@ Solomon contrasts and the three pretest effects, under the labels that
 <span><span class="co">#&gt; Pretest main effect       2.450 (1.726)    1.42  0.156  [-0.932, 5.832]</span></span></code></pre></div>
 <ul>
 <li>
-<strong>No global fit test.</strong> The four-group mean-structure
-model is saturated, so its global fit indices are not diagnostic, and
-the function does not report them.</li>
+<strong>Global fit.</strong> By default the four-group
+mean-structure model is saturated, so its global fit indices are not
+diagnostic, and the function does not report them. With
+<code>equal_var = TRUE</code>, the four posttest variances are
+constrained to be equal, and the model has 3 degrees of freedom. Its
+chi-square then tests that constraint, and <code><a href="../reference/report_solomon.html">report_solomon()</a></code>
+and the print give it as such, with the SRMR;
+<code><a href="../reference/fit_solomon_sem.html">?fit_solomon_sem</a></code> says why they give no CFI or RMSEA and how
+the SRMR is computed here.</li>
 <li>
 <strong>Unadjusted contrasts.</strong> The contrasts are unadjusted
 posttest mean differences, which is the SEM counterpart of the
@@ -175,6 +182,7 @@ covariance Campbell and Stanley (1963/1966, p. 25) and Huck and Sandler
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">solomon_example</span>, <span class="fu"><a href="../reference/fit_solomon_sem.html">fit_solomon_sem</a></span><span class="op">(</span><span class="va">y_post</span>, <span class="va">treat</span>, <span class="va">pretested</span>, <span class="va">y_pre</span>, ancova <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Solomon SEM (ANCOVA in pretested groups)</span></span>
+<span><span class="co">#&gt; Estimator: MLR</span></span>
 <span><span class="co">#&gt; Fit: CFI=0.929, RMSEA=0.247, SRMR=0.125; df=1</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Key contrasts          Est (SE)          z      p           95% CI</span></span>
@@ -226,6 +234,7 @@ raises the latent mean by 0.4 standard deviations:</p>
 <span><span class="va">latent</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_solomon_sem_latent.html">fit_solomon_sem_latent</a></span><span class="op">(</span><span class="va">items</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"y1"</span>, <span class="st">"y2"</span>, <span class="st">"y3"</span>, <span class="st">"y4"</span><span class="op">)</span>, <span class="va">treat</span>, <span class="va">pretested</span><span class="op">)</span></span>
 <span><span class="va">latent</span></span>
 <span><span class="co">#&gt; Solomon SEM (latent)</span></span>
+<span><span class="co">#&gt; Estimator: MLR</span></span>
 <span><span class="co">#&gt; POST measurement invariance: scalar</span></span>
 <span><span class="co">#&gt; Latent mean reference: U0 (unpretested control) fixed at 0</span></span>
 <span><span class="co">#&gt; </span></span>

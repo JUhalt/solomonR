@@ -321,6 +321,7 @@ if (requireNamespace("lavaan", quietly = TRUE)) {
   fit_solomon_sem_latent(items, c("y1", "y2", "y3", "y4"), treat, pretested)
 }
 #> Solomon SEM (latent)
+#> Estimator: MLR
 #> POST measurement invariance: scalar
 #> Latent mean reference: U0 (unpretested control) fixed at 0
 #> 

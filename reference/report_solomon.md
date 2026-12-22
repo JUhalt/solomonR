@@ -197,7 +197,13 @@ name the lavaan version and the estimator, MLR or ML, the two that the
 functions accept; a fit with any other estimator, which an earlier
 version could make, is refused. They read the version from the lavaan
 models that the result stores and check the estimator against them, so a
-result without those models cannot be reported.
+result without those models cannot be reported. For
+[`fit_solomon_sem()`](https://juhalt.github.io/solomonR/reference/fit_solomon_sem.md)
+with `equal_var = TRUE`, the report gives the chi-square test of the
+equal-variance constraint (scaled under MLR) and the SRMR without the
+mean residuals, without a cutoff, and no CFI or RMSEA; the help page of
+[`fit_solomon_sem()`](https://juhalt.github.io/solomonR/reference/fit_solomon_sem.md)
+gives the reasons. The print of the fit gives the same test and SRMR.
 
 **Nonrandomized designs.** With `design$assignment = "nonrandom"`, the
 results describe differences between groups rather than treatment
