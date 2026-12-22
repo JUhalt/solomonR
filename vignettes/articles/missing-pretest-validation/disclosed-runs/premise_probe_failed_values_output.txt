@@ -1,0 +1,56 @@
+Warning messages:
+1: glm.fit: fitted probabilities numerically 0 or 1 occurred 
+2: glm.fit: fitted probabilities numerically 0 or 1 occurred 
+3: glm.fit: fitted probabilities numerically 0 or 1 occurred 
+    seed  k pattern failures failed_by_check failed_dist_min failed_dist_max
+ 1449001  1    all0      999             621        4.31e-10        8.65e-09
+ 1449004  1    all1      999             631        1.17e-09        8.65e-09
+ 1449007  2    all0      970             837        3.17e-10        1.37e-08
+ 1449010  2    all1      999             853        1.38e-10        1.44e-08
+ 1449016  3    all0      999             948        1.45e-10        5.91e-09
+ 1449019  3    all1      999             947        1.93e-10        5.81e-09
+ 1449028  5    all0      999             988        1.80e-10        5.15e-09
+ 1449031  5    all1      999             993        1.51e-10        5.09e-09
+ 1449040 10    all0      999             994        4.39e-12        2.35e-09
+ 1449043 10    all1      999             999        5.86e-11        2.18e-09
+ 1449052 16    all0      999             998        2.46e-11        2.12e-09
+ 1449055 16    all1      999             982        2.91e-11        2.12e-09
+ 1449068 16    one1      290             269        6.71e-09        6.03e-08
+ 1449072 20    one1      258             257        5.49e-09        4.63e-08
+ 1449076 24    one1      225             223        4.90e-09        3.02e-08
+ failed_lim_diff_max failed_lim_logratio_max accepted accepted_lim_diff_max
+            1.05e-08                4.18e-08        0                    NA
+            1.34e-08                1.20e-07        0                    NA
+            1.27e-08                9.60e-08       29              1.34e-08
+            1.07e-08                2.91e-08        0                    NA
+            1.46e-08                9.33e-08        0                    NA
+            1.49e-08                1.24e-07        0                    NA
+            1.14e-08                1.26e-07        0                    NA
+            1.60e-08                9.38e-08        0                    NA
+            1.72e-08                2.78e-07        0                    NA
+            1.34e-08                1.20e-07        0                    NA
+            1.37e-08                4.18e-08        0                    NA
+            2.90e-08                9.15e-08        0                    NA
+            1.43e-08                5.44e-08       99              1.77e-08
+            1.21e-08                3.09e-08      126              1.12e-08
+            1.12e-08                3.47e-08      166              8.80e-09
+ accepted_lim_logratio_max
+                        NA
+                        NA
+                  5.58e-08
+                        NA
+                        NA
+                        NA
+                        NA
+                        NA
+                        NA
+                        NA
+                        NA
+                        NA
+                  6.67e-08
+                  2.76e-08
+                  3.42e-08
+
+Refits failed by the 1e-8 check: 11540 ; their kept participants' fitted risks lie 4.39e-12 to 6.03e-08 from the shared outcome
+Largest |refit - limiting model| among them: risk difference 2.9e-08 ; log risk ratio 2.78e-07 
+Among the accepted ones: 420 ; risk difference 1.77e-08 ; log risk ratio 6.67e-08 

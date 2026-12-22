@@ -1,0 +1,17 @@
+ share mech post mass   p_share   p_small exp_share_task exp_small_task p_any_share_task p_any_small_task fd_given_share fd_given_small fd_any_dataset
+  0.15 MCAR none    1 1.002e-02 1.503e-05        5.01139      7.514e-03          0.99350        7.486e-03      6.406e-08      2.477e-06      3.883e-07
+  0.15 MCAR   S1    1 2.612e-02 1.815e-03       13.06204      9.075e-01          1.00000        5.968e-01      5.105e-05      1.692e-04      6.582e-05
+  0.15   P1 none    1 1.108e-01 1.502e-05       55.38387      7.511e-03          1.00000        7.483e-03      3.405e-11      1.988e-07      8.837e-09
+  0.15   P1   S1    1 2.898e-01 5.055e-02      144.89492      2.528e+01          1.00000        1.000e+00      4.145e-06      3.792e-05      2.116e-05
+  0.33 MCAR none    1 2.968e-05 5.063e-15        0.01484      2.532e-12          0.01473        2.554e-12      2.715e-11      2.523e-06      3.041e-09
+  0.33 MCAR   S1    1 2.453e-04 5.840e-09        0.12265      2.920e-06          0.11544        2.920e-06      5.699e-06      4.984e-04      1.165e-05
+  0.33   P1 none    1 2.431e-03 5.068e-15        1.21542      2.534e-12          0.70385        2.554e-12      2.212e-17      2.650e-08      3.119e-12
+  0.33   P1   S1    1 2.311e-02 5.547e-06       11.55612      2.774e-03          0.99999        2.770e-03      4.570e-08      4.637e-05      2.012e-06
+
+A missing drop half passes only if no block B scenario's task 1 has a data set with one or two kept
+participants (each such data set shows it: about 37% or 13% of resamples draw no kept participant).
+Null cells only (non-null cells have the same distribution of k, which effects do not change):
+  P(no such data set in any null cell) = 2.2e-12; with the non-null cells as well = 4.6e-24
+A missing separation half passes only if no null cell's task 1 has a sharing data set: 0.0e+00
+Extra-source false defects over the null cells' parts 2 and 3 (expected count, an upper bound): 1.66e-03
+protocol142_arith4.R's source (about 1.1e-6 per S1 data set, 3.4e-8 with no posttest loss) over the same replications: 7.31e-05

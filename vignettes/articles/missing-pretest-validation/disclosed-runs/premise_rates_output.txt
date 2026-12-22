@@ -1,0 +1,192 @@
+Measured by the probes: r_sep = 0.6222 (smallest failed share of separated refits in a separated data set); r_other = 0.001074 
+r_mix(j), the failed share of separated refits by kept rows drawn, pooled over the data sets of grids A and B (j = 1..40):
+ [1] 0.000 0.001 0.005 0.011 0.025 0.032 0.100 0.083 0.109 0.103 0.138 0.194
+[13] 0.265 0.333 0.424 0.452 0.499 0.603 0.662 0.698 0.789 0.825 0.803 0.806
+[25] 0.825 0.789 0.854 0.854 0.880 0.833 0.893 0.960 0.964 0.965 0.965 0.965
+[37] 0.965 0.965 0.965 0.965
+
+The recheck's figure: P(1 <= k <= 2), k ~ Bin(100, .0610): 0.05059 
+
+== share 0.15, P1, posttest loss S1, n = 50, null ==
+P(kept) per pretested participant 0.0610 (outcome 1 among the kept 0.204); E[k] = 6.10; probability enumerated 1.0000000000 (5524 states per arm)
+P(1 <= k <= 2) = 0.0506; P(k >= 1, all kept share an outcome) = 0.2898; P(k >= 1, two or fewer hold one outcome) = 0.8875
+  class               P(class)   P(withheld | class)
+  k1                   0.0120   1.0000 (the code)
+  k2_same              0.0261   1.0000 (the code)
+  k2_mixed             0.0125   0.9982 (the code)
+  same_k3              0.2517   1.0000 (the code)
+  j1                   0.3585   0.0400 (probes: 3 of 75 data sets, grids DE; 95% CI 0.008 to 0.112); r_mix model 0.0014
+  j2                   0.2268   0.0200 (probes: 1 of 50 data sets, grids DE; 95% CI 0.001 to 0.106); r_mix model 0.0000
+  j3                   0.1106   0.0000 (probes: 0 of 30 data sets, grids F; 95% CI 0.000 to 0.116); r_mix model 0.0000
+  Settled by the code (k = 1 or 2, or all sharing): 0.3023
+  P(interval withheld) = 0.3211 (0.3054 to 0.3667 from the 95% intervals of strata j = 1 and 2)
+  P(interval withheld) by the r_mix model alone = 0.3028
+  Without a refit rule, at R = 5,000: P(84 or more withheld) = 1; P(320 or more) = 1 (1 to 1 over the interval above)
+  k:                           0      1      2      3      4      5      6      7      8      9     10     11     12 
+  P(k):                   0.0018 0.0120 0.0386 0.0818 0.1290 0.1609 0.1655 0.1444 0.1091 0.0725 0.0428 0.0228 0.0110 
+  P(withheld | k), model: 0.0000 1.0000 0.9994 0.5137 0.4041 0.3208 0.2553 0.2033 0.1619 0.1290 0.1027 0.0818 0.0654 
+  Check 7, second part: its replications are 0.8875 of all; 0.327 of them have all kept sharing an outcome; 0.057 have k <= 2.
+  Per replication, a defect shows (O5's failures, less those of a one-outcome cell, >= 50) with probability: whole rule missing 0.405; drop half missing 0.086; separation half missing 0.364
+  A defect passes 20 such replications with probability: whole rule missing 3.1e-05; drop half missing 1.7e-01; separation half missing 1.2e-04
+  ( 196.5 s)
+
+== share 0.15, P1, posttest loss none, n = 50, null ==
+P(kept) per pretested participant 0.1500 (outcome 1 among the kept 0.145); E[k] = 15.00; probability enumerated 1.0000000000 (370 states per arm)
+P(1 <= k <= 2) = 0.0000; P(k >= 1, all kept share an outcome) = 0.1108; P(k >= 1, two or fewer hold one outcome) = 0.6286
+  class               P(class)   P(withheld | class)
+  k1                   0.0000   1.0000 (the code)
+  k2_same              0.0000   1.0000 (the code)
+  k2_mixed             0.0000   0.9991 (the code)
+  same_k3              0.1108   1.0000 (the code)
+  j1                   0.2464   r_mix model 0.5399 (not probed directly)
+  j2                   0.2714   r_mix model 0.0091 (not probed directly)
+  j3                   0.3714   r_mix model 0.0000 (not probed directly)
+  Settled by the code (k = 1 or 2, or all sharing): 0.1108
+  P(interval withheld) = 0.2463 (0.2463 to 0.2463 from the 95% intervals of strata j = 1 and 2); strata j = 1, 2, 3 from the r_mix model only
+  P(interval withheld) by the r_mix model alone = 0.2463
+  Without a refit rule, at R = 5,000: P(84 or more withheld) = 1; P(320 or more) = 1 (1 to 1 over the interval above)
+  k:                           0      1      2      3      4      5      6      7      8      9     10     11     12 
+  P(k):                   0.0000 0.0000 0.0000 0.0001 0.0003 0.0011 0.0031 0.0075 0.0153 0.0276 0.0443 0.0640 0.0838 
+  P(withheld | k), model: 0.0000 1.0000 0.9998 0.6279 0.5346 0.4568 0.3904 0.3338 0.2854 0.2440 0.2086 0.1783 0.1528 
+  Check 7, second part: its replications are 0.6286 of all; 0.176 of them have all kept sharing an outcome; 0.000 have k <= 2.
+  Per replication, a defect shows (O5's failures, less those of a one-outcome cell, >= 50) with probability: whole rule missing 0.659; drop half missing 0.000; separation half missing 0.659
+  A defect passes 20 such replications with probability: whole rule missing 4.4e-10; drop half missing 1.0e+00; separation half missing 4.4e-10
+  ( 1.4 s)
+
+== share 0.15, MCAR, posttest loss S1, n = 50, null ==
+P(kept) per pretested participant 0.1006 (outcome 1 among the kept 0.360); E[k] = 10.06; probability enumerated 1.0000000000 (8458 states per arm)
+P(1 <= k <= 2) = 0.0018; P(k >= 1, all kept share an outcome) = 0.0261; P(k >= 1, two or fewer hold one outcome) = 0.3227
+  class               P(class)   P(withheld | class)
+  k1                   0.0003   1.0000 (the code)
+  k2_same              0.0008   1.0000 (the code)
+  k2_mixed             0.0007   0.9981 (the code)
+  same_k3              0.0250   1.0000 (the code)
+  j1                   0.1008   r_mix model 0.0148 (not probed directly)
+  j2                   0.1951   r_mix model 0.0000 (not probed directly)
+  j3                   0.6773   r_mix model 0.0000 (not probed directly)
+  Settled by the code (k = 1 or 2, or all sharing): 0.0268
+  P(interval withheld) = 0.0283 (0.0283 to 0.0283 from the 95% intervals of strata j = 1 and 2); strata j = 1, 2, 3 from the r_mix model only
+  P(interval withheld) by the r_mix model alone = 0.0283
+  Without a refit rule, at R = 5,000: P(84 or more withheld) = 1; P(320 or more) = 2.24e-39 (2.24e-39 to 2.24e-39 over the interval above)
+  k:                           0      1      2      3      4      5      6      7      8      9     10     11     12 
+  P(k):                   0.0000 0.0003 0.0015 0.0056 0.0152 0.0327 0.0580 0.0871 0.1133 0.1295 0.1318 0.1207 0.1001 
+  P(withheld | k), model: 0.0000 1.0000 0.9991 0.3084 0.1842 0.1131 0.0706 0.0446 0.0283 0.0180 0.0115 0.0073 0.0047 
+  Check 7, second part: its replications are 0.3227 of all; 0.081 of them have all kept sharing an outcome; 0.006 have k <= 2.
+  Per replication, a defect shows (O5's failures, less those of a one-outcome cell, >= 50) with probability: whole rule missing 0.133; drop half missing 0.011; separation half missing 0.126
+  A defect passes 20 such replications with probability: whole rule missing 5.8e-02; drop half missing 8.0e-01; separation half missing 6.7e-02
+  ( 406.5 s)
+
+== share 0.15, MCAR, posttest loss none, n = 50, null ==
+P(kept) per pretested participant 0.1500 (outcome 1 among the kept 0.300); E[k] = 15.00; probability enumerated 1.0000000000 (434 states per arm)
+P(1 <= k <= 2) = 0.0000; P(k >= 1, all kept share an outcome) = 0.0100; P(k >= 1, two or fewer hold one outcome) = 0.1682
+  class               P(class)   P(withheld | class)
+  k1                   0.0000   1.0000 (the code)
+  k2_same              0.0000   1.0000 (the code)
+  k2_mixed             0.0000   0.9991 (the code)
+  same_k3              0.0100   1.0000 (the code)
+  j1                   0.0473   r_mix model 0.2919 (not probed directly)
+  j2                   0.1109   r_mix model 0.0014 (not probed directly)
+  j3                   0.8318   r_mix model 0.0000 (not probed directly)
+  Settled by the code (k = 1 or 2, or all sharing): 0.0100
+  P(interval withheld) = 0.0240 (0.0240 to 0.0240 from the 95% intervals of strata j = 1 and 2); strata j = 1, 2, 3 from the r_mix model only
+  P(interval withheld) by the r_mix model alone = 0.0240
+  Without a refit rule, at R = 5,000: P(84 or more withheld) = 1; P(320 or more) = 1.91e-53 (1.91e-53 to 1.91e-53 over the interval above)
+  k:                           0      1      2      3      4      5      6      7      8      9     10     11     12 
+  P(k):                   0.0000 0.0000 0.0000 0.0001 0.0003 0.0011 0.0031 0.0075 0.0153 0.0276 0.0444 0.0640 0.0838 
+  P(withheld | k), model: 0.0000 1.0000 0.9996 0.3700 0.2482 0.1705 0.1184 0.0826 0.0577 0.0404 0.0283 0.0198 0.0139 
+  Check 7, second part: its replications are 0.1682 of all; 0.060 of them have all kept sharing an outcome; 0.000 have k <= 2.
+  Per replication, a defect shows (O5's failures, less those of a one-outcome cell, >= 50) with probability: whole rule missing 0.345; drop half missing 0.000; separation half missing 0.345
+  A defect passes 20 such replications with probability: whole rule missing 2.1e-04; drop half missing 9.9e-01; separation half missing 2.1e-04
+  ( 1.1 s)
+
+== share 0.33, P1, posttest loss S1, n = 50, null ==
+P(kept) per pretested participant 0.1596 (outcome 1 among the kept 0.232); E[k] = 15.96; probability enumerated 1.0000000000 (10767 states per arm)
+P(1 <= k <= 2) = 0.0000; P(k >= 1, all kept share an outcome) = 0.0231; P(k >= 1, two or fewer hold one outcome) = 0.2806
+  class               P(class)   P(withheld | class)
+  k1                   0.0000   1.0000 (the code)
+  k2_same              0.0000   1.0000 (the code)
+  k2_mixed             0.0000   0.9979 (the code)
+  same_k3              0.0231   1.0000 (the code)
+  j1                   0.0888   0.3500 (probes: 28 of 80 data sets, grids CE; 95% CI 0.247 to 0.465); r_mix model 0.4962
+  j2                   0.1688   0.1571 (probes: 11 of 70 data sets, grids CE; 95% CI 0.081 to 0.264); r_mix model 0.0071
+  j3                   0.7194   0.0000 (probes: 0 of 40 data sets, grids F; 95% CI 0.000 to 0.088); r_mix model 0.0000
+  Settled by the code (k = 1 or 2, or all sharing): 0.0231
+  P(interval withheld) = 0.0807 (0.0587 to 0.1089 from the 95% intervals of strata j = 1 and 2)
+  P(interval withheld) by the r_mix model alone = 0.0684
+  Without a refit rule, at R = 5,000: P(84 or more withheld) = 1; P(320 or more) = 1 (0.0604 to 1 over the interval above)
+  k:                           0      1      2      3      4      5      6      7      8      9     10     11     12 
+  P(k):                   0.0000 0.0000 0.0000 0.0000 0.0001 0.0005 0.0016 0.0040 0.0088 0.0172 0.0297 0.0461 0.0649 
+  P(withheld | k), model: 0.0000 1.0000 0.9992 0.4660 0.3514 0.2684 0.2059 0.1581 0.1215 0.0933 0.0717 0.0551 0.0425 
+  Check 7, second part: its replications are 0.2806 of all; 0.082 of them have all kept sharing an outcome; 0.000 have k <= 2.
+  Per replication, a defect shows (O5's failures, less those of a one-outcome cell, >= 50) with probability: whole rule missing 0.589; drop half missing 0.000; separation half missing 0.581
+  A defect passes 20 such replications with probability: whole rule missing 1.9e-08; drop half missing 1.0e+00; separation half missing 2.7e-08
+  ( 502 s)
+
+== share 0.33, P1, posttest loss none, n = 50, null ==
+P(kept) per pretested participant 0.3300 (outcome 1 among the kept 0.177); E[k] = 33.00; probability enumerated 1.0000000000 (692 states per arm)
+P(1 <= k <= 2) = 0.0000; P(k >= 1, all kept share an outcome) = 0.0024; P(k >= 1, two or fewer hold one outcome) = 0.0638
+  class               P(class)   P(withheld | class)
+  k1                   0.0000   1.0000 (the code)
+  k2_same              0.0000   1.0000 (the code)
+  k2_mixed             0.0000   0.9991 (the code)
+  same_k3              0.0024   1.0000 (the code)
+  j1                   0.0151   r_mix model 0.9999 (not probed directly)
+  j2                   0.0463   r_mix model 0.8398 (not probed directly)
+  j3                   0.9362   r_mix model 0.0000 (not probed directly)
+  Settled by the code (k = 1 or 2, or all sharing): 0.0024
+  P(interval withheld) = 0.0564 (0.0564 to 0.0564 from the 95% intervals of strata j = 1 and 2); strata j = 1, 2, 3 from the r_mix model only
+  P(interval withheld) by the r_mix model alone = 0.0564
+  Without a refit rule, at R = 5,000: P(84 or more withheld) = 1; P(320 or more) = 0.0119 (0.0119 to 0.0119 over the interval above)
+  k:                           0      1      2      3      4      5      6      7      8      9     10     11     12 
+  P(k):                   0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 
+  P(withheld | k), model: 0.0000 1.0000 0.9998 0.5629 0.4597 0.3777 0.3107 0.2557 0.2104 0.1732 0.1425 0.1173 0.0968 
+  Check 7, second part: its replications are 0.0638 of all; 0.038 of them have all kept sharing an outcome; 0.000 have k <= 2.
+  Per replication, a defect shows (O5's failures, less those of a one-outcome cell, >= 50) with probability: whole rule missing 1.000; drop half missing 0.000; separation half missing 1.000
+  A defect passes 20 such replications with probability: whole rule missing 1.7e-67; drop half missing 1.0e+00; separation half missing 1.7e-67
+  ( 3 s)
+
+== share 0.33, MCAR, posttest loss S1, n = 50, null ==
+P(kept) per pretested participant 0.2213 (outcome 1 among the kept 0.360); E[k] = 22.13; probability enumerated 1.0000000000 (14614 states per arm)
+P(1 <= k <= 2) = 0.0000; P(k >= 1, all kept share an outcome) = 0.0002; P(k >= 1, two or fewer hold one outcome) = 0.0115
+  class               P(class)   P(withheld | class)
+  k1                   0.0000   1.0000 (the code)
+  k2_same              0.0000   1.0000 (the code)
+  k2_mixed             0.0000   0.9976 (the code)
+  same_k3              0.0002   1.0000 (the code)
+  j1                   0.0021   r_mix model 0.7671 (not probed directly)
+  j2                   0.0091   r_mix model 0.0410 (not probed directly)
+  j3                   0.9885   r_mix model 0.0000 (not probed directly)
+  Settled by the code (k = 1 or 2, or all sharing): 0.0002
+  P(interval withheld) = 0.0023 (0.0023 to 0.0023 from the 95% intervals of strata j = 1 and 2); strata j = 1, 2, 3 from the r_mix model only
+  P(interval withheld) by the r_mix model alone = 0.0023
+  Without a refit rule, at R = 5,000: P(84 or more withheld) = 5.91e-44; P(320 or more) = 0 (0 to 0 over the interval above)
+  k:                           0      1      2      3      4      5      6      7      8      9     10     11     12 
+  P(k):                   0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0001 0.0003 0.0008 0.0019 0.0040 
+  P(withheld | k), model: 0.0000 1.0000 0.9989 0.3084 0.1842 0.1131 0.0706 0.0446 0.0283 0.0180 0.0115 0.0073 0.0047 
+  Check 7, second part: its replications are 0.0115 of all; 0.021 of them have all kept sharing an outcome; 0.000 have k <= 2.
+  Per replication, a defect shows (O5's failures, less those of a one-outcome cell, >= 50) with probability: whole rule missing 0.660; drop half missing 0.000; separation half missing 0.660
+  A defect passes 20 such replications with probability: whole rule missing 4.3e-10; drop half missing 1.0e+00; separation half missing 4.3e-10
+  ( 1295.1 s)
+
+== share 0.33, MCAR, posttest loss none, n = 50, null ==
+P(kept) per pretested participant 0.3300 (outcome 1 among the kept 0.300); E[k] = 33.00; probability enumerated 1.0000000000 (785 states per arm)
+P(1 <= k <= 2) = 0.0000; P(k >= 1, all kept share an outcome) = 0.0000; P(k >= 1, two or fewer hold one outcome) = 0.0021
+  class               P(class)   P(withheld | class)
+  k1                   0.0000   1.0000 (the code)
+  k2_same              0.0000   1.0000 (the code)
+  k2_mixed             0.0000   0.9991 (the code)
+  same_k3              0.0000   1.0000 (the code)
+  j1                   0.0003   r_mix model 0.9991 (not probed directly)
+  j2                   0.0018   r_mix model 0.6701 (not probed directly)
+  j3                   0.9979   r_mix model 0.0000 (not probed directly)
+  Settled by the code (k = 1 or 2, or all sharing): 0.0000
+  P(interval withheld) = 0.0015 (0.0015 to 0.0015 from the 95% intervals of strata j = 1 and 2); strata j = 1, 2, 3 from the r_mix model only
+  P(interval withheld) by the r_mix model alone = 0.0015
+  Without a refit rule, at R = 5,000: P(84 or more withheld) = 3.02e-56; P(320 or more) = 0 (0 to 0 over the interval above)
+  k:                           0      1      2      3      4      5      6      7      8      9     10     11     12 
+  P(k):                   0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 
+  P(withheld | k), model: 0.0000 1.0000 0.9996 0.3700 0.2482 0.1705 0.1184 0.0826 0.0577 0.0404 0.0283 0.0198 0.0139 
+  Check 7, second part: its replications are 0.0021 of all; 0.014 of them have all kept sharing an outcome; 0.000 have k <= 2.
+  Per replication, a defect shows (O5's failures, less those of a one-outcome cell, >= 50) with probability: whole rule missing 0.996; drop half missing 0.000; separation half missing 0.996
+  A defect passes 20 such replications with probability: whole rule missing 3.2e-48; drop half missing 1.0e+00; separation half missing 3.2e-48
+  ( 4.7 s)

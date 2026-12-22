@@ -4,16 +4,17 @@
 #   Rscript tools/check-validation-scripts.R [pattern]
 #
 # Each simulation script behind a validation article, every .R file in a
-# vignettes/articles/*-validation/ folder or in a folder below it, has a smoke
-# mode: with the environment variable SOLOMONR_SMOKE_DIR set, it runs
-# SOLOMONR_SMOKE_REPS replications (default 2) of a few scenarios, writes
-# everything under that folder, and stops if a replication caught an error or
-# gave no usable result. This check runs every script that way, each in a new
-# R process, so that a change to the package's output that breaks a script,
+# vignettes/articles/*-validation/ folder or in a folder below it (save
+# the folder `not_run` below), has a smoke mode: with the environment
+# variable SOLOMONR_SMOKE_DIR set, it runs SOLOMONR_SMOKE_REPS
+# replications (default 2) of a few scenarios, writes everything under
+# that folder, and stops if a replication caught an error or gave no
+# usable result. This check runs every script that way, each in a new R
+# process, so that a change to the package's output that breaks a script,
 # or makes it store the wrong rows, is found before the next full run. It
-# fails if a script fails, if a script has no smoke mode, or if a file of the
-# package changes, disappears, or appears, so the stored results are never
-# touched. A script that another script only sources is listed in
+# fails if a script fails, if a script has no smoke mode, or if a file of
+# the package changes, disappears, or appears, so the stored results are
+# never touched. A script that another script only sources is listed in
 # `sourced_by` below and passes or fails with that script.
 #
 # `pattern`, a regular expression, runs only the scripts whose paths match
@@ -53,17 +54,23 @@ if (!file.exists("DESCRIPTION") ||
 articles <- file.path("vignettes", "articles")
 # A script that another script sources rather than runs, and a script that
 # reads what another one writes, which therefore runs first.
-sourced_by <- c("ngroup-validation/ngroup-summarize.R" = "ngroup-validation/ngroup-simulation.R",
+sourced_by <- c("missing-pretest-validation/missing-pretest-summarize.R" =
+                  "missing-pretest-validation/missing-pretest-simulation.R",
+                "ngroup-validation/ngroup-summarize.R" = "ngroup-validation/ngroup-simulation.R",
                 "robustness-validation/robustness-summarize.R" = "robustness-validation/robustness-simulation.R")
 runs_after <- c("mi-validation/mi-agreement.R" = "mi-validation/mi-simulation.R")
+# A folder of scripts that a protocol disclosed, published as they ran and
+# not run here (#142): they load the package at another commit.
+not_run <- "missing-pretest-validation/disclosed-runs/"
 
 # Every .R file in a *-validation folder, at any depth, as a path relative to
-# vignettes/articles.
+# vignettes/articles, save those below `not_run`.
 folders <- list.dirs(articles, full.names = FALSE, recursive = FALSE)
 folders <- folders[grepl("-validation$", folders)]
 found <- sort(unlist(lapply(folders, function(d) {
   file.path(d, list.files(file.path(articles, d), pattern = "[.][Rr]$", recursive = TRUE))
 })))
+found <- found[!startsWith(found, not_run)]
 runnable <- setdiff(found, names(sourced_by))
 matching <- found[grepl(pattern, found)]
 selected <- union(intersect(matching, runnable),

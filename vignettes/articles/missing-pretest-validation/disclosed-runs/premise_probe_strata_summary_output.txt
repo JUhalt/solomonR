@@ -1,0 +1,48 @@
+data sets: 345 ; failures replicated in all: TRUE 
+
+share 0.15, j = 1: 3 of 75 withheld (0.040; 95% CI 0.008 to 0.112), grids DE; k 3 to 11; failures (excluding one-outcome cells) >= 50 in 12; failed separated refits >= 50 in 7; largest failure count 180
+    band  n withheld
+1  (2,6] 48        1
+2  (6,9] 22        1
+3 (9,12]  5        1
+share 0.33, j = 1: 28 of 80 withheld (0.350; 95% CI 0.247 to 0.465), grids CE; k 5 to 21; failures (excluding one-outcome cells) >= 50 in 50; failed separated refits >= 50 in 48; largest failure count 367
+     band  n withheld
+1   (2,6]  1        0
+2   (6,9] 12        1
+3  (9,12] 26        3
+4 (12,15] 17        7
+5 (15,18] 18       11
+6 (18,30]  6        6
+share 0.15, j = 2: 1 of 50 withheld (0.020; 95% CI 0.001 to 0.106), grids DE; k 4 to 12; failures (excluding one-outcome cells) >= 50 in 0; failed separated refits >= 50 in 0; largest failure count 164
+    band  n withheld
+1  (2,6] 27        0
+2  (6,9] 18        1
+3 (9,12]  5        0
+share 0.33, j = 2: 11 of 70 withheld (0.157; 95% CI 0.081 to 0.264), grids CE; k 5 to 23; failures (excluding one-outcome cells) >= 50 in 36; failed separated refits >= 50 in 36; largest failure count 138
+     band  n withheld
+1   (2,6]  1        0
+2   (6,9]  6        0
+3  (9,12] 13        0
+4 (12,15] 22        1
+5 (15,18] 15        4
+6 (18,30] 13        6
+share 0.15, j >= 3: 0 of 30 withheld (0.000; 95% CI 0.000 to 0.116), grids F; k 6 to 16; failures (excluding one-outcome cells) >= 50 in 0; failed separated refits >= 50 in 0; largest failure count 24
+share 0.33, j >= 3: 0 of 40 withheld (0.000; 95% CI 0.000 to 0.088), grids F; k 11 to 25; failures (excluding one-outcome cells) >= 50 in 0; failed separated refits >= 50 in 0; largest failure count 41
+
+Failed share of separated refits per data set, by stratum (quartiles):
+  share j share_failed.0% share_failed.25% share_failed.50% share_failed.75%
+1  0.15 1           0.000            0.005            0.022            0.057
+2  0.33 1           0.006            0.099            0.159            0.366
+3  0.15 2           0.000            0.001            0.025            0.073
+4  0.33 2           0.006            0.151            0.381            0.645
+5  0.15 3           0.000            0.000            0.025            0.089
+6  0.33 3           0.000            0.062            0.206            0.409
+  share_failed.100%
+1             0.541
+2             0.948
+3             0.310
+4             0.970
+5             0.459
+6             1.000
+
+Accepted separated refits against the limiting model, largest |difference| (risk difference): 2.94e-07 

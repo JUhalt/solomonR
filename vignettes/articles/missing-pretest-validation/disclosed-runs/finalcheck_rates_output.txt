@@ -1,0 +1,41 @@
+share 0.15 P1 S1:  kept_per        Ek        k1    k2same   k2mixed    share3        j1        j2 
+  0.06101   6.10100   0.01199   0.02606   0.01250   0.25170   0.35850   0.22680 
+       j3 share_any     small  twofewer 
+  0.11060   0.28980   0.05055   0.88750 
+withheld est 0.321142 low 0.305367 high 0.3667326 
+share 0.33 P1 S1:  kept_per        Ek        k1    k2same   k2mixed    share3        j1        j2 
+1.596e-01 1.596e+01 5.334e-07 3.229e-06 1.785e-06 2.311e-02 8.875e-02 1.688e-01 
+       j3 share_any     small  twofewer 
+7.194e-01 2.311e-02 5.547e-06 2.806e-01 
+withheld est 0.08070023 low 0.05870239 high 0.1088904 
+share of withheld from sharing: 0.2863962 
+share 0.15 MCAR S1:  kept_per        Ek        k1    k2same   k2mixed    share3        j1        j2 
+1.006e-01 1.006e+01 2.776e-04 8.286e-04 7.088e-04 2.502e-02 1.008e-01 1.951e-01 
+       j3 share_any     small  twofewer 
+6.773e-01 2.612e-02 1.815e-03 3.227e-01 
+share 0.15 P1 none:  kept_per        Ek        k1    k2same   k2mixed    share3        j1        j2 
+1.500e-01 1.500e+01 1.543e-06 1.014e-05 3.344e-06 1.108e-01 2.464e-01 2.714e-01 
+       j3 share_any     small  twofewer 
+3.714e-01 1.108e-01 1.502e-05 6.286e-01 
+share 0.15 MCAR none:  kept_per        Ek        k1    k2same   k2mixed    share3        j1        j2 
+1.500e-01 1.500e+01 1.544e-06 7.821e-06 5.664e-06 1.001e-02 4.732e-02 1.109e-01 
+       j3 share_any     small  twofewer 
+8.318e-01 1.002e-02 1.503e-05 1.682e-01 
+share 0.33 P1 none:  kept_per        Ek        k1    k2same   k2mixed    share3        j1        j2 
+3.300e-01 3.300e+01 1.997e-16 3.450e-15 1.418e-15 2.431e-03 1.508e-02 4.632e-02 
+       j3 share_any     small  twofewer 
+9.362e-01 2.431e-03 5.068e-15 6.383e-02 
+share 0.33 MCAR S1:  kept_per        Ek        k1    k2same   k2mixed    share3        j1        j2 
+2.213e-01 2.213e+01 3.875e-10 2.939e-09 2.514e-09 2.453e-04 2.128e-03 9.149e-03 
+       j3 share_any     small  twofewer 
+9.885e-01 2.453e-04 5.840e-09 1.152e-02 
+share 0.33 MCAR none:  kept_per        Ek        k1    k2same   k2mixed    share3        j1        j2 
+3.300e-01 3.300e+01 1.995e-16 2.821e-15 2.043e-15 2.968e-05 3.261e-04 1.774e-03 
+       j3 share_any     small  twofewer 
+9.979e-01 2.968e-05 5.063e-15 2.130e-03 
+0.0587 0.06032184 
+0.0807 0.9999967 
+0.3054 1 
+0.3211 1 
+33 0.1270504 0.1312135 0.362234 
+50 0.1298858 0.1326196 0.3641697 

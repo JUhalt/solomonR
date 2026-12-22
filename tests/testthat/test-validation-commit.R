@@ -39,8 +39,10 @@ skip_without_git <- function() {
   testthat::skip_if_not(nzchar(Sys.which("git")), "git is not installed")
 }
 
-# Every .R file in a *-validation folder, at any depth, as
-# tools/check-validation-scripts.R finds them.
+# Every .R file in a *-validation folder, at any depth: the files that
+# tools/check-validation-scripts.R finds, and also those of the folder it
+# skips (missing-pretest-validation/disclosed-runs/), which these tests scan
+# as well.
 validation_scripts <- function() {
   folders <- list.dirs(articles, full.names = FALSE, recursive = FALSE)
   folders <- folders[grepl("-validation$", folders)]
