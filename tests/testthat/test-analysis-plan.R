@@ -124,4 +124,9 @@ test_that("the study template renders", {
   out <- rmarkdown::render(path, quiet = TRUE, envir = new.env())
   html <- paste(readLines(out, warn = FALSE), collapse = "\n")
   expect_match(html, "followed an analysis plan dated")
+
+  # The baseline section describes the difference and has no test (#192).
+  section <- sub(".*Describe the baseline", "", sub("The planned model</h2>.*", "", html))
+  expect_match(section, "Difference: 0.07, 95% CI [-5.51, 5.64]\n", fixed = TRUE)
+  expect_no_match(section, "t\\([0-9]|p [<=]|p-value")
 })

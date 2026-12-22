@@ -274,7 +274,7 @@ pretested condition:
 \item 7a, the counts: the participants with both scores, a posttest
 only, a pretest only, and neither, the numbers analyzed that CONSORT
 asks for (Moher et al., 2010, item 16; Hopewell et al., 2025, item
-21c). \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} leaves out those with a posttest only
+26). \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} leaves out those with a posttest only
 under \code{missing_pretest = "drop"} and keeps them under
 \code{"indicator"}.
 \item 7b, their posttests: the mean posttest of those without and with a
