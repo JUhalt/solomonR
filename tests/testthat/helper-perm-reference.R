@@ -121,10 +121,13 @@ perm_capture <- function(expr) {
 # half-way point of the third decimal (compare.R, plot_ok()).
 perm_plot_ok <- function(p, target) {
   s <- plot_perm(p)$labels$subtitle
-  got <- sub(".*permutation p = ([0-9.]+).*", "\\1", s)
+  # In the form of .apa_p() since #198 (W5): "p = .023", or "p < .001".
+  got <- sub(".*permutation (p [=<] [0-9.]+).*", "\\1", s)
   x <- target * 1000
-  ok <- sprintf("%.3f", target)
-  if (abs(x - floor(x) - 0.5) < 1e-6) ok <- sprintf("%.3f", c(floor(x), ceiling(x)) / 1000)
+  ok <- .apa_p(target, md = FALSE)
+  if (abs(x - floor(x) - 0.5) < 1e-6) {
+    ok <- vapply(c(floor(x), ceiling(x)) / 1000, .apa_p, character(1), md = FALSE)
+  }
   got %in% ok
 }
 

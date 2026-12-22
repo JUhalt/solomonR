@@ -14,7 +14,7 @@ plot_solomon_means(
 )
 }
 \arguments{
-\item{y_post}{Numeric posttest scores.}
+\item{y_post}{Numeric posttest scores, or a 0/1 (or logical) outcome.}
 
 \item{treat}{Treatment indicator coded 0 = control and 1 = treatment; or,
 for a design with several treatments, a factor or character vector of
@@ -34,7 +34,9 @@ strings (\code{y_post = "post"}).}
 }
 \value{
 A ggplot object. Its \code{data} element holds the group summaries:
-\code{n}, \code{mean}, \code{sd}, \code{se}, and the interval limits \code{lo} and \code{hi}. Its
+\code{n}, \code{mean}, \code{sd}, \code{se}, and the interval limits \code{lo} and \code{hi} (for a
+0/1 outcome, \code{mean} is the proportion and \code{lo} and \code{hi} are the Wilson
+limits). Its
 \code{treat} column is 0/1 for a four-group design and holds the condition
 for a design with several treatments.
 }
@@ -47,6 +49,25 @@ within each group. For the model-adjusted means behind the sensitization
 contrast, see \code{\link[=plot_sensitization]{plot_sensitization()}}; for pretest-to-posttest change, see
 \code{\link[=plot_solomon_change]{plot_solomon_change()}}.
 }
+\details{
+For an outcome scored 0/1 (or logical), the figure shows the proportion
+of each group with Wilson's (1927) score interval, which stays within 0
+and 1, as the t interval of a mean does not.
+}
+\section{Data the figure can draw}{
+
+Each row must be one participant's posttest score. The figure stops with
+an error of class \code{solomonR_summary_data_error} when every group has a
+single score, as in a table of group means: analyze such a table with
+\code{\link[=solomon_from_summary]{solomon_from_summary()}}. It cannot tell rows that repeat a participant
+(long data, with one row per occasion) or participants in clusters from
+independent participants: each row is counted as one participant, and
+the intervals assume independent participants. Give one row per
+participant, and for clustered data draw the figures of a fit made with
+\code{robust = "CR2"}, such as \code{\link[=plot_sensitization]{plot_sensitization()}} and
+\code{\link[=plot_solomon_effects]{plot_solomon_effects()}}.
+}
+
 \section{Designs with several treatments}{
 
 For a Solomon N-group design, with k treatments and a control each with
@@ -67,6 +88,10 @@ plot_solomon_means(post_behavior, condition, pretested,
 Steyn, R. (2009). Re-designing the Solomon four-group: Can we improve on
 this exemplary model? \emph{Design Principles and Practices: An International
 Journal—Annual Review, 3}(1), 383–394. https://doi.org/10.18848/1833-1874/CGP/v03i01/37588
+
+Wilson, E. B. (1927). Probable inference, the law of succession, and
+statistical inference. \emph{Journal of the American Statistical Association,
+22}(158), 209–212. https://doi.org/10.1080/01621459.1927.10502953
 }
 \seealso{
 \code{\link[=plot_solomon_change]{plot_solomon_change()}}, \code{\link[=plot_sensitization]{plot_sensitization()}}

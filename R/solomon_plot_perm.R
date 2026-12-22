@@ -3,8 +3,9 @@
 #' `r lifecycle::badge("stable")`
 #' Draws the permutation distribution of the test statistic with the
 #' observed value marked. The subtitle reports the same p-value as
-#' [perm_solomon()], and says whether it came from every possible allocation
-#' or from sampled permutations.
+#' [perm_solomon()], to three decimals without the leading zero, or as
+#' "p < .001", and says whether it came from every possible allocation or
+#' from sampled permutations.
 #'
 #' @details
 #' The p-value is the object's `p_perm`. An object without it is recounted
@@ -87,9 +88,11 @@ plot_perm <- function(perm) {
     (if (is.finite(perm$z_obs[1])) ggplot2::geom_vline(xintercept = perm$z_obs[1], linetype = "dashed")) +
     ggplot2::labs(
       title = title,
+      # A permutation p-value is never 0, so a p below .001 is given as
+      # "p < .001", as the package's reports give it (W5 of issue #198).
       subtitle = sprintf(
-        "Observed %s = %.2f, permutation p = %.3f (%s)",
-        if (difference) "contrast" else "z", perm$z_obs[1], p_value, used
+        "Observed %s = %.2f, permutation %s (%s)",
+        if (difference) "contrast" else "z", perm$z_obs[1], .apa_p(p_value, md = FALSE), used
       ),
       caption = caption,
       x = if (difference) "Contrast under permutation" else "Studentized statistic under permutation",

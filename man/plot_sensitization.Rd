@@ -25,8 +25,8 @@ with several treatments.}
 \item{alpha}{Significance level for the equivalence test when \code{bounds} is
 supplied. Default is 0.05.}
 
-\item{show_observed}{Logical; if \code{TRUE} (default), overlay observed cell
-means as hollow points.}
+\item{show_observed}{Logical; if \code{TRUE} (default), overlay the observed
+cell means of the participants the model analyzed as hollow points.}
 }
 \value{
 A ggplot object.
@@ -63,14 +63,20 @@ model's scale, and the figure stops with an error of class
 what each handling assumes. Because neither model has a
 treatment-by-pretest-score term, the difference of differences among these
 adjusted means equals the fitted Pretest x Treatment estimate exactly.
-Observed cell means are shown as hollow points for comparison.
+Observed cell means are shown as hollow points for comparison. They are
+the means of the participants the model analyzed, so that they leave
+out those the fit left out, such as pretested participants without a
+pretest under \code{missing_pretest = "drop"}.
 
 Intervals for the adjusted means use the fit's own covariance matrix and
 reference distribution:
 \itemize{
 \item for \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, t with residual degrees of freedom, Satterthwaite
-t for CR2, or the normal distribution for binomial and Poisson models,
-whose means are shown on the link scale;
+t for CR2, or the normal distribution for binomial and Poisson models.
+The means of a model whose link is not the identity, such as a binomial
+model with the logit link, a Poisson model, or a Gaussian model with a
+log link, are shown on the link scale, which the y axis names, and the
+observed means, on the outcome's scale, are not drawn;
 \item for \code{\link[=fit_solomon_ml]{fit_solomon_ml()}}, t with the residual degrees of freedom of the
 cell's pretest condition under its default Satterthwaite inference (the
 Welch-Satterthwaite degrees of freedom of Satterthwaite, 1946, and Welch,
