@@ -88,11 +88,13 @@
   Pretest x Condition. With `design$assignment = "nonrandom"`, it says
   that the data cannot tell which test's assumption holds, even when every
   unpretested participant has a posttest; that the adjusted test assumes,
-  besides balanced unpretested groups, that the pretest (with the
-  covariates) accounts for whatever else the pretested groups' completers
-  differed in on baseline; and that the unadjusted test assumes that,
-  within each arm, the completers of both pretest conditions are alike on
-  baseline.
+  besides balanced unpretested groups, that the pretest (with the model's
+  covariates and exposure) accounts for whatever else the pretested
+  groups' completers differed in on baseline; and that the unadjusted test
+  assumes that, within each arm, the completers of both pretest conditions
+  are alike on baseline. Both allow for the covariates of the model, and
+  for a mixed model it adds that losses depending only on the observed
+  posttests are accounted for.
 * **`analysis_plan_solomon()`** gains `sensitization_contrast` and an
   item that names the primary contrast and its assumption, recommends
   the unadjusted contrast when the treatment may change who stays (the

@@ -896,8 +896,12 @@
         paste0("the Pretest x Treatment interaction", if (!is.null(where)) paste0(" ", where) else "")
       }, "")
       nonrandom <- identical(sc$assignment, "nonrandom")
+      # Both models hold the covariates, so without random assignment a
+      # difference in these is no departure for either test.
+      given <- if (length(sc$covariates)) paste(", given the", .covariate_word(sc)) else ""
       alike <- if (nonrandom) {
-        "that, within each arm, the completers of both pretest conditions are alike on baseline"
+        paste0("that, within each arm, the completers of both pretest conditions are alike on ",
+               "baseline", given)
       } else {
         "that both pretest conditions lost the same kinds of participants within each arm"
       }
@@ -905,10 +909,19 @@
       adjusts <- c("the pretest", if (length(sc$covariates)) paste("the", .covariate_word(sc)),
                    if (isTRUE(sc$exposure)) "the exposure")
       balanced <- paste0("on baseline", if (nonrandom) {
-        sprintf(paste(" and that %s %s for whatever else the pretested groups' completers",
-                      "differed in on baseline"), .series_and(adjusts),
-                if (length(adjusts) > 1L) "account" else "accounts")
+        sprintf(paste0("%s and that %s %s for whatever else the pretested groups' completers ",
+                       "differed in on baseline"), if (nzchar(given)) paste0(given, ",") else "",
+                .series_and(adjusts), if (length(adjusts) > 1L) "account" else "accounts")
       })
+      # The mixed model, whose element has no `family`, also accounts for
+      # losses that depend on the observed posttests alone. It does not
+      # adjust for a difference between the groups that these posttests show,
+      # so they are not among what `given` and `adjusts` name.
+      mixed <- if (nonrandom && is.null(sc$family)) {
+        paste("In both tests, the mixed model accounts for differences between the completers",
+              "that come from losses depending only on the observed posttests, so neither",
+              "assumption is about these.")
+      }
       text <- c(text, .disagreement_report(names, kind, level, what = "adjustment for the pretest",
                                            both = "with and without it"),
                 paste("No verdict on pretest sensitization follows from either test alone: the",
@@ -916,7 +929,7 @@
                       paste0(balanced, ", and the unadjusted test"),
                       paste0(alike, .dropped_assumption(dropped),
                              .which_holds(sc, lead = if (dropped > 0L) "; the" else
-                               ", and the"))))
+                               ", and the"))), mixed)
     }
   }
   text

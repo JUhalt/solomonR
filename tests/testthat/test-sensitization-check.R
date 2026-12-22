@@ -2895,14 +2895,19 @@ test_that("without random assignment, complete unpretested groups are not said t
   report <- function(fit, ...) {
     flat(suppressWarnings(report_solomon(fit, design = list(...)))$results)
   }
-  premises <- function(adjusts = "the pretest accounts") {
-    paste(
-      "No verdict on pretest sensitization follows from either test alone: the adjusted test",
-      "assumes that the unpretested groups' completers are balanced on baseline and that", adjusts,
-      "for whatever else the pretested groups' completers differed in on baseline, and the",
-      "unadjusted test that, within each arm, the completers of both pretest conditions are alike",
-      "on baseline")
+  # `given`: the covariates, which both models hold.
+  premises <- function(adjusts = "the pretest accounts", given = NULL) {
+    paste0(
+      "No verdict on pretest sensitization follows from either test alone: the adjusted test ",
+      "assumes that the unpretested groups' completers are balanced on baseline",
+      if (!is.null(given)) paste0(", given ", given, ","), " and that ", adjusts,
+      " for whatever else the pretested groups' completers differed in on baseline, and the ",
+      "unadjusted test that, within each arm, the completers of both pretest conditions are alike ",
+      "on baseline", if (!is.null(given)) paste0(", given ", given))
   }
+  mixed_model <- paste(
+    "In both tests, the mixed model accounts for differences between the completers that come",
+    "from losses depending only on the observed posttests, so neither assumption is about these.")
   ending <- "data cannot tell which holds (Campbell, 1957, p. 305)."
   randomized <- "random assignment gives the adjusted test that balance"
   same_losses <- paste(
@@ -2925,8 +2930,15 @@ test_that("without random assignment, complete unpretested groups are not said t
     fit <- fits[[name]]
     expect_true(fit$sensitization_check$unpretested_complete)
     text <- report(fit, assignment = "nonrandom")
-    adjusts <- if (name == "one") "the pretest and the covariate account" else "the pretest accounts"
-    expect_match(text, paste0(premises(adjusts), ", and the ", ending), fixed = TRUE, info = name)
+    expected <- if (name == "one") {
+      premises("the pretest and the covariate account", "the covariate")
+    } else {
+      premises()
+    }
+    expect_match(text, paste0(expected, ", and the ", ending,
+                              if (name == "mixed") paste0(" ", mixed_model)),
+                 fixed = TRUE, info = name)
+    expect_identical(grepl(mixed_model, text, fixed = TRUE), name == "mixed")
     expect_no_match(text, "random assignment|randomized")
     expect_no_match(text, same_losses, fixed = TRUE)
     r <- suppressWarnings(report_solomon(fit, design = list(assignment = "nonrandom")))
@@ -2936,6 +2948,7 @@ test_that("without random assignment, complete unpretested groups are not said t
       expect_match(text, same_losses, fixed = TRUE, info = name)
       expect_match(text, randomized, fixed = TRUE, info = name)
       expect_no_match(text, "for whatever else", fixed = TRUE)
+      expect_no_match(text, mixed_model, fixed = TRUE)
     }
   }
   # With an exposure and two covariates.
@@ -2944,8 +2957,8 @@ test_that("without random assignment, complete unpretested groups are not said t
   rates <- disagreeing(text_fit(d, count, covariates = c("z", "z2"), exposure = "days",
                                 family = stats::quasipoisson())$fit)
   expect_match(report(rates, assignment = "nonrandom"), paste0(
-    premises("the pretest, the covariates, and the exposure account"), ", and the ", ending),
-    fixed = TRUE)
+    premises("the pretest, the covariates, and the exposure account", "the covariates"),
+    ", and the ", ending), fixed = TRUE)
   # With participants dropped for a missing pretest, whom the unadjusted
   # test assumes to be like the others.
   d$y_pre[which(d$pretested == 1L)[5:6]] <- NA
@@ -2960,6 +2973,59 @@ test_that("without random assignment, complete unpretested groups are not said t
   expect_match(report(lost, assignment = "nonrandom"), paste0(premises(), ", and the ", ending),
                fixed = TRUE)
   expect_match(report(lost), paste0(same_losses, ", and the ", ending), fixed = TRUE)
+})
+
+test_that("a difference in a covariate of the model biases neither contrast", {
+  # Without random assignment, the treated groups start higher on the
+  # covariate, the pretested one by 0.5 and the unpretested one by 1, and
+  # every group loses posttests at random. The completers differ on the
+  # covariate, and both models adjust for it.
+  set.seed(1439123)
+  d <- expand.grid(id = seq_len(4000), pretested = c(1L, 0L), treat = c(1L, 0L))
+  base <- stats::rnorm(nrow(d))
+  d$z <- stats::rnorm(nrow(d)) + d$treat * ifelse(d$pretested == 1L, 0.5, 1)
+  d$y_pre <- ifelse(d$pretested == 1L, base, NA)
+  d$y_post <- 0.6 * base + 0.6 * d$z + stats::rnorm(nrow(d), sd = 0.6)
+  d$y_post[stats::runif(nrow(d)) < 0.2] <- NA
+  contrasts <- function(...) text_fit(d, y_post, ...)$fit$sensitization_check$estimates$estimate
+  expect_lt(max(abs(contrasts(covariates = "z"))), 0.08)
+  expect_lt(max(contrasts()), -0.2)
+})
+
+test_that("the mixed model accounts for losses by the observed posttests, and not for more", {
+  skip_if_not_installed("mmrm")
+  # No effects. In `lost`, treated pretested participants with a high first
+  # posttest have no second one: the second posttest's completers differ,
+  # and neither contrast at that occasion does. In `start`, nobody is lost
+  # but one, and the pretested treated group starts 0.8 higher on what the
+  # posttests measure, of which the pretest shows half: the first posttest
+  # shows the difference too, and the model does not adjust for it.
+  second <- function(kind) {
+    set.seed(1439124)
+    d <- expand.grid(id = seq_len(500), pretested = c(1L, 0L), treat = c(1L, 0L))
+    d$id <- seq_len(nrow(d))
+    group <- d$pretested == 1L & d$treat == 1L
+    trait <- stats::rnorm(nrow(d)) + if (kind == "start") 0.8 * group else 0
+    d$y_pre <- ifelse(d$pretested == 1L, trait + stats::rnorm(nrow(d)), NA)
+    first <- trait + stats::rnorm(nrow(d), sd = 0.5)
+    later <- trait + stats::rnorm(nrow(d), sd = 0.5)
+    later[if (kind == "start") which(group)[1] else which(group & first > 0.3)] <- NA
+    completers <- mean(trait[group & !is.na(later)]) -
+      mean(trait[d$pretested == 0L & d$treat == 1L])
+    long <- rbind(transform(d, occasion = 1L, y_post = first),
+                  transform(d, occasion = 2L, y_post = later))
+    e <- suppressWarnings(fit_solomon_mmrm(y_post, treat, pretested, id, occasion, y_pre,
+                                           data = long))$sensitization_check$estimates
+    e <- e[e$contrast == "Pretest x Treatment" & e$occasion == 2L, ]
+    c(completers = completers, stats::setNames(e$estimate, e$analysis))
+  }
+  lost <- second("lost")
+  expect_lt(lost[["completers"]], -0.4)
+  expect_lt(abs(lost[["adjusted"]]), 0.2)
+  expect_lt(abs(lost[["unadjusted"]]), 0.2)
+  start <- second("start")
+  expect_gt(start[["adjusted"]], 0.2)
+  expect_gt(start[["unadjusted"]], 0.5)
 })
 
 test_that("without random assignment, equal losses do not protect the unadjusted contrast", {
