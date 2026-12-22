@@ -2414,9 +2414,8 @@ print.solomon_fisher <- function(x, digits = 3, ...) {
   if (is.null(sc)) return(NULL)
   used <- .glm_rows_used(fit)
   d <- fit$data[used, , drop = FALSE]
-  family <- if (.is_negbin(fit$family)) "negative_binomial" else fit$family
   cmp <- tryCatch(suppressWarnings(fit_solomon_glm(
-    d$y, d$treat, d$pretested, family = family, robust = fit$robust,
+    d$y, d$treat, d$pretested, family = .refit_family(fit), robust = fit$robust,
     cluster = if (identical(fit$robust, "CR2")) fit$cluster[used],
     exposure = if ("log_exposure" %in% names(d)) exp(d$log_exposure),
     conf_level = conf_level
@@ -2579,7 +2578,8 @@ print.solomon_fisher <- function(x, digits = 3, ...) {
       "each arm%s%s See ?marginal_solomon."
     ), shifts, unknown, .dropped_assumption(.n_dropped_for_pretest(x), "outcome"),
     .which_holds(sc, lead = "; the", lost = "an outcome", also = "they also assume",
-                 tests = c("standardized contrasts", "unadjusted ones")))))
+                 tests = c("standardized contrasts", "unadjusted ones"),
+                 unadjusted_given = FALSE))))
   }
   lines
 }

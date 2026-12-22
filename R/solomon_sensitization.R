@@ -103,20 +103,30 @@
 # assignment balances the unpretested groups, if the data hold everyone
 # randomized, as .no_loss_text() says of the pretest effects; what the
 # adjusted test assumes of the pretested groups' losses remains (see "Which
-# test is right" in ?fit_solomon_glm). `lead` joins the first form to the
-# statement; `tests` names the two, `also` begins the clause on the first,
-# and `lost` is what a participant lacks, for marginal_solomon().
+# test is right" in ?fit_solomon_glm). Those losses may depend on whatever
+# the model accounts for: its covariates, its exposure, and in the mixed
+# model of fit_solomon_mmrm(), whose element has no `link` or `family`, the
+# posttests observed. `lead` joins the first form to the statement; `tests` names the
+# two, `also` begins the clause on the first, and `lost` is what a
+# participant lacks, for marginal_solomon(), whose unadjusted contrasts,
+# those of the observed proportions or rates, adjust for no covariate
+# (`unadjusted_given = FALSE`).
 .which_holds <- function(sc, lead = ". The", tests = c("adjusted test", "unadjusted test"),
-                         also = "it also assumes", lost = "a posttest") {
+                         also = "it also assumes", lost = "a posttest",
+                         unadjusted_given = TRUE) {
   if (!isTRUE(sc$unpretested_complete)) {
     return(paste(lead, "data cannot tell which holds (Campbell, 1957, p. 305)."))
   }
+  given <- c(if (length(sc$covariates)) paste("the", .covariate_word(sc)),
+             if (is.null(sc$family)) "the observed posttests")
   sprintf(paste(
     ". No unpretested participant in the data lacks %s: if the data hold everyone",
     "randomized to those groups, random assignment gives the %s that balance; %s that the",
-    "pretested groups' losses depended at most on the pretest and the arm, and the",
-    "assumption of the %s holds only if those losses were unrelated to baseline."
-  ), lost, tests[1], also, tests[2])
+    "pretested groups' losses depended at most on %s, and the",
+    "assumption of the %s holds only if those losses were unrelated to baseline%s."
+  ), lost, tests[1], also, .series_and(
+    c("the pretest", given, if (isTRUE(sc$exposure)) "the exposure", "the arm")), tests[2],
+  if (unadjusted_given && length(given)) paste0(", given ", .series_and(given)) else "")
 }
 
 # How many pretested participants with a posttest a fit, its summary, or a
@@ -951,12 +961,11 @@
   y[!used] <- NA
   ngroup <- inherits(fit, "solomon_ngroup")
   covariates <- .fit_covariates(fit)
-  family <- if (.is_negbin(fit$family)) "negative_binomial" else fit$family
   treat <- if (ngroup) d$condition else d$treat
   control <- if (ngroup) fit$conditions$condition[fit$conditions$role == "control"]
   suppressWarnings(fit_solomon_glm(
     y, treat, d$pretested, covariates = if (length(covariates)) d[covariates],
-    robust = fit$robust, cluster = fit$cluster, family = family,
+    robust = fit$robust, cluster = fit$cluster, family = .refit_family(fit),
     exposure = if ("log_exposure" %in% names(d)) exp(d$log_exposure),
     conf_level = fit$conf_level, control = control,
     contrasts = if (ngroup) .refit_contrasts(fit) else "control",

@@ -1060,10 +1060,9 @@ of 1. The treatment contrasts then equal those of \code{"drop"} exactly
 posttest), and each pretest effect differs from that of \code{"drop"} by m times the
 difference, on the scale of the link, between that participant's
 posttest and what the \code{"drop"} fit predicts for them at the center; on
-the identity link that is their residual. A negative-binomial fit is the
-exception: it estimates theta again with that participant in the model,
-so its treatment contrasts need not equal those of \code{"drop"}, nor its
-pretest effects differ by exactly that much. Under HC3 the rule of "HC3
+the identity link that is their residual. A fit with \code{family = "negative_binomial"} is the exception: it estimates theta again with that
+participant in the model, so its treatment contrasts need not equal those
+of \code{"drop"}, nor its pretest effects differ by exactly that much. Under HC3 the rule of "HC3
 at leverage 1" then gives the pretest effects no standard error, and the
 classed warning \code{solomonR_hc3_leverage_warning} names the indicator as
 the cause; \code{robust = "none"} gives one. Under \code{robust = "CR2"} that rule

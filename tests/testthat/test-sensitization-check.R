@@ -1995,6 +1995,55 @@ test_that("with no unpretested loss, the text does not say the data cannot tell 
                "The data cannot tell which holds (Campbell, 1957, p. 305).", fixed = TRUE)
 })
 
+test_that("with no unpretested loss, the text names what else the model accounts for", {
+  given <- function(adjusted, unadjusted) {
+    paste0("pretested groups' losses depended at most on ", adjusted, ", and the assumption of the ",
+           unadjusted)
+  }
+  only_pretested_lost <- function(d) {
+    d$y_post[d$pretested == 0L & is.na(d$y_post)] <- 0
+    d$count[d$pretested == 0L & is.na(d$count)] <- 1
+    d
+  }
+  d <- text_data(n = 30)
+  d$count <- pmax(0, round(2 + d$y_post))
+  d$y_post[which(d$pretested == 1L)[1:6]] <- NA
+  d$count[is.na(d$y_post)] <- NA
+  d <- only_pretested_lost(d)
+  d$days <- rep(c(5, 10), length.out = nrow(d))
+  d$v <- rep(c(0, 1, 0.5), length.out = nrow(d))
+  one <- text_fit(d, y_post, covariates = "z")$fit
+  expect_match(flat(.sensitization_block(one)), given("the pretest, the covariate, and the arm", paste(
+    "unadjusted test holds only if those losses were unrelated to baseline, given the",
+    "covariate.")), fixed = TRUE)
+  two <- text_fit(d, y_post, covariates = c("z", "v"))$fit
+  expect_match(flat(.sensitization_block(two)), given("the pretest, the covariates, and the arm", paste(
+    "unadjusted test holds only if those losses were unrelated to baseline, given the",
+    "covariates.")), fixed = TRUE)
+  # The unadjusted contrasts of marginal_solomon() are those of the observed
+  # rates, which adjust for no covariate.
+  rate <- text_fit(d, count, covariates = "z", family = stats::poisson(), exposure = days)$fit
+  expect_match(flat(.sensitization_block(rate)),
+               given("the pretest, the covariate, the exposure, and the arm", paste(
+                 "unadjusted test holds only if those losses were unrelated to baseline, given",
+                 "the covariate.")), fixed = TRUE)
+  marginal <- suppressWarnings(marginal_solomon(rate, method = "delta"))
+  expect_match(flat_print(marginal), given("the pretest, the covariate, the exposure, and the arm",
+    "unadjusted ones holds only if those losses were unrelated to baseline. See"), fixed = TRUE)
+
+  # In the mixed model, losses may depend on the posttests observed.
+  skip_if_not_installed("mmrm")
+  long <- rbind(transform(d, id = seq_len(nrow(d)), occasion = 1L),
+                transform(d, id = seq_len(nrow(d)), occasion = 2L, y_post = y_post + z / 2))
+  long$y_post[long$occasion == 2L & long$pretested == 1L & long$id %% 7 == 0] <- NA
+  mixed <- suppressWarnings(
+    fit_solomon_mmrm(y_post, treat, pretested, id, occasion, y_pre, data = long))
+  expect_null(mixed$sensitization_check$family)
+  expect_match(flat_print(mixed), given("the pretest, the observed posttests, and the arm", paste(
+    "unadjusted test holds only if those losses were unrelated to baseline, given the observed",
+    "posttests.")), fixed = TRUE)
+})
+
 test_that("the report cites and pre-specifies only what it states", {
   d <- text_data(n = 14)
   cited <- function(r, key) any(grepl(key, r$references, fixed = TRUE))
@@ -2472,6 +2521,71 @@ test_that("with one participant kept, a negative-binomial fit estimates theta ag
   }
 })
 
+test_that("a theta that was given is kept in every refit, and is not said to be estimated", {
+  d <- negbin_data()
+  one <- in_group(d, 1L, 1L)[which(d$count[in_group(d, 1L, 1L)] > 0)[1]]
+  d$y_pre[one] <- NA
+  d$w <- as.numeric(seq_len(nrow(d)) %% 3 == 0)
+  # A theta far from the one that the data estimate.
+  given <- MASS::negative.binomial(0.3)
+  fit <- function(...) text_fit(d, count, family = given, ...)$fit
+  drop <- fit(missing_pretest = "drop")
+  kept <- fit(missing_pretest = "indicator")
+  expect_null(kept$theta)
+  # One participant kept: the treatment contrasts equal those of "drop".
+  treatment <- c("ATE (avg over pretest)", "Treatment | pretested", "Treatment | unpretested")
+  for (name in treatment) {
+    expect_equal(contrast_row(kept, name)$estimate, contrast_row(drop, name)$estimate,
+                 tolerance = 1e-6, info = name)
+  }
+  texts <- c(flat_print(kept), flat_print(summary(kept)), flat_print(drop),
+             flat(report_solomon(kept)$results))
+  expect_no_match(texts, "theta")
+  expect_match(texts[1], "treatment contrasts equal those of missing_pretest = \"drop\"", fixed = TRUE)
+  expect_match(texts[2], "treatment contrasts equal those of missing_pretest = \"drop\"", fixed = TRUE)
+  expect_match(texts[4], "treatment contrasts equal those of the analysis that excludes", fixed = TRUE)
+  # The summary of a fit that estimated theta says so (tested above).
+
+  # The refits with a covariate, where theta changes the estimates.
+  un <- fit(covariates = "w")
+  refit <- .unadjusted_refit(un)
+  for (column in c("estimate", "std.error")) {
+    expect_equal(contrast_row(refit, "Pretest x Treatment")[[column]],
+                 contrast_row(un, "Pretest x Treatment")[[column]], tolerance = 1e-6, info = column)
+  }
+  # marginal_solomon(): without covariates its log rate ratio for the
+  # pretested is a coefficient of the model, with that standard error.
+  for (robust in c("HC3", "none")) {
+    whole <- fit(missing_pretest = "drop", robust = robust)
+    ratio <- suppressWarnings(marginal_solomon(whole, method = "delta"))$effects
+    ratio <- ratio[ratio$scale == "Rate ratio" & ratio$contrast == "Treatment | pretested", ]
+    expect_equal(ratio$std.error, contrast_row(whole, "Treatment | pretested")$std.error,
+                 tolerance = 1e-4, info = robust)
+  }
+  # Its pretest effects under the other handling are those of that fit.
+  marginal <- function(handling) {
+    suppressWarnings(marginal_solomon(fit(covariates = "w", missing_pretest = handling),
+                                      method = "delta"))
+  }
+  other <- marginal("drop")$missing_pretest_sensitivity$effects
+  own <- marginal("indicator")$effects
+  own <- own[match(paste(other$scale, other$contrast), paste(own$scale, own$contrast)), ]
+  expect_equal(other$kept, own$estimate, tolerance = 1e-6)
+  # The observed rates' standard errors under model-based covariance.
+  plain <- suppressWarnings(fit_solomon_glm(count, treat, pretested, y_pre, family = given,
+                                            robust = "none", data = d))
+  unadjusted <- suppressWarnings(marginal_solomon(plain, method = "delta"))$sensitization_check
+  row <- unadjusted$estimates
+  row <- row[row$analysis == "unadjusted" & row$scale == "Rate ratio" &
+               row$contrast == "Treatment | pretested", ]
+  used <- d[!is.na(d$count) & !(d$pretested == 1L & is.na(d$y_pre)), ]
+  cells <- stats::glm(count ~ treat * pretested, family = given, data = used)
+  weights <- c(0, 1, 0, 1)
+  expect_equal(log(row$estimate), sum(weights * stats::coef(cells)), tolerance = 1e-6)
+  expect_equal(row$std.error, sqrt(drop(weights %*% stats::vcov(cells) %*% weights)),
+               tolerance = 1e-6)
+})
+
 test_that("a negative-binomial fit with an exposure is not said to give the observed rates", {
   d <- negbin_data(seed = 1439166, exposure = TRUE)
   d$count[in_group(d, 0L, 1L)[1:2]] <- NA
@@ -2721,7 +2835,8 @@ test_that("the help pages say what holds for the unadjusted contrast", {
       "on the log link, log ratios of the means or, with an exposure, of the rates.",
       "and the rates it estimates need not equal the observed ones.",
       "between that participant's posttest and what the \"drop\" fit predicts for them",
-      "it estimates theta again with that participant in the model, so its treatment"
+      "A fit with family = \"negative_binomial\" is the exception: it estimates theta again",
+      "participant in the model, so its treatment contrasts need not equal those"
     ),
     marginal_solomon = c(
       "so without other covariates the rate ratios of Treatment | pretested",

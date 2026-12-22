@@ -1311,10 +1311,10 @@ stouffer_solomon <- function(p) {
 #' posttest), and each pretest effect differs from that of `"drop"` by m times the
 #' difference, on the scale of the link, between that participant's
 #' posttest and what the `"drop"` fit predicts for them at the center; on
-#' the identity link that is their residual. A negative-binomial fit is the
-#' exception: it estimates theta again with that participant in the model,
-#' so its treatment contrasts need not equal those of `"drop"`, nor its
-#' pretest effects differ by exactly that much. Under HC3 the rule of "HC3
+#' the identity link that is their residual. A fit with `family =
+#' "negative_binomial"` is the exception: it estimates theta again with that
+#' participant in the model, so its treatment contrasts need not equal those
+#' of `"drop"`, nor its pretest effects differ by exactly that much. Under HC3 the rule of "HC3
 #' at leverage 1" then gives the pretest effects no standard error, and the
 #' classed warning `solomonR_hc3_leverage_warning` names the indicator as
 #' the cause; `robust = "none"` gives one. Under `robust = "CR2"` that rule

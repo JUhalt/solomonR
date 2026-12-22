@@ -13,6 +13,16 @@
   startsWith(family$family, "Negative Binomial")
 }
 
+# Whether a fit of fit_solomon_glm() estimated theta, that is, was made with
+# family = "negative_binomial". The theta of a fit made with
+# MASS::negative.binomial(theta) was given, and a refit keeps it.
+.theta_estimated <- function(fit) inherits(fit$model, "negbin")
+
+# The `family` that makes fit_solomon_glm() fit the family of `fit` again.
+.refit_family <- function(fit) {
+  if (.theta_estimated(fit)) "negative_binomial" else fit$family
+}
+
 # NB2 maximum-likelihood fit. When the counts show little overdispersion, the
 # estimate of theta grows without bound and glm.nb() warns that its iteration
 # limit was reached; that is reported once, as a classed warning.

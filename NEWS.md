@@ -94,7 +94,8 @@
   `report_solomon()` stops when the plan's primary contrast is not that of
   the fit, or of the fit whose Pretest x Treatment `perm_solomon()` or
   `equivalence_solomon()` tested; the results of both name that contrast
-  in `sensitization_contrast`.
+  in `sensitization_contrast`. A fit without `y_pre` has one Pretest x
+  Treatment only, and passes.
 * **Output that changes.** The print of every fit with `y_pre`, and of
   its summary, gains the line or block above; `check_solomon_missing()`,
   `marginal_solomon()`, and `report_solomon()` gain the parts above.
@@ -122,6 +123,17 @@
     none of them has a posttest.
   - The notes that point to `marginal_solomon()` do so only for the fits
     it takes.
+* **Standard errors of `marginal_solomon()` with a given theta (bug
+  fix).** For a fit with `family = MASS::negative.binomial(theta)` and a
+  pretest or a numeric covariate, `marginal_solomon()` took its standard
+  errors, and the intervals and p-values that follow from them, from a
+  model whose theta was estimated again. They now come from the model with
+  the theta given, and change; in the example checked by hand they had
+  been up to 8% too small. The pretest effects under the other handling of
+  a missing pretest, which `marginal_solomon()` gives in
+  `missing_pretest_sensitivity`, had the same error, in the estimates too.
+  The contrasts themselves, the results of `fit_solomon_glm()`, and those
+  of `family = "negative_binomial"`, which estimates theta, are as before.
 
 ## Figures that showed something false (bug fixes)
 
@@ -457,11 +469,11 @@ smaller fixes from the same record, at the end of the list.
   handling and now has the class `solomonR_missing_pretest_warning`.
 * **One such participant, or separation.** With exactly one, the
   indicator fits that participant exactly: the treatment contrasts equal
-  those of `"drop"` (but for a negative-binomial fit, which estimates
-  theta again with that participant in the model, and for the unadjusted
-  Pretest x Treatment of #143, whose model has no indicator), and under
-  HC3 the pretest effects have no standard error, by the rule of #173,
-  with a warning that names the indicator.
+  those of `"drop"` (but for a fit with `family = "negative_binomial"`,
+  which estimates theta again with that participant in the model, and for
+  the unadjusted Pretest x Treatment of #143, whose model has no
+  indicator), and under HC3 the pretest effects have no standard error, by
+  the rule of #173, with a warning that names the indicator.
   Under CR2, to which that rule does not apply, they keep one, which
   leaves out the variance of that participant's posttest; the help and
   the print say so.

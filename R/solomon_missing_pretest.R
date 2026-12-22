@@ -560,7 +560,7 @@
     d$y, d$treat, d$pretested, y_pre,
     covariates = if (ncol(covariates)) covariates,
     robust = "none",
-    family = if (.is_negbin(fit$family)) "negative_binomial" else fit$family,
+    family = .refit_family(fit),
     conf_level = fit$conf_level,
     exposure = if ("log_exposure" %in% names(d)) exp(d$log_exposure),
     pretest_center = fit$pretest_center,

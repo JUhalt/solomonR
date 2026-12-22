@@ -420,9 +420,9 @@
     }
   }
   single <- if (k == 1L && kept && !marginal && is.null(separation)) {
-    # Theta of a negative-binomial fit is estimated again with them in the
+    # Theta, if the fit estimated it, is estimated again with them in the
     # model, as the printed block says.
-    theta <- !is.null(x$family) && .is_negbin(x$family)
+    theta <- !is.null(x$theta)
     paste0(
       "With one such participant, the indicator fitted that participant exactly, ",
       if (theta) {

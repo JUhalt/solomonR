@@ -690,11 +690,12 @@
   }
 
   # One such participant: the indicator fits them exactly, so they leave the
-  # other coefficients as they are; but in a negative-binomial fit theta is
-  # estimated again with them in the model, and every coefficient with it.
+  # other coefficients as they are; but a negative-binomial fit that
+  # estimated theta estimates it again with them in the model, and every
+  # coefficient with it.
   if (one && !marginal && (is.null(s) || identical(s$separation, 0L))) {
     identity <- is.null(x$family) || identical(x$family$link, "identity")
-    theta <- !is.null(x$family) && .is_negbin(x$family)
+    theta <- !is.null(x$theta)
     notes <- c(notes, if (kept) {
       paste0(
         "With one such participant, the indicator fits that participant exactly",
