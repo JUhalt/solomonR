@@ -1,0 +1,75 @@
+loss rate q = 0.329261, retention r = 0.670739
+shift s = 0.355935, completers' variance v = 0.761973
+shift with the opposite sign: -0.355935
+Var(IF): selected 0.61207, MCAR(r) 0.49089, MCAR(.55) 0.81818
+
+rho = 0.5
+        I PxT_adj PxT_unadj Tpre_adj Tpre_unadj     Tun PEc_def PEt_def PEm_def
+M0 0.0000  0.0000     0.000        0     0.0000  0.0000  0.0000  0.0000  0.0000
+M1 0.0000  0.0000     0.000        0     0.0000  0.0000  0.0000  0.0000  0.0000
+M2 0.1780  0.1780     0.000        0    -0.1780 -0.1780 -0.0890  0.0890  0.0000
+M3 0.3559  0.3559     0.000        0    -0.3559 -0.3559 -0.1780  0.1780  0.0000
+M4 0.1780  0.1780     0.000        0    -0.1780 -0.1780 -0.0802  0.0978  0.0088
+M5 0.1780  0.0000    -0.178        0    -0.1780  0.0000  0.0890  0.0890  0.0890
+   PEc_raw PEt_raw
+M0   0.000       0
+M1   0.000       0
+M2   0.000       0
+M3   0.000       0
+M4   0.000       0
+M5   0.178       0
+
+rho = 0.8
+        I PxT_adj PxT_unadj Tpre_adj Tpre_unadj     Tun PEc_def PEt_def PEm_def
+M0 0.0000  0.0000    0.0000        0     0.0000  0.0000  0.0000  0.0000  0.0000
+M1 0.0000  0.0000    0.0000        0     0.0000  0.0000  0.0000  0.0000  0.0000
+M2 0.2847  0.2847    0.0000        0    -0.2847 -0.2847 -0.1424  0.1424  0.0000
+M3 0.5695  0.5695    0.0000        0    -0.5695 -0.5695 -0.2847  0.2847  0.0000
+M4 0.2847  0.2847    0.0000        0    -0.2847 -0.2847 -0.1283  0.1565  0.0141
+M5 0.2847  0.0000   -0.2847        0    -0.2847  0.0000  0.1424  0.1424  0.1424
+   PEc_raw PEt_raw
+M0  0.0000       0
+M1  0.0000       0
+M2  0.0000       0
+M3  0.0000       0
+M4  0.0000       0
+M5  0.2847       0
+
+Expected ratio of the b-fixed SE to the SD of I-hat, and normal-interval coverage
+M0 rho 0.5: ratio 1.000, coverage 0.950 (same at every n)
+M0 rho 0.8: ratio 1.000, coverage 0.950 (same at every n)
+M1 rho 0.5: ratio 1.000, coverage 0.950 (same at every n)
+M1 rho 0.8: ratio 1.000, coverage 0.950 (same at every n)
+M2 rho 0.5: ratio 0.880, coverage 0.915 (same at every n)
+M2 rho 0.8: ratio 0.974, coverage 0.944 (same at every n)
+M3 rho 0.5: ratio 0.672, coverage 0.812 (same at every n)
+M3 rho 0.8: ratio 0.902, coverage 0.923 (same at every n)
+M4 rho 0.5: ratio 0.894, coverage 0.920 (same at every n)
+M4 rho 0.8: ratio 0.977, coverage 0.945 (same at every n)
+M5 rho 0.5: ratio 0.880, coverage 0.915 (same at every n)
+M5 rho 0.8: ratio 0.974, coverage 0.944 (same at every n)
+
+Two treatments (rho = 0.5; multiply by rho / 0.5 for 0.8)
+2T-a 
+         I1          I2    PxT1_adj    PxT2_adj        Tun1        Tun2 
+     0.1780      0.1780      0.1780      0.1780     -0.1780     -0.1780 
+Tpre1_unadj Tpre2_unadj     PEc_def     PE1_def     PE2_def     PEm_def 
+    -0.1780     -0.1780     -0.1186      0.0593      0.0593      0.0000 
+2T-b 
+         I1          I2    PxT1_adj    PxT2_adj        Tun1        Tun2 
+     0.0000      0.1780      0.0000      0.1780      0.0000     -0.1780 
+Tpre1_unadj Tpre2_unadj     PEc_def     PE1_def     PE2_def     PEm_def 
+     0.0000     -0.1780     -0.0593     -0.0593      0.1186      0.0000 
+
+M6: E[X | kept] = 0.2517; completers' Var(X) = 0.8810
+M6: completers' slope in the control arm 0.4325; pooled slope 0.4684
+M6: population I = 0.1179; minus the Treatment | unpretested bias = 0.2517 (the unpretested control completers' mean posttest 0.2517)
+M6: adjusted T|pret bias = -0.1338; adjusted PxT bias = 0.1179
+M7 rho 0.5: E[X|kept] 0.1780, pooled slope 0.4540, I 0.0808, adj T|pret bias -0.2751, adj PxT bias 0.0808
+M7 rho 0.8: E[X|kept] 0.2847, pooled slope 0.7629, I 0.2172, adj T|pret bias -0.1387, adj PxT bias 0.2172
+binary rho 0.5 E0: truth PxT 0.0000 Tpre 0.0000 Tun 0.0000 PEc 0.0000 PEt 0.0000; control completers' risk 0.3598 (full .3); unadjusted Tpre bias -0.0598, Tun bias -0.0598
+binary rho 0.5 E1: truth PxT 0.1189 Tpre 0.2301 Tun 0.1112 PEc 0.0000 PEt 0.1189; control completers' risk 0.3598 (full .3); unadjusted Tpre bias -0.0598, Tun bias -0.0598
+binary rho 0.8 E0: truth PxT 0.0000 Tpre 0.0000 Tun 0.0000 PEc 0.0000 PEt 0.0000; control completers' risk 0.3937 (full .3); unadjusted Tpre bias -0.0937, Tun bias -0.0937
+binary rho 0.8 E1: truth PxT 0.1189 Tpre 0.2301 Tun 0.1112 PEc 0.0000 PEt 0.1189; control completers' risk 0.3937 (full .3); unadjusted Tpre bias -0.0937, Tun bias -0.0937
+MMRM rho 0.5: occasion-2 loss among those observed at occasion 1: 0.2215 (random-loss groups), 0.1941 (control groups); I1 = 0.1780, I2 = 0.1424, change -0.0356
+MMRM rho 0.8: occasion-2 loss among those observed at occasion 1: 0.2215 (random-loss groups), 0.1767 (control groups); I1 = 0.2847, I2 = 0.2278, change -0.0569

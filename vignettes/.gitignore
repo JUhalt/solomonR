@@ -22,3 +22,5 @@ articles/ngroup-validation/checkpoints/
 !articles/robustness-validation/*.R
 !articles/missing-pretest-validation/*.R
 !articles/missing-pretest-validation/disclosed-runs/*.R
+!articles/attrition-validation/*.R
+!articles/attrition-validation/disclosed-runs/*.R
