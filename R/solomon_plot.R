@@ -7,7 +7,8 @@
 #' draws in base graphics and returns the cell summaries invisibly.
 #'
 #' `plot_solomon()` draws the four-group design only. For a design with
-#' several treatments, use [plot_solomon_means()] with `control`.
+#' several treatments, use [plot_solomon_means()] with `control`. Its table
+#' holds the same means and n as [plot_solomon_means()] draws.
 #'
 #' The pretested groups are drawn on the left and the unpretested groups on
 #' the right, each labeled by its own codes: `"Pre"` or `"Un"` from
@@ -42,6 +43,7 @@
 #' plot_solomon_means(y_post, treat, pretested, data = solomon_example)
 #' @export
 plot_solomon <- function(y, treat, pretested) {
+  lifecycle::deprecate_warn("0.8.0", "plot_solomon()", "plot_solomon_means()")
   n_conditions <- length(unique(stats::na.omit(as.vector(treat))))
   if (n_conditions > 2L) {
     stop(structure(
@@ -57,18 +59,21 @@ plot_solomon <- function(y, treat, pretested) {
       )
     ))
   }
-  lifecycle::deprecate_warn("0.8.0", "plot_solomon()", "plot_solomon_means()")
   # The indicators are checked as plot_solomon_means() checks them, so that
   # each cell is placed and labelled by its 0/1 codes, not by the order in
   # which its values sort (W1 and W2 of issue #198).
   treat <- .solomon_indicator(treat, "treat")
   pretested <- .solomon_indicator(pretested, "pretested")
-  df <- data.frame(y=y, treat=factor(treat), pretested=factor(pretested))
-  # A missing score or code leaves the row out, as in plot_solomon_means();
-  # it gave a mean of NA, which stopped plot() on its axis limits, or a cell
-  # of NA (row B2 of issue #198).
-  observed <- !is.na(df$y) & !is.na(df$treat) & !is.na(df$pretested)
-  if (!all(observed)) df <- df[observed, , drop = FALSE]
+  .solomon_check_lengths(y = y, treat = treat, pretested = pretested)
+  # The participants come from .solomon_participants(), as those of the other
+  # figures of the data do, so that the counts and means agree (row U1 of
+  # issue #198). A missing score or code leaves the row out; it gave a mean
+  # of NA, which stopped plot() on its axis limits, or a cell of NA (row B2).
+  people <- .solomon_participants(list(k = 1L, treat = treat), pretested, y)
+  kept <- people$rows[people$rows$analyzed, , drop = FALSE]
+  code <- function(x) factor(x[kept$cell], levels = c(0L, 1L))
+  df <- data.frame(y = kept$y, treat = code(people$cells$treat),
+                   pretested = code(people$cells$pretested))
   # Where dplyr, a suggested package since #84, is installed, the cells are
   # made with it, as before, and its methods keep the groups of the table
   # up to date when the user changes it. Elsewhere, the helpers of
@@ -100,7 +105,7 @@ plot_solomon <- function(y, treat, pretested) {
   # No default x axis: its numbers 1 to 5 were printed over the labels, as
   # in "Pr1:C" (issue #198).
   graphics::plot(NA, xlim=c(.5,5.5), ylim=range(c(agg$lo, agg$hi)), xaxt = "n",
-       xlab="Group (Pretested vs Unpretested; Control vs Treat)", ylab="Posttest mean")
+       xlab="Group (Pretested vs Unpretested; Control vs Treat)", ylab="Posttest means, 95% t intervals of each mean")
   graphics::segments(agg$x, agg$lo, agg$x, agg$hi)
   graphics::points(agg$x, agg$mean, pch=19)
   # Each cell's label comes from its own row.

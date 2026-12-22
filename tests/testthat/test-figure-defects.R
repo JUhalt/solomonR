@@ -247,7 +247,7 @@ test_that("plot_solomon_design() refuses a y_post that is not numeric (W7, row D
   }
   y <- d$y_post > stats::median(d$y_post)
   coded <- drawn_text(plot_solomon_design(as.integer(y), d$treat, d$pretested))
-  expect_true(any(grepl("posttest mean 0.", coded, fixed = TRUE)))
+  expect_true(any(grepl("proportion .", coded, fixed = TRUE)))
   expect_identical(drawn_text(plot_solomon_design(y, d$treat, d$pretested)), coded)
 })
 
@@ -260,7 +260,7 @@ test_that("plot_solomon_means() draws a 0/1 outcome as proportions within [0, 1]
   cells <- p$data
   expect_true(all(cells$lo >= 0 & cells$hi <= 1))
   expect_identical(p$labels$y, "Posttest proportion")
-  expect_match(p$labels$subtitle, "Wilson", fixed = TRUE)
+  expect_match(p$labels$caption, "Wilson (1927) score", fixed = TRUE)
   # Wilson's (1927) limits, computed by hand for each cell.
   z <- stats::qnorm(0.975)
   for (i in seq_len(nrow(cells))) {
@@ -283,8 +283,8 @@ test_that("plot_solomon_means() draws a 0/1 outcome as proportions within [0, 1]
   p <- plot_solomon_means(above, condition, pretested, control = "Control", data = m)
   cells <- p$data
   expect_identical(nrow(cells), 6L)
-  expect_identical(p$labels$y, "Posttest proportion")
-  expect_match(p$labels$subtitle, "Wilson", fixed = TRUE)
+  expect_identical(p$labels$y, "Posttest proportion (above)")
+  expect_match(p$labels$caption, "Wilson (1927) score", fixed = TRUE)
   for (i in seq_len(nrow(cells))) {
     v <- m$above[m$condition == cells$treat[i] & m$pretested == cells$pretested[i] &
                    !is.na(m$above)]
@@ -311,34 +311,22 @@ test_that("plot_solomon_change() refuses a table of group means (W7)", {
                "solomon_from_summary", class = "solomonR_summary_data_error")
 })
 
-# The colour a built figure gives each group (or condition) it draws, by
-# name, and the entries of its colour legend.
-drawn_colours <- function(p, var = "group") {
-  scale <- ggplot2::ggplot_build(p)$plot$scales$get_scales("colour")
-  drawn <- levels(droplevels(factor(p$data[[var]])))
-  stats::setNames(scale$map(drawn), drawn)
+# The colour a built figure gives each condition that its participants' points
+# show, by name.
+drawn_colours <- function(p) {
+  k <- which(vapply(p$layers, function(l) "fill" %in% names(l$mapping), NA))[1]
+  drawn <- data.frame(condition = as.character(p$layers[[k]]$data$condition),
+                      colour = ggplot2::layer_data(p, k)$colour)
+  drawn <- unique(drawn)
+  stats::setNames(drawn$colour, drawn$condition)[unique(sort(drawn$condition))]
 }
-colour_legend <- function(p) {
-  as.character(ggplot2::ggplot_build(p)$plot$scales$get_scales("colour")$get_breaks())
-}
-# The colours ggplot2's default discrete scale gives `levels`, in this
-# order, in a figure that draws all of them.
-default_colours <- function(levels) {
-  probe <- ggplot2::ggplot(data.frame(g = factor(levels, levels = levels), y = 1),
-                           ggplot2::aes(x = g, y = y, colour = g)) +
-    ggplot2::geom_point()
-  stats::setNames(ggplot2::ggplot_build(probe)$data[[1]]$colour, levels)
-}
-change_groups <- c("Pretested treatment", "Pretested control",
-                   "Unpretested treatment", "Unpretested control")
 
 test_that("plot_solomon_change() keeps a pretested group with no pretests, in its colour (W7)", {
   d <- solomon_example
-  colours <- drawn_colours
   full <- plot_solomon_change(y_post, treat, pretested, y_pre, data = d)
-  # Each group has the colour the default scale gives it in the design's
-  # order, as before the fix.
-  expect_identical(colours(full), default_colours(change_groups))
+  # The control's colour first: the figures' own colours (row U2), in place
+  # of ggplot2's default scale.
+  expect_identical(drawn_colours(full), c(Control = "#0072B2", Treatment = "#D55E00"))
   d$y_pre[d$pretested == 1 & d$treat == 0] <- NA
   p <- plot_solomon_change(y_post, treat, pretested, y_pre, data = d)
   # The pretested control's posttest is drawn, from all its posttests.
@@ -346,37 +334,37 @@ test_that("plot_solomon_change() keeps a pretested group with no pretests, in it
   expect_identical(nrow(drawn), 1L)
   expect_identical(as.character(drawn$time), "Posttest")
   expect_equal(drawn$mean, mean(d$y_post[d$pretested == 1 & d$treat == 0]))
-  expect_match(p$labels$caption, "Pretested control (n = 30) has no participant",
+  expect_match(gsub("\\s+", " ", p$labels$caption),
+               "Pretested control (n = 30) has no participant with both scores, so no pretest mean.",
                fixed = TRUE)
-  # Every group keeps the colour it has in the full figure.
-  after <- colours(p)
-  expect_identical(after, colours(full)[names(after)])
+  expect_identical(drawn_colours(p), drawn_colours(full))
   # With no pretest at all, both pretested groups are drawn at posttest, and
   # the caption names them in the plural.
   d$y_pre <- NA_real_
   p <- plot_solomon_change(y_post, treat, pretested, y_pre, data = d)
   expect_match(gsub("\\s+", " ", p$labels$caption),
-               paste("Pretested treatment (n = 30), Pretested control (n = 30) have no",
-                     "participant with both scores and are drawn at posttest only."),
+               paste("Pretested treatment (n = 30) and Pretested control (n = 30) have no",
+                     "participant with both scores, so no pretest mean."),
                fixed = TRUE)
-  expect_identical(colours(p), colours(full))
-  # A group with no participants at all leaves the others' colours as they
-  # are, and is not in the legend.
-  absent <- solomon_example[!(solomon_example$pretested == 0 & solomon_example$treat == 1), ]
+  expect_identical(drawn_colours(p), drawn_colours(full))
+  # Conditions that are not drawn leave the others' colours as they are: the
+  # treatment keeps its own when the whole control is absent, with and
+  # without the participants, and only it is in the legend.
+  absent <- solomon_example[solomon_example$treat == 1, ]
   p <- plot_solomon_change(y_post, treat, pretested, y_pre, data = absent)
-  after <- colours(p)
-  expect_length(after, 3L)
-  expect_identical(after, colours(full)[names(after)])
-  expect_identical(colour_legend(p), names(after))
-  # The colours follow options(ggplot2.discrete.colour), as the default
-  # scale and plot_sensitization() do, and stay by name.
-  okabe <- c("#000000", "#E69F00", "#56B4E9", "#009E73")
-  withr::local_options(ggplot2.discrete.colour = okabe)
-  expect_identical(colours(plot_solomon_change(y_post, treat, pretested, y_pre,
-                                               data = solomon_example)),
-                   stats::setNames(okabe, change_groups))
-  after <- colours(plot_solomon_change(y_post, treat, pretested, y_pre, data = absent))
-  expect_identical(after, stats::setNames(okabe, change_groups)[names(after)])
+  expect_identical(drawn_colours(p), drawn_colours(full)["Treatment"])
+  p <- plot_solomon_change(y_post, treat, pretested, y_pre, data = absent,
+                           show_individuals = FALSE)
+  k <- which(vapply(p$layers, function(l) inherits(l$geom, "GeomPoint"), NA))
+  expect_identical(unique(ggplot2::layer_data(p, k)$colour), "#D55E00")
+  scale <- ggplot2::ggplot_build(p)$plot$scales$get_scales("colour")
+  expect_identical(as.character(scale$get_breaks()), "Treatment")
+  # The colours are set by condition, so options(ggplot2.discrete.colour),
+  # which gives colours by position, does not change them (row U2).
+  withr::local_options(ggplot2.discrete.colour = c("#000000", "#E69F00", "#56B4E9", "#009E73"))
+  expect_identical(drawn_colours(plot_solomon_change(y_post, treat, pretested, y_pre,
+                                                     data = solomon_example)),
+                   drawn_colours(full))
 })
 
 test_that("plot_solomon_change() keeps a pretested group with no pretests with several treatments (W7)", {
@@ -386,7 +374,7 @@ test_that("plot_solomon_change() keeps a pretested group with no pretests with s
                            control = "Control", data = d)
   # The pretested GS group, left out before, is drawn at posttest from its
   # observed posttests.
-  drawn <- p$data[p$data$group == "Pretested, GS", ]
+  drawn <- p$data[p$data$group == "Pretested GS", ]
   expect_identical(nrow(drawn), 1L)
   expect_identical(as.character(drawn$time), "Posttest")
   gs <- d$post_behavior[d$condition == "GS" & d$pretested == 1 & !is.na(d$post_behavior)]
@@ -394,24 +382,20 @@ test_that("plot_solomon_change() keeps a pretested group with no pretests with s
   expect_equal(drawn$mean, mean(gs))
   expect_equal(drawn$n, 23)
   expect_identical(as.character(drawn$condition), "GS")
-  expect_match(p$labels$caption, "Pretested, GS (n = 23) has no participant",
+  expect_match(p$labels$caption, "Pretested GS (n = 23) has no participant",
                fixed = TRUE)
   # The other pretested groups keep their trajectories.
   traced <- p$data[p$data$time == "Pretest", ]
-  expect_setequal(as.character(traced$group), c("Pretested, RP", "Pretested, Control"))
-  # Each condition has the colour plot_sensitization() gives it, under
-  # ggplot2's default scale and under options(ggplot2.discrete.colour).
-  fit <- fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
-                         control = "Control", data = mai2020)
-  expect_identical(drawn_colours(p, "condition"),
-                   drawn_colours(plot_sensitization(fit), "treatment"))
-  withr::local_options(ggplot2.discrete.colour = c("#000000", "#E69F00", "#56B4E9"))
-  p <- plot_solomon_change(post_behavior, condition, pretested, pre_behavior,
-                           control = "Control", data = d)
-  expect_identical(drawn_colours(p, "condition"),
-                   c(Control = "#000000", RP = "#E69F00", GS = "#56B4E9"))
-  expect_identical(drawn_colours(p, "condition"),
-                   drawn_colours(plot_sensitization(fit), "treatment"))
+  expect_setequal(as.character(traced$group), c("Pretested RP", "Pretested Control"))
+  # Each condition has the colour plot_solomon_means() gives it.
+  means <- plot_solomon_means(post_behavior, condition, pretested, control = "Control",
+                              data = mai2020)
+  arms <- data.frame(arm = as.character(means$layers[[1]]$data$arm),
+                     colour = ggplot2::layer_data(means, 1L)$colour)
+  arms <- unique(arms)
+  expect_identical(drawn_colours(p),
+                   stats::setNames(arms$colour, arms$arm)[c("Control", "GS", "RP")])
+  expect_identical(drawn_colours(p), c(Control = "#0072B2", GS = "#009E73", RP = "#D55E00"))
 })
 
 # ---- W8: vignette alt texts -------------------------------------------------
