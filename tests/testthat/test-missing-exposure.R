@@ -1,0 +1,573 @@
+# Participants left out of fit_solomon_glm() because the exposure is missing
+# (issue #206).
+#
+# The model leaves out a participant without an exposure, as before; the fit
+# now says so as it does for a missing covariate (issue #193;
+# test-missing-covariate.R): a classed warning,
+# `solomonR_missing_exposure_warning`; the counts `n_missing_exposure` (by
+# group) and `missing_exposure_also` (what else those participants lack); a
+# block in the print and the summary; and a sentence in the design statement
+# of report_solomon(). A pretested participant who lacks both the pretest
+# and the exposure gets a warning of their own,
+# `solomonR_missing_pretest_exposure_warning`, and is in
+# `missing_pretest_exposure_rows`. Every participant left out who has a
+# posttest is counted once. The estimates do not change; the records of issue
+# #206 compare a battery of calls with master (e33adfb).
+#
+# The counts and exposures are drawn once, with seeds 2060002 (four groups)
+# and 2060003 (six groups).
+
+me_na <- function(x, rows) {
+  x[rows] <- NA
+  x
+}
+
+# solomon_example with a count, an exposure, and two covariates. Its rows 1
+# to 30 are the pretested treatment group, 31 to 60 the pretested control
+# group, 61 to 90 the unpretested treatment group, and 91 to 120 the
+# unpretested control group.
+me_data <- function() {
+  d <- solomon_example
+  n <- nrow(d)
+  withr::with_seed(2060002, {
+    d$days <- round(stats::runif(n, 5, 15), 1)
+    d$visits <- stats::rpois(n, d$days * exp(-0.5 + 0.3 * d$treat + 0.02 * (d$y_post - 50)))
+    d$z <- round(stats::rnorm(n), 2)
+  })
+  d$g <- factor(rep(c("a", "b", "c"), length.out = n))
+  d
+}
+
+# mai2020 in the same columns, with the posttests it lacks filled in, so that
+# a test decides what is missing.
+me_six <- function() {
+  m <- mai2020
+  n <- nrow(m)
+  withr::with_seed(2060003, {
+    days <- round(stats::runif(n, 5, 15), 1)
+    out <- data.frame(
+      visits = stats::rpois(n, 0.4 * days), treat = m$condition, pretested = m$pretested,
+      y_pre = ifelse(m$pretested == 1L, round(stats::rnorm(n, 3), 1), NA), days = days,
+      z = round(stats::rnorm(n), 2)
+    )
+  })
+  out$g <- factor(rep(c("a", "b", "c"), length.out = n))
+  out
+}
+
+me_fit <- function(d, ...) {
+  fit_solomon_glm(visits, treat, pretested, y_pre, exposure = days, family = stats::poisson(),
+                  data = d, ...)
+}
+
+# The value of `expr`, and the classes and the messages of its warnings.
+me_capture <- function(expr) {
+  classes <- character(0)
+  messages <- character(0)
+  value <- withCallingHandlers(expr, warning = function(w) {
+    classes <<- c(classes, class(w)[1])
+    messages <<- c(messages, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
+  list(value = value, classes = classes, messages = stats::setNames(messages, classes))
+}
+
+# Printed output, or report sentences, as one line.
+me_flat <- function(x) gsub("\\s+", " ", paste(trimws(x), collapse = " "))
+me_print <- function(x) me_flat(utils::capture.output(print(x)))
+me_design <- function(fit, ...) me_flat(report_solomon(fit, ...)$design)
+me_results <- function(fit) me_flat(report_solomon(fit)$results)
+
+me_class <- "solomonR_missing_exposure_warning"
+me_both <- "solomonR_missing_pretest_exposure_warning"
+me_pre <- "solomonR_missing_pretest_warning"
+me_cov <- "solomonR_missing_covariate_warning"
+me_pre_cov <- "solomonR_missing_pretest_covariate_warning"
+me_elements <- c("n_missing_exposure", "missing_exposure_also", "missing_pretest_exposure_rows")
+me_groups <- c("pretested treatment", "pretested control", "unpretested treatment",
+               "unpretested control")
+me_counts <- function(n, groups = me_groups) stats::setNames(as.integer(n), groups)
+
+test_that("a missing exposure gives the classed warning, pretested or not", {
+  for (row in c(5, 65)) {
+    group <- if (row == 5) "pretested treatment" else "unpretested treatment"
+    for (value in c(NA, NaN)) {
+      d <- me_data()
+      d$days[row] <- value
+      expect_warning(me_fit(d), class = me_class)
+      r <- me_capture(me_fit(d))
+      expect_identical(r$classes, me_class)
+      expect_identical(r$messages[[me_class]], paste0(
+        "1 participant(s) who have a posttest and every other variable of the model are left ",
+        "out because the exposure is missing: 1 in the ", group, " group. Leaving them out ",
+        "assumes that whether the exposure is missing does not depend on the posttest, given ",
+        "the exposure and the other variables of the model. See \"Participants with a missing ",
+        "exposure\" in ?fit_solomon_glm."
+      ))
+      expect_identical(r$value$n_missing_exposure, me_counts(me_groups == group))
+      expect_length(r$value$missing_exposure_also, 0L)
+      expect_identical(r$value$missing_pretest_exposure_rows, integer(0))
+      expect_identical(stats::nobs(r$value$model), 119L)
+    }
+  }
+})
+
+test_that("nothing is said when no participant is lost to the exposure", {
+  quiet <- function(fit) {
+    expect_false(grepl("exposure (is|was) missing|missing exposure|the exposure", me_print(fit)))
+    expect_false(grepl("exposure", me_design(fit)))
+  }
+  r <- me_capture(me_fit(me_data()))
+  expect_identical(r$classes, character(0))
+  expect_identical(r$value$n_missing_exposure, me_counts(rep(0, 4)))
+  expect_length(r$value$missing_exposure_also, 0L)
+  expect_identical(r$value$missing_pretest_exposure_rows, integer(0))
+  quiet(r$value)
+
+  # A participant without a posttest is out whatever the exposure, with a
+  # pretest or without, and with a covariate or without.
+  d <- me_data()
+  rows <- c(5, 6, 7, 65, 66)
+  d$visits <- me_na(d$visits, rows)
+  d$days <- me_na(d$days, rows)
+  d$y_pre <- me_na(d$y_pre, 6)
+  d$z <- me_na(d$z, c(7, 66))
+  for (handling in c("drop", "indicator")) {
+    r <- me_capture(me_fit(d, covariates = "z", missing_pretest = handling))
+    expect_identical(r$classes, me_pre)
+    expect_identical(sum(r$value$n_missing_exposure), 0L)
+    expect_identical(r$value$missing_pretest_exposure_rows, integer(0))
+    quiet(r$value)
+  }
+
+  # Without an exposure, and without a pretest, the elements are NULL.
+  fit <- fit_solomon_glm(visits, treat, pretested, y_pre, family = stats::poisson(),
+                         data = me_data())
+  expect_true(all(me_elements %in% names(fit)))
+  expect_true(all(vapply(fit[me_elements], is.null, TRUE)))
+  expect_false(any(me_elements %in% names(summary(fit))))
+  d <- me_data()
+  d$days <- me_na(d$days, c(5, 65))
+  r <- me_capture(fit_solomon_glm(visits, treat, pretested, exposure = days,
+                                  family = stats::poisson(), data = d))
+  expect_identical(r$classes, me_class)
+  expect_identical(r$value$n_missing_exposure, me_counts(c(1, 0, 1, 0)))
+  expect_null(r$value$missing_pretest_exposure_rows)
+})
+
+test_that("an exposure that is 0, negative, or infinite stops the fit, as before", {
+  for (value in c(0, -1, -Inf)) {
+    d <- me_data()
+    d$days[5] <- value
+    expect_error(me_fit(d), "`exposure` must contain positive numbers", fixed = TRUE)
+  }
+  d$days[5] <- Inf
+  expect_error(suppressWarnings(me_fit(d)))
+})
+
+# What each participant left out is counted under, worked out for one
+# participant at a time from what is missing (`lacks`, a logical vector named
+# posttest, pretest, covariate, and exposure). NA for one without a
+# posttest, who is not counted, and for one in the model.
+me_reference <- function(lacks, handling) {
+  if (lacks[["posttest"]]) return(NA_character_)
+  if (lacks[["pretest"]] && handling == "drop") {
+    if (lacks[["exposure"]]) return("pretest and exposure")
+    if (lacks[["covariate"]]) return("pretest and covariate")
+    return("pretest")
+  }
+  if (lacks[["exposure"]]) return("exposure")
+  if (lacks[["covariate"]]) return("covariate")
+  NA_character_
+}
+
+test_that("every combination of missing values is counted once, in either design", {
+  # Every one of the 16 combinations in a pretested group, and of the 8 in
+  # an unpretested one, twice each: once in a treatment group and once in the
+  # control group.
+  patterns <- as.matrix(expand.grid(posttest = c(FALSE, TRUE), pretest = c(FALSE, TRUE),
+                                    covariate = c(FALSE, TRUE), exposure = c(FALSE, TRUE)))
+  for (six in c(FALSE, TRUE)) {
+    d <- if (six) me_six() else me_data()
+    arms <- if (six) c("RP", "Control") else c(1L, 0L)
+    lacks <- matrix(FALSE, nrow(d), 4L, dimnames = list(NULL, colnames(patterns)))
+    for (arm in arms) {
+      pre <- which(d$pretested == 1L & d$treat == arm)
+      lacks[pre[seq_len(16)], ] <- patterns
+      un <- which(d$pretested == 0L & d$treat == arm)
+      lacks[un[seq_len(8)], ] <- patterns[!patterns[, "pretest"], ]
+    }
+    d$visits[lacks[, "posttest"]] <- NA
+    d$y_pre[lacks[, "pretest"]] <- NA
+    d$z[lacks[, "covariate"]] <- NA
+    d$days[lacks[, "exposure"]] <- NA
+    group <- paste(ifelse(d$pretested == 1L, "pretested", "unpretested"),
+                   if (six) d$treat else ifelse(d$treat == 1L, "treatment", "control"))
+    groups <- if (six) {
+      paste(rep(c("pretested", "unpretested"), each = 3), c("RP", "GS", "Control"))
+    } else {
+      me_groups
+    }
+    for (handling in c("drop", "indicator")) {
+      kind <- apply(lacks, 1, me_reference, handling = handling)
+      by_group <- function(what) {
+        me_counts(vapply(groups, function(g) sum(kind %in% what & group == g), 0L), groups)
+      }
+      r <- me_capture(me_fit(d, covariates = c("z", "g"), control = if (six) "Control",
+                             missing_pretest = handling, robust = "none"))
+      fit <- r$value
+      info <- paste(if (six) "six groups" else "four groups", handling)
+      expect_identical(fit$n_missing_exposure, by_group("exposure"), info = info)
+      expect_identical(fit$n_missing_covariate, by_group("covariate"), info = info)
+      counted <- sum(fit$n_missing_exposure) + sum(fit$n_missing_covariate)
+      both <- which(lacks[, "pretest"] & lacks[, "exposure"] & !lacks[, "posttest"])
+      expect_identical(fit$missing_pretest_exposure_rows, both, info = info)
+      if (handling == "drop") {
+        expect_identical(fit$missing_pretest_covariate_rows,
+                         which(kind %in% "pretest and covariate"), info = info)
+        expect_identical(both, which(kind %in% "pretest and exposure"), info = info)
+        expect_identical(sum(fit$n_missing_pretest), sum(kind %in% "pretest"), info = info)
+        expect_identical(.n_dropped_for_pretest(fit),
+                         sum(startsWith(kind, "pretest"), na.rm = TRUE), info = info)
+        counted <- counted + .n_dropped_for_pretest(fit)
+      } else {
+        expect_identical(.n_dropped_for_pretest(fit), 0L, info = info)
+      }
+      # Together the counts are the participants with a posttest who are not
+      # in the model.
+      expect_identical(counted, sum(!is.na(d$visits)) - stats::nobs(fit$model), info = info)
+      # What those counted under the exposure lack as well.
+      also <- colSums(lacks[kind %in% "exposure", c("pretest", "covariate"), drop = FALSE])
+      also <- also[also > 0]
+      expect_identical(fit$missing_exposure_also,
+                       stats::setNames(as.integer(also), names(also)), info = info)
+      expect_identical(r$classes, c(me_pre, me_cov, me_pre_cov, me_class, me_both), info = info)
+      # The numbers in the warnings are those of the result.
+      expect_match(r$messages[[me_class]],
+                   sprintf("^%d participant", sum(kind %in% "exposure")), info = info)
+      expect_match(r$messages[[me_cov]],
+                   sprintf("^%d participant", sum(kind %in% "covariate")), info = info)
+    }
+  }
+})
+
+test_that("what else those participants lack is said in the warning, the print, and the report", {
+  # Participants 5 and 6 lack the pretest and the exposure, 7 a covariate and
+  # the exposure, 8 all three, and 65 the exposure only.
+  d <- me_data()
+  d$y_pre <- me_na(d$y_pre, c(5, 6, 8))
+  d$z <- me_na(d$z, c(7, 8))
+  d$days <- me_na(d$days, c(5, 6, 7, 8, 65))
+  r <- me_capture(me_fit(d, covariates = "z", missing_pretest = "indicator"))
+  expect_identical(r$value$missing_exposure_also, c(pretest = 3L, covariate = 2L))
+  expect_match(r$messages[[me_class]], paste0(
+    "^5 participant\\(s\\) who have a posttest and every other variable of the model \\(but, for ",
+    "3 of them, the pretest and, for 2 of them, a covariate\\) are left out because the ",
+    "exposure is missing: 4 in the pretested treatment group and 1 in the unpretested ",
+    "treatment group\\."))
+  expect_match(r$messages[[me_class]], paste(
+    "Those who lack a covariate as well are counted here, not among the participants left out",
+    "for a missing covariate."), fixed = TRUE)
+  for (out in list(me_print(r$value), me_print(summary(r$value)))) {
+    expect_match(out, paste(
+      "Participants left out for a missing exposure 5 participants who had a posttest and every",
+      "other variable of the model (but, for 3 of them, the pretest and, for 2 of them, a",
+      "covariate) were left out because the exposure was missing: 4 in the pretested treatment",
+      "group and 1 in the unpretested treatment group. Leaving them out assumes"), fixed = TRUE)
+  }
+  expect_match(me_design(r$value), paste(
+    "In addition, 5 participants who had a posttest were not analyzed because the exposure was",
+    "missing (3 lacked the pretest and 2 lacked a covariate as well): 4 in the pretested",
+    "treatment group and 1 in the unpretested treatment group."), fixed = TRUE)
+  # No one lacks a covariate alone, so nothing is said of a missing one.
+  expect_false(me_cov %in% r$classes)
+
+  # Under "drop" only 7 and 65 are counted here.
+  r <- me_capture(me_fit(d, covariates = "z"))
+  expect_identical(r$value$missing_exposure_also, c(covariate = 1L))
+  expect_match(r$messages[[me_class]], "^2 participant.*model \\(but, for 1 of them, a covariate\\) are")
+  expect_match(me_design(r$value), paste(
+    "In addition, 2 participants who had a posttest were not analyzed because the exposure was",
+    "missing (1 lacked a covariate as well): 1 in the pretested treatment group and 1 in the",
+    "unpretested treatment group. Leaving them out assumes that whether the exposure is missing",
+    "does not depend on the posttest, given the exposure and the other variables of the model.",
+    "In addition, 3 pretested participants who had a posttest but lacked both the pretest and",
+    "the exposure were not analyzed."), fixed = TRUE)
+
+  # Without a covariate missing, neither is mentioned.
+  d <- me_data()
+  d$days <- me_na(d$days, 65)
+  r <- me_capture(me_fit(d, covariates = "z"))
+  expect_false(grepl("covariate", r$messages[[me_class]]))
+  expect_match(me_design(r$value), "because the exposure was missing: 1 in", fixed = TRUE)
+})
+
+test_that("a pretested participant lacking the pretest and the exposure is named by row", {
+  see <- "See \"Participants with a missing exposure\" in ?fit_solomon_glm."
+  where <- c(
+    drop = paste(
+      "Under missing_pretest = \"drop\", observing the exposure would not bring them into the",
+      "model, so the warning on missing pretests counts them, and they are not counted among",
+      "the participants left out for a missing exposure."),
+    indicator = paste(
+      "Under missing_pretest = \"indicator\", the missing pretest alone would not keep them out,",
+      "so they are counted among the participants left out for a missing exposure, not among",
+      "those the indicator keeps.")
+  )
+  for (handling in names(where)) {
+    d <- me_data()
+    d$y_pre <- me_na(d$y_pre, 5)
+    d$days <- me_na(d$days, 5)
+    r <- me_capture(me_fit(d, missing_pretest = handling))
+    expect_identical(r$classes, c(me_pre, if (handling == "indicator") me_class, me_both))
+    expect_identical(r$messages[[me_both]], paste(
+      "Participant 5 (row number of the data) is missing both the pretest and the exposure: 1",
+      "in the pretested treatment group. This participant has a posttest but is left out of the",
+      "model.", where[[handling]], see))
+    # A covariate as well, for the only one and for one of two.
+    d$z <- me_na(d$z, 5)
+    r <- me_capture(me_fit(d, covariates = "z", missing_pretest = handling))
+    expect_match(r$messages[[me_both]],
+                 "the pretest and the exposure, and a covariate as well: 1 in", fixed = TRUE)
+    expect_false(me_pre_cov %in% r$classes)
+    d$y_pre <- me_na(d$y_pre, 40)
+    d$days <- me_na(d$days, 40)
+    r <- me_capture(me_fit(d, covariates = "z", missing_pretest = handling))
+    expect_identical(r$messages[[me_both]], paste(
+      "Participants 5, 40 (row numbers of the data) are missing both the pretest and the",
+      "exposure (and 1 of them a covariate as well): 1 in the pretested treatment group and 1",
+      "in the pretested control group. They have a posttest but are left out of the model.",
+      where[[handling]], see))
+  }
+})
+
+test_that("the print, the summary, and the report give the numbers", {
+  d <- me_data()
+  d$days <- me_na(d$days, c(5, 65, 66))
+  fit <- suppressWarnings(me_fit(d))
+  for (x in list(fit, summary(fit))) {
+    out <- utils::capture.output(print(x))
+    at <- match("Participants left out for a missing exposure", out)
+    expect_false(is.na(at))
+    expect_identical(out[at - 1L], "")
+    expect_identical(me_flat(out[-seq_len(at)]), paste(
+      "3 participants who had a posttest and every other variable of the model were left out",
+      "because the exposure was missing: 1 in the pretested treatment group and 2 in the",
+      "unpretested treatment group. Leaving them out assumes that whether the exposure is",
+      "missing does not depend on the posttest, given the exposure and the other variables of",
+      "the model. See \"Participants with a missing exposure\" in ?fit_solomon_glm."))
+  }
+  rep <- report_solomon(fit, design = list(randomized = rep(30, 4)))
+  expect_match(rep$design[2], paste(
+    "^In addition, 3 participants who had a posttest were not analyzed because the exposure was",
+    "missing: 1 in the pretested treatment group and 2 in the unpretested treatment group\\."))
+  expect_match(rep$design[3], "^Of 30, 30, 30, and 30 participants assigned")
+
+  # One participant, and after those left out for a covariate.
+  d <- me_data()
+  d$days <- me_na(d$days, 65)
+  d$z <- me_na(d$z, 5)
+  fit <- suppressWarnings(me_fit(d, covariates = "z"))
+  expect_match(me_print(fit), paste(
+    "Participants left out for a missing exposure 1 participant who had a posttest and every",
+    "other variable of the model was left out because the exposure was missing: 1 in the",
+    "unpretested treatment group."), fixed = TRUE)
+  expect_match(me_print(fit),
+               "Participants left out for a missing covariate .* Participants left out for a missing exposure")
+  rep <- report_solomon(fit)
+  expect_match(rep$design[2], "^In addition, 1 participant who had .* because a covariate was missing")
+  expect_match(rep$design[3], "^In addition, 1 participant who had a posttest was not analyzed because the exposure was missing: 1 in")
+})
+
+test_that("those the pretest and the exposure keep out are in the counts of missing pretests", {
+  # 9 lacks the pretest only, 5 and 40 the pretest and the exposure, and 41
+  # the pretest and a covariate. 2 lacks the posttest.
+  d <- me_data()
+  d$visits <- me_na(d$visits, 2)
+  d$y_pre <- me_na(d$y_pre, c(5, 9, 40, 41))
+  d$days <- me_na(d$days, c(5, 40))
+  d$z <- me_na(d$z, 41)
+  fit <- suppressWarnings(me_fit(d, covariates = "z", sensitization_contrast = "unadjusted"))
+  expect_identical(.n_dropped_for_pretest(fit), 4L)
+  expect_identical(.n_dropped_for_pretest(summary(fit)), 4L)
+  marginal <- suppressWarnings(marginal_solomon(fit))
+  expect_identical(.n_dropped_for_pretest(marginal), 4L)
+  text <- "dropped (missing_pretest = \"drop\"), as were 3 more who also lacked a covariate (1) or the exposure (2)."
+  for (out in list(me_print(fit), me_print(summary(fit)), me_print(marginal))) {
+    expect_match(out, text, fixed = TRUE)
+    expect_match(out, "that the 4 participants dropped for a missing pretest would have had",
+                 fixed = TRUE)
+  }
+  expect_match(me_results(fit), paste(
+    "(1: 1 in the treatment condition; and 1 who also lacked a covariate and 2 who also lacked",
+    "the exposure)"), fixed = TRUE)
+
+  # Without the one who lacks a covariate.
+  d$z <- me_data()$z
+  d$y_pre[41] <- 50
+  fit <- suppressWarnings(me_fit(d, covariates = "z"))
+  expect_match(me_print(fit), "as were 2 more who also lacked the exposure.", fixed = TRUE)
+  expect_match(me_results(fit), "; and 2 who also lacked the exposure)", fixed = TRUE)
+
+  # Without the one who lacks the pretest only.
+  d$y_pre[9] <- 50
+  fit <- suppressWarnings(me_fit(d))
+  expect_match(me_print(fit), paste(
+    "Pretested participants without a pretest 2 pretested participants had a posttest but",
+    "lacked both the pretest and the exposure and were dropped (missing_pretest = \"drop\")."),
+    fixed = TRUE)
+  expect_match(me_print(fit), "\"indicator\" would not keep them, because they lack the exposure.",
+               fixed = TRUE)
+  # No one is counted under the exposure, and the design statement names
+  # the two all the same.
+  expect_identical(sum(fit$n_missing_exposure), 0L)
+  expect_match(me_design(fit), paste(
+    "In addition, 2 pretested participants who had a posttest but lacked both the pretest and",
+    "the exposure were not analyzed."), fixed = TRUE)
+  d$y_pre[41] <- NA
+  d$z[41] <- NA
+  fit <- suppressWarnings(me_fit(d, covariates = "z"))
+  expect_match(me_print(fit), paste(
+    "3 pretested participants had a posttest but lacked both the pretest and a covariate (1) or",
+    "the exposure (2) and were dropped"), fixed = TRUE)
+  expect_match(me_print(fit), "because they lack a covariate or the exposure.", fixed = TRUE)
+})
+
+test_that("the unadjusted Pretest x Treatment has its own assumption", {
+  d <- me_data()
+  d$days <- me_na(d$days, c(5, 65))
+  sentence <- paste("For Pretest x Treatment, whose model has no pretest, it also assumes that",
+                    "whether the exposure is missing does not depend on the pretest.")
+  for (contrast in c("adjusted", "unadjusted")) {
+    r <- me_capture(me_fit(d, sensitization_contrast = contrast))
+    for (text in c(r$messages[[me_class]], me_print(r$value), me_print(summary(r$value)),
+                   me_design(r$value))) {
+      expect_identical(grepl(sentence, text, fixed = TRUE), contrast == "unadjusted")
+    }
+  }
+})
+
+test_that("the sections on missing posttests and on the pretest center count a missing exposure", {
+  # 2 and 91 lack the posttest, 5 the exposure, and 65 the exposure.
+  d <- me_data()
+  d$visits <- me_na(d$visits, c(2, 91))
+  d$days <- me_na(d$days, c(5, 65))
+  fit <- suppressWarnings(me_fit(d))
+  g <- fit$sensitization_check$groups
+  g <- g[order(-g$pretested, g$condition != "treatment"), ]
+  expect_identical(as.integer(g$n), rep(30L, 4))
+  expect_identical(as.integer(g$posttest_missing), c(1L, 0L, 0L, 1L))
+  expect_identical(as.integer(g$n - g$analyzed - g$posttest_missing),
+                   unname(fit$n_missing_exposure))
+  out <- me_print(fit)
+  expect_match(out, "Posttests missing by group: pretested treated 1 of 30 (3%), pretested control 0 of 30 (0%), unpretested treated 0 of 30 (0%), unpretested control 1 of 30 (3%)",
+               fixed = TRUE)
+  expect_match(out, "(60 participants, 2 not analyzed, 1 of them without a posttest)", fixed = TRUE)
+  # The unpretested participant without an exposure is outside the model, so
+  # the unpretested groups are not complete.
+  d$visits[91] <- 3
+  fit <- suppressWarnings(me_fit(d))
+  expect_false(fit$sensitization_check$unpretested_complete)
+  expect_match(me_print(fit), "The data cannot tell which holds", fixed = TRUE)
+  expect_match(me_print(fit), "Missing posttests and the pretest effects", fixed = TRUE)
+
+  # marginal_solomon(): the participant without an exposure is in the
+  # "observed" set, and the shift is that of the participants analyzed.
+  marginal <- suppressWarnings(marginal_solomon(fit))
+  expect_identical(marginal$standardized[c("analyzed", "observed", "no_outcome")],
+                   c(analyzed = 58L, observed = 60L, no_outcome = 1L))
+  shift <- mean(d$y_pre[setdiff(1:30, c(2, 5))]) - mean(d$y_pre[1:30])
+  expect_match(me_print(marginal), sprintf(paste(
+    "Selection shift of the pretested arms (the analyzed participants' mean pretest minus every",
+    "observed pretest's): %.2f in the treated arm"), shift), fixed = TRUE)
+  d$days <- me_data()$days
+  marginal <- marginal_solomon(me_fit(d))
+  expect_match(me_print(marginal), "(completers' mean pretest minus every observed pretest's)",
+               fixed = TRUE)
+  expect_false("missing_exposure" %in% names(marginal$sensitization_check))
+})
+
+test_that("the results are those of the participants analyzed", {
+  d <- me_data()
+  d$days <- me_na(d$days, c(5, 65))
+  fit <- suppressWarnings(me_fit(d, covariates = "z"))
+  sub <- me_fit(d[-c(5, 65), ], covariates = "z")
+  expect_equal(fit$effects, sub$effects, tolerance = 1e-10)
+  expect_equal(fit$coefficients, sub$coefficients, tolerance = 1e-10)
+  # The functions that take a fit give no warning of their own on it.
+  p <- expect_no_warning(perm_solomon(fit, reps = 49, seed = 1))
+  expect_equal(p$p_perm, perm_solomon(sub, reps = 49, seed = 1)$p_perm)
+  e <- expect_no_warning(equivalence_solomon(fit, bounds = c(-1, 1)))
+  expect_equal(e$p.value, equivalence_solomon(sub, bounds = c(-1, 1))$p.value, tolerance = 1e-10)
+  m <- expect_no_warning(marginal_solomon(fit))
+  expect_equal(m$effects, marginal_solomon(sub)$effects, tolerance = 1e-10)
+  f <- expect_no_warning(plot_sensitization(fit))
+  drawn <- function(p) ggplot2::ggplot_build(p)$data[[1]]
+  expect_equal(drawn(f), drawn(plot_sensitization(sub)), tolerance = 1e-10)
+})
+
+test_that("with several treatments, the same is said, by the conditions", {
+  d <- me_six()
+  pre <- which(d$pretested == 1L & d$treat == "RP")
+  un <- which(d$pretested == 0L & d$treat == "GS")
+  control <- which(d$pretested == 1L & d$treat == "Control")
+  d$days <- me_na(d$days, c(pre[1], un[1:2], control[1]))
+  d$y_pre <- me_na(d$y_pre, control[1])
+  groups <- paste(rep(c("pretested", "unpretested"), each = 3), c("RP", "GS", "Control"))
+  for (handling in c("drop", "indicator")) {
+    r <- me_capture(me_fit(d, control = "Control", missing_pretest = handling))
+    fit <- r$value
+    expect_s3_class(fit, "solomon_ngroup")
+    kept <- as.integer(handling == "indicator")
+    expect_identical(r$classes, c(me_pre, me_class, me_both))
+    expect_identical(fit$n_missing_exposure, me_counts(c(1, 0, kept, 0, 2, 0), groups))
+    expect_identical(fit$missing_pretest_exposure_rows, control[1])
+    expect_match(r$messages[[me_both]], "the exposure: 1 in the pretested Control group.",
+                 fixed = TRUE)
+    named <- if (handling == "drop") {
+      "1 in the pretested RP group and 2 in the unpretested GS group"
+    } else {
+      "1 in the pretested RP group, 1 in the pretested Control group, and 2 in the unpretested GS group"
+    }
+    expect_match(r$messages[[me_class]], paste0("missing: ", named, "."), fixed = TRUE)
+    expect_match(me_print(fit), paste0("Participants left out for a missing exposure ", 3L + kept,
+                                       " participants"), fixed = TRUE)
+    expect_match(me_design(fit), sprintf(
+      "In addition, %d participants who had a posttest were not analyzed because the exposure was missing",
+      3L + kept), fixed = TRUE)
+    expect_match(me_design(fit), paste0(": ", named, "."), fixed = TRUE)
+    expect_identical(grepl("In addition, 1 pretested participant who had a posttest but lacked both the pretest and the exposure was not analyzed.",
+                           me_design(fit), fixed = TRUE), handling == "drop")
+  }
+  # The assumption of the unadjusted Pretest x Condition.
+  for (contrast in c("adjusted", "unadjusted")) {
+    r <- me_capture(me_fit(d, control = "Control", sensitization_contrast = contrast))
+    for (text in c(r$messages[[me_class]], me_print(r$value), me_design(r$value))) {
+      expect_identical(grepl("whether the exposure is missing does not depend on the pretest", text,
+                             fixed = TRUE), contrast == "unadjusted")
+    }
+  }
+})
+
+test_that("the groups are named as in the design statement, whatever the conditions are called", {
+  d <- me_data()
+  d$treat <- ifelse(d$treat == 1L, "drug", "placebo")
+  d$days <- me_na(d$days, c(5, 95))
+  r <- me_capture(me_fit(d, control = "placebo"))
+  expect_identical(r$value$n_missing_exposure, me_counts(c(1, 0, 0, 1)))
+  expect_match(r$messages[[me_class]],
+               "1 in the pretested treatment group and 1 in the unpretested control group.",
+               fixed = TRUE)
+})
+
+test_that("a warning comes before any fit, whatever the family", {
+  # Every exposure of a group is missing: the warning, and then the error.
+  d <- me_data()
+  d$days <- me_na(d$days, 1:30)
+  expect_warning(expect_error(me_fit(d), "pretested treatment|estimate"), class = me_class)
+  d <- me_data()
+  d$days <- me_na(d$days, 5)
+  r <- me_capture(fit_solomon_glm(visits, treat, pretested, y_pre, exposure = days,
+                                  family = "negative_binomial", data = d))
+  expect_identical(r$classes[1], me_class)
+})
