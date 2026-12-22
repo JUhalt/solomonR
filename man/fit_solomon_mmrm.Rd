@@ -113,7 +113,9 @@ each pretested arm, with \code{shift_se}), \code{groups} (each group's
 participants, those \code{analyzed}, and those without any posttest,
 \code{posttest_missing}), \code{tests} (Fisher's test of loss, no posttest at
 any occasion, by treatment condition, and the Wald test of equal
-shifts, as descriptions), \code{missing}, \code{bias_reason} (\code{NULL};
+shifts, as descriptions), \code{missing}, \code{unpretested_complete} (whether
+every unpretested participant has a posttest at every occasion),
+\code{bias_reason} (\code{NULL};
 \code{"no_pretested_dropouts"} when no pretested participant lacks every
 posttest while a posttest is missing at some occasion, so that the
 dropouts' rows may have been removed; or

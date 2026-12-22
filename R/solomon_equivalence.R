@@ -71,7 +71,9 @@
 #' @section Inference:
 #' Each one-sided test uses the estimate, standard error, and reference
 #' distribution of the fitted model: t with the model's degrees of freedom for
-#' [fit_solomon_glm()] (Satterthwaite degrees of freedom with CR2); for
+#' [fit_solomon_glm()] (Satterthwaite degrees of freedom with CR2; for
+#' Pretest x Treatment with `sensitization_contrast = "unadjusted"`, all three
+#' are those of the model without the pretest); for
 #' [fit_solomon_ml()], t with residual or Welch-Satterthwaite degrees of
 #' freedom (Satterthwaite, 1946; Welch, 1947) under its default Satterthwaite
 #' inference, or the normal
@@ -343,7 +345,7 @@ equivalence_solomon <- function(
       inference = if (inherits(fit, "solomon_ml")) {
         .ml_inference_label(fit)
       } else {
-        .solomon_vcov_label(fit)
+        .solomon_vcov_label(fit, contrast)
       }
     ),
     result
@@ -486,7 +488,7 @@ print.solomon_equivalence <- function(x, digits = 3, ...) {
   cat("Contrast: ", x$contrast, switch(
     if (is.null(x$sensitization_contrast)) "none" else x$sensitization_contrast,
     adjusted = ", adjusted for the pretest",
-    unadjusted = ", unadjusted 2 x 2 (sensitization_contrast = \"unadjusted\")",
+    unadjusted = ", unadjusted for the pretest (sensitization_contrast = \"unadjusted\")",
     ""
   ), "\n", sep = "")
   if (!is.null(x$comparison)) {

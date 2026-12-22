@@ -52,12 +52,6 @@
           Journal of Econometrics, 29(3), 305–325.
           https://doi.org/10.1016/0304-4076(85)90158-7
       
-      Moher, D., Hopewell, S., Schulz, K. F., Montori, V., Gøtzsche, P. C.,
-          Devereaux, P. J., Elbourne, D., Egger, M., & Altman, D. G. (2010).
-          CONSORT 2010 explanation and elaboration: Updated guidelines for
-          reporting parallel group randomised trials. BMJ, 340, Article c869.
-          https://doi.org/10.1136/bmj.c869
-      
       Newman, I., Benz, C., & Williams, J. D. (1990). Alternatives in analyzing the
           Solomon four group design. Multiple Linear Regression Viewpoints, 17(2),
           91–103. https://ojs.lib.ua.edu/glmj/article/view/125

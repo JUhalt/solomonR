@@ -44,6 +44,7 @@ summary.solomon_glm <- function(object, digits = 3, ...) {
   if (!is.null(object$n_missing_covariate)) {
     res$n_missing_covariate <- object$n_missing_covariate
     res$missing_covariates <- object$missing_covariates
+    res$missing_pretest_covariate_rows <- object$missing_pretest_covariate_rows
   }
   class(res) <- "summary.solomon_glm"
   res

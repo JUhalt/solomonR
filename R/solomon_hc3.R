@@ -110,7 +110,10 @@
 # `missing_pretest = "indicator"` keeps do (issue #142). `indicator` says
 # that one of them is the single pretested participant kept without a
 # pretest, whom the indicator fits exactly; that cause is then named first.
-.warn_hc3_leverage <- function(rows, pretest, covariates, indicator = FALSE) {
+# `unadjusted` names the results that come from the model without the
+# pretest, when no participant is at leverage 1 there (issue #143).
+.warn_hc3_leverage <- function(rows, pretest, covariates, indicator = FALSE,
+                               unadjusted = NULL) {
   shown <- if (length(rows) > 10L) {
     c(rows[1:10], sprintf("and %d more", length(rows) - 10L))
   } else {
@@ -147,7 +150,10 @@
       if (one) "this participant" else "each of them", " exactly. ",
       if (length(causes)) paste0("Likely cause: ", paste(causes, collapse = ", or "), ". "),
       "Those estimates have NA standard errors, tests, and intervals; the others ",
-      "keep theirs. Use `robust = \"none\"` for model-based standard errors, which ",
+      "keep theirs", if (length(unadjusted)) {
+        paste0(", and so ", if (grepl(" and ", unadjusted)) "do " else "does ", unadjusted,
+               ", from the model without the pretest, where no leverage is 1")
+      }, ". Use `robust = \"none\"` for model-based standard errors, which ",
       "are defined."
     ), call = NULL)
   ))

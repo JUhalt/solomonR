@@ -57,7 +57,10 @@
 #'   tipping-point sensitivity analysis (White et al., 2011), and the
 #'   checks run before the model. The population and the missing-data
 #'   assumption are stated for the treatment contrasts, and those of the
-#'   pretest effects, which depend on `pretest_center`, separately.
+#'   pretest effects, which depend on `pretest_center`, separately. The
+#'   assumption stated for the treatment contrasts, missingness at random,
+#'   is not that of an unadjusted Pretest x Treatment, which the plan
+#'   states apart (see "Which Pretest x Treatment is primary").
 #' - **Deviations** (item 25). A section for recording departures from the
 #'   plan, which are to be reported with the results (Nosek et al., 2018, p.
 #'   2602).
@@ -97,7 +100,10 @@
 #'   `tipping_point_solomon(..., contrast = "Pretest x Treatment", groups =
 #'   4)` (experimental), beside the sensitization-specific one that shifts
 #'   the pretested treatment group alone (`groups = 1`); the two address
-#'   different departures, and both are reported.
+#'   different departures, and both are reported. [tipping_point_solomon()]
+#'   imputes with the pretest, so its analyses are of the adjusted contrast:
+#'   with an unadjusted primary contrast the plan says so, and leaves a
+#'   place for an analysis of that contrast's own assumption.
 #'
 #' The choice is made before the data are seen, and no test of the data
 #' changes it.
@@ -153,10 +159,13 @@
 #'   that [fit_solomon_mmrm()] excludes them, whatever this says.
 #' @param sensitization_contrast Which Pretest x Treatment contrast is
 #'   primary (issue #143): `"adjusted"` for the pretest (the default) or
-#'   `"unadjusted"`, the 2 x 2 analysis of the posttests, as in
+#'   `"unadjusted"`, from the same model without the pretest (without
+#'   covariates, the 2 x 2 analysis of the posttests), as in
 #'   [fit_solomon_glm()]; see "Pretest x Treatment when posttests are
 #'   missing" there. The plan writes the fit's call with it and states the
 #'   item described under "Which Pretest x Treatment is primary".
+#'   [report_solomon()] stops when the plan and the fit name different
+#'   contrasts.
 #'
 #' @return An object of class `solomon_analysis_plan`, a list with:
 #'   - `text`: the lines of the plan, in Markdown.
@@ -324,11 +333,12 @@ analysis_plan_solomon <- function(plan = NULL,
   # How pretested participants who have a posttest but no pretest are
   # handled, and what that assumes (issue #142). fit_solomon_mmrm() excludes
   # them, whatever `missing_pretest` says.
-  dropped_assumes <- "For the pretest effects, that assumes that, in each pretested group, they would have had the same mean posttest as those with a pretest."
+  unadjusted <- sensitization_contrast == "unadjusted"
+  dropped_assumes <- sprintf("For the pretest effects%s, that assumes that, in each pretested group, they would have had the same mean posttest as those with a pretest.", if (unadjusted) " and the unadjusted Pretest x Treatment contrast" else "")
   missing_text <- if (longitudinal) {
     paste("Missing pretests among pretested participants are not imputed: a pretested participant without a pretest is excluded from the mixed model.", dropped_assumes)
   } else if (missing_pretest == "indicator") {
-    "Missing pretests among pretested participants are not imputed: those who have a posttest are kept by the missing-indicator method (`missing_pretest = \"indicator\"`; Groenwold et al., 2012), with their centered pretest set to 0 and an indicator that marks them. That assumes that losing the pretest does not depend on the treatment condition, and the pretest effects then describe all the pretested participants analyzed. The pretest effects with these participants dropped are reported beside them."
+    paste0("Missing pretests among pretested participants are not imputed: those who have a posttest are kept by the missing-indicator method (`missing_pretest = \"indicator\"`; Groenwold et al., 2012), with their centered pretest set to 0 and an indicator that marks them. That assumes that losing the pretest does not depend on the treatment condition, and the pretest effects then describe all the pretested participants analyzed. ", if (unadjusted) "The unadjusted Pretest x Treatment contrast, whose model has no pretest, does not need that assumption. " else "", "The pretest effects with these participants dropped are reported beside them.")
   } else {
     paste("Missing pretests among pretested participants are not imputed: those who have a posttest are left out of the model (`missing_pretest = \"drop\"`).", dropped_assumes, "The pretest effects with them kept by the missing-indicator method (`missing_pretest = \"indicator\"`; Groenwold et al., 2012) are reported beside them.")
   }
@@ -393,18 +403,40 @@ analysis_plan_solomon <- function(plan = NULL,
   } else {
     paste(.solomon_group_labels[sort(tipping_groups)], collapse = ", ")
   }
+  # The unadjusted Pretest x Treatment is not a contrast of the model that
+  # gives the treatment effects (issue #143).
+  sens_contrast <- if (unadjusted) {
+    "the unadjusted Pretest x Treatment contrast, from the model without the pretest,"
+  } else {
+    "the Pretest x Treatment contrast from the same model,"
+  }
   sens_analysis <- switch(
     sensitization,
-    test = sprintf("H2 is tested with the Pretest x Treatment contrast from the same model, two-sided at alpha = %s.", alpha_txt),
-    equivalence = sprintf("H2 is tested with two one-sided tests of the Pretest x Treatment contrast against -%s and %s, each at alpha = %s: `equivalence_solomon(fit, bounds = %s)` (Schuirmann, 1987; Lakens, 2017). Sensitization is called negligible only if both one-sided tests reject.", format(equivalence_bound), format(equivalence_bound), alpha_txt, format(equivalence_bound)),
-    larger_pretested = sprintf("H2 is tested with the Pretest x Treatment contrast from the same model, one-sided at alpha = %s in the predicted direction.", alpha_txt),
-    smaller_pretested = sprintf("H2 is tested with the Pretest x Treatment contrast from the same model, one-sided at alpha = %s in the predicted direction.", alpha_txt),
+    test = sprintf("H2 is tested with %s two-sided at alpha = %s.", sens_contrast, alpha_txt),
+    equivalence = sprintf(paste("H2 is tested with two one-sided tests of the", if (unadjusted) "unadjusted Pretest x Treatment contrast, from the model without the pretest," else "Pretest x Treatment contrast", "against -%s and %s, each at alpha = %s: `equivalence_solomon(fit, bounds = %s)` (Schuirmann, 1987; Lakens, 2017). Sensitization is called negligible only if both one-sided tests reject."), format(equivalence_bound), format(equivalence_bound), alpha_txt, format(equivalence_bound)),
+    larger_pretested = sprintf("H2 is tested with %s one-sided at alpha = %s in the predicted direction.", sens_contrast, alpha_txt),
+    smaller_pretested = sprintf("H2 is tested with %s one-sided at alpha = %s in the predicted direction.", sens_contrast, alpha_txt),
     exploratory = "The Pretest x Treatment contrast is reported with its confidence interval as an exploratory result."
   )
   h1_test <- if (direction == "two-sided") {
     sprintf("H1 is tested with the average treatment effect, two-sided at alpha = %s.", alpha_txt)
   } else {
     sprintf("H1 is tested with the average treatment effect at alpha = %s: [two-sided, or one-sided in the predicted direction].", alpha_txt)
+  }
+  # Missingness at random given the pretest is the assumption of the
+  # contrasts adjusted for the pretest, and the tipping-point analyses,
+  # which impute with the pretest, examine those (issue #143). The unadjusted
+  # Pretest x Treatment rests on the assumption its item states.
+  plan_contrasts <- if (unadjusted) {
+    "the treatment effects and the adjusted Pretest x Treatment contrast,"
+  } else {
+    "the treatment contrasts,"
+  }
+  unadjusted_assumes <- "The primary Pretest x Treatment contrast, unadjusted for the pretest, does not rest on that assumption but on the one stated with it above."
+  tipping_changes <- if (unadjusted && sens_confirmatory) {
+    "the conclusion on the average treatment effect, or on the adjusted Pretest x Treatment contrast reported beside the primary one, changes"
+  } else {
+    "each confirmatory conclusion changes"
   }
   tipping_code <- if (is.character(tipping_groups)) sprintf("\"%s\"", tipping_groups) else
     sprintf("c(%s)", paste(sort(tipping_groups), collapse = ", "))
@@ -448,7 +480,9 @@ analysis_plan_solomon <- function(plan = NULL,
     "### Primary analysis (SPIRIT 20a)",
     "",
     if (longitudinal) {
-      sprintf("The four Solomon contrasts at each occasion, and the change in the Pretest x Treatment contrast from the first occasion to the last, are estimated with a mixed model for repeated measures, `fit_solomon_mmrm(y_post, treat, pretested, id, occasion, y_pre%s)` (Mallinckrodt et al., 2008): occasion, treatment, pretesting, and all their interactions, adjusting for the pretest score among pretested participants at each occasion (Lin, 2013; Newman et al., 1990), with an unstructured covariance estimated separately for pretested and unpretested participants by restricted maximum likelihood, and Kenward-Roger degrees of freedom (Kenward & Roger, 1997, as cited in Fitzmaurice et al., 2011, p. 101). If the unstructured model does not converge, the fallback structures of `fit_solomon_mmrm()` are used, chosen by AIC.", center_arg)
+      sprintf("The four Solomon contrasts at each occasion, and the change in the Pretest x Treatment contrast from the first occasion to the last, are estimated with a mixed model for repeated measures, `fit_solomon_mmrm(y_post, treat, pretested, id, occasion, y_pre%s)` (Mallinckrodt et al., 2008): occasion, treatment, pretesting, and all their interactions, adjusting for the pretest score among pretested participants at each occasion (Lin, 2013; Newman et al., 1990), with an unstructured covariance estimated separately for pretested and unpretested participants by restricted maximum likelihood, and Kenward-Roger degrees of freedom (Kenward & Roger, 1997, as cited in Fitzmaurice et al., 2011, p. 101). If the unstructured model does not converge, the fallback structures of `fit_solomon_mmrm()` are used, chosen by AIC.%s", center_arg, if (unadjusted) " The unadjusted Pretest x Treatment contrasts come from the same model without the pretest, with one covariance for all four groups, on the same participants." else "")
+    } else if (unadjusted) {
+      sprintf("Three of the four Solomon contrasts, the average treatment effect and the treatment effect within each pretest condition, are estimated with one linear model for all four groups, `fit_solomon_glm(y_post, treat, pretested, y_pre%s)`: treatment, pretesting, and their interaction, adjusting for the pretest score among pretested participants (Lin, 2013; Newman et al., 1990), with HC3 standard errors (MacKinnon & White, 1985; Long & Ervin, 2000). The fourth, Pretest x Treatment, is estimated with the same model without the pretest, on the same participants, with HC3 standard errors.", paste0(center_arg, missing_arg, sensitization_arg))
     } else {
       sprintf("The four Solomon contrasts are estimated with one linear model for all four groups, `fit_solomon_glm(y_post, treat, pretested, y_pre%s)`: treatment, pretesting, and their interaction, adjusting for the pretest score among pretested participants (Lin, 2013; Newman et al., 1990), with HC3 standard errors (MacKinnon & White, 1985; Long & Ervin, 2000).", paste0(center_arg, missing_arg, sensitization_arg))
     },
@@ -476,9 +510,9 @@ analysis_plan_solomon <- function(plan = NULL,
     .plan_bullets(c(
       "**Population.** For the treatment contrasts, all randomized participants, analyzed in the groups to which they were assigned.",
       if (longitudinal) {
-        paste("**Main assumption.** For the treatment contrasts, missing posttests, including those of participants who drop out, are missing at random given group, the pretest in the pretested groups, and the posttests observed earlier. The mixed model above is valid under that assumption; per-occasion analyses of the participants still observed are not (Fitzmaurice et al., 2011).", missing_text)
+        paste("**Main assumption.** For", plan_contrasts, "missing posttests, including those of participants who drop out, are missing at random given group, the pretest in the pretested groups, and the posttests observed earlier. The mixed model above is valid under that assumption; per-occasion analyses of the participants still observed are not (Fitzmaurice et al., 2011).", if (unadjusted) unadjusted_assumes, missing_text)
       } else {
-        paste("**Main assumption.** For the treatment contrasts, missing posttests are missing at random given group and, in the pretested groups, the pretest. Under that assumption the model above, fitted to the observed posttests, is the main analysis; multiple imputation under the same assumption agrees with it (Carpenter et al., 2023, p. 256).", missing_text)
+        paste("**Main assumption.** For", plan_contrasts, "missing posttests are missing at random given group and, in the pretested groups, the pretest. Under that assumption the model above, fitted to the observed posttests, is the main analysis; multiple imputation under the same assumption agrees with it (Carpenter et al., 2023, p. 256).", if (unadjusted) paste(unadjusted_assumes, "Multiple imputation with the pretest estimates the adjusted contrast."), missing_text)
       },
       # The pretest effects depend on the mean pretest at which the pretested
       # groups are compared (issue #135): their population, assumption, and
@@ -491,9 +525,10 @@ analysis_plan_solomon <- function(plan = NULL,
       if (longitudinal) {
         "**Sensitivity analysis.** [A sensitivity analysis for departures from missing at random, stated in advance (White et al., 2011).] The package's `tipping_point_solomon()` imputes from the pretest alone, so it does not apply when dropout depends on earlier posttests."
       } else {
-        sprintf("**Sensitivity analysis.** `tipping_point_solomon(..., groups = %s)` shifts the imputed posttests of the %s from -1 to 1 standard deviation and reports the offset at which each confirmatory conclusion changes (White et al., 2011; Carpenter et al., 2023).", tipping_code, tipping_label)
+        sprintf("**Sensitivity analysis.** `tipping_point_solomon(..., groups = %s)` shifts the imputed posttests of the %s from -1 to 1 standard deviation and reports the offset at which %s (White et al., 2011; Carpenter et al., 2023).", tipping_code, tipping_label, tipping_changes)
       },
-      if (sens_confirmatory && !longitudinal) "**Sensitization-specific sensitivity analysis.** `tipping_point_solomon(..., contrast = \"Pretest x Treatment\", groups = 1)` shifts the imputed posttests of the pretested treatment group alone, the departure from missing at random that bears on the sensitization contrast.",
+      if (sens_confirmatory && !longitudinal) sprintf("**Sensitization-specific sensitivity analysis.** `tipping_point_solomon(..., contrast = \"Pretest x Treatment\", groups = 1)` shifts the imputed posttests of the pretested treatment group alone, the departure from missing at random that bears on the %s.", if (unadjusted) "adjusted Pretest x Treatment contrast, which is reported beside the primary one" else "sensitization contrast"),
+      if (unadjusted) "**Sensitivity analysis for the primary Pretest x Treatment contrast.** [An analysis, stated in advance, of departures from its own assumption, that within each arm the pretested and unpretested groups lose the same kinds of participants. The analyses above do not examine it.]",
       # For an adjusted primary Pretest x Treatment, selection by arm in the
       # unpretested groups (issue #143).
       if (sensitization_contrast == "adjusted" && !longitudinal) "**Sensitivity analysis for selection by arm in the unpretested groups.** `tipping_point_solomon(..., contrast = \"Pretest x Treatment\", groups = 4)` (experimental) shifts the imputed posttests of the unpretested control group alone, and `groups = 3` those of the unpretested treatment group: the departure that the adjusted contrast's assumption rules out. It addresses a different departure from the sensitization-specific analysis above, and both are reported."
@@ -553,7 +588,11 @@ print.solomon_analysis_plan <- function(x, ...) {
       "The Pretest x Treatment contrast adjusted for the pretest is primary",
       if (longitudinal) "(the default of `fit_solomon_mmrm()`)" else
         "(`sensitization_contrast = \"adjusted\"`, the default)",
-      "and the unadjusted 2 x 2 contrast of the posttests is reported beside it (Moher et",
+      if (longitudinal) {
+        "and the unadjusted contrast, from the mixed model without the pretest, is reported beside it (Moher et"
+      } else {
+        "and the unadjusted 2 x 2 contrast of the posttests is reported beside it (Moher et"
+      },
       "al., 2010, item 18). The adjusted contrast assumes that the unpretested groups'",
       "completers are balanced on baseline between the treatment arms; the unadjusted one",
       "assumes instead that, within each arm, the pretested and unpretested groups lose the",
@@ -561,10 +600,13 @@ print.solomon_analysis_plan <- function(x, ...) {
     )
   } else {
     paste(
-      "The Pretest x Treatment contrast unadjusted for the pretest, the 2 x 2 analysis of",
-      "the posttests, is primary",
       if (longitudinal) {
-        "(from the model without the pretest that `fit_solomon_mmrm()` reports beside the adjusted one),"
+        "The Pretest x Treatment contrast unadjusted for the pretest, from the mixed model without the pretest, is primary"
+      } else {
+        "The Pretest x Treatment contrast unadjusted for the pretest, the 2 x 2 analysis of the posttests, is primary"
+      },
+      if (longitudinal) {
+        "(`fit_solomon_mmrm()` reports it beside the adjusted one),"
       } else {
         "(`sensitization_contrast = \"unadjusted\"`),"
       },

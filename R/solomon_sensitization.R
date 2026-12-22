@@ -62,6 +62,60 @@
   sub("^-(0(\\.0*)?)$", "\\1", out)
 }
 
+# Whether the Pretest x Treatment rows of a fit, or of its summary, hold the
+# unadjusted contrast (`sensitization_contrast = "unadjusted"`).
+.unadjusted_primary <- function(x) identical(x$sensitization_check$contrast, "unadjusted")
+
+# What the model without the pretest gives, in the words that explain
+# "unadjusted for the pretest", from `sensitization_check` (`sc`). Without
+# covariates it is the 2 x 2 analysis of the posttests, or, with several
+# treatments, their analysis by condition and pretest; it is that of the
+# participants analyzed when a participant with a posttest was left out, as
+# one dropped for a missing pretest is. With covariates it is not an
+# analysis of the posttests alone. fit_solomon_mmrm(), whose element has no
+# `link`, fits a mixed model.
+.comparator_phrase <- function(sc) {
+  if (is.null(sc$link)) {
+    return("the same mixed model without the pretest, with one covariance for all four groups")
+  }
+  if (length(sc$covariates)) return(paste("adjusted for the", .covariate_word(sc)))
+  g <- sc$groups
+  left_out <- sum(g$n) - sum(g$analyzed) > sum(g$posttest_missing)
+  paste0(if (nrow(sc$arms) > 2L) {
+    "the analysis of the posttests by condition and pretest"
+  } else {
+    "the 2 x 2 analysis of the posttests"
+  }, if (left_out) ", among the participants analyzed" else "")
+}
+
+.covariate_word <- function(sc) if (length(sc$covariates) == 1L) "covariate" else "covariates"
+
+# The comparator's name in the labels of tables, captions, and results: the
+# 2 x 2 contrast, unless the model has covariates.
+.comparator_label <- function(covariates) {
+  if (covariates) "unadjusted for the pretest" else "unadjusted 2 x 2"
+}
+
+# The end of a statement of what the adjusted and the unadjusted test
+# assume, from `sensitization_check` (`sc`). The unpretested groups' losses
+# cannot be checked against a pretest, so the data cannot tell which
+# assumption holds. When no unpretested participant was lost, random
+# assignment gives the adjusted test its assumption, if the data hold
+# everyone randomized, as .no_loss_text() says of the pretest effects.
+# `lead` joins the first form to the statement; `tests` names the two, and
+# `lost` what a participant lacks, for marginal_solomon().
+.which_holds <- function(sc, lead = ". The", tests = c("adjusted test its", "unadjusted test"),
+                         lost = "a posttest") {
+  if (!isTRUE(sc$unpretested_complete)) {
+    return(paste(lead, "data cannot tell which holds (Campbell, 1957, p. 305)."))
+  }
+  sprintf(paste(
+    ". No unpretested participant in the data lacks %s: if the data hold everyone",
+    "randomized to those groups, random assignment gives the %s assumption, and that of the",
+    "%s holds only if the pretested groups' losses were unrelated to baseline."
+  ), lost, tests[1], tests[2])
+}
+
 # The words of the reason why an interval for I is not given, for a row
 # `r` of a `gap` table whose interval is missing: the standard error of b
 # is undefined (under HC3, at leverage 1; issue #173), or a selection shift
@@ -369,6 +423,12 @@
 #   I is then not given for the comparisons that weight that arm);
 # - `interval_reason`: NULL, or "CR2" when the intervals for I are not
 #   given because the fit is clustered;
+# - `unpretested_complete`: whether every unpretested participant is in the
+#   model (.which_holds());
+# - `covariates` (the names of the model's covariates), `indicator` (whether
+#   the fit has the indicator of a missing pretest), and `exposure` (whether
+#   it has an exposure), which say what the comparator adjusts for and
+#   leaves out;
 # - `family`, `link`, `robust`, `conf_level`, and `comparator_error` (the
 #   message of a failed comparator, or NULL).
 .sensitization_check <- function(contrast, adjusted, unadjusted, weights, levels, condition, df,
@@ -550,6 +610,10 @@
     missing = missing,
     bias_reason = reason,
     interval_reason = interval_reason,
+    unpretested_complete = with(groups[groups$pretested == 0L, ], all(analyzed == n)),
+    covariates = .covariate_names(df, covariates),
+    indicator = indicator,
+    exposure = "log_exposure" %in% names(df),
     family = family$family,
     link = family$link,
     robust = robust,
@@ -574,7 +638,11 @@
       "`sensitization_contrast = \"unadjusted\"` needs the identity or the log link. On the ",
       link, " link the adjusted and unadjusted Pretest x Treatment contrasts estimate different ",
       "quantities", if (link == "logit") {
-        ", because the odds ratio is noncollapsible; compare them on the risk scales of marginal_solomon()."
+        paste0(
+          ", because the odds ratio is noncollapsible; compare them on the risk scales of ",
+          "marginal_solomon(), which takes the fit of a four-group design with ",
+          "family = binomial()."
+        )
       } else {
         "."
       }
@@ -586,11 +654,14 @@
 # family `family` on a link other than the identity, log, and logit links,
 # on which the two estimate different quantities: on the identity and log
 # links of the same family, and, for a binary outcome, on the risk scales
-# of marginal_solomon(), which takes fits on the logit link.
-.noncollapsible_pointer <- function(family) {
+# of marginal_solomon(), which takes fits of binomial() on the logit link,
+# with one treatment and a control (`several`: the fit has more).
+.noncollapsible_pointer <- function(family, several = FALSE) {
   if (family %in% c("binomial", "quasibinomial")) {
-    paste("the identity and log links give both, and marginal_solomon(), on a fit with the",
-          "logit link, compares them on the risk scales")
+    paste0("the identity and log links give both, and marginal_solomon(), on a ",
+           if (family == "binomial") "fit" else "binomial() fit", " with the logit link",
+           if (several) " to one treatment and the control",
+           ", compares them on the risk scales")
   } else {
     "the identity and log links give both"
   }
@@ -675,21 +746,27 @@
 # gives, for a row of the estimates, the phrase that places it ("for A
 # relative to Control", "at occasion 2"), or NULL. character(0) without
 # `sc`.
-.report_sensitization_sentences <- function(sc, level, digits, md, phrase = function(r) NULL) {
+.report_sensitization_sentences <- function(sc, level, digits, md, phrase = function(r) NULL,
+                                            adjust = "none") {
   if (is.null(sc)) return(character(0))
   if (!is.null(sc$link) && !sc$link %in% c("identity", "log")) {
     if (identical(sc$link, "logit")) {
-      return(paste(
-        "The Pretest x Treatment interaction unadjusted for the pretest is not reported on the",
-        sc$link, "link, where the adjusted and unadjusted log odds ratios estimate different",
-        "quantities (Daniel et al., 2021); marginal_solomon() compares them on the risk scales."
+      return(paste0(
+        "The Pretest x Treatment interaction unadjusted for the pretest is not reported on the ",
+        sc$link, " link, where the adjusted and unadjusted log odds ratios estimate different ",
+        "quantities (Daniel et al., 2021)", if (identical(sc$family, "binomial")) {
+          paste0("; marginal_solomon() compares them on the risk scales",
+                 if (nrow(sc$arms) > 2L) ", for one treatment and the control at a time" else "")
+        } else {
+          ""
+        }, "."
       ))
     }
     return(paste0(
       "The Pretest x Treatment interaction unadjusted for the pretest is not reported on the ",
       sc$link, " link, where the contrasts adjusted and unadjusted for the pretest estimate ",
       "different quantities whenever the pretest predicts the outcome (Daniel et al., 2021); ",
-      .noncollapsible_pointer(sc$family), "."
+      .noncollapsible_pointer(sc$family, nrow(sc$arms) > 2L), "."
     ))
   }
   e <- sc$estimates
@@ -698,7 +775,7 @@
   lead <- if (unadjusted_primary) {
     "Adjusted for the pretest"
   } else {
-    "Unadjusted for the pretest (the 2 x 2 analysis of the posttests)"
+    sprintf("Unadjusted for the pretest (%s)", .comparator_phrase(sc))
   }
   clauses <- vapply(seq_len(nrow(other)), function(i) {
     .effect_clause(other[i, ], level, digits, md, where = phrase(other[i, ]))
@@ -709,18 +786,26 @@
   listed <- if (n == 1L) clauses else
     paste0(paste(clauses[-n], collapse = "; "), "; and ", clauses[n])
   text <- sprintf("%s, the Pretest x Treatment interaction%s was %s.", lead, scale, listed)
+  # The estimates of `sensitization_check` have no adjusted p-values, so,
+  # when the report's method adjusts those of each contrast (`adjust`),
+  # these are said not to be.
+  if (n > 1L && !identical(adjust, "none")) {
+    text <- paste(text, "These p-values are not adjusted for multiple comparisons.")
+  }
   # With the unadjusted contrast primary, the reader is told that the
-  # Pretest x Treatment reported above is not the difference of the pretest
-  # effects, which come from the model with the pretest.
+  # Pretest x Treatment reported above is neither the difference of the two
+  # treatment effects nor that of the pretest effects, which come from the
+  # model with the pretest.
   if (unadjusted_primary) {
     text <- paste(if (n > 1L) {
       paste("The Pretest x Treatment interactions reported above are the unadjusted contrasts,",
-            "so they are not the differences between the pretest effects, which come from",
-            "the model adjusted for the pretest.")
+            "so they are not the differences between the treatment effects with and without a",
+            "pretest or between the pretest effects, which come from the model adjusted for the",
+            "pretest.")
     } else {
       paste("The Pretest x Treatment interaction reported above is the unadjusted contrast, so",
-            "it is not the difference between the pretest effects, which come from the",
-            "model adjusted for the pretest.")
+            "it is not the difference between the treatment effects with and without a pretest",
+            "or between the pretest effects, which come from the model adjusted for the pretest.")
     }, text)
   }
   if (isTRUE(sc$missing)) {
@@ -737,8 +822,8 @@
                 paste("No verdict on pretest sensitization follows from either test alone: the",
                       "adjusted test assumes that the unpretested groups' completers are balanced",
                       "on baseline, and the unadjusted test that both pretest conditions lost the",
-                      "same kinds of participants within each arm, and the data cannot tell which",
-                      "holds (Campbell, 1957, p. 305)."))
+                      paste0("same kinds of participants within each arm",
+                             .which_holds(sc, lead = ", and the"))))
     }
   }
   text
@@ -753,21 +838,31 @@
 .report_sensitization_method <- function(sc, omnibus = FALSE) {
   if (is.null(sc) || !identical(sc$contrast, "unadjusted")) return(character(0))
   plural <- length(unique(sc$estimates$comparison)) > 1L
+  phrase <- .comparator_phrase(sc)
   paste0(
     "The Pretest x Treatment interaction", if (plural) "s", " named as primary",
     if (omnibus) ", and the omnibus test of the Pretest x Condition interaction,",
-    " came from the same model without the pretest score, fitted to the same participants ",
-    "(the unadjusted 2 x 2 analysis of the posttests); the interaction", if (plural) "s",
+    " came from the same model without the pretest score",
+    if (isTRUE(sc$indicator)) " and without the indicator of a missing pretest",
+    ", fitted to the same participants (", if (length(sc$covariates)) {
+      paste(phrase, "but not for the pretest")
+    } else {
+      sub("^the ", "the unadjusted ", phrase)
+    }, "); the interaction", if (plural) "s",
     " adjusted for the pretest ", if (plural) "are" else "is", " reported beside ",
     if (plural) "them" else "it", " (Moher et al., 2010, item 18)."
   )
 }
 
-# The references of the sentences above.
-.report_sensitization_refs <- function(sc) {
+# The references that the sentences above cite: Moher et al. (2010) in the
+# method sentence, which a report with the unadjusted contrast primary has,
+# and Campbell (1957) where the two contrasts disagree (`text`, from
+# .report_sensitization_sentences()).
+.report_sensitization_refs <- function(sc, text) {
   if (is.null(sc)) return(character(0))
   if (!is.null(sc$link) && !sc$link %in% c("identity", "log")) return("daniel2021")
-  c("moher2010", if (isTRUE(sc$missing)) "campbell1957")
+  c(if (identical(sc$contrast, "unadjusted")) "moher2010",
+    if (any(grepl("Campbell, 1957", text, fixed = TRUE))) "campbell1957")
 }
 
 # The report's sentences of a marginal_solomon() result on the unadjusted 2
@@ -779,16 +874,21 @@
   if (is.null(sc)) return(character(0))
   e <- sc$estimates[sc$estimates$analysis == "unadjusted", , drop = FALSE]
   e$statistic <- NA_real_
-  unlist(lapply(unique(e$scale), function(s) {
+  c(unlist(lapply(unique(e$scale), function(s) {
     r <- e[e$scale == s, , drop = FALSE]
     clauses <- vapply(seq_len(nrow(r)), function(i) {
       paste0(.contrast_phrase(r$contrast[i]), " was ", .effect_clause(r[i, ], x$conf_level,
                                                                        digits, md))
     }, "")
-    sprintf("From the observed %s, unadjusted for the pretest, on the %s scale: %s.",
-            if (identical(x$outcome, "count")) "rates" else "proportions", tolower(s),
+    sprintf("From the observed %s, unadjusted for the pretest%s, on the %s scale: %s.",
+            if (identical(x$outcome, "count")) "rates" else "proportions",
+            if (length(sc$covariates)) paste(" and the", .covariate_word(sc)) else "", tolower(s),
             .series_and(clauses))
-  }))
+  })), if (identical(sc$contrast, "unadjusted")) {
+    # The table and the sentences before give the standardized contrast.
+    paste("The analysis named the Pretest x Treatment interaction unadjusted for the pretest as",
+          "primary; the interaction reported before these is standardized over the pretest.")
+  })
 }
 
 # The fit without the pretest of a fit of fit_solomon_glm(), one or several
@@ -796,19 +896,15 @@
 # Treatment is the unadjusted 2 x 2 contrast, with the fit's covariates,
 # family, covariance, clusters, and exposure (issue #143). perm_solomon()
 # and plot_sensitization() use it when `sensitization_contrast =
-# "unadjusted"` made that contrast primary. The covariates are the columns
-# of the fit's data that are not the design's (.design_names()); in a fit
-# with several treatments the treatment indicators and `condition` are
-# the design's too.
+# "unadjusted"` made that contrast primary. The covariates are those of
+# .fit_covariates().
 .unadjusted_refit <- function(fit) {
   d <- fit$data
   used <- .glm_rows_used(fit)
   y <- d$y
   y[!used] <- NA
   ngroup <- inherits(fit, "solomon_ngroup")
-  design <- c(.design_names(fit), .missing_pretest_column,
-              if (ngroup) c("condition", stats::na.omit(fit$conditions$term)))
-  covariates <- setdiff(names(d), design)
+  covariates <- .fit_covariates(fit)
   family <- if (.is_negbin(fit$family)) "negative_binomial" else fit$family
   treat <- if (ngroup) d$condition else d$treat
   control <- if (ngroup) fit$conditions$condition[fit$conditions$role == "control"]

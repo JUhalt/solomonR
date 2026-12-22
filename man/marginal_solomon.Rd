@@ -134,7 +134,8 @@ number whose kept participants all had the same outcome
 \code{"standardized"} and \code{"unadjusted"} in \code{analysis}, in the columns of
 an effects table), \code{missing} (whether an outcome is missing), \code{arms}
 and \code{tests} (the selection diagnostic of the fit's
-\code{sensitization_check}), \code{method} (\code{"delta"}, that of the unadjusted
+\code{sensitization_check}), \code{unpretested_complete}, \code{covariates}, and
+\code{contrast} (those of the fit's \code{sensitization_check}), \code{method} (\code{"delta"}, that of the unadjusted
 rows), and \code{failed} (whether the fit without the pretest failed, in
 which case those rows are \code{NA}); absent otherwise, and for fits made
 before it existed. Outside the stable interface (see
@@ -232,9 +233,13 @@ scales, because no verified source gives one there.
 pretest covariate, the result also gives Pretest x Treatment and
 Treatment | pretested from the observed proportions (or rates) of the
 four groups among the participants analyzed: the unadjusted 2 x 2
-contrasts, from the fit without the pretest and the covariates, with
-delta-method intervals, beside the standardized ones, whatever
-\code{method} is. The reporting guidance asks for unadjusted and adjusted
+contrasts, with delta-method standard errors from the fit without the
+pretest and the covariates, beside the standardized ones, whatever
+\code{method} is. For a fit with covariates, the unadjusted Pretest x Treatment
+of \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} is another contrast, because its model keeps them.
+For a fit with \code{sensitization_contrast = "unadjusted"}, the unadjusted
+contrast is the one named as primary, and \code{effects} still gives the
+standardized one; the print and \code{\link[=report_solomon]{report_solomon()}} say so. The reporting guidance asks for unadjusted and adjusted
 estimates side by side (Moher et al., 2010, item 18). Treatment |
 pretested is standardized over the pretested participants, while
 Treatment | unpretested has no pretest to standardize over, so when
@@ -379,9 +384,12 @@ Count outcomes: for a fit with \code{family = poisson()} or
 \code{family = "negative_binomial"}, rates per unit of
 exposure are standardized in the same way and compared as rate differences
 or rate ratios. Log-link rate ratios are collapsible (Daniel et al., 2021),
-so the treatment contrasts' rate ratios agree with the fitted model's
-coefficients when there are no other covariates; rate differences depend on
-the covariate distribution. The pretest effects' rate ratios do not agree
+so without other covariates the rate ratios of Treatment | pretested, of
+Treatment | unpretested, and of the Pretest x Treatment adjusted for the
+pretest agree with the fitted model's coefficients. That of the average
+treatment effect need not, because it compares averaged rates, and the
+model averages log rates. Rate differences depend on the covariate
+distribution. The pretest effects' rate ratios do not agree
 with the model's pretest effects when the pretest is a covariate, because
 the model compares a rate at the mean pretest with a marginal rate. For
 counts, intervals use the delta method with the fit's (by default robust

@@ -170,7 +170,10 @@ equal-weighted average of the treatment effect among pretested
 participants and among unpretested participants;
 \item \verb{Pretest x Treatment}: the treatment effect among pretested
 participants minus that among unpretested participants (pretest
-sensitization);
+sensitization). In a fit of \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} with
+\code{sensitization_contrast = "unadjusted"}, the row comes from the model
+without the pretest, so it is not the difference of the two rows below,
+which come from the model with it;
 \item \code{Treatment | pretested}: the treatment effect among pretested
 participants;
 \item \code{Treatment | unpretested}: the treatment effect among unpretested
@@ -301,7 +304,12 @@ of the report give. It is the effects table of the fit for
 \code{\link[=marginal_solomon]{marginal_solomon()}}, and \code{\link[=solomon_from_summary]{solomon_from_summary()}} for designs with
 several treatments; \code{results} for \code{\link[=tipping_point_solomon]{tipping_point_solomon()}}; and, for
 \code{\link[=fit_solomon_classic]{fit_solomon_classic()}}, the rows of \code{effects} for the tests on the
-path. For the other results it is a table of another kind: \code{anova} for
+path. For a fit with a pretest of \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} or
+\code{\link[=fit_solomon_mmrm]{fit_solomon_mmrm()}}, or a \code{\link[=marginal_solomon]{marginal_solomon()}} result, the table has
+added rows: those of the contrasts adjusted and unadjusted for the
+pretest that \code{effects} does not give (issue #143), labeled, for
+example, \verb{Pretest x Treatment, unadjusted}. For the other results it is
+a table of another kind: \code{anova} for
 a four-group \code{\link[=solomon_from_summary]{solomon_from_summary()}} result; \code{contrast}, \code{estimate},
 and the randomization p-value, named \code{p.value}, for \code{\link[=perm_solomon]{perm_solomon()}};
 and \code{contrast}, \code{estimate}, \code{p_equivalence}, and \code{outcome} for

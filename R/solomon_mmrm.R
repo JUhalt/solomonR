@@ -549,7 +549,9 @@
 #'     participants, those `analyzed`, and those without any posttest,
 #'     `posttest_missing`), `tests` (Fisher's test of loss, no posttest at
 #'     any occasion, by treatment condition, and the Wald test of equal
-#'     shifts, as descriptions), `missing`, `bias_reason` (`NULL`;
+#'     shifts, as descriptions), `missing`, `unpretested_complete` (whether
+#'     every unpretested participant has a posttest at every occasion),
+#'     `bias_reason` (`NULL`;
 #'     `"no_pretested_dropouts"` when no pretested participant lacks every
 #'     posttest while a posttest is missing at some occasion, so that the
 #'     dropouts' rows may have been removed; or
@@ -863,6 +865,7 @@ fit_solomon_mmrm <- function(y_post, treat, pretested, id, occasion, y_pre = NUL
       pretested = first_of(pretested[known]),
       any_post = as.vector(tapply(!is.na(y_post[known]), person, any)),
       has_pre = as.vector(tapply(!is.na(y_pre[known]), person, any)),
+      all_post = as.vector(tapply(!is.na(y_post[known]), person, sum)) == length(occasions),
       analyzed = levels(person) %in% as.character(unique(observed$id))
     )
     sensitization_check <- .mmrm_sensitization(
@@ -1028,8 +1031,11 @@ print.solomon_mmrm <- function(x, digits = 3, ...) {
 #   the pretested arms, with `g_conf_low` and `g_conf_high`;
 # - `groups`: each group's participants (`n`), those `analyzed`, and those
 #   without any posttest (`posttest_missing`), from `people` (each
-#   participant once: `treat`, `pretested`, `any_post`, `has_pre`, and
+#   participant once: `treat`, `pretested`, `any_post`, `has_pre`,
+#   `all_post`, whether they have a posttest at every occasion, and
 #   `analyzed`);
+# - `unpretested_complete`: whether every unpretested participant has a
+#   posttest at every occasion (.which_holds());
 # - `tests`: Fisher's test of loss (no posttest at any occasion) by
 #   treatment condition and the Wald test of equal shifts, as in
 #   fit_solomon_glm();
@@ -1158,6 +1164,7 @@ print.solomon_mmrm <- function(x, digits = 3, ...) {
     groups = groups,
     tests = tests,
     missing = missing,
+    unpretested_complete = all(people$all_post[people$pretested == 0L]),
     bias_reason = reason,
     comparator_covariance = if (!failed) cmp$covariance,
     comparator_error = if (failed) conditionMessage(cmp),
@@ -1262,16 +1269,16 @@ print.solomon_mmrm <- function(x, digits = 3, ...) {
     }, "")
     sprintf(paste(
       "If both pretest conditions lost alike within each treatment arm, the adjusted test",
-      "is off by %s, each occasion's pretest slope times the selection by arm; with",
-      "intermittent loss these are approximate (see ?fit_solomon_mmrm). The What Works",
-      "Clearinghouse (2022, p. 40) counts %s SD of attrition bias as high."
+      "is off by %s, minus each occasion's pretest slope times the selection by arm (the",
+      "treated arm's shift minus the control arm's); with intermittent loss these are",
+      "approximate (see ?fit_solomon_mmrm). The What Works Clearinghouse (2022, p. 40)",
+      "counts %s SD of attrition bias as high."
     ), .series_and(parts), format(.wwc_attrition_bias))
   }
   closing <- if (is.null(sc$bias_reason)) "The unadjusted test assumes that;" else
     "The unadjusted test assumes that both pretest conditions lost alike within each arm;"
   c(lines, losses, wrap(explain), wrap(shift_text), wrap(bias_text), wrap(paste(
     closing, "the adjusted test assumes the unpretested groups' completers are balanced on",
-    "baseline. The data cannot tell which holds (Campbell, 1957, p. 305). See",
-    "?check_solomon_missing."
+    paste0("baseline", .which_holds(sc)), "See ?check_solomon_missing."
   )))
 }

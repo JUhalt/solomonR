@@ -151,7 +151,9 @@ lost the same kinds of participants.
 
 Each one-sided test uses the estimate, standard error, and reference
 distribution of the fitted model: t with the model's degrees of freedom for
-\code{\link[=fit_solomon_glm]{fit_solomon_glm()}} (Satterthwaite degrees of freedom with CR2); for
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}} (Satterthwaite degrees of freedom with CR2; for
+Pretest x Treatment with \code{sensitization_contrast = "unadjusted"}, all three
+are those of the model without the pretest); for
 \code{\link[=fit_solomon_ml]{fit_solomon_ml()}}, t with residual or Welch-Satterthwaite degrees of
 freedom (Satterthwaite, 1946; Welch, 1947) under its default Satterthwaite
 inference, or the normal

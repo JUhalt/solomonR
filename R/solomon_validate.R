@@ -130,13 +130,15 @@
 # `need` analyzable participants, and `compared` the tests that compare
 # them. `uncounted` is TRUE when a group named has participants that
 # missing_pretest = "indicator" keeps without a pretest, which its size
-# leaves out (issue #142). `clustered` is TRUE for a CR2 fit, whose remedy
-# is more clusters. The warning for CR2 contrasts keeps its own threshold,
-# below 4, and its own source (.warn_cr2_small_df()).
+# leaves out (issue #142); `unadjusted` that Pretest x Condition comes from
+# the model without the pretest, which uses them (issue #143). `clustered`
+# is TRUE for a CR2 fit, whose remedy is more clusters. The warning for CR2
+# contrasts keeps its own threshold, below 4, and its own source
+# (.warn_cr2_small_df()).
 .warn_aht_small_df <- function(tests = character(), df2 = numeric(), groups = character(),
                                sizes = integer(), need = NA_integer_,
                                compared = character(), uncounted = FALSE,
-                               clustered = FALSE) {
+                               clustered = FALSE, unadjusted = FALSE) {
   few_df <- if (length(tests)) {
     paste0(
       "Tests with 4 or fewer denominator degrees of freedom: ",
@@ -150,7 +152,10 @@
       ". The tests that compare them: ", paste(compared, collapse = "; "), ". ",
       if (uncounted) {
         paste0("In a pretested group, the participants kept without a pretest ",
-               "(missing_pretest = \"indicator\") are not counted. ")
+               "(missing_pretest = \"indicator\") are not counted",
+               if (unadjusted) {
+                 " (except for Pretest x Condition, whose model has no pretest and uses them)"
+               }, ". ")
       }
     )
   }
@@ -422,7 +427,8 @@
 #'    raw rows keep the pretested participants with a posttest but no
 #'    pretest, and the adjusted rows, from a fit with the pretest, leave
 #'    them out, as does the unadjusted contrast that [fit_solomon_glm()]
-#'    prints; the print says so when there are such participants.
+#'    prints with `missing_pretest = "drop"`, the default (`"indicator"`
+#'    keeps them); the print says so when there are such participants.
 #' 4. **The gap between the centers**: the pretest effects at the analyzed
 #'    center minus those at the observed center, b m1 (completers' minus
 #'    dropouts' mean pretest), with b the pretest slope and m1 the share of

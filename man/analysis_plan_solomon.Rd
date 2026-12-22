@@ -84,10 +84,13 @@ that \code{\link[=fit_solomon_mmrm]{fit_solomon_mmrm()}} excludes them, whatever
 
 \item{sensitization_contrast}{Which Pretest x Treatment contrast is
 primary (issue #143): \code{"adjusted"} for the pretest (the default) or
-\code{"unadjusted"}, the 2 x 2 analysis of the posttests, as in
+\code{"unadjusted"}, from the same model without the pretest (without
+covariates, the 2 x 2 analysis of the posttests), as in
 \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}; see "Pretest x Treatment when posttests are
 missing" there. The plan writes the fit's call with it and states the
-item described under "Which Pretest x Treatment is primary".}
+item described under "Which Pretest x Treatment is primary".
+\code{\link[=report_solomon]{report_solomon()}} stops when the plan and the fit name different
+contrasts.}
 }
 \value{
 An object of class \code{solomon_analysis_plan}, a list with:
@@ -131,7 +134,10 @@ the test of sensitization, the handling of missing posttests, with a
 tipping-point sensitivity analysis (White et al., 2011), and the
 checks run before the model. The population and the missing-data
 assumption are stated for the treatment contrasts, and those of the
-pretest effects, which depend on \code{pretest_center}, separately.
+pretest effects, which depend on \code{pretest_center}, separately. The
+assumption stated for the treatment contrasts, missingness at random,
+is not that of an unadjusted Pretest x Treatment, which the plan
+states apart (see "Which Pretest x Treatment is primary").
 \item \strong{Deviations} (item 25). A section for recording departures from the
 plan, which are to be reported with the results (Nosek et al., 2018, p.
 2602).
@@ -171,7 +177,10 @@ given there for the choice of covariates;
 sensitivity analysis for selection by arm in the unpretested groups,
 \code{tipping_point_solomon(..., contrast = "Pretest x Treatment", groups = 4)} (experimental), beside the sensitization-specific one that shifts
 the pretested treatment group alone (\code{groups = 1}); the two address
-different departures, and both are reported.
+different departures, and both are reported. \code{\link[=tipping_point_solomon]{tipping_point_solomon()}}
+imputes with the pretest, so its analyses are of the adjusted contrast:
+with an unadjusted primary contrast the plan says so, and leaves a
+place for an analysis of that contrast's own assumption.
 }
 
 The choice is made before the data are seen, and no test of the data

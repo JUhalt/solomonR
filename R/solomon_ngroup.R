@@ -526,6 +526,9 @@
                                 pretest_center = "analyzed", missing_pretest = "drop",
                                 sensitization_contrast = "adjusted") {
 
+  # Whether Pretest x Treatment comes from the model without the pretest,
+  # as in the four-group model (issue #143).
+  unadjusted <- !is.null(y_pre) && sensitization_contrast == "unadjusted"
   pretested <- .solomon_indicator(pretested, "pretested")
 
   .solomon_check_lengths(
@@ -562,7 +565,7 @@
         n_incidental, sum(pretested == 1L & is.na(y_pre) & !is.na(y_post), na.rm = TRUE),
         .n_missing_pretest_kept(pretested, y_pre,
                                 list(y_post, cond$condition, covariates, exposure)),
-        missing_pretest
+        missing_pretest, unadjusted
       )
     }
 
@@ -609,10 +612,11 @@
     .missing_covariate_rows(df, covariates, missing_pretest), covariates,
     as.character(df$condition), c(cond$treatments, cond$control), df$pretested
   )
-  if (.has_missing_covariate(list(n_missing_covariate = missing_covariate$by_group))) {
-    .warn_missing_covariate(missing_covariate)
-  }
   lacks_both <- .missing_pretest_covariate_rows(df, covariates)
+  if (.has_missing_covariate(list(n_missing_covariate = missing_covariate$by_group))) {
+    .warn_missing_covariate(missing_covariate, unadjusted,
+                            .n_lacks_both(which(lacks_both), missing_pretest))
+  }
   if (any(lacks_both)) {
     .warn_missing_pretest_covariate(
       which(lacks_both),
@@ -734,7 +738,10 @@
   separation <- 0L
   if (indicator) {
     separation <- .indicator_separation(stats::family(fit), fit$y[kept[used]])
-    if (separation != 0L) .warn_indicator_separation(sum(kept), separation, stats::family(fit))
+    if (separation != 0L) {
+      .warn_indicator_separation(sum(kept), separation, stats::family(fit), robust,
+                                 several = TRUE)
+    }
   }
 
   # Robust covariance, as in the four-group model: with a numeric covariate,
@@ -761,7 +768,10 @@
     if (!is.null(hc3) && !(separation != 0L && all(kept[hc3$rows]))) {
       .warn_hc3_leverage(hc3$rows, pretest = !is.null(y_pre) && !all(kept[hc3$rows]),
                          covariates = !is.null(covariates),
-                         indicator = indicator && sum(kept) == 1L && any(kept[hc3$rows]))
+                         indicator = indicator && sum(kept) == 1L && any(kept[hc3$rows]),
+                         unadjusted = if (unadjusted && is.null(cmp$hc3)) {
+                           "Pretest x Treatment and the omnibus test of Pretest x Condition"
+                         })
     }
   } else if (robust == "CR2") {
     if (is.null(cluster)) stop("CR2 requested but 'cluster' is NULL.", call. = FALSE)
@@ -1145,7 +1155,9 @@
   # on the group sizes and the covariates, not on the outcomes.
   # In a pretested group, only the participants with a pretest are counted
   # (issue #142), so "indicator" names the same groups as "drop" does on
-  # the same data. Two or more kept without a pretest inform the contrasts
+  # the same data. This and what follows hold for the tests of the fit's own
+  # model; the last paragraph is on Pretest x Condition when it is not one
+  # of them. Two or more kept without a pretest inform the contrasts
   # of the groups' means: through the shared coefficient of the indicator
   # when they lie in several groups, and through the covariates' slopes
   # when the model has covariates. When only one is kept, or they all lie
@@ -1158,8 +1170,9 @@
   # "drop", and so can those with 4 or fewer denominator degrees of freedom.
   # With `sensitization_contrast = "unadjusted"`, Pretest x Condition is the
   # comparator's test, whose model has no pretest and which therefore uses
-  # every participant kept: it is named only when a group is small with
-  # those counted too (issue #143).
+  # every participant kept: it can differ from that of "drop" however many
+  # are kept, and it is named only when a group is small with those counted
+  # too (issue #143).
   if (aht || robust == "CR2") {
     few_df <- is.finite(omnibus$df2) & omnibus$df2 <= 4
     need <- as.integer(floor(3 + 4 / (k + 1))) + 1L
@@ -1174,7 +1187,8 @@
           any(small), any(small_pxt), any(small[, "1"]), any(small[, "0"])
         )]),
         uncounted = any(small & counts > with_pretest),
-        clustered = robust == "CR2"
+        clustered = robust == "CR2",
+        unadjusted = unadjusted
       )
     }
   }
@@ -1282,8 +1296,7 @@ print.solomon_ngroup <- function(x, digits = 3, ...) {
   if (!is.null(f)) cat("Formula: ", .formula_line(f), "\n", sep = "")
   cat("Covariance: ", .solomon_vcov_label(x), "\n", sep = "")
   if (!is.null(x$theta)) {
-    cat(sprintf("Negative binomial (NB2): theta = %.3g (SE %.3g); alpha = 1/theta = %.3g\n",
-                x$theta[["theta"]], x$theta[["std.error"]], x$theta[["alpha"]]))
+    cat(.theta_line(x))
   }
 
   level <- if (is.null(x$conf_level)) 0.95 else x$conf_level

@@ -518,6 +518,29 @@
   any(tapply(y, list(treat, pretested), function(v) all(v == 0)))
 }
 
+# Whether marginal_solomon() takes a fit with family `family` (its `family`
+# and `link`) and covariance `robust`, of a four-group design: a binary
+# outcome on the logit link, or a Poisson or negative-binomial count on the
+# log link that is not clustered.
+.marginal_takes <- function(family, robust) {
+  binary <- identical(family$family, "binomial") && identical(family$link, "logit")
+  count <- (identical(family$family, "poisson") || .is_negbin(family)) &&
+    identical(family$link, "log")
+  binary || (count && !identical(robust, "CR2"))
+}
+
+# A sentence, after a space, that points to marginal_solomon(), which
+# `does` what the text says, for a fit it takes; "" for any other. The fit
+# of a design with several treatments (`several`) has to be made on one
+# treatment and the control first.
+.marginal_advice <- function(does, family, robust, several) {
+  if (!.marginal_takes(family, robust)) return("")
+  paste0(" marginal_solomon() ", does, if (several) {
+    paste0("; it takes the fit of a four-group design, so subset the data to one treatment and ",
+           "the control first")
+  }, ".")
+}
+
 # Classed warning for link-scale Solomon contrasts from a noncollapsible link
 # with the pretest as a covariate (#43).
 #
@@ -1071,9 +1094,13 @@
 #' pretest covariate, the result also gives Pretest x Treatment and
 #' Treatment | pretested from the observed proportions (or rates) of the
 #' four groups among the participants analyzed: the unadjusted 2 x 2
-#' contrasts, from the fit without the pretest and the covariates, with
-#' delta-method intervals, beside the standardized ones, whatever
-#' `method` is. The reporting guidance asks for unadjusted and adjusted
+#' contrasts, with delta-method standard errors from the fit without the
+#' pretest and the covariates, beside the standardized ones, whatever
+#' `method` is. For a fit with covariates, the unadjusted Pretest x Treatment
+#' of [fit_solomon_glm()] is another contrast, because its model keeps them.
+#' For a fit with `sensitization_contrast = "unadjusted"`, the unadjusted
+#' contrast is the one named as primary, and `effects` still gives the
+#' standardized one; the print and [report_solomon()] say so. The reporting guidance asks for unadjusted and adjusted
 #' estimates side by side (Moher et al., 2010, item 18). Treatment |
 #' pretested is standardized over the pretested participants, while
 #' Treatment | unpretested has no pretest to standardize over, so when
@@ -1218,9 +1245,12 @@
 #' `family = "negative_binomial"`, rates per unit of
 #' exposure are standardized in the same way and compared as rate differences
 #' or rate ratios. Log-link rate ratios are collapsible (Daniel et al., 2021),
-#' so the treatment contrasts' rate ratios agree with the fitted model's
-#' coefficients when there are no other covariates; rate differences depend on
-#' the covariate distribution. The pretest effects' rate ratios do not agree
+#' so without other covariates the rate ratios of Treatment | pretested, of
+#' Treatment | unpretested, and of the Pretest x Treatment adjusted for the
+#' pretest agree with the fitted model's coefficients. That of the average
+#' treatment effect need not, because it compares averaged rates, and the
+#' model averages log rates. Rate differences depend on the covariate
+#' distribution. The pretest effects' rate ratios do not agree
 #' with the model's pretest effects when the pretest is a covariate, because
 #' the model compares a rate at the mean pretest with a marginal rate. For
 #' counts, intervals use the delta method with the fit's (by default robust
@@ -1392,7 +1422,8 @@
 #'     `"standardized"` and `"unadjusted"` in `analysis`, in the columns of
 #'     an effects table), `missing` (whether an outcome is missing), `arms`
 #'     and `tests` (the selection diagnostic of the fit's
-#'     `sensitization_check`), `method` (`"delta"`, that of the unadjusted
+#'     `sensitization_check`), `unpretested_complete`, `covariates`, and
+#'     `contrast` (those of the fit's `sensitization_check`), `method` (`"delta"`, that of the unadjusted
 #'     rows), and `failed` (whether the fit without the pretest failed, in
 #'     which case those rows are `NA`); absent otherwise, and for fits made
 #'     before it existed. Outside the stable interface (see
@@ -2364,7 +2395,8 @@ print.solomon_fisher <- function(x, digits = 3, ...) {
 # element `sensitization_check` of the result: `estimates`, Pretest x
 # Treatment and Treatment | pretested on each scale, `"standardized"` and
 # `"unadjusted"` (`analysis`); `missing`, whether an
-# outcome is missing; `arms` and `tests`, the selection diagnostic of the
+# outcome is missing; `unpretested_complete`, `covariates`, `arms`,
+# `tests`, and `contrast` (the fit's primary contrast), as in the
 # fit's `sensitization_check`; and `method`, "delta". No bias I is given on
 # these scales: no linear identity or verified source supplies one. NULL
 # for fits without `sensitization_check` (no pretest, or made before #143),
@@ -2405,8 +2437,11 @@ print.solomon_fisher <- function(x, digits = 3, ...) {
   list(
     estimates = .effects_table(both, keys = c("scale", "analysis")),
     missing = isTRUE(sc$missing),
+    unpretested_complete = sc$unpretested_complete,
+    covariates = sc$covariates,
     arms = sc$arms,
     tests = sc$tests,
+    contrast = sc$contrast,
     method = "delta",
     failed = is.null(cmp)
   )
@@ -2488,10 +2523,21 @@ print.solomon_fisher <- function(x, digits = 3, ...) {
                        num(e$conf.low[r]), num(e$conf.high[r])))
   }
   what <- if (count) "rates" else "proportions"
-  lines <- c(lines, wrap(sprintf(paste(
+  covariates <- length(sc$covariates) > 0L
+  lines <- c(lines, wrap(paste0(sprintf(paste(
     "The unadjusted contrasts compare the observed %s of the four groups among the",
-    "participants analyzed, with delta-method intervals from the fit without the pretest."
-  ), what)))
+    "participants analyzed, with delta-method standard errors from the fit without the",
+    "pretest%s."
+  ), what, if (covariates) sprintf(" and the %s", .covariate_word(sc)) else ""),
+  if (covariates) {
+    sprintf(" The standardized contrasts are adjusted for the %s as well%s.", .covariate_word(sc),
+            if (count) ", and so is the unadjusted Pretest x Treatment of fit_solomon_glm()" else "")
+  },
+  if (identical(sc$contrast, "unadjusted")) {
+    paste0(" The fit's primary Pretest x Treatment is the unadjusted contrast ",
+           "(sensitization_contrast = \"unadjusted\"); the main table of this result gives the ",
+           "standardized one.")
+  })))
   if (sc$missing) {
     arms <- sc$arms
     # A shift that cannot be estimated (no pretested participant without an
@@ -2516,9 +2562,10 @@ print.solomon_fisher <- function(x, digits = 3, ...) {
       "scales, because no linear identity or verified source supplies one. The",
       "standardized contrasts assume that the unpretested groups' completers are balanced",
       "on baseline, and the unadjusted ones that both pretest conditions lost alike within",
-      "each arm; the data cannot tell which holds (Campbell, 1957, p. 305). See",
-      "?marginal_solomon."
-    ), shifts, unknown)))
+      "each arm%s See ?marginal_solomon."
+    ), shifts, unknown, .which_holds(sc, lead = "; the", lost = "an outcome",
+                                     tests = c("standardized contrasts their",
+                                               "unadjusted ones")))))
   }
   lines
 }

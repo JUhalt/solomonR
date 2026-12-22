@@ -15,7 +15,8 @@ control, unpretested treatment, unpretested control); \code{prespecified},
 \code{TRUE} or \code{FALSE} for whether the sensitization analysis was
 pre-specified; \code{plan}, the \code{\link[=analysis_plan_solomon]{analysis_plan_solomon()}} result the study
 registered, which sets \code{prespecified} from the plan's confirmatory
-contrasts; \code{measurement}, one description of the measurement
+contrasts (the report stops when the plan's \code{sensitization_contrast} is
+not that of the fit); \code{measurement}, one description of the measurement
 procedure or one per group; and \code{assignment}, \code{"random"} or
 \code{"nonrandom"}. For a design with k treatments, \code{randomized} (and
 \code{measurement}, when given per group) has one entry for each of the
@@ -35,7 +36,9 @@ An object of class \code{solomon_report}, a list with:
 \itemize{
 \item \code{method}, \code{results}, and \code{design}: character vectors of sentences.
 \item \code{table}: a data frame of the values that the sentences report. For
-most fits it is the \code{effects} table of the fit, and for
+most fits it is the \code{effects} table of the fit, with, for a fit with
+a pretest, a row for each contrast that the report gives beside it,
+such as \verb{Pretest x Treatment, unadjusted} (issue #143), and for
 \code{\link[=fit_solomon_classic]{fit_solomon_classic()}} it is the rows of that table for the tests on
 the path. For the other results, such as \code{\link[=perm_solomon]{perm_solomon()}},
 \code{\link[=equivalence_solomon]{equivalence_solomon()}}, and a four-group \code{\link[=solomon_from_summary]{solomon_from_summary()}}

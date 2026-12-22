@@ -1744,9 +1744,11 @@ test_that("the print gives the participants without a pretest under either handl
       p$mean_with[1], p$n_with[1], p$mean_without[2], p$n_without[2], p$mean_with[2],
       p$n_with[2]), info = info)
     expect_match(text, sprintf(paste0(
-      "Pretests missing: control %.1f%%, treatment %.1f%% \\(Fisher's exact test, p = [.0-9]+\\); ",
-      "mean observed pretest %.2f and %.2f \\(Hedges' g = %.2f, Welch p = [.0-9]+\\)\\. ",
-      "A description; see \\?check_solomon_missing\\."), 100 * a$share_control,
+      "Among the pretested participants analyzed%s, pretests missing: control %.1f%%, treatment ",
+      "%.1f%% \\(Fisher's exact test, p = [.0-9]+\\); mean pretest %.2f and %.2f ",
+      "\\(Hedges' g = %.2f, Welch p = [.0-9]+\\)\\. A description; see ",
+      "\\?check_solomon_missing\\."),
+      if (fit$missing_pretest == "drop") " and those dropped" else "", 100 * a$share_control,
       100 * a$share_treatment, a$mean_control, a$mean_treatment, a$g), info = info)
     expect_false(grepl("missing completely at random", text), info = info)
     # The summary prints the same block, and tidy() the effects table.

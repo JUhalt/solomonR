@@ -37,9 +37,9 @@ drop_sensitization_lines <- function(text) {
 drop_sensitization_sentences <- function(sentences) {
   end <- "[^\\n]*?\\.(?=\\s+[A-Z]|\\s*$)"
   patterns <- c(
-    paste0("Unadjusted for the pretest \\(the 2 x 2 analysis of the posttests\\), the Pretest ",
-           "x Treatment interaction", end),
+    paste0("Unadjusted for the pretest \\([^)]*\\), the Pretest x Treatment interaction", end),
     paste0("Adjusted for the pretest, the Pretest x Treatment interaction", end),
+    "These p-values are not adjusted for multiple comparisons\\.",
     paste0("The Pretest x Treatment interaction unadjusted for the pretest is not reported",
            end),
     paste0("From the observed (proportions|rates), unadjusted for the pretest", end),
@@ -50,11 +50,61 @@ drop_sensitization_sentences <- function(sentences) {
     # standardization, is kept.
     paste0("The directions? of the Pretest x Treatment interaction[^.]*? depends? on the ",
            "adjustment for the pretest", end),
-    paste0("No verdict on pretest sensitization follows from either test alone", end)
+    paste0("No verdict on pretest sensitization follows from either test alone", end),
+    # The end of the verdict sentence when no unpretested participant was
+    # lost.
+    paste0("No unpretested participant in the data lacks a posttest: if the data hold ",
+           "everyone randomized to those groups, random assignment gives the adjusted test", end),
+    # The method names the covariates since the text review of #143, a
+    # correction of a sentence that earlier versions left incomplete.
+    "(?<=Newman et al\\., 1990\\)) and for the covariates? .*?(?= and the log of exposure|, with )"
   )
-  for (p in patterns) sentences <- gsub(paste0("\\s*", p), "", sentences, perl = TRUE)
+  for (p in patterns) {
+    lead <- if (startsWith(p, "(?<=")) "" else "\\s*"
+    sentences <- gsub(paste0(lead, p), "", sentences, perl = TRUE)
+  }
   sentences <- trimws(sentences)
   sentences[nzchar(sentences)]
+}
+
+# Printed output with the two sentences that the text review of #143
+# corrected put back as earlier versions wrote them, so that every other
+# line is compared as before. Each is found in the stored lines `ref`,
+# written as the review has it, and must be in `got` in those words:
+#
+# - the check of the pretests by condition, which now says whose pretests it
+#   compares;
+# - the line on the default center, when a participant with a posttest was
+#   left out for a missing covariate, so that those not analyzed are not
+#   all dropouts.
+corrected_text_as_master <- function(got, ref) {
+  dropped <- any(grepl("were? dropped", ref)) || any(grepl("was dropped", ref))
+  corrections <- list(
+    list(start = "^  Pretests missing: ", end = "check_solomon_missing\\.$", now = function(text) {
+      text <- sub("^Pretests missing:", paste0(
+        "Among the pretested participants analyzed", if (dropped) " and those dropped",
+        ", pretests missing:"), text)
+      gsub("mean observed pretest", "mean pretest", text, fixed = TRUE)
+    }),
+    list(start = "^  The default assumes that each unpretested group's dropouts",
+         end = "assumes 0\\.$", now = function(text) {
+      text <- sub("group's dropouts would", "group's participants not analyzed would", text)
+      text <- sub("its completers, as the pretested dropouts' pretests predict", paste(
+        "those analyzed, as the pretests of the pretested participants not analyzed predict"),
+        text)
+      text
+    })
+  )
+  for (r in corrections) {
+    from <- grep(r$start, ref)
+    if (length(from) != 1L) next
+    lines <- ref[from:(from + grep(r$end, ref[from:length(ref)])[1L] - 1L)]
+    now <- strwrap(r$now(paste(trimws(lines), collapse = " ")), width = 80, indent = 2, exdent = 2)
+    at <- match(now[1L], got)
+    if (is.na(at) || !identical(got[at + seq_along(now) - 1L], now)) next
+    got <- append(got[-(at + seq_along(now) - 1L)], lines, after = at - 1L)
+  }
+  got
 }
 
 # A report's table without the rows of issue #143, the Pretest x Treatment

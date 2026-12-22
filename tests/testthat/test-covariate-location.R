@@ -2532,6 +2532,7 @@ test_that("with covariates near zero, results equal those of master (d446577)", 
           got <- got[-((at - 1L):end)]
         }
       }
+      if (part == "text") got <- corrected_text_as_master(got, ref)
       if (part %in% c("text", "sentences")) {
         # A difference between a contrast's estimates at the two pretest
         # centers that is zero but for rounding error, that of a rate ratio

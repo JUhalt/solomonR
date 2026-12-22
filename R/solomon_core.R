@@ -818,7 +818,10 @@ stouffer_solomon <- function(p) {
 #' way, the treatment effect among unpretested participants, which does not
 #' depend on the pretested participants, keeps its HC3 standard error, and
 #' the other three treatment contrasts and the three pretest effects are
-#' `NA`. With several treatments, an omnibus test is `NA` when one of its
+#' `NA`. With `sensitization_contrast = "unadjusted"`, Pretest x Treatment,
+#' and with several treatments the omnibus test of Pretest x Condition,
+#' follow the leverages of the model they come from, the one without the
+#' pretest, and so keep their results in those data. With several treatments, an omnibus test is `NA` when one of its
 #' contrasts is, and so are the denominator degrees of freedom of a
 #' small-sample (AHT) test. A comparison whose p-value is `NA` still counts
 #' in the Holm or Bonferroni adjustment of the other comparisons, as if its
@@ -844,8 +847,9 @@ stouffer_solomon <- function(p) {
 #' - `Pretest effect | treated`: among treated participants;
 #' - `Pretest main effect`: the equal-weighted average of the two.
 #'
-#' The two pretest effects differ by the Pretest x Treatment contrast: an
-#' interaction can be read as a treatment effect that depends on pretesting
+#' The two pretest effects differ by the Pretest x Treatment contrast (with
+#' `y_pre`, by the one adjusted for the pretest, the default; see "Pretest x
+#' Treatment when posttests are missing"): an interaction can be read as a treatment effect that depends on pretesting
 #' or as a pretest effect that depends on treatment.
 #'
 #' With `y_pre`, the pretested groups are compared with the unpretested
@@ -856,7 +860,9 @@ stouffer_solomon <- function(p) {
 #' estimate (Solomon & Lessac, 1968, p. 147). Each pretest effect is therefore
 #' the pretest-adjusted mean of a pretested group minus the mean of the
 #' unpretested group in the same treatment condition: the differences between
-#' the adjusted means that [plot_sensitization()] draws. Without `y_pre`, the
+#' the adjusted means that [plot_sensitization()] draws (except with
+#' `sensitization_contrast = "unadjusted"`, when it draws the means of the
+#' model without the pretest). Without `y_pre`, the
 #' pretest effects are differences between the fitted cell means. When
 #' posttests are missing, the mean pretest can be taken over two sets of
 #' pretested participants; see "The pretest effect when posttests are
@@ -1069,8 +1075,11 @@ stouffer_solomon <- function(p) {
 #' is fixed before the data are seen and is never chosen by a test of the
 #' data (European Medicines Agency, 2015, secs. 6.1 and 7.1; Moher et al.,
 #' 2010, item 12b). With `"unadjusted"`, Pretest x Treatment is no longer
-#' the difference of the pretest effects at the center, and the print gives
-#' the raw pretest effects whose difference it is; [perm_solomon()],
+#' the difference of the two treatment effects beside it in the table, or of
+#' the pretest effects at the center, all of which stay adjusted for the
+#' pretest. The print gives the pretest effects of the model without the
+#' pretest, whose difference it is; without covariates they are the raw
+#' pretest effects, differences of posttest means. [perm_solomon()],
 #' [equivalence_solomon()], and [plot_sensitization()] then use the
 #' unadjusted contrast and name it, and [report_solomon()] says that it,
 #' and with several treatments the omnibus test of Pretest x Condition,
@@ -1079,8 +1088,8 @@ stouffer_solomon <- function(p) {
 #' who stays.
 #'
 #' **The gap, for the linear model.** In the linear model (the gaussian
-#' family on the identity link) with one pretest slope b, adding the pretest
-#' changes only the pretested treatment contrast, so
+#' family on the identity link) with one pretest slope b and no covariates,
+#' adding the pretest changes only the pretested treatment contrast, so
 #'
 #' adjusted - unadjusted = -b (xbar_T - xbar_C),
 #'
@@ -1129,8 +1138,8 @@ stouffer_solomon <- function(p) {
 #' groups and adjusted for in both pretest conditions reach selection in
 #' the unpretested groups too; see [check_solomon_missing()], item 6.
 #'
-#' **Losses.** When a posttest is missing, the print also gives the
-#' posttests missing by group, by treatment arm, and by pretest condition,
+#' **Losses.** When a posttest is missing, the print of a fit on the identity
+#' or the log link also gives the posttests missing by group, by treatment arm, and by pretest condition,
 #' in counts and shares, as trial guidance asks (International Conference
 #' on Harmonisation of Technical Requirements for Registration of
 #' Pharmaceuticals for Human Use \[ICH\], 1998, sec. 7.1). Equal rates do
@@ -1144,11 +1153,14 @@ stouffer_solomon <- function(p) {
 #'   the comparator, so the gap is still exact, but its split and I are
 #'   derived for a model without covariates and are not given.
 #' - With pretested participants kept by `missing_pretest = "indicator"`,
-#'   the gap is -b \[p_T (xbar_T - c) - p_C (xbar_C - c)\] + gamma (m_C -
-#'   m_T), with p_t and m_t the shares of the pretested participants
-#'   analyzed in arm t with and without a pretest, c the center, and gamma
-#'   the coefficient of `pre_missing`; the print gives that form, without
-#'   the split and I.
+#'   the gap is, without covariates, -b \[p_T (xbar_T - c) - p_C (xbar_C -
+#'   c)\] + gamma (m_C - m_T), with p_t and m_t the shares of the pretested
+#'   participants analyzed in arm t with and without a pretest, c the
+#'   center, and gamma the coefficient of `pre_missing`. With covariates,
+#'   the factors of -b and -gamma are the Pretest x Treatment coefficients
+#'   of regressions of the centered pretest (0 for those without one) and
+#'   of `pre_missing` on the terms of the comparator. The print gives the
+#'   gap in that form, without the split and I.
 #' - When no pretested participant without a posttest is in the data while
 #'   posttests are missing in the unpretested groups, the dropouts' rows may
 #'   have been removed, and the selection by arm is not estimable: the print
@@ -1196,8 +1208,9 @@ stouffer_solomon <- function(p) {
 #'   the pretested participants analyzed, with a pretest or without, a step
 #'   that is the package's own, by analogy with Morris et al. (2022, p. 14),
 #'   who standardize over the distribution of a complete covariate. The
-#'   treatment contrasts and Pretest x Treatment are the coefficients, as
-#'   without the column. A fit in which no pretested participant analyzed
+#'   treatment contrasts and the adjusted Pretest x Treatment are the
+#'   coefficients, as without the column. The unadjusted Pretest x Treatment
+#'   comes from a model without the pretest and without the column. A fit in which no pretested participant analyzed
 #'   lacks a pretest is the `"drop"` fit, with no such column. Each
 #'   pretested group needs at least one participant analyzed with a
 #'   pretest, as under `"drop"`, which leaves a group without one empty.
@@ -1224,6 +1237,12 @@ stouffer_solomon <- function(p) {
 #'   all pretested participants only if the treatment effect does not vary
 #'   with what drove the loss. If it does, Pretest x Treatment is biased as
 #'   well (Morris et al., 2022, pp. 12--13).
+#' - For the unadjusted Pretest x Treatment (see "Pretest x Treatment when
+#'   posttests are missing"): within each pretested condition, those without
+#'   a pretest would have had the same mean posttest as those with one, as
+#'   for the pretest effects. When the conditions lost pretests by different
+#'   rules in relation to baseline, it is biased, even if the loss depended
+#'   only on the pretest and the condition.
 #'
 #' **What the indicator assumes.** That losing the pretest did not depend
 #' on the treatment condition: the pretested conditions lost pretests by
@@ -1237,11 +1256,13 @@ stouffer_solomon <- function(p) {
 #' tests of the pretest effects keep their level is what the validation
 #' study checks. When the conditions lost pretests by different rules in
 #' relation to baseline, as when the condition is known when the pretest
-#' is taken, Treatment | pretested and Pretest x Treatment may be biased
-#' under the indicator (Zhao & Ding, 2024, Prop. S3), where dropping is
-#' right for them if the loss depended only on the pretest and the
-#' condition (Carpenter & Smuk, 2021, Table 2). A fit without `y_pre` is
-#' right for every contrast, at a cost in precision.
+#' is taken, Treatment | pretested and the adjusted Pretest x Treatment may
+#' be biased under the indicator (Zhao & Ding, 2024, Prop. S3), where
+#' dropping is right for them if the loss depended only on the pretest and
+#' the condition (Carpenter & Smuk, 2021, Table 2). A fit without `y_pre` is
+#' right for every contrast, at a cost in precision. The unadjusted Pretest x
+#' Treatment under the indicator is that of the fit without `y_pre`, on
+#' everyone analyzed, so it needs no assumption about the lost pretests.
 #'
 #' **The arm check.** The print and [check_solomon_missing()] (item 7d)
 #' compare, for each treatment against the control, the mean observed
@@ -1279,8 +1300,10 @@ stouffer_solomon <- function(p) {
 #'
 #' **One such participant, or separation.** With exactly one such
 #' participant, the indicator fits that participant exactly, at a leverage
-#' of 1. The treatment contrasts then equal those of `"drop"` exactly, and
-#' each pretest effect differs from that of `"drop"` by m times that
+#' of 1. The treatment contrasts then equal those of `"drop"` exactly
+#' (except Pretest x Treatment with `sensitization_contrast =
+#' "unadjusted"`, whose model has no indicator and uses that participant's
+#' posttest), and each pretest effect differs from that of `"drop"` by m times that
 #' participant's residual from the `"drop"` fit. Under HC3 the rule of "HC3
 #' at leverage 1" then gives the pretest effects no standard error, and the
 #' classed warning `solomonR_hc3_leverage_warning` names the indicator as
@@ -1305,10 +1328,11 @@ stouffer_solomon <- function(p) {
 #' from standardized risks or rates, which are defined.
 #'
 #' **Other links.** On a link other than the identity, a pretest effect
-#' at the indicator's mean is not the average over the participants with
-#' and without a pretest, so it is an approximation on the model's scale;
-#' [marginal_solomon()] standardizes each participant with their own value
-#' of the indicator.
+#' at the indicator's mean averages, on the link scale, the fitted values of
+#' those with and without a pretest. It is not the pretest effect on their
+#' mean posttest, which [marginal_solomon()] gives, for a four-group fit of
+#' the families it takes, by standardizing each participant with their own
+#' value of the indicator.
 #'
 #' **What is reported.** Whenever a pretested participant analyzed lacks a
 #' pretest, under either handling, the print gives their number, the
@@ -1335,13 +1359,17 @@ stouffer_solomon <- function(p) {
 #' out assumes that whether a covariate is missing does not depend on the
 #' posttest, given the other variables of the model; it may depend on the
 #' covariate's own value (Groenwold et al., 2012, p. 1266; Carpenter &
-#' Smuk, 2021, Table 2). It also assumes that the model is right in every
-#' group. The model gives a covariate one slope, but one that is correlated
+#' Smuk, 2021, Table 2). The unadjusted Pretest x Treatment comes from a
+#' model without the pretest, so for it leaving them out also assumes that
+#' whether a covariate is missing does not depend on the pretest. It also
+#' assumes that the model is right in every group. The model gives a covariate one slope, but one that is correlated
 #' with the pretest needs a smaller or larger slope in the pretested groups,
 #' whose model has the pretest, than in the unpretested groups. That does no
 #' harm when the covariate is missing in the same way in every group. When it
-#' is not, Pretest x Treatment and the other contrasts can be biased, even if
-#' the covariate explains all of the missingness (a simulation; issue #193).
+#' is not, the adjusted Pretest x Treatment and the other contrasts can be
+#' biased, even if the covariate explains all of the missingness (a
+#' simulation; issue #193). The unadjusted Pretest x Treatment does not have
+#' this problem, because its model has no pretest in any group.
 #'
 #' The warning, the print, the report, and `n_missing_covariate` name the
 #' groups as the design statement does: in a four-group design "pretested treatment", "pretested control",
@@ -1538,8 +1566,10 @@ stouffer_solomon <- function(p) {
 #'   \eqn{\eta} - k + 1 degrees of freedom. \eqn{\eta} is computed from the
 #'   design (the group sizes, the pretest, and the covariates) under a
 #'   working model of independent errors with equal variances. It does not
-#'   depend on the outcomes, and `df2` is usually not a whole number. The
-#'   contrasts keep their HC3 standard errors; the omnibus tests use HC2
+#'   depend on the outcomes, and `df2` is usually not a whole number. With
+#'   `sensitization_contrast = "unadjusted"`, the Pretest x Condition test
+#'   is that of the model without the pretest, so its \eqn{\eta} does not
+#'   involve the pretest. The contrasts keep their HC3 standard errors; the omnibus tests use HC2
 #'   because the AHT test is built on the estimator that is unbiased under
 #'   the working model (Pustejovsky & Tipton, 2018).
 #' - `robust = "HC3"` with any other family or link: the Wald statistic W
@@ -1579,7 +1609,11 @@ stouffer_solomon <- function(p) {
 #' covariates, they inform none, and the AHT tests are those of `"drop"` (a
 #' derivation, checked numerically in the package's tests). Otherwise the
 #' AHT tests can differ from those of `"drop"`, and so can the tests with 4
-#' or fewer denominator degrees of freedom that the warning names.
+#' or fewer denominator degrees of freedom that the warning names. With
+#' `sensitization_contrast = "unadjusted"`, Pretest x Condition is the test
+#' of the model without the pretest, which uses the posttests of everyone
+#' kept: they are all counted for that test, and it can differ from that of
+#' `"drop"` even when only one is kept.
 #'
 #' An AHT test on HC2 has no statistic and no p-value (`NA`) when the HC2
 #' covariance matrix of the contrasts it tests is singular, that is, when
@@ -1596,7 +1630,9 @@ stouffer_solomon <- function(p) {
 #' fit. With the pretest and no covariates, for example, Condition |
 #' pretested is singular when every pretested participant's score changes
 #' by the same amount from pretest to posttest, or none changes. The
-#' unpretested groups have no pretest scores.
+#' unpretested groups have no pretest scores, and neither does the model
+#' that gives the Pretest x Condition test with `sensitization_contrast =
+#' "unadjusted"`.
 #'
 #' Computed residuals are 0 only up to rounding error, so the matrix,
 #' standardized by the contrasts' model-based covariance (it is singular
@@ -1825,11 +1861,13 @@ stouffer_solomon <- function(p) {
 #'   assumes. Ignored without `y_pre`.
 #' @param sensitization_contrast with `y_pre`, which Pretest x Treatment
 #'   contrast fills its row of `effects` (issue #143): `"adjusted"` (the
-#'   default), adjusted for the pretest, or `"unadjusted"`, the 2 x 2
-#'   analysis of the posttests on the same participants. Both are returned
-#'   in `sensitization_check` and printed. Fix it before the data are seen;
-#'   see "Pretest x Treatment when posttests are missing". `"unadjusted"`
-#'   needs the identity or the log link. Ignored without `y_pre`.
+#'   default), adjusted for the pretest, or `"unadjusted"`, from the same
+#'   model without the pretest, with any `covariates`, on the same
+#'   participants (without covariates, the 2 x 2 analysis of the posttests).
+#'   Both are returned in `sensitization_check` and, on the identity and the
+#'   log link, printed. Fix it before the data are seen; see "Pretest x
+#'   Treatment when posttests are missing". `"unadjusted"` needs the identity
+#'   or the log link. Ignored without `y_pre`.
 #' @param y,pretest_score `r lifecycle::badge("deprecated")` Use `y_post`
 #'   and `y_pre`.
 #' @return An object of class `solomon_glm`, a list with:
@@ -1915,7 +1953,8 @@ stouffer_solomon <- function(p) {
 #'     `NULL`. Outside the stable interface.
 #'   - `missing_pretest_arm_check`: when there is such a participant, the
 #'     arm check, a row for each treatment against the control
-#'     (`comparison`): among the pretested participants analyzed, the
+#'     (`comparison`): among the pretested participants analyzed and, under
+#'     `"drop"`, those dropped, the
 #'     number, mean, and standard deviation of the observed pretests in the
 #'     control (`n_control`, `mean_control`, and `sd_control`) and in the
 #'     treatment (`n_treatment`, `mean_treatment`, and `sd_treatment`),
@@ -1975,6 +2014,11 @@ stouffer_solomon <- function(p) {
 #'     - `raw_pretest_effects`: the pretest effects of the model without the
 #'       pretest, whose difference is the unadjusted contrast;
 #'     - `missing`: whether a posttest is missing;
+#'     - `unpretested_complete`: whether every unpretested participant in
+#'       the data is in the model;
+#'     - `covariates`: the names of the covariates; `indicator`: whether the
+#'       fit keeps pretested participants without a pretest; and `exposure`:
+#'       whether it has an exposure;
 #'     - `bias_reason`: `NULL`, or why I is not given: `"link"`,
 #'       `"covariates"`, `"indicator"`, `"no_pretested_dropouts"`, or
 #'       `"dropouts_without_pretest"` (in an arm, every pretested
@@ -2299,6 +2343,10 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
     )
   }
 
+  # Whether the Pretest x Treatment row comes from the model without the
+  # pretest, which the warnings then say (issue #143).
+  unadjusted <- !is.null(y_pre) && sensitization_contrast == "unadjusted"
+
   treat <- conditions$treat
   pretested <- .solomon_indicator(pretested, "pretested")
 
@@ -2327,7 +2375,7 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
       .warn_missing_pretest(
         n_incidental, sum(pretested == 1L & is.na(y_pre) & !is.na(y_post), na.rm = TRUE),
         .n_missing_pretest_kept(pretested, y_pre, list(y_post, treat, covariates, exposure)),
-        missing_pretest
+        missing_pretest, unadjusted
       )
     }
 
@@ -2379,10 +2427,11 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
     .missing_covariate_rows(df, covariates, missing_pretest), covariates,
     arm, arm_names, df$pretested
   )
-  if (.has_missing_covariate(list(n_missing_covariate = missing_covariate$by_group))) {
-    .warn_missing_covariate(missing_covariate)
-  }
   lacks_both <- .missing_pretest_covariate_rows(df, covariates)
+  if (.has_missing_covariate(list(n_missing_covariate = missing_covariate$by_group))) {
+    .warn_missing_covariate(missing_covariate, unadjusted,
+                            .n_lacks_both(which(lacks_both), missing_pretest))
+  }
   if (any(lacks_both)) {
     .warn_missing_pretest_covariate(
       which(lacks_both),
@@ -2527,7 +2576,9 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
   separation <- 0L
   if (indicator) {
     separation <- .indicator_separation(stats::family(fit), fit$y[kept[in_model]])
-    if (separation != 0L) .warn_indicator_separation(sum(kept), separation, stats::family(fit))
+    if (separation != 0L) {
+      .warn_indicator_separation(sum(kept), separation, stats::family(fit), robust)
+    }
   }
 
   # Robust VCOV. With a numeric covariate, the HC3 and CR2 covariances
@@ -2562,7 +2613,8 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
     if (!is.null(hc3) && !(separation != 0L && all(kept[hc3$rows]))) {
       .warn_hc3_leverage(hc3$rows, pretest = !is.null(y_pre) && !all(kept[hc3$rows]),
                          covariates = !is.null(covariates),
-                         indicator = indicator && sum(kept) == 1L && any(kept[hc3$rows]))
+                         indicator = indicator && sum(kept) == 1L && any(kept[hc3$rows]),
+                         unadjusted = if (unadjusted && is.null(cmp$hc3)) "Pretest x Treatment")
     }
   } else if (robust == "CR2") {
     if (is.null(cluster)) stop("CR2 requested but 'cluster' is NULL.", call. = FALSE)
@@ -3166,7 +3218,8 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
 #'   arise under some permutations and not others, so whether the test stops
 #'   can depend on the seed.
 #' - The negative binomial's theta is fixed at the fit's estimate in every
-#'   refit. When the fit warned that theta did not converge
+#'   refit (for Pretest x Treatment with `sensitization_contrast =
+#'   "unadjusted"`, at that of the model without the pretest). When the fit warned that theta did not converge
 #'   (`solomonR_theta_boundary_warning`), the test proceeds at that
 #'   estimate; no reference p-value covers that case, at either level.
 #' - The reference set has gaps, listed on issue #134. It does not include

@@ -214,6 +214,23 @@
   list(L = L, cells = cells, pretest_mean = .raw_pretest_mean(fit, pre_mean))
 }
 
+# Whether a fit of fit_solomon_glm(), one or several treatments, adjusts for
+# the pretest or a covariate.
+.fit_adjusts <- function(fit) {
+  .has_pretest_column(fit, fit$data) || length(.fit_covariates(fit)) > 0L
+}
+
+# The axis title of the cell means of a fit of fit_solomon_glm(). Without a
+# pretest, covariates, or an exposure in the model they are not adjusted, as
+# in the figure of an unadjusted Pretest x Treatment (issue #143).
+.cell_mean_label <- function(fit) {
+  family <- stats::family(fit$model)
+  gaussian <- identical(family$family, "gaussian")
+  label <- if (gaussian) "posttest mean" else "mean"
+  if (.fit_adjusts(fit) || "log_exposure" %in% names(fit$data)) label <- paste("adjusted", label)
+  paste0(.capitalize(label), if (!gaussian) sprintf(" (%s link scale)", family$link))
+}
+
 # Model-adjusted cell means of a solomon_ngroup fit, with intervals, in the
 # form .sensitization_cells() returns.
 .ngroup_sensitization_cells <- function(fit) {
@@ -223,11 +240,7 @@
   list(
     adjusted = cbind(design$cells, .glm_linear_combination(fit, design$L)),
     pretest_mean = design$pretest_mean,
-    y_label = if (link_scale) {
-      sprintf("Adjusted mean (%s link scale)", family$link)
-    } else {
-      "Adjusted posttest mean"
-    },
+    y_label = .cell_mean_label(fit),
     link_scale = link_scale,
     inference = .solomon_vcov_label(fit),
     observed = data.frame(
@@ -280,11 +293,7 @@
     return(list(
       adjusted = cbind(design$cells, .glm_linear_combination(fit, design$L)),
       pretest_mean = design$pretest_mean,
-      y_label = if (link_scale) {
-        sprintf("Adjusted mean (%s link scale)", family$link)
-      } else {
-        "Adjusted posttest mean"
-      },
+      y_label = .cell_mean_label(fit),
       link_scale = link_scale,
       inference = .solomon_vcov_label(fit),
       observed = fit$data[, c("y", "treat", "pretested")]
@@ -321,8 +330,8 @@
 #' appears as lines that are not parallel.
 #'
 #' The treatment effect among pretested participants is adjusted for the
-#' pretest, so the sensitization contrast reported by [fit_solomon_glm()] or
-#' [fit_solomon_ml()] is not the difference of differences among raw cell
+#' pretest, so the sensitization contrast that [fit_solomon_glm()], by
+#' default, or [fit_solomon_ml()] reports is not the difference of differences among raw cell
 #' means. The figure therefore draws model-adjusted means: pretested groups
 #' are evaluated at the mean pretest score among pretested participants (the
 #' usual ANCOVA adjusted mean), unpretested groups without a pretest, and any
@@ -345,15 +354,20 @@
 #' what each handling assumes. Because neither model has a
 #' treatment-by-pretest-score term, the difference of differences among these
 #' adjusted means equals the fitted Pretest x Treatment estimate exactly.
-#' Observed cell means are shown as hollow points for comparison. For a fit
-#' with `sensitization_contrast = "unadjusted"` (issue #143), whose primary
-#' Pretest x Treatment is the unadjusted 2 x 2 contrast, the figure draws
-#' the cell means of the model without the pretest, on the participants the
-#' fit analyzed, whose difference of differences is that contrast, and the
-#' caption says so.
+#' Observed cell means are shown as hollow points for comparison.
 #'
-#' Intervals for the adjusted means use the fit's own covariance matrix and
-#' reference distribution:
+#' For a fit with `sensitization_contrast = "unadjusted"` (issue #143), whose
+#' primary Pretest x Treatment is unadjusted for the pretest, the figure
+#' draws instead the cell means of the model without the pretest, on the
+#' participants the fit analyzed. Their difference of differences is that
+#' contrast, and the caption says so. That model has no pretest and no
+#' indicator, so what is said above of the pretest center and of
+#' participants without a pretest does not apply to this figure, and
+#' without covariates its means are the observed means of the participants
+#' analyzed. The hollow points are also those participants' means.
+#'
+#' Intervals for the adjusted means use the covariance matrix and reference
+#' distribution of the model whose means are drawn:
 #'
 #' - for [fit_solomon_glm()], t with residual degrees of freedom, Satterthwaite
 #'   t for CR2, or the normal distribution for binomial and Poisson models,
@@ -438,18 +452,21 @@ plot_sensitization <- function(fit, bounds = NULL, alpha = 0.05, show_observed =
   }
 
   # With `sensitization_contrast = "unadjusted"` the primary Pretest x
-  # Treatment is the unadjusted 2 x 2 contrast (issue #143): the plot shows
-  # the cell means of the model without the pretest, whose interaction it
-  # is, and says so.
+  # Treatment is the contrast unadjusted for the pretest (issue #143): the
+  # plot shows the cell means of the model without the pretest, whose
+  # interaction it is, and says so. That model is refitted to the
+  # participants the fit analyzed, so the observed means are theirs.
   note <- NULL
+  hollow <- "observed cell means"
   if (identical(fit$sensitization_check$contrast, "unadjusted")) {
     fit <- .unadjusted_refit(fit)
-    note <- paste0("\nPretest x Treatment: the unadjusted 2 x 2 contrast (sensitization_contrast = ",
+    note <- paste0("\nPretest x Treatment: unadjusted for the pretest (sensitization_contrast = ",
                    "\"unadjusted\");\nthe means are not adjusted for the pretest.")
+    hollow <- "observed cell means of the participants analyzed"
   }
 
   if (inherits(fit, "solomon_ngroup")) {
-    p <- .plot_ngroup_sensitization(fit, bounds, show_observed)
+    p <- .plot_ngroup_sensitization(fit, bounds, show_observed, hollow)
     if (!is.null(note)) p <- p + ggplot2::labs(caption = paste0(p$labels$caption, note))
     return(p)
   }
@@ -513,7 +530,7 @@ plot_sensitization <- function(fit, bounds = NULL, alpha = 0.05, show_observed =
       ggplot2::aes(x = treatment, y = y, colour = condition, group = condition),
       shape = 21, fill = "white", size = 2.5, position = dodge, inherit.aes = FALSE
     )
-    caption <- paste0(caption, "\nHollow points: observed cell means.")
+    caption <- paste0(caption, "\nHollow points: ", hollow, ".")
   }
 
   if (!is.null(bounds)) {
@@ -536,7 +553,8 @@ plot_sensitization <- function(fit, bounds = NULL, alpha = 0.05, show_observed =
 
 # plot_sensitization() for a design with several treatments: one line for
 # each condition, the control first, across the pretest conditions.
-.plot_ngroup_sensitization <- function(fit, bounds, show_observed) {
+.plot_ngroup_sensitization <- function(fit, bounds, show_observed,
+                                       hollow = "observed cell means") {
 
   if (!is.null(bounds)) {
     stop(
@@ -592,7 +610,7 @@ plot_sensitization <- function(fit, bounds = NULL, alpha = 0.05, show_observed =
       ggplot2::aes(x = condition, y = y, colour = treatment, group = treatment),
       shape = 21, fill = "white", size = 2.5, position = dodge, inherit.aes = FALSE
     )
-    caption <- paste0(caption, "\nHollow points: observed cell means.")
+    caption <- paste0(caption, "\nHollow points: ", hollow, ".")
   }
 
   p +

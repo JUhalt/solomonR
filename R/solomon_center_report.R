@@ -133,15 +133,18 @@
 # "Posttests were missing for 37.3% of the pretested and 36.6% of the
 # unpretested participants (29% to 46% by group).", with the sentence for
 # losses in the unpretested groups only when the fit has a pretest
-# covariate. `what` words repeated posttests.
-.attrition_sentences <- function(a, pretest, what = "Posttests were missing") {
+# covariate. `what` words repeated posttests. `differ` says that the two
+# centers differ all the same, as when a pretested participant with a
+# posttest is left out for a missing covariate.
+.attrition_sentences <- function(a, pretest, what = "Posttests were missing", differ = FALSE) {
   s <- .attrition_shares(a)
   if (is.null(s) || !sum(s$missing)) return(character(0))
   c(
     sprintf("%s for %s of the pretested and %s of the unpretested participants (%s).",
             what, .pct(s$pretested), .pct(s$unpretested), .attrition_spread(s)),
     if (pretest && .unpretested_only(a)) {
-      paste("Only the unpretested groups lost posttests, so the two pretest centers coincide;",
+      paste(paste0("Only the unpretested groups lost posttests",
+                   if (differ) "" else ", so the two pretest centers coincide", ";"),
             "those losses cannot be checked against the pretest. The pretest effects assume,",
             "at either center, that the unpretested participants' losses were unrelated to",
             "baseline and to the posttest.")
@@ -335,6 +338,9 @@
   if (is.null(x$missing_pretest) || is.null(n) || !isTRUE(sum(n) > 0L)) return(character(0))
   k <- sum(n)
   kept <- identical(x$missing_pretest, "indicator")
+  # Whether Pretest x Treatment comes from the model without the pretest
+  # (issue #143), as the printed block says.
+  unadjusted <- !marginal && .unadjusted_primary(x)
   counts <- .series_and(sprintf("%d in the %s condition", n[n > 0L], names(n)[n > 0L]))
   share <- .pct(x$missing_pretest_share)
   handled <- if (kept) {
@@ -342,21 +348,28 @@
       "Of the pretested participants analyzed, %d (%s) had %s but no pretest score (%s). ",
       "%s kept by the missing-indicator method (Groenwold et al., 2012): their ",
       "centered pretest score was set to 0, an indicator marked them, and %s. This assumes ",
-      "that losing the pretest did not depend on the treatment condition."
+      "that losing the pretest did not depend on the treatment condition%s."
     ), k, share, outcome, counts, if (k == 1L) "That participant was" else "They were",
     if (marginal) {
       paste("the pretested cells averaged the predictions of the participants with and",
             "without a pretest, each at their own value of the indicator")
     } else {
       "the pretest effects were standardized over all the pretested participants analyzed"
+    }, if (unadjusted) {
+      paste("; the Pretest x Treatment interaction, from the model without the pretest score,",
+            "used their posttests and does not need this assumption")
+    } else {
+      ""
     })
   } else {
     sprintf(paste0(
       "Pretested participants who had %s but no pretest score were excluded from the model ",
-      "(%d: %s). For the pretest effects, that assumes that, within each pretested ",
+      "(%d: %s). For the pretest effects%s, that assumes that, within each pretested ",
       "condition, they would have had the same mean %s as the participants with a pretest ",
       "score."
-    ), outcome, k, counts, if (marginal) "outcome" else "posttest")
+    ), outcome, k, counts,
+    if (unadjusted) " and for the unadjusted Pretest x Treatment interaction" else "",
+    if (marginal) "outcome" else "posttest")
   }
   other <- if (!is.null(other_text)) {
     if (kept) {
@@ -395,7 +408,11 @@
   single <- if (k == 1L && kept && !marginal && is.null(separation)) {
     paste0(
       "With one such participant, the indicator fitted that participant exactly, so the ",
-      "treatment contrasts equal those of the analysis that excludes the participant.",
+      "treatment contrasts equal those of the analysis that excludes the participant",
+      if (unadjusted) {
+        paste0(", except the Pretest x Treatment interaction, whose model has no indicator and ",
+               "used that participant's posttest")
+      }, ".",
       if (identical(x$robust, "HC3")) {
         " The pretest effects then have no HC3 standard error."
       } else if (identical(x$robust, "CR2")) {

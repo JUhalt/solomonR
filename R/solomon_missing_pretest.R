@@ -103,14 +103,17 @@
 # names the handling. `n` counts them, `with_posttest` those of them who
 # have a posttest, and `kept` those whom "indicator" keeps: those who also
 # have every covariate and the exposure (.n_missing_pretest_kept()).
-.warn_missing_pretest <- function(n, with_posttest, kept, handling) {
+# `unadjusted` says that Pretest x Treatment comes from the model without
+# the pretest (issue #143).
+.warn_missing_pretest <- function(n, with_posttest, kept, handling, unadjusted = FALSE) {
   text <- if (handling == "drop") {
     paste0(
       n, " pretested participant(s) have missing pretest scores and are excluded ",
       "from the model (missing_pretest = \"drop\"). Incidental missingness is not ",
       "imputed. Excluding them assumes that, in each pretested group, those without ",
       "a pretest would have had the same mean posttest as those with one; ",
-      "missing_pretest = \"indicator\" keeps those who have a posttest. See ",
+      "missing_pretest = \"indicator\" keeps those who have a posttest",
+      if (kept < with_posttest) " and every other variable of the model", ". See ",
       "\"Pretested participants without a pretest\" in ?fit_solomon_glm."
     )
   } else if (kept > 0L) {
@@ -126,8 +129,11 @@
       " are kept by the missing-indicator method (missing_pretest = \"indicator\"; ",
       "Groenwold et al., 2012): their centered pretest is set to 0, and the column ",
       .missing_pretest_column, " marks them. This assumes that losing the pretest did ",
-      "not depend on the treatment condition. See \"Pretested participants without a ",
-      "pretest\" in ?fit_solomon_glm."
+      "not depend on the treatment condition",
+      if (unadjusted) {
+        paste0("; Pretest x Treatment, from the model without the pretest, does not need this ",
+               "assumption")
+      }, ". See \"Pretested participants without a pretest\" in ?fit_solomon_glm."
     )
   } else {
     paste0(
@@ -188,7 +194,7 @@
 # (.indicator_separation()): the estimates that weight the indicator's
 # coefficient, the pretest effects, are infinite on the model's scale and
 # have no standard error.
-.warn_indicator_separation <- function(k, direction, family) {
+.warn_indicator_separation <- function(k, direction, family, robust, several = FALSE) {
   outcome <- if (family$family %in% c("binomial", "quasibinomial")) {
     if (direction < 0) "the outcome 0" else "the outcome 1"
   } else {
@@ -206,9 +212,10 @@
       "the ", .separation_scale(family), " scale (separation; Albert & Anderson, 1984). ",
       "The pretest effects with them kept are ", if (direction < 0) "minus " else "",
       "infinity on that scale and have no standard error, test, or interval; the ",
-      "treatment contrasts keep theirs. marginal_solomon() estimates the pretest ",
-      "effects from standardized ", if (.is_count_family(family)) "rates" else "risks",
-      ", which are defined."
+      "treatment contrasts keep theirs.",
+      .marginal_advice(paste0("estimates the pretest effects from standardized ",
+                              if (.is_count_family(family)) "rates" else "risks",
+                              ", which are defined"), family, robust, several)
     ), call = NULL)
   ))
 }

@@ -843,8 +843,9 @@
     note <- if (left_out > 0L) {
       strwrap(sprintf(paste(
         "The fit with the pretest leaves out the %d pretested participant%s with a posttest",
-        "but no pretest, whom the raw rows keep. So does the unadjusted 2 x 2 contrast that",
-        "fit_solomon_glm() prints, which can therefore differ from the raw row here."
+        "but no pretest, whom the raw rows keep. So does the unadjusted contrast that",
+        "fit_solomon_glm() prints with missing_pretest = \"drop\", the default, which can",
+        "therefore differ from the raw row here; missing_pretest = \"indicator\" keeps them."
       ), left_out, if (left_out == 1L) "" else "s"), width = 80, indent = 4, exdent = 4)
     }
     lines <- c(lines, heading,

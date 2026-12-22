@@ -307,7 +307,8 @@ shifts gave p < .05; that test no longer decides what is shown. The
 raw rows keep the pretested participants with a posttest but no
 pretest, and the adjusted rows, from a fit with the pretest, leave
 them out, as does the unadjusted contrast that \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}
-prints; the print says so when there are such participants.
+prints with \code{missing_pretest = "drop"}, the default (\code{"indicator"}
+keeps them); the print says so when there are such participants.
 \item \strong{The gap between the centers}: the pretest effects at the analyzed
 center minus those at the observed center, b m1 (completers' minus
 dropouts' mean pretest), with b the pretest slope and m1 the share of

@@ -15,7 +15,7 @@ estse_str <- function(est, se, digits = 3) {
 
 # Describe the covariance estimator and reference distribution of a
 # solomon_glm fit or its summary.
-.solomon_vcov_label <- function(x) {
+.solomon_vcov_label <- function(x, contrast = NULL) {
 
   if (identical(x$robust, "CR2")) {
     # The clusters of the participants in the model, counted at fit time.
@@ -36,9 +36,17 @@ estse_str <- function(est, se, digits = 3) {
     HC3 = "HC3 heteroskedasticity-consistent"
   )
 
+  # With `contrast` the label is that of its rows. Under
+  # `sensitization_contrast = "unadjusted"`, Pretest x Treatment has the
+  # degrees of freedom of the model without the pretest (issue #143).
   df <- x$effects$df
-  reference <- if (!is.null(df) && all(is.finite(df))) {
-    sprintf("t tests (df = %s)", format(df[1]))
+  if (!is.null(df) && !is.null(contrast)) df <- df[x$effects$contrast %in% contrast]
+  reference <- if (length(df) && all(is.finite(df))) {
+    own <- if (is.null(contrast) && .unadjusted_primary(x)) {
+      setdiff(df[x$effects$contrast %in% "Pretest x Treatment"], df[1])
+    }
+    sprintf("t tests (df = %s%s)", format(df[1]),
+            if (length(own)) paste0("; Pretest x Treatment, ", format(own[1])) else "")
   } else {
     "normal-reference tests"
   }
@@ -121,6 +129,14 @@ estse_str <- function(est, se, digits = 3) {
   print_table(effects, "contrast", "Key contrasts", r2 = TRUE)
 }
 
+# The line on theta of a negative-binomial fit. Pretest x Treatment has the
+# theta of the model without the pretest when that model gives it.
+.theta_line <- function(x) {
+  sprintf("Negative binomial (NB2): theta = %.3g (SE %.3g); alpha = 1/theta = %.3g%s\n",
+          x$theta[["theta"]], x$theta[["std.error"]], x$theta[["alpha"]],
+          if (.unadjusted_primary(x)) " (model with the pretest)" else "")
+}
+
 #' @export
 print.solomon_glm <- function(x, digits = 3, ...) {
   # header + formula (without the environment garbage)
@@ -129,8 +145,7 @@ print.solomon_glm <- function(x, digits = 3, ...) {
   if (!is.null(f)) cat("Formula: ", .formula_line(f), "\n", sep = "")
   cat("Covariance: ", .solomon_vcov_label(x), "\n", sep = "")
   if (!is.null(x$theta)) {
-    cat(sprintf("Negative binomial (NB2): theta = %.3g (SE %.3g); alpha = 1/theta = %.3g\n",
-                x$theta[["theta"]], x$theta[["std.error"]], x$theta[["alpha"]]))
+    cat(.theta_line(x))
   }
   cat("\n")
 
@@ -193,11 +208,19 @@ print.solomon_glm <- function(x, digits = 3, ...) {
 .link_pretest_note <- function(x) {
   link <- if (is.null(x$family)) "identity" else x$family$link
   if (is.finite(.null_na(x$pretest_mean)) && !identical(link, "identity")) {
-    cat(.wrap_lines(sprintf(paste(
-      "On the %s link, a fitted mean at the mean pretest is not the mean over the",
-      "pretests, so the pretest effects are not marginal effects; marginal_solomon()",
-      "estimates them from standardized means."
-    ), link)), "\n", sep = "")
+    several <- inherits(x, "solomon_ngroup")
+    # The pointer is given for the fits marginal_solomon() takes.
+    pointer <- if (!.marginal_takes(x$family, x$robust)) {
+      ""
+    } else if (several) {
+      .marginal_advice("estimates them from standardized means", x$family, x$robust, TRUE)
+    } else {
+      "; marginal_solomon() estimates them from standardized means."
+    }
+    cat(.wrap_lines(sprintf(paste0(
+      "On the %s link, a fitted mean at the mean pretest is not the mean over the ",
+      "pretests, so the pretest effects are not marginal effects%s%s"
+    ), link, if (startsWith(pointer, ";")) "" else ".", pointer)), "\n", sep = "")
   }
   invisible(NULL)
 }
@@ -396,9 +419,11 @@ print.solomon_perm <- function(x, digits = 2, ...) {
       x$contrast
     )
   )
-  # The unadjusted 2 x 2 contrast, when it is primary (issue #143).
+  # The contrast of the model without the pretest, when it is primary
+  # (issue #143). It is adjusted for any covariates, so it is not called
+  # the 2 x 2 contrast.
   if (identical(x$sensitization_contrast, "unadjusted")) {
-    cat("Pretest x Treatment: the unadjusted 2 x 2 contrast (sensitization_contrast =",
+    cat("Pretest x Treatment: unadjusted for the pretest (sensitization_contrast =",
         "\"unadjusted\"),\nfrom the model without the pretest\n")
   }
 

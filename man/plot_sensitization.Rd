@@ -40,8 +40,8 @@ appears as lines that are not parallel.
 }
 \details{
 The treatment effect among pretested participants is adjusted for the
-pretest, so the sensitization contrast reported by \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} or
-\code{\link[=fit_solomon_ml]{fit_solomon_ml()}} is not the difference of differences among raw cell
+pretest, so the sensitization contrast that \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, by
+default, or \code{\link[=fit_solomon_ml]{fit_solomon_ml()}} reports is not the difference of differences among raw cell
 means. The figure therefore draws model-adjusted means: pretested groups
 are evaluated at the mean pretest score among pretested participants (the
 usual ANCOVA adjusted mean), unpretested groups without a pretest, and any
@@ -63,15 +63,20 @@ model's scale, and the figure stops with an error of class
 what each handling assumes. Because neither model has a
 treatment-by-pretest-score term, the difference of differences among these
 adjusted means equals the fitted Pretest x Treatment estimate exactly.
-Observed cell means are shown as hollow points for comparison. For a fit
-with \code{sensitization_contrast = "unadjusted"} (issue #143), whose primary
-Pretest x Treatment is the unadjusted 2 x 2 contrast, the figure draws
-the cell means of the model without the pretest, on the participants the
-fit analyzed, whose difference of differences is that contrast, and the
-caption says so.
+Observed cell means are shown as hollow points for comparison.
 
-Intervals for the adjusted means use the fit's own covariance matrix and
-reference distribution:
+For a fit with \code{sensitization_contrast = "unadjusted"} (issue #143), whose
+primary Pretest x Treatment is unadjusted for the pretest, the figure
+draws instead the cell means of the model without the pretest, on the
+participants the fit analyzed. Their difference of differences is that
+contrast, and the caption says so. That model has no pretest and no
+indicator, so what is said above of the pretest center and of
+participants without a pretest does not apply to this figure, and
+without covariates its means are the observed means of the participants
+analyzed. The hollow points are also those participants' means.
+
+Intervals for the adjusted means use the covariance matrix and reference
+distribution of the model whose means are drawn:
 \itemize{
 \item for \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, t with residual degrees of freedom, Satterthwaite
 t for CR2, or the normal distribution for binomial and Poisson models,

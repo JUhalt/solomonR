@@ -72,6 +72,14 @@
   ))
 }
 
+# The words that say whom .mmrm_attrition() leaves out: `x$data` does not
+# hold the pretested participants excluded for a missing pretest. "" when
+# none was.
+.mmrm_excluded_phrase <- function(x, lead = " ") {
+  if (!isTRUE(x$excluded > 0L)) return("")
+  paste0(lead, "among the participants not excluded for a missing pretest")
+}
+
 # The shares of missing posttests among the pretested and the unpretested
 # participants, their range over the groups, and the numbers missing, from
 # the attrition table `a`. NULL when `a` is NULL or empty.
@@ -188,9 +196,14 @@
 # group's dropouts would need for the "observed" center to give the
 # default's pretest effect, and what the pretested dropouts' pretests
 # predict for them. Groups that lost no posttests are named in a sentence of
-# their own.
-.center_delta_text <- function(s, digits) {
+# their own. The offset is that of every participant outside the model, so,
+# when one of them has a posttest (left out for a missing covariate, for
+# instance), they are not called dropouts; `n` is `pretest_n`.
+.center_delta_text <- function(s, digits, n) {
   d <- s$delta
+  a <- s$attrition[s$attrition$pretested == 0L, , drop = FALSE]
+  dropouts <- n[["no_posttest"]] == n[["observed"]] - n[["analyzed"]] &&
+    isTRUE(all.equal(d$m0 * d$n, as.numeric(a$posttest_missing[match(d$condition, a$condition)])))
   lost <- is.finite(d$m0) & d$m0 > 0
   text <- character(0)
   if (any(lost)) {
@@ -198,11 +211,19 @@
     below <- all(values <= 0) && any(values < 0)
     listed <- .series_and(sprintf("%s (%s)", .center_num(abs(values), digits), d$condition[lost]))
     predicted <- .center_num(abs(s$predicted), digits)
-    text <- sprintf(paste(
-      "The default assumes that each unpretested group's dropouts would have scored",
-      "%s %s its completers, as the pretested dropouts' pretests predict for them (%s);",
-      "\"observed\" assumes 0."
-    ), listed, if (below) "below" else "above", predicted)
+    text <- sprintf(if (dropouts) {
+      paste(
+        "The default assumes that each unpretested group's dropouts would have scored",
+        "%s %s its completers, as the pretested dropouts' pretests predict for them (%s);",
+        "\"observed\" assumes 0."
+      )
+    } else {
+      paste(
+        "The default assumes that each unpretested group's participants not analyzed would",
+        "have scored %s %s those analyzed, as the pretests of the pretested participants not",
+        "analyzed predict for them (%s); \"observed\" assumes 0."
+      )
+    }, listed, if (below) "below" else "above", predicted)
   }
   c(text, .no_loss_text(lost, d$condition))
 }
@@ -338,7 +359,8 @@
   attrition <- if (mmrm) {
     c(.attrition_line(s$attrition, "Participants without any posttest"),
       .attrition_line(.mmrm_attrition(x),
-                      sprintf("Posttests missing at occasion %s", x$occasions[length(x$occasions)])))
+                      sprintf("Posttests missing at occasion %s%s", x$occasions[length(x$occasions)],
+                              .mmrm_excluded_phrase(x))))
   } else {
     .attrition_line(s$attrition)
   }
@@ -361,7 +383,7 @@
                     "has no participant without any posttest",
                     "has a participant without any posttest"))
   } else if (!is.null(s$delta)) {
-    .center_delta_text(s, m)
+    .center_delta_text(s, m, n)
   } else {
     sprintf("The pretest effects are on the %s scale, where no delta line is given.",
             .center_scale(x$family))
@@ -395,7 +417,8 @@
   }
   a <- if (mmrm) .mmrm_attrition(x) else .fit_attrition(x)
   what <- if (mmrm) {
-    sprintf("Posttests missing at occasion %s", x$occasions[length(x$occasions)])
+    sprintf("Posttests missing at occasion %s%s", x$occasions[length(x$occasions)],
+            .mmrm_excluded_phrase(x))
   } else {
     "Posttests missing"
   }
@@ -561,6 +584,10 @@
   wrap <- function(text) strwrap(text, width = 80, indent = 2, exdent = 2)
   outcome <- if (marginal) "an outcome" else "a posttest"
   one <- k == 1L
+  # Under `sensitization_contrast = "unadjusted"` the Pretest x Treatment
+  # rows come from the model without the pretest (issue #143), which uses
+  # the participants kept as it uses the others and has no indicator.
+  unadjusted <- !marginal && .unadjusted_primary(x)
   counts <- paste(sprintf("%d %s", n, names(n)), collapse = ", ")
   share <- .pct(x$missing_pretest_share)
   handling <- if (kept) {
@@ -568,7 +595,7 @@
       "%d pretested participant%s had %s but no pretest (%s; %s of the pretested participants",
       "analyzed). %s kept by the missing-indicator method (Groenwold et al., 2012;",
       "missing_pretest = \"indicator\"): their centered pretest is 0, and %s marks them. %s This",
-      "assumes that losing the pretest did not depend on the treatment condition."
+      "assumes that losing the pretest did not depend on the treatment condition.%s"
     ), k, if (one) "" else "s", outcome, counts, share, if (one) "That participant is" else "They are",
     .missing_pretest_column, if (marginal) {
       paste("The pretested cells average the predictions of the participants with and",
@@ -577,15 +604,21 @@
       paste("The coefficient of pretested compares the participants with a pretest; each",
             "pretest effect adds the indicator's mean times its coefficient, which standardizes",
             "it over all the pretested participants analyzed (solomonR's step).")
+    }, if (unadjusted) {
+      paste(" Pretest x Treatment, from the model without the pretest, uses their posttests",
+            "and does not need this assumption.")
+    } else {
+      ""
     })
   } else {
     sprintf(paste(
       "%d pretested participant%s had %s but no pretest (%s) and %s dropped (missing_pretest =",
-      "\"drop\"). For the pretest effects, dropping them assumes that, in each pretested group,",
+      "\"drop\"). For the pretest effects%s, dropping them assumes that, in each pretested group,",
       "they would have had the same mean %s as those with a pretest. Kept by the",
       "missing-indicator method (Groenwold et al., 2012; missing_pretest = \"indicator\"), they",
       "would be %s of the pretested participants analyzed."
     ), k, if (one) "" else "s", outcome, counts, if (one) "was" else "were",
+    if (unadjusted) " and the unadjusted Pretest x Treatment" else "",
     if (marginal) "outcome" else "posttest", share)
   }
   lines <- c("Pretested participants without a pretest", wrap(handling))
@@ -626,12 +659,22 @@
 
   # One such participant: the indicator fits them exactly.
   if (one && !marginal && (is.null(s) || identical(s$separation, 0L))) {
+    identity <- is.null(x$family) || identical(x$family$link, "identity")
     notes <- c(notes, if (kept) {
       paste0(
         "With one such participant, the indicator fits that participant exactly: the ",
-        "treatment contrasts equal those of missing_pretest = \"drop\", and each pretest ",
-        "effect differs from that of \"drop\" by the indicator's mean times the participant's ",
-        "residual.",
+        "treatment contrasts equal those of missing_pretest = \"drop\"",
+        if (unadjusted) {
+          paste0(" (except Pretest x Treatment, whose model has no indicator and uses that ",
+                 "participant's posttest)")
+        },
+        ", and each pretest effect differs from that of \"drop\" by the indicator's mean times ",
+        if (identity) {
+          "the participant's residual."
+        } else {
+          sprintf(paste("the difference, on the %s scale, between the participant's posttest and",
+                        "its prediction from the others."), .center_scale(x$family))
+        },
         if (identical(x$robust, "HC3")) {
           paste0(" Under HC3 the pretest effects then have no standard error (see \"HC3 at ",
                  "leverage 1\" in ?fit_solomon_glm); robust = \"none\" gives one.")
@@ -644,8 +687,13 @@
     } else {
       paste0(
         "With one such participant, missing_pretest = \"indicator\" gives the same treatment ",
-        "contrasts, and pretest effects that differ by the difference shown; under HC3 they ",
-        "would have no standard error."
+        "contrasts",
+        if (unadjusted) {
+          paste0(" (except Pretest x Treatment, whose model has no pretest and would then use ",
+                 "that participant's posttest)")
+        },
+        ", and pretest effects that differ by the difference shown; under HC3 ",
+        if (unadjusted) "the pretest effects " else "they ", "would have no standard error."
       )
     })
   }
@@ -656,7 +704,7 @@
     check <- vapply(seq_len(nrow(a)), function(i) {
       r <- a[i, ]
       arms <- strsplit(r$comparison, " vs ", fixed = TRUE)[[1]]
-      sprintf("%s %s, %s %s%s; mean observed pretest %s and %s%s",
+      sprintf("%s %s, %s %s%s; mean pretest %s and %s%s",
               arms[2], .pct(r$share_control), arms[1], .pct(r$share_treatment),
               if (is.finite(r$fisher_p)) {
                 paste0(" (Fisher's exact test, ", .apa_p(r$fisher_p, md = FALSE), ")")
@@ -672,8 +720,9 @@
               })
     }, "")
     notes <- c(notes, sprintf(
-      "Pretests missing: %s. A description; see ?check_solomon_missing.",
-      paste(check, collapse = "; ")
+      "Among the pretested participants analyzed%s, pretests missing: %s. A description; see %s.",
+      if (kept) "" else " and those dropped", paste(check, collapse = "; "),
+      "?check_solomon_missing"
     ))
   }
 
@@ -702,7 +751,8 @@
 # indicator's coefficient has no finite estimate (Albert & Anderson, 1984).
 # On the model's scale the pretest effects with them kept are infinite; on
 # the risk or rate scale of marginal_solomon() their risks are set to that
-# outcome, the limit of the fit.
+# outcome, the limit of the fit; the pointer to it is given for the fits it
+# takes (.marginal_advice()).
 .missing_pretest_separation_text <- function(x, k, direction, marginal, kept) {
   binary <- if (marginal) identical(x$outcome, "binary") else {
     x$family$family %in% c("binomial", "quasibinomial")
@@ -719,11 +769,12 @@
   sprintf(paste(
     "%s %s, so the indicator's coefficient has no finite estimate on the %s scale",
     "(separation; Albert & Anderson, 1984). With them kept, the pretest effects are %sinfinity",
-    "on that scale, with no standard error, test, or interval%s. marginal_solomon()",
-    "estimates them from standardized %s, which are defined."
+    "on that scale, with no standard error, test, or interval%s.%s"
   ), who, shared, .center_scale(x$family), if (direction < 0) "minus " else "",
   if (kept) "; the treatment contrasts keep theirs" else "",
-  if (binary) "risks" else "rates")
+  .marginal_advice(sprintf("estimates them from standardized %s, which are defined",
+                           if (binary) "risks" else "rates"),
+                   x$family, x$robust, inherits(x, "solomon_ngroup")))
 }
 
 # What a print method adds for the pretested participants without a
@@ -778,15 +829,15 @@
 
   # The logit link, and any other link but the identity and log links.
   if (identical(sc$link, "logit")) {
-    return(head_wrap(sprintf(paste(
+    return(head_wrap(paste0(sprintf(paste(
       "Pretest x Treatment unadjusted for the pretest: not given on the %s link, where",
       "the adjusted and unadjusted contrasts estimate different quantities, because the",
-      "odds ratio is noncollapsible (Daniel et al., 2021). marginal_solomon() gives both",
-      "on its scales."
-    ), sc$link)))
+      "odds ratio is noncollapsible (Daniel et al., 2021)."
+    ), sc$link), .marginal_advice("gives both on its scales", sc[c("family", "link")], sc$robust,
+                                  several))))
   }
   if (!sc$link %in% c("identity", "log")) {
-    pointer <- .noncollapsible_pointer(sc$family)
+    pointer <- .noncollapsible_pointer(sc$family, several)
     return(head_wrap(sprintf(paste(
       "Pretest x Treatment unadjusted for the pretest: not given on the %s link, where",
       "the adjusted and unadjusted contrasts estimate different quantities whenever the",
@@ -804,6 +855,29 @@
   losses <- if (isTRUE(sc$missing)) wrap(.sensitization_losses(sc$groups, arm_names, arm_order))
 
   scale_note <- if (identical(sc$link, "log")) " (log scale)" else ""
+  with_covariates <- length(sc$covariates) > 0L
+  unadjusted_label <- .comparator_label(with_covariates)
+  # What the comparator's pretest effects are: without covariates, those of
+  # the observed posttest means, or rates with an exposure; on the log link
+  # they are log ratios.
+  raw_effects <- if (with_covariates) {
+    sprintf("the pretest effects of the model without the pretest, %s, adjusted for the %s",
+            if (nzchar(scale_note)) {
+              "the log ratios of the pretested to the unpretested participants' means"
+            } else {
+              "pretested minus unpretested participants"
+            }, .covariate_word(sc))
+  } else if (nzchar(scale_note)) {
+    paste("the raw pretest effects, the log ratios of the pretested to the unpretested posttest",
+          if (isTRUE(sc$exposure)) "rates" else "means")
+  } else {
+    "the raw pretest effects, pretested minus unpretested posttest means"
+  }
+  # A comparison that weights more than two conditions is no difference of
+  # two of them.
+  pairs <- vapply(comparisons, function(name) {
+    !is.null(.comparison_pair(.sensitization_weights(sc, name)))
+  }, NA)
   primary_note <- if (identical(primary, "unadjusted")) {
     r <- sc$raw_pretest_effects
     by_condition <- r[r$contrast != .solomon_pretest_order[3], , drop = FALSE]
@@ -815,10 +889,9 @@
     wrap(sprintf(paste(
       "Pretest x Treatment in the table is the unadjusted contrast",
       "(sensitization_contrast = \"unadjusted\"), so it is not the difference of the",
-      "pretest effects at the center. It is the difference of the raw pretest effects,",
-      "pretested minus unpretested posttest means (%s%% CI): %s.%s"
-    ), pct, .series_and(sprintf("%s %s %s", labels, num(by_condition$estimate),
-                                ci(by_condition))),
+      "pretest effects at the center. It is the %s of %s (%s%% CI): %s.%s"
+    ), if (all(pairs)) "difference" else "comparison's weighted sum", raw_effects, pct,
+    .series_and(sprintf("%s %s %s", labels, num(by_condition$estimate), ci(by_condition))),
     if (inherits(x, "solomon_ngroup")) {
       " The omnibus test of Pretest x Condition is the unadjusted model's as well."
     } else {
@@ -830,12 +903,11 @@
     first <- if (primary == "adjusted") unadjusted else adjusted
     second <- if (primary == "adjusted") adjusted else unadjusted
     first_name <- if (primary == "adjusted") {
-      "Pretest x Treatment unadjusted for the pretest (the 2 x 2 analysis of the posttests)"
+      sprintf("Pretest x Treatment unadjusted for the pretest (%s)", .comparator_phrase(sc))
     } else {
       "Pretest x Treatment adjusted for the pretest"
     }
-    second_name <- if (primary == "adjusted") "adjusted (primary)" else
-      "unadjusted 2 x 2 (primary)"
+    second_name <- paste(if (primary == "adjusted") "adjusted" else unadjusted_label, "(primary)")
     text <- if (!several) {
       sprintf("%s%s: %s, %s%% CI %s; %s: %s %s.", first_name, scale_note, num(first$estimate),
               pct, ci(first), second_name, num(second$estimate), ci(second))
@@ -850,7 +922,7 @@
 
   # A posttest is missing: the table of both contrasts.
   label_of <- function(r) {
-    what <- ifelse(r$analysis == "adjusted", "Adjusted", "Unadjusted 2 x 2")
+    what <- ifelse(r$analysis == "adjusted", "Adjusted", .capitalize(unadjusted_label))
     what <- ifelse(r$primary, paste(what, "(primary)"), what)
     if (several) paste0(r$comparison, ", ", tolower(substr(what, 1, 1)), substring(what, 2)) else
       what
@@ -872,12 +944,22 @@
   g <- sc$gap
   premise_a <- paste("both pretest conditions lost alike within each",
                      if (several) "condition" else "treatment arm")
+  # The pretested participants with a posttest who were dropped for a
+  # missing pretest are out of the unadjusted test as well, which has no
+  # pretest to account for their absence.
+  dropped <- if (identical(x$missing_pretest, "drop")) sum(x$n_missing_pretest) else 0L
   closing <- function(after_bias) {
-    paste(if (after_bias) "The unadjusted test assumes that;" else
-      sprintf("The unadjusted test assumes that %s;", premise_a),
-      "the adjusted test assumes the unpretested groups' completers are balanced on",
-      "baseline. The data cannot tell which holds (Campbell, 1957, p. 305). See",
-      "?check_solomon_missing.")
+    paste0("The unadjusted test assumes that", if (after_bias) "" else paste0(" ", premise_a),
+           if (dropped > 0L) {
+             sprintf(paste0(", and that the %s dropped for a missing pretest would have had the ",
+                            "same mean posttest as the others of ", if (dropped == 1L) "that" else
+                              "their", " pretested group"),
+                     if (dropped == 1L) "participant" else paste(dropped, "participants"))
+           } else {
+             ""
+           },
+           "; the adjusted test assumes the unpretested groups' completers are balanced on ",
+           "baseline", .which_holds(sc), " See ?check_solomon_missing.")
   }
   if (is.null(g)) {
     return(c(lines, primary_note, losses, wrap(paste(
@@ -900,22 +982,37 @@
       sprintf("  Difference %s ", num(r$gap))
     pad <- strrep(" ", nchar(lead))
     if (is.finite(r$indicator_part)) {
+      # With covariates each term is a coefficient of a regression on the
+      # comparator's terms (the omitted-variable identity), not a
+      # difference of the arms' means or shares.
       explain <- c(explain,
-                   paste0(lead, "= -b x (pretest term) + gamma x (share without a pretest, ",
-                          "control - treated)"),
+                   paste0(lead, "= -b x (pretest term) ", if (with_covariates) {
+                     "- gamma x (indicator term)"
+                   } else if (several) {
+                     sprintf("- gamma x (share without a pretest, %s)", pair_text(r$comparison))
+                   } else {
+                     "+ gamma x (share without a pretest, control - treated)"
+                   }),
                    sprintf("%s= %s x %s + %s.", pad, num(-r$slope),
                            factor_num(r$pretest_difference), factor_num(r$indicator_part)))
-      explain <- c(explain, wrap(paste(
+      explain <- c(explain, wrap(sprintf(paste(
         "With pretested participants kept without a pretest (missing_pretest =",
-        "\"indicator\"), the pretest term weights each arm's mean pretest minus the center",
-        "by its share with a pretest, and gamma is the coefficient of pre_missing. The",
+        "\"indicator\"), %s, and gamma is the coefficient of pre_missing. The",
         "bias this implies is derived only when every pretested participant analyzed has",
-        "a pretest, so it is not given.")))
+        "a pretest%s, so it is not given."), if (with_covariates) {
+          sprintf(paste("the pretest term and the indicator term are the Pretest x Treatment",
+                        "coefficients of regressions of the centered pretest (0 for those",
+                        "without one) and of pre_missing on the terms of the model without the",
+                        "pretest, the %s included"), .covariate_word(sc))
+        } else {
+          paste("the pretest term weights each arm's mean pretest minus the center",
+                "by its share with a pretest")
+        }, if (with_covariates) " and the model has no covariates" else "")))
       next
     }
     explain <- c(explain,
-                 sprintf("%s= -b x (completers' mean pretest, %s)", lead,
-                         pair_text(r$comparison)),
+                 paste0(lead, "= -b x (", if (with_covariates) "pretest term" else
+                   paste("completers' mean pretest,", pair_text(r$comparison)), ")"),
                  sprintf("%s= %s x %s.", pad, num(-r$slope), factor_num(r$pretest_difference)))
     if (is.finite(r$randomization)) {
       w <- .sensitization_weights(sc, r$comparison)
@@ -933,10 +1030,14 @@
   reason <- sc$bias_reason
   bias_text <- NULL
   if (identical(reason, "covariates")) {
-    explain <- c(explain, wrap(paste(
-      "With covariates, the factor of b is the completers' pretest difference adjusted for",
-      "them. Its split into randomization and selection, and the bias this implies, are",
-      "derived for the model without covariates, so they are not given.")))
+    if (!any(is.finite(g$indicator_part))) {
+      explain <- c(explain, wrap(sprintf(paste(
+        "The pretest term is the Pretest x Treatment coefficient of a regression of the",
+        "centered pretest (0 for the unpretested) on the terms of the model without the",
+        "pretest, the %s included. Its split into randomization and selection, and the bias",
+        "this implies, are derived for the model without covariates, so they are not given."
+      ), .covariate_word(sc))))
+    }
   } else if (identical(reason, "no_pretested_dropouts")) {
     explain <- c(explain, wrap(paste(
       "No pretested participant without a posttest is in the data, while posttests are",

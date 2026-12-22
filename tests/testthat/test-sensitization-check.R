@@ -2,6 +2,10 @@
 # the decision record posted there, sections 5 and 6). The tests use small
 # fixed data sets; none is a simulation study.
 
+# Printed output, or lines, as one line of text.
+flat <- function(x) gsub("\\s+", " ", paste(x, collapse = " "))
+flat_print <- function(x) flat(utils::capture.output(print(x)))
+
 # Four groups, posttests lost by baseline in the control arm and at random
 # in the treated arm, so that the arms' selection differs. `missing_pre`
 # pretested participants with a posttest lose their pretest.
@@ -419,11 +423,14 @@ test_that("sensitization_contrast = \"unadjusted\" fills the row of effects and 
   expect_identical(p$sensitization_contrast, "unadjusted")
   expect_equal(p$estimate, q$estimate, tolerance = 1e-12)
   expect_identical(p$p_perm, q$p_perm)
-  expect_true(any(grepl("unadjusted 2 x 2 contrast", utils::capture.output(print(p)))))
+  expect_match(flat_print(p), paste("Pretest x Treatment: unadjusted for the pretest",
+                                    "(sensitization_contrast = \"unadjusted\"), from the model",
+                                    "without the pretest"), fixed = TRUE)
   e <- equivalence_solomon(un, bounds = 5, contrast = "Pretest x Treatment")
   expect_identical(e$sensitization_contrast, "unadjusted")
   expect_equal(e$estimate, without$effects$estimate[2], tolerance = 1e-12)
-  expect_true(any(grepl("unadjusted 2 x 2", utils::capture.output(print(e)), fixed = TRUE)))
+  expect_match(flat_print(e), paste("Pretest x Treatment, unadjusted for the pretest",
+                                    "(sensitization_contrast = \"unadjusted\")"), fixed = TRUE)
   plot <- plot_sensitization(un)
   expect_match(plot$labels$caption, "the means are not adjusted for the pretest", fixed = TRUE)
   expect_match(plot$labels$subtitle,
@@ -515,8 +522,8 @@ test_that("with covariates the gap is exact and neither the split nor I is given
   expect_equal(g$pretest_difference, delta, tolerance = 1e-10)
   expect_lte(abs(g$gap + g$slope * g$pretest_difference), 1e-8)
   expect_true(is.na(g$bias) && is.na(g$selection))
-  expect_match(paste(.sensitization_block(fit), collapse = " "),
-               "derived for the model without covariates", fixed = TRUE)
+  expect_match(flat(.sensitization_block(fit)), "derived for the model without covariates",
+               fixed = TRUE)
 })
 
 test_that("the comparator's warnings are given once, with the fit's", {
@@ -568,7 +575,7 @@ test_that("fit_solomon_mmrm() gives both contrasts and I_t at each occasion", {
                  u$estimate[u$contrast == "Pretest x Treatment"], tolerance = 1e-10)
   printed <- utils::capture.output(print(fit))
   expect_true("Pretest x Treatment with missing posttests (issue #143)" %in% printed)
-  expect_true(any(grepl("with intermittent loss these are approximate", printed)))
+  expect_match(flat(printed), "with intermittent loss these are approximate", fixed = TRUE)
   r <- report_solomon(fit)
   expect_true(any(grepl("Pretest x Treatment, unadjusted", r$table$contrast, fixed = TRUE)))
   expect_true(any(grepl("for its change from occasion 1 to occasion 2", r$results, fixed = TRUE)))
@@ -784,6 +791,10 @@ test_that("fits saved by the base print, summarize, report, tidy, and plot as be
     ref <- stored$objects_output[[name]]
     expect_named(now, names(ref))
     for (part in names(ref)) {
+      # The text review of #143 corrected a sentence that the base printed.
+      if (is.character(ref[[part]])) {
+        now[[part]] <- corrected_text_as_master(now[[part]], ref[[part]])
+      }
       if (same_platform) {
         expect_identical(now[[part]], ref[[part]], info = paste(name, part))
       } else {
@@ -1201,7 +1212,13 @@ test_that("the small-group warning names the unadjusted Pretest x Condition by i
   expect_match(unadjusted, "Pretested, A (4)", fixed = TRUE)
   expect_match(unadjusted, "Condition (avg over pretest)", fixed = TRUE)
   expect_match(unadjusted, "Condition | pretested", fixed = TRUE)
-  expect_no_match(unadjusted, "Pretest x Condition", fixed = TRUE)
+  # The test is not named among those that compare the small group, and the
+  # note on who is counted excepts it.
+  expect_match(unadjusted, paste("The tests that compare them: Condition (avg over pretest);",
+                                 "Condition | pretested."), fixed = TRUE)
+  expect_match(unadjusted, paste("are not counted (except for Pretest x Condition, whose model",
+                                 "has no pretest and uses them)."), fixed = TRUE)
+  expect_match(adjusted, "are not counted. ", fixed = TRUE)
   # A group that is small with everyone counted is small for that test too.
   d <- d[-which(d$pretested == 1L & d$condition == "A")[5:6], ]
   expect_match(small_warning(d, sensitization_contrast = "unadjusted"), "Pretest x Condition",
@@ -1419,6 +1436,7 @@ test_that("with the unadjusted contrast primary, the report says which Pretest x
   results <- paste(r$results, collapse = " ")
   expect_match(results, paste("The Pretest x Treatment interaction reported above is the",
                               "unadjusted contrast, so it is not the difference between the",
+                              "treatment effects with and without a pretest or between the",
                               "pretest effects, which come from the model adjusted for the",
                               "pretest. Adjusted for the pretest, the Pretest x Treatment",
                               "interaction was"), fixed = TRUE)
@@ -1489,4 +1507,900 @@ test_that("without the pretested dropouts' rows, the print says those rows may h
   text <- gsub("\\s+", " ", paste(utils::capture.output(print(x)), collapse = " "))
   expect_match(text, paste("The pretested dropouts' rows may have been removed, so the",
                            "selection by arm cannot be estimated"), fixed = TRUE)
+})
+
+# ---- What the sentences say under either contrast --------------------------------
+#
+# Many sentences were written for the pretest-adjusted Pretest x Treatment and
+# are false for the row that sensitization_contrast = "unadjusted" gives. The
+# tests below check the sentences as corrected, against numbers where they
+# state numbers.
+
+# Small groups with a covariate `z`, a count, and an exposure; no value is
+# missing until a test removes it.
+text_data <- function(n = 12, seed = 1439131, conditions = c("0", "1")) {
+  set.seed(seed)
+  d <- expand.grid(id = seq_len(n), pretested = c(1L, 0L), condition = conditions,
+                   stringsAsFactors = FALSE)
+  d$treat <- as.integer(d$condition == conditions[2])
+  base <- stats::rnorm(nrow(d))
+  d$z <- round(0.6 * base + 0.8 * stats::rnorm(nrow(d)), 3)
+  d$y_pre <- ifelse(d$pretested == 1L, round(base, 3), NA)
+  d$y_post <- round(0.6 * base + 0.3 * d$z + stats::rnorm(nrow(d)), 3)
+  d$count <- stats::rpois(nrow(d), exp(0.6 + 0.4 * base))
+  d$days <- round(stats::runif(nrow(d), 5, 15), 1)
+  d
+}
+
+# The rows of a group of text_data(), to remove values from.
+in_group <- function(d, pretested, treat) which(d$pretested == pretested & d$treat == treat)
+
+# A fit of text_data() with the unadjusted contrast primary, unless `...`
+# says otherwise, with the messages of its warnings.
+text_fit <- function(d, ..., sensitization_contrast = "unadjusted") {
+  told <- character()
+  fit <- withCallingHandlers(
+    fit_solomon_glm(..., treat = treat, pretested = pretested, y_pre = y_pre, data = d,
+                    sensitization_contrast = sensitization_contrast),
+    warning = function(w) {
+      told <<- c(told, stats::setNames(conditionMessage(w), class(w)[1L]))
+      invokeRestart("muffleWarning")
+    }
+  )
+  list(fit = fit, told = told)
+}
+
+contrast_row <- function(fit, name) fit$effects[fit$effects$contrast == name, ]
+
+test_that("two arms whose pretests do not vary do not stop the fit or the check", {
+  # The pooled SD is 0, so Hedges' g is infinite and has no interval; the
+  # search for its limits did not end.
+  expect_identical(.ncp_t_limits(Inf, 10, 0.95), c(lower = NA_real_, upper = NA_real_))
+  # An undefined t stays an error, by which fit_solomon_steyn() knows that
+  # the tests of a group of one cannot be computed.
+  expect_error(.ncp_t_limits(NaN, 10, 0.95))
+  d <- text_data(n = 8, conditions = c("Control", "A", "B"))
+  d$y_pre[d$pretested == 1L & d$condition == "Control"] <- 3
+  d$y_pre[d$pretested == 1L & d$condition == "B"] <- 2
+  fit <- fit_solomon_glm(y_post, condition, pretested, y_pre, control = "Control", data = d)
+  gap <- fit$sensitization_check$gap
+  expect_identical(is.finite(gap$g), c(TRUE, FALSE))
+  expect_true(all(is.na(c(gap$g_conf_low[2], gap$g_conf_high[2]))))
+  d <- text_data(n = 8)
+  d$y_pre[d$pretested == 1L] <- ifelse(d$treat[d$pretested == 1L] == 1L, 2, 3)
+  d$y_pre[in_group(d, 1L, 1L)[1]] <- NA
+  d$y_pre[in_group(d, 1L, 0L)[1]] <- NA
+  x <- check_solomon_missing(y_post, treat, pretested, y_pre, data = d)
+  expect_s3_class(x, "solomon_missing")
+})
+
+test_that("with a covariate the comparator is not called the 2 x 2 analysis or its effects raw", {
+  d <- text_data()
+  d$y_post[c(in_group(d, 1L, 1L)[1:2], in_group(d, 0L, 1L)[1:3], in_group(d, 0L, 0L)[1])] <- NA
+  un <- text_fit(d, y_post, covariates = "z")$fit
+  sc <- un$sensitization_check
+  # The row is adjusted for z: it is not the contrast of the cell means.
+  kept <- d[!is.na(d$y_post), ]
+  hand <- stats::lm(y_post ~ treat * pretested + z, data = kept)
+  row <- contrast_row(un, "Pretest x Treatment")
+  expect_equal(row$estimate, stats::coef(hand)[["treat:pretested"]], tolerance = 1e-10)
+  means <- tapply(kept$y_post, list(kept$pretested, kept$treat), mean)
+  expect_gt(abs(row$estimate - (means["1", "1"] - means["1", "0"] - means["0", "1"] +
+                                  means["0", "0"])), 0.01)
+  effects <- stats::coef(hand)[["pretested"]] + c(0, stats::coef(hand)[["treat:pretested"]])
+  expect_equal(sc$raw_pretest_effects$estimate[1:2], effects, tolerance = 1e-10)
+  text <- flat_print(un)
+  expect_match(text, "Unadjusted for the pretest (primary)", fixed = TRUE)
+  expect_match(text, paste("It is the difference of the pretest effects of the model without the",
+                           "pretest, pretested minus unpretested participants, adjusted for the",
+                           "covariate (95% CI): control",
+                           formatC(effects[1], format = "f", digits = 2)), fixed = TRUE)
+  expect_no_match(text, "2 x 2|raw pretest effects")
+  # The pretest term is a coefficient of a regression with z.
+  kept$pre_c <- ifelse(kept$pretested == 1L, kept$y_pre - un$pretest_mean, 0)
+  term <- stats::coef(stats::lm(pre_c ~ treat * pretested + z, data = kept))[["treat:pretested"]]
+  expect_equal(sc$gap$pretest_difference, term, tolerance = 1e-10)
+  expect_match(text, "= -b x (pretest term)", fixed = TRUE)
+  expect_match(text, paste("The pretest term is the Pretest x Treatment coefficient of a",
+                           "regression of the centered pretest (0 for the unpretested) on the",
+                           "terms of the model without the pretest, the covariate included."),
+               fixed = TRUE)
+  r <- report_solomon(un)
+  expect_match(r$method, "(adjusted for the covariate but not for the pretest)", fixed = TRUE)
+  expect_no_match(r$method, "2 x 2")
+  # The default names the comparator so as well, and the fit without z keeps
+  # the 2 x 2 contrast and the raw effects.
+  default <- text_fit(d, y_post, covariates = "z", sensitization_contrast = "adjusted")$fit
+  expect_match(flat(report_solomon(default)$results),
+               "Unadjusted for the pretest (adjusted for the covariate), the", fixed = TRUE)
+  plain <- text_fit(d, y_post)$fit
+  expect_match(flat_print(plain), "Unadjusted 2 x 2 (primary)", fixed = TRUE)
+  expect_match(flat_print(plain), paste("the difference of the raw pretest effects, pretested",
+                                        "minus unpretested posttest means"), fixed = TRUE)
+})
+
+test_that("the comparator of several treatments is the analysis by condition and pretest", {
+  d <- text_data(conditions = c("C", "A", "B"))
+  d$y_post[c(1:2, 14, 27, 40:42, 55, 66:67)] <- NA
+  weights <- list("A vs C" = c(A = 1, C = -1), "A and B vs C" = c(A = 0.5, B = 0.5, C = -1))
+  un <- fit_solomon_glm(count, condition, pretested, y_pre, control = "C", data = d,
+                        family = stats::poisson(), exposure = days, contrasts = weights,
+                        sensitization_contrast = "unadjusted")
+  sc <- un$sensitization_check
+  row <- un$effects[un$effects$contrast == "Pretest x Treatment", ]
+  # The second comparison weights three conditions, so its row is a weighted
+  # sum of the conditions' pretest effects, the log ratios of the rates.
+  used <- !is.na(d$count)
+  rates <- tapply(d$count[used], list(d$pretested[used], d$condition[used]), sum) /
+    tapply(d$days[used], list(d$pretested[used], d$condition[used]), sum)
+  log_ratio <- log(rates["1", ] / rates["0", ])
+  expect_equal(row$estimate[2], sum(log_ratio[c("A", "B", "C")] * c(0.5, 0.5, -1)),
+               tolerance = 1e-6)
+  d$count[is.na(d$y_post)] <- NA
+  un <- suppressWarnings(fit_solomon_glm(
+    count, condition, pretested, y_pre, control = "C", data = d, family = stats::poisson(),
+    exposure = days, contrasts = weights, sensitization_contrast = "unadjusted"))
+  text <- flat_print(un)
+  expect_match(text, paste("It is the comparison's weighted sum of the raw pretest effects, the",
+                           "log ratios of the pretested to the unpretested posttest rates"),
+               fixed = TRUE)
+  expect_match(text, paste("marginal_solomon() estimates them from standardized means; it takes",
+                           "the fit of a four-group design, so subset the data to one treatment",
+                           "and the control first."), fixed = TRUE)
+  r <- report_solomon(un)
+  expect_match(r$method, "(the unadjusted analysis of the posttests by condition and pretest)",
+               fixed = TRUE)
+  # The contrasts that are not primary have no adjusted p-values, and the
+  # report, whose method adjusts those of each contrast, says so.
+  adjusted <- un$sensitization_check$estimates
+  adjusted <- adjusted[adjusted$analysis == "adjusted", ]
+  expect_match(flat(r$results), .apa_p(adjusted$p.value[1], FALSE), fixed = TRUE)
+  expect_match(flat(r$results), "These p-values are not adjusted for multiple comparisons.",
+               fixed = TRUE)
+  none <- suppressWarnings(fit_solomon_glm(
+    count, condition, pretested, y_pre, control = "C", data = d, family = stats::poisson(),
+    exposure = days, contrasts = weights, sensitization_contrast = "unadjusted",
+    adjust = "none"))
+  expect_no_match(flat(report_solomon(none)$results), "not adjusted for multiple comparisons")
+})
+
+test_that("dropping participants without a pretest is said to bear on the unadjusted contrast", {
+  d <- text_data(n = 14)
+  dropped <- c(in_group(d, 1L, 1L)[1:3], in_group(d, 1L, 0L)[1:2])
+  d$y_pre[dropped] <- NA
+  d$y_post[in_group(d, 0L, 1L)[1:2]] <- NA
+  cell_contrast <- function(rows) {
+    m <- tapply(d$y_post[rows], list(d$pretested[rows], d$treat[rows]), mean, na.rm = TRUE)
+    m["1", "1"] - m["1", "0"] - m["0", "1"] + m["0", "0"]
+  }
+  every <- seq_len(nrow(d))
+  drop <- text_fit(d, y_post)
+  kept <- text_fit(d, y_post, missing_pretest = "indicator")
+  # Dropping them changes the unadjusted contrast, and the indicator gives
+  # that of everyone with a posttest.
+  estimate <- function(x) contrast_row(x$fit, "Pretest x Treatment")$estimate
+  expect_equal(estimate(drop), cell_contrast(setdiff(every, dropped)), tolerance = 1e-10)
+  expect_equal(estimate(kept), cell_contrast(every), tolerance = 1e-10)
+  expect_gt(abs(estimate(drop) - estimate(kept)), 0.01)
+  text <- flat_print(drop$fit)
+  expect_match(text, paste("For the pretest effects and the unadjusted Pretest x Treatment,",
+                           "dropping them assumes"), fixed = TRUE)
+  expect_match(text, paste("The unadjusted test assumes that both pretest conditions lost alike",
+                           "within each treatment arm, and that the 5 participants dropped for a",
+                           "missing pretest would have had the same mean posttest as the others",
+                           "of their pretested group; the adjusted test"), fixed = TRUE)
+  r <- report_solomon(drop$fit)
+  expect_match(flat(r$results), paste("For the pretest effects and for the unadjusted Pretest x",
+                                      "Treatment interaction, that assumes"), fixed = TRUE)
+  expect_match(r$method, paste("(the unadjusted 2 x 2 analysis of the posttests, among the",
+                               "participants analyzed)"), fixed = TRUE)
+  # Kept, they are in the unadjusted contrast with no assumption on the lost
+  # pretests, in the warning, the print, and the report.
+  expect_match(kept$told[["solomonR_missing_pretest_warning"]],
+               "; Pretest x Treatment, from the model without the pretest, does not need this",
+               fixed = TRUE)
+  expect_match(flat_print(kept$fit), paste(
+    "This assumes that losing the pretest did not depend on the treatment condition. Pretest x",
+    "Treatment, from the model without the pretest, uses their posttests and does not need",
+    "this assumption."), fixed = TRUE)
+  r <- report_solomon(kept$fit)
+  expect_match(flat(r$results), paste("the Pretest x Treatment interaction, from the model",
+                                      "without the pretest score, used their posttests and does",
+                                      "not need this assumption."), fixed = TRUE)
+  expect_match(r$method, paste("came from the same model without the pretest score and without",
+                               "the indicator of a missing pretest, fitted to the same",
+                               "participants (the unadjusted 2 x 2 analysis of the posttests);"),
+               fixed = TRUE)
+  # The default says none of it of its adjusted row.
+  for (handling in c("drop", "indicator")) {
+    fit <- text_fit(d, y_post, missing_pretest = handling, sensitization_contrast = "adjusted")
+    said <- c(fit$told, flat_print(fit$fit), flat(report_solomon(fit$fit)$results))
+    expect_no_match(said, "does not need this|and (for )?the unadjusted Pretest x Treatment")
+  }
+})
+
+test_that("with one participant kept without a pretest, Pretest x Treatment is excepted", {
+  d <- text_data()
+  one <- in_group(d, 1L, 1L)[1]
+  d$y_pre[one] <- NA
+  d$y_post[in_group(d, 0L, 0L)[1]] <- NA
+  drop <- text_fit(d, y_post)$fit
+  kept <- text_fit(d, y_post, missing_pretest = "indicator")$fit
+  same <- c("ATE (avg over pretest)", "Treatment | pretested", "Treatment | unpretested")
+  for (name in same) {
+    expect_equal(contrast_row(kept, name)$estimate, contrast_row(drop, name)$estimate,
+                 tolerance = 1e-10)
+  }
+  expect_gt(abs(contrast_row(kept, "Pretest x Treatment")$estimate -
+                  contrast_row(drop, "Pretest x Treatment")$estimate), 0.01)
+  text <- flat_print(kept)
+  expect_match(text, paste("(except Pretest x Treatment, whose model has no indicator and uses",
+                           "that participant's posttest)"), fixed = TRUE)
+  expect_match(flat_print(drop), paste("(except Pretest x Treatment, whose model has no pretest",
+                                       "and would then use that participant's posttest)"),
+               fixed = TRUE)
+  expect_match(flat(report_solomon(kept)$results), paste(
+    "the treatment contrasts equal those of the analysis that excludes the participant, except",
+    "the Pretest x Treatment interaction, whose model has no indicator and used that",
+    "participant's posttest."), fixed = TRUE)
+  default <- text_fit(d, y_post, missing_pretest = "indicator",
+                      sensitization_contrast = "adjusted")$fit
+  expect_no_match(c(flat_print(default), flat(report_solomon(default)$results)), "except")
+  # On the log link, a pretest effect moves by the indicator's mean times the
+  # difference on the log scale between the posttest and its prediction.
+  drop <- text_fit(d, count, family = stats::poisson())$fit
+  kept <- text_fit(d, count, family = stats::poisson(), missing_pretest = "indicator")$fit
+  b <- stats::coef(drop$model)
+  eta <- sum(b[c("(Intercept)", "treat", "pretested", "treat:pretested")])
+  moved <- contrast_row(kept, "Pretest effect | treated")$estimate -
+    contrast_row(drop, "Pretest effect | treated")$estimate
+  expect_equal(moved, kept$missing_pretest_share * (log(d$count[one]) - eta), tolerance = 1e-5)
+  expect_match(flat_print(kept), paste(
+    "by the indicator's mean times the difference, on the log scale, between the participant's",
+    "posttest and its prediction from the others."), fixed = TRUE)
+})
+
+test_that("the leverage warning and report keep the unadjusted contrast's inference apart", {
+  # The data of issue #173, in which one pretested participant has leverage 1
+  # because of the pretest.
+  d <- data.frame(
+    y_post = c(3, 5, 2, 4, 1, 6, 2, 7, 4, 5, 1, 3), treat = rep(c(1, 1, 1, 0, 0, 0), 2),
+    pretested = rep(c(1, 0), each = 6), y_pre = c(1, 1, 5, 2, 2, 2, rep(NA, 6)))
+  un <- text_fit(d, y_post)
+  row <- contrast_row(un$fit, "Pretest x Treatment")
+  hand <- hand_contrast(stats::lm(y_post ~ treat * pretested, data = d), c(0, 0, 0, 1))
+  expect_equal(row$estimate, -5 / 3, tolerance = 1e-10)
+  expect_equal(row$std.error, hand[["std.error"]], tolerance = 1e-10)
+  expect_true(is.na(contrast_row(un$fit, "Treatment | pretested")$std.error))
+  expect_match(un$told[["solomonR_hc3_leverage_warning"]], paste(
+    "keep theirs, and so does Pretest x Treatment, from the model without the pretest, where no",
+    "leverage is 1."), fixed = TRUE)
+  kept <- paste("The Pretest x Treatment interaction unadjusted for the pretest comes from the",
+                "model without the pretest and is reported with its interval and test.")
+  expect_match(report_solomon(un$fit)$method, kept, fixed = TRUE)
+  # The report of the default gives that contrast as well.
+  default <- text_fit(d, y_post, sensitization_contrast = "adjusted")
+  expect_true(is.na(contrast_row(default$fit, "Pretest x Treatment")$std.error))
+  expect_match(report_solomon(default$fit)$method, kept, fixed = TRUE)
+  expect_no_match(default$told[["solomonR_hc3_leverage_warning"]], "and so does")
+})
+
+test_that("the text on a missing covariate says what the model without the pretest assumes", {
+  d <- text_data(n = 14)
+  d$z[c(in_group(d, 1L, 1L)[1:2], in_group(d, 0L, 0L)[3])] <- NA
+  also <- paste("For Pretest x Treatment, whose model has no pretest, it also assumes that whether",
+                "a covariate is missing does not depend on the pretest.")
+  un <- text_fit(d, y_post, covariates = "z")
+  expect_match(un$told[["solomonR_missing_covariate_warning"]], also, fixed = TRUE)
+  expect_match(flat_print(un$fit), also, fixed = TRUE)
+  expect_match(flat(report_solomon(un$fit)$design), also, fixed = TRUE)
+  default <- text_fit(d, y_post, covariates = "z", sensitization_contrast = "adjusted")
+  expect_no_match(c(default$told, flat_print(default$fit),
+                    flat(report_solomon(default$fit)$design)), also, fixed = TRUE)
+  # Two of three pretested participants without a pretest also lack z. Only
+  # one has "every other variable of the model"; the report of "drop" names
+  # the two apart, and those of "indicator" are counted with the covariate.
+  both <- in_group(d, 1L, 1L)[1:2]
+  d$y_pre[c(both, in_group(d, 1L, 0L)[1])] <- NA
+  drop <- text_fit(d, y_post, covariates = "z")
+  expect_identical(sort(drop$fit$missing_pretest_covariate_rows), sort(both))
+  design <- flat(report_solomon(drop$fit)$design)
+  expect_match(design, paste("1 participant who had a posttest was not analyzed because a",
+                             "covariate was missing (z)"), fixed = TRUE)
+  expect_match(design, paste("2 pretested participants who had a posttest but lacked both the",
+                             "pretest and a covariate were not analyzed."), fixed = TRUE)
+  expect_match(flat(report_solomon(drop$fit)$results),
+               "were excluded from the model (1: 1 in the control condition)", fixed = TRUE)
+  # Everyone left out is accounted for.
+  expect_identical(nrow(d) - stats::nobs(drop$fit$model), 1L + 1L + 2L)
+  expect_match(drop$told[["solomonR_missing_pretest_warning"]], paste(
+    "missing_pretest = \"indicator\" keeps those who have a posttest and every other variable of",
+    "the model."), fixed = TRUE)
+  kept <- text_fit(d, y_post, covariates = "z", missing_pretest = "indicator")
+  expect_identical(nrow(d) - stats::nobs(kept$fit$model), 3L)
+  for (said in list(kept$told[["solomonR_missing_covariate_warning"]], flat_print(kept$fit))) {
+    expect_match(said, "every other variable of the model (but, for 2 of them, the pretest)",
+                 fixed = TRUE)
+  }
+  expect_no_match(flat(report_solomon(kept$fit)$design), "lacked both")
+})
+
+test_that("with the indicator and a covariate, both terms of the gap are coefficients", {
+  d <- text_data(n = 16)
+  d$y_pre[c(in_group(d, 1L, 1L)[1:3], in_group(d, 1L, 0L)[1:2])] <- NA
+  d$y_post[c(in_group(d, 0L, 1L)[1:2], in_group(d, 1L, 0L)[6])] <- NA
+  fit <- text_fit(d, y_post, covariates = "z", missing_pretest = "indicator")$fit
+  g <- fit$sensitization_check$gap
+  cc <- d[!is.na(d$y_post), ]
+  cc$miss <- as.integer(cc$pretested == 1L & is.na(cc$y_pre))
+  cc$pre_c <- ifelse(cc$pretested == 1L & !is.na(cc$y_pre), cc$y_pre - fit$pretest_mean, 0)
+  term <- function(y) {
+    stats::coef(stats::lm(stats::reformulate("treat * pretested + z", y), cc))[["treat:pretested"]]
+  }
+  gamma <- stats::coef(fit$model)[["pre_missing"]]
+  expect_equal(g$pretest_difference, term("pre_c"), tolerance = 1e-10)
+  expect_equal(g$indicator_part, -gamma * term("miss"), tolerance = 1e-10)
+  expect_equal(g$gap, -g$slope * term("pre_c") - gamma * term("miss"), tolerance = 1e-8)
+  text <- flat_print(fit)
+  expect_match(text, "= -b x (pretest term) - gamma x (indicator term)", fixed = TRUE)
+  expect_match(text, paste("the pretest term and the indicator term are the Pretest x Treatment",
+                           "coefficients of regressions of the centered pretest (0 for those",
+                           "without one) and of pre_missing on the terms of the model without",
+                           "the pretest, the covariate included"), fixed = TRUE)
+})
+
+test_that("marginal_solomon() is named only for the fits it takes", {
+  # The rule of the pointers against what the function accepts.
+  d <- text_data(n = 16)
+  d$passed <- as.integer(d$y_post > 0)
+  d$site <- factor(paste(d$pretested, d$treat, d$id %% 4L))
+  d$y_pre[in_group(d, 1L, 1L)[1:2]] <- NA
+  cases <- list(
+    list(y = "passed", family = stats::binomial(), robust = "HC3"),
+    list(y = "passed", family = stats::binomial("probit"), robust = "HC3"),
+    list(y = "count", family = stats::poisson(), robust = "HC3"),
+    list(y = "count", family = stats::poisson(), robust = "CR2"),
+    list(y = "count", family = stats::quasipoisson(), robust = "HC3")
+  )
+  taken <- vapply(cases, function(case) {
+    fit <- suppressWarnings(fit_solomon_glm(
+      d[[case$y]], d$treat, d$pretested, d$y_pre, family = case$family, robust = case$robust,
+      cluster = if (case$robust == "CR2") d$site, missing_pretest = "indicator"))
+    accepted <- !inherits(try(suppressWarnings(marginal_solomon(fit)), silent = TRUE), "try-error")
+    info <- paste(case$family$family, case$family$link, case$robust)
+    expect_identical(.marginal_takes(fit$family, fit$robust), accepted, info = info)
+    note <- flat(utils::capture.output(.link_pretest_note(fit)))
+    expect_identical(grepl("marginal_solomon()", note, fixed = TRUE), accepted, info = info)
+    accepted
+  }, NA)
+  expect_identical(taken, c(TRUE, FALSE, TRUE, FALSE, FALSE))
+  # The pointer after separated outcomes, for one treatment and for several.
+  one <- .warn_indicator_separation
+  said <- function(...) conditionMessage(tryCatch(one(2L, -1L, ...), warning = identity))
+  expect_match(said(stats::poisson(), "HC3"), "marginal_solomon() estimates", fixed = TRUE)
+  expect_no_match(said(stats::poisson(), "CR2"), "marginal_solomon")
+  expect_match(said(stats::poisson(), "HC3", several = TRUE),
+               "it takes the fit of a four-group design", fixed = TRUE)
+})
+
+test_that("the degrees of freedom and theta named are those of the row they describe", {
+  d <- text_data(n = 14)
+  d$y_post[c(3, 20, 33)] <- NA
+  un <- text_fit(d, y_post)$fit
+  row <- contrast_row(un, "Pretest x Treatment")
+  expect_identical(row$df, un$effects$df[1] + 1)
+  label <- sprintf("t tests (df = %d; Pretest x Treatment, %d)", un$effects$df[1], row$df)
+  expect_match(flat_print(un), label, fixed = TRUE)
+  expect_match(flat_print(summary(un)), label, fixed = TRUE)
+  expect_match(flat_print(text_fit(d, y_post, sensitization_contrast = "adjusted")$fit),
+               sprintf("t tests (df = %d)", un$effects$df[1]), fixed = TRUE)
+  e <- equivalence_solomon(un, bounds = 1)
+  expect_identical(e$df, row$df)
+  expect_match(e$inference, sprintf("t tests (df = %d)", row$df), fixed = TRUE)
+  ate <- equivalence_solomon(un, bounds = 1, contrast = "ATE (avg over pretest)")
+  expect_match(ate$inference, sprintf("t tests (df = %d)", un$effects$df[1]), fixed = TRUE)
+  # The contrast is drawn beside the treatment effects of the other model.
+  p <- plot_solomon_effects(un)
+  expect_match(flat(p$labels$caption), paste(
+    "Pretest x Treatment comes from the model without the pretest (sensitization_contrast =",
+    "\"unadjusted\"), so it is not the difference between the two treatment effects drawn."),
+    fixed = TRUE)
+  expect_gt(abs(row$estimate - (contrast_row(un, "Treatment | pretested")$estimate -
+                                  contrast_row(un, "Treatment | unpretested")$estimate)), 0.01)
+  default <- text_fit(d, y_post, sensitization_contrast = "adjusted")$fit
+  expect_no_match(plot_solomon_effects(default)$labels$caption, "without the pretest")
+  expect_equal(contrast_row(default, "Pretest x Treatment")$estimate,
+               contrast_row(default, "Treatment | pretested")$estimate -
+                 contrast_row(default, "Treatment | unpretested")$estimate, tolerance = 1e-10)
+  d6 <- sens_data6()
+  un6 <- fit_solomon_glm(y_post, condition, pretested, y_pre, control = "C", data = d6,
+                         sensitization_contrast = "unadjusted")
+  expect_match(flat(plot_solomon_effects(un6)$labels$caption),
+               "Pretest x Treatment comes from the model without the pretest", fixed = TRUE)
+  # Theta is that of the model with the pretest.
+  set.seed(1439133)
+  d <- text_data(n = 60)
+  d$count <- stats::rnbinom(nrow(d), size = 1.5, mu = exp(1 + 0.8 * ifelse(
+    is.na(d$y_pre), stats::rnorm(nrow(d)), d$y_pre)))
+  nb <- text_fit(d, count, family = "negative_binomial")$fit
+  expect_gt(abs(nb$theta[["theta"]] - .unadjusted_refit(nb)$theta[["theta"]]), 0.01)
+  expect_match(flat_print(nb), "(model with the pretest)", fixed = TRUE)
+  nb0 <- text_fit(d, count, family = "negative_binomial", sensitization_contrast = "adjusted")$fit
+  expect_no_match(flat_print(nb0), "(model with the pretest)", fixed = TRUE)
+})
+
+test_that("the checks of the pretests and of the default center say who is compared", {
+  d <- text_data(n = 20)
+  lost <- c(in_group(d, 1L, 1L)[1:4], in_group(d, 1L, 0L)[1:2])
+  d$y_pre[lost] <- NA
+  check <- function(handling) flat_print(text_fit(d, y_post, missing_pretest = handling)$fit)
+  # 2 of 20 and 4 of 20: the dropped are in the shares and are not analyzed.
+  shares <- "pretests missing: control 10.0%, treatment 20.0%"
+  expect_match(check("drop"), paste("Among the pretested participants analyzed and those",
+                                    "dropped,", shares), fixed = TRUE)
+  expect_match(check("indicator"), paste("Among the pretested participants analyzed,", shares),
+               fixed = TRUE)
+  expect_match(check("drop"), "; mean pretest ", fixed = TRUE)
+  # An unpretested participant with a posttest and no covariate is not
+  # analyzed and is not a dropout.
+  d <- text_data(n = 20)
+  d$y_post[c(in_group(d, 1L, 1L)[1:3], in_group(d, 0L, 1L)[1:2])] <- NA
+  expect_match(check("drop"), "each unpretested group's dropouts would have scored",
+               fixed = TRUE)
+  d$z[in_group(d, 0L, 0L)[1:3]] <- NA
+  fit <- text_fit(d, y_post, covariates = "z")$fit
+  delta <- fit$pretest_sensitivity$delta
+  expect_equal(delta$m0, c(3, 2) / 20, tolerance = 1e-12)
+  text <- flat_print(fit)
+  expect_match(text, "each unpretested group's participants not analyzed would have scored",
+               fixed = TRUE)
+  expect_match(text, paste("those analyzed, as the pretests of the pretested participants not",
+                           "analyzed predict for them"), fixed = TRUE)
+  expect_no_match(text, "group's dropouts")
+})
+
+test_that("with no unpretested loss, the text does not say the data cannot tell which holds", {
+  # Only pretested treated participants with a high pretest lose the
+  # posttest. The unpretested groups are complete, so random assignment
+  # balances them, and the unadjusted contrast is the one that moves.
+  set.seed(1439134)
+  d <- expand.grid(id = seq_len(2000), pretested = c(1L, 0L), treat = c(1L, 0L))
+  base <- stats::rnorm(nrow(d))
+  d$y_pre <- ifelse(d$pretested == 1L, base, NA)
+  d$y_post <- 0.25 * d$pretested * d$treat + 1.2 * base + stats::rnorm(nrow(d))
+  d$y_post[d$pretested == 1L & d$treat == 1L & base > 0.3] <- NA
+  e <- text_fit(d, y_post)$fit$sensitization_check$estimates
+  expect_lt(abs(e$estimate[e$analysis == "adjusted"] - 0.25), 0.15)
+  expect_lt(e$estimate[e$analysis == "unadjusted"], 0)
+  small <- d[d$id <= 200, ]
+  text <- paste("No unpretested participant in the data lacks a posttest: if the data hold",
+                "everyone randomized to those groups, random assignment gives the adjusted test",
+                "its assumption, and that of the unadjusted test holds only if the pretested",
+                "groups' losses were unrelated to baseline.")
+  for (primary in c("adjusted", "unadjusted")) {
+    fit <- text_fit(small, y_post, sensitization_contrast = primary)$fit
+    expect_true(fit$sensitization_check$unpretested_complete)
+    block <- flat(.sensitization_block(fit))
+    expect_match(block, text, fixed = TRUE)
+    expect_no_match(block, "cannot tell")
+    results <- flat(report_solomon(fit)$results)
+    expect_match(results, "No verdict on pretest sensitization follows", fixed = TRUE)
+    expect_match(results, text, fixed = TRUE)
+  }
+  small$y_post[small$pretested == 0L][1] <- NA
+  fit <- text_fit(small, y_post)$fit
+  expect_match(flat(.sensitization_block(fit)),
+               "The data cannot tell which holds (Campbell, 1957, p. 305).", fixed = TRUE)
+})
+
+test_that("the report cites and pre-specifies only what it states", {
+  d <- text_data(n = 14)
+  cited <- function(r, key) any(grepl(key, r$references, fixed = TRUE))
+  # Complete data: no disagreement is stated, so Campbell (1957) is not
+  # cited, and Moher et al. (2010) only where the method cites it.
+  for (primary in c("adjusted", "unadjusted")) {
+    r <- report_solomon(text_fit(d, y_post, sensitization_contrast = primary)$fit)
+    said <- flat(c(r$design, r$method, r$results))
+    expect_identical(cited(r, "Campbell, D. T. (1957)"), grepl("Campbell, 1957", said))
+    expect_identical(cited(r, "Moher, D."), grepl("Moher et al., 2010", said))
+    expect_identical(cited(r, "Moher, D."), primary == "unadjusted")
+  }
+  # The plan's primary contrast has to be the fit's.
+  plan <- analysis_plan_solomon(sensitization_contrast = "unadjusted")
+  un <- text_fit(d, y_post)$fit
+  default <- text_fit(d, y_post, sensitization_contrast = "adjusted")$fit
+  expect_match(flat(report_solomon(un, design = list(plan = plan))$design),
+               "The analysis followed an analysis plan", fixed = TRUE)
+  expect_error(report_solomon(default, design = list(plan = plan)),
+               "names Pretest x Treatment unadjusted for the pretest as the primary", fixed = TRUE)
+  expect_error(report_solomon(un, design = list(plan = analysis_plan_solomon())),
+               "Fit the model with the plan's `sensitization_contrast`", fixed = TRUE)
+  expect_error(report_solomon(equivalence_solomon(default, bounds = 1),
+                              design = list(plan = plan)),
+               "names Pretest x Treatment unadjusted", fixed = TRUE)
+  # Only the unpretested groups lose posttests, but the centers differ
+  # because pretested participants lack the covariate.
+  d$y_post[in_group(d, 0L, 1L)[1:3]] <- NA
+  same <- text_fit(d, y_post, covariates = "z")$fit
+  expect_match(flat(report_solomon(same)$results),
+               "lost posttests, so the two pretest centers coincide; those losses", fixed = TRUE)
+  d$z[in_group(d, 1L, 1L)[order(d$y_pre[in_group(d, 1L, 1L)])[1:3]]] <- NA
+  moved <- text_fit(d, y_post, covariates = "z")$fit
+  expect_gt(abs(moved$pretest_mean_analyzed - moved$pretest_mean_observed), 0.05)
+  results <- flat(report_solomon(moved)$results)
+  expect_match(results, "Only the unpretested groups lost posttests; those losses", fixed = TRUE)
+  expect_no_match(results, "coincide")
+})
+
+test_that("the report names the covariates and the model's family and link", {
+  d <- text_data(n = 16)
+  d$group <- factor(rep(c("a", "b"), length.out = nrow(d)))
+  d$positive <- exp(d$y_post / 4)
+  d$passed <- as.integer(d$y_post > 0)
+  method <- function(...) {
+    report_solomon(text_fit(d, ..., sensitization_contrast = "adjusted")$fit)$method
+  }
+  expect_match(method(y_post, covariates = "z"), paste(
+    "with a linear model containing treatment, pretesting, and their interaction, adjusting for",
+    "the pretest score among pretested participants (Lin, 2013; Newman et al., 1990) and for the",
+    "covariate z, with HC3"), fixed = TRUE)
+  expect_match(method(y_post, covariates = c("z", "group")), "and for the covariates z and group,",
+               fixed = TRUE)
+  expect_match(method(y_post), "(Lin, 2013; Newman et al., 1990), with HC3", fixed = TRUE)
+  without <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, covariates = "z",
+                                              data = d))
+  expect_match(report_solomon(without)$method, ", adjusting for the covariate z, with",
+               fixed = TRUE)
+  expect_match(method(positive, family = stats::Gamma("log")),
+               "with a generalized linear model with the gamma family and the log link",
+               fixed = TRUE)
+  expect_match(method(count, family = stats::quasipoisson()),
+               "with a generalized linear model with the quasi-Poisson family and the log link",
+               fixed = TRUE)
+  expect_match(method(positive, family = stats::gaussian("log")),
+               "with a generalized linear model with the Gaussian family and the log link",
+               fixed = TRUE)
+  expect_match(method(passed, family = stats::binomial("probit")),
+               "with a generalized linear model with the binomial family and the probit link",
+               fixed = TRUE)
+  expect_match(method(passed, family = stats::binomial()), "with a logistic regression",
+               fixed = TRUE)
+  expect_match(method(count, family = stats::poisson()), "with a Poisson regression",
+               fixed = TRUE)
+})
+
+test_that("a plan with the unadjusted contrast primary keeps the other contrasts' text apart", {
+  un <- analysis_plan_solomon(sensitization_contrast = "unadjusted")
+  text <- flat(un$text)
+  expect_match(text, "Three of the four Solomon contrasts,", fixed = TRUE)
+  expect_match(text, paste("The fourth, Pretest x Treatment, is estimated with the same model",
+                           "without the pretest, on the same participants, with HC3 standard",
+                           "errors."), fixed = TRUE)
+  expect_match(text, paste("H2 is tested with the unadjusted Pretest x Treatment contrast, from",
+                           "the model without the pretest, two-sided"), fixed = TRUE)
+  expect_match(text, paste("For the treatment effects and the adjusted Pretest x Treatment",
+                           "contrast, missing posttests are missing at random"), fixed = TRUE)
+  expect_match(text, paste("The primary Pretest x Treatment contrast, unadjusted for the pretest,",
+                           "does not rest on that assumption but on the one stated with it",
+                           "above. Multiple imputation with the pretest estimates the adjusted",
+                           "contrast."), fixed = TRUE)
+  expect_match(text, paste("For the pretest effects and the unadjusted Pretest x Treatment",
+                           "contrast, that assumes"), fixed = TRUE)
+  expect_match(text, paste("the offset at which the conclusion on the average treatment effect,",
+                           "or on the adjusted Pretest x Treatment contrast reported beside the",
+                           "primary one, changes"), fixed = TRUE)
+  expect_match(text, paste("the departure from missing at random that bears on the adjusted",
+                           "Pretest x Treatment contrast, which is reported beside the primary",
+                           "one."), fixed = TRUE)
+  expect_match(text, paste("**Sensitivity analysis for the primary Pretest x Treatment",
+                           "contrast.** ["), fixed = TRUE)
+  expect_no_match(text, "from the same model|The four Solomon contrasts are estimated")
+  expect_match(flat(analysis_plan_solomon(sensitization_contrast = "unadjusted",
+                                          missing_pretest = "indicator")$text),
+               paste("The unadjusted Pretest x Treatment contrast, whose model has no pretest,",
+                     "does not need that assumption."), fixed = TRUE)
+  for (kind in c("larger_pretested", "smaller_pretested")) {
+    expect_match(flat(analysis_plan_solomon(sensitization = kind,
+                                            sensitization_contrast = "unadjusted")$text),
+                 "contrast, from the model without the pretest, one-sided at", fixed = TRUE)
+  }
+  expect_match(flat(analysis_plan_solomon(sensitization = "equivalence", equivalence_bound = 2,
+                                          sensitization_contrast = "unadjusted")$text),
+               paste("two one-sided tests of the unadjusted Pretest x Treatment contrast, from",
+                     "the model without the pretest, against -2 and 2"), fixed = TRUE)
+  # With several occasions the comparator is a mixed model, which uses the
+  # other occasions and is not the 2 x 2 analysis.
+  long <- flat(analysis_plan_solomon(sensitization_contrast = "unadjusted", occasions = 3)$text)
+  expect_match(long, paste("The Pretest x Treatment contrast unadjusted for the pretest, from the",
+                           "mixed model without the pretest, is primary"), fixed = TRUE)
+  expect_match(long, paste("The unadjusted Pretest x Treatment contrasts come from the same model",
+                           "without the pretest, with one covariance for all four groups"),
+               fixed = TRUE)
+  expect_no_match(long, "2 x 2 analysis")
+  expect_no_match(flat(analysis_plan_solomon(occasions = 3)$text), "2 x 2 contrast")
+  # The default keeps its text.
+  text <- flat(analysis_plan_solomon()$text)
+  expect_match(text, "The four Solomon contrasts are estimated with one linear model",
+               fixed = TRUE)
+  expect_match(text, "H2 is tested with the Pretest x Treatment contrast from the same model,",
+               fixed = TRUE)
+  expect_match(text, "For the treatment contrasts, missing posttests are missing at random",
+               fixed = TRUE)
+  expect_match(text, "the offset at which each confirmatory conclusion changes", fixed = TRUE)
+})
+
+test_that("the plan's assumptions are those of the contrast it names", {
+  # Posttests of the pretested lost by the pretest, by a different rule in
+  # each arm: missing at random given group and pretest. The adjusted
+  # contrast is near its true value, 0, and the unadjusted one is not, so
+  # that assumption is not the unadjusted contrast's.
+  set.seed(1439135)
+  d <- expand.grid(id = seq_len(4000), pretested = c(1L, 0L), treat = c(1L, 0L))
+  base <- stats::rnorm(nrow(d))
+  d$y_pre <- ifelse(d$pretested == 1L, base, NA)
+  d$y_post <- 0.6 * base + stats::rnorm(nrow(d))
+  lost <- stats::runif(nrow(d)) < stats::plogis(-1 + ifelse(d$treat == 1L, 1.5, -1.5) * base)
+  d$y_post[d$pretested == 1L & lost] <- NA
+  e <- text_fit(d, y_post)$fit$sensitization_check$estimates
+  expect_lt(abs(e$estimate[e$analysis == "adjusted"]), 0.15)
+  expect_gt(abs(e$estimate[e$analysis == "unadjusted"]), 0.3)
+})
+
+test_that("marginal_solomon() says what its unadjusted contrasts leave out", {
+  d <- text_data(n = 24)
+  d$count[c(in_group(d, 1L, 1L)[1:2], in_group(d, 0L, 0L)[1:3])] <- NA
+  un <- text_fit(d, count, family = stats::poisson(), covariates = "z")$fit
+  m <- marginal_solomon(un, method = "delta")
+  e <- m$sensitization_check$estimates
+  ratio <- e$estimate[e$analysis == "unadjusted" & e$contrast == "Pretest x Treatment" &
+                        grepl("ratio", e$scale, ignore.case = TRUE)]
+  # They are the observed rates' and not the fit's, which keeps z.
+  rate <- tapply(d$count, list(d$pretested, d$treat), mean, na.rm = TRUE)
+  expect_equal(ratio, rate["1", "1"] * rate["0", "0"] / (rate["1", "0"] * rate["0", "1"]),
+               tolerance = 1e-6)
+  row <- contrast_row(un, "Pretest x Treatment")
+  expect_gt(abs(log(ratio) - row$estimate), 0.01)
+  text <- flat_print(m)
+  expect_match(text, paste("with delta-method standard errors from the fit without the pretest",
+                           "and the covariate. The standardized contrasts are adjusted for the",
+                           "covariate as well, and so is the unadjusted Pretest x Treatment of",
+                           "fit_solomon_glm()."), fixed = TRUE)
+  expect_match(text, paste("The fit's primary Pretest x Treatment is the unadjusted contrast",
+                           "(sensitization_contrast = \"unadjusted\"); the main table of this",
+                           "result gives the standardized one."), fixed = TRUE)
+  r <- report_solomon(m)
+  expect_match(flat(r$results), "From the observed rates, unadjusted for the pretest and the covariate,",
+               fixed = TRUE)
+  expect_match(flat(r$results), paste(
+    "The analysis named the Pretest x Treatment interaction unadjusted for the pretest as",
+    "primary; the interaction reported before these is standardized over the pretest."),
+    fixed = TRUE)
+  expect_false(any(grepl("^Moher", r$references)))
+  # The default, without a covariate, says neither. Without other
+  # covariates, three rate ratios agree with the coefficients (the help
+  # page), and the average treatment effect's does not.
+  fit <- text_fit(d, count, family = stats::poisson(), sensitization_contrast = "adjusted")$fit
+  m <- marginal_solomon(fit, method = "delta")
+  expect_no_match(c(flat_print(m), flat(report_solomon(m)$results)),
+                  "as primary|primary Pretest x Treatment|the covariate")
+  ratios <- m$effects[grepl("ratio", m$effects$scale, ignore.case = TRUE), ]
+  marginal <- function(name) log(ratios$estimate[ratios$contrast == name])
+  for (name in c("Treatment | pretested", "Treatment | unpretested", "Pretest x Treatment")) {
+    expect_equal(marginal(name), contrast_row(fit, name)$estimate, tolerance = 1e-5)
+  }
+  expect_gt(abs(marginal("ATE (avg over pretest)") -
+                  contrast_row(fit, "ATE (avg over pretest)")$estimate), 1e-4)
+})
+
+test_that("fit_solomon_mmrm() says who is analyzed and what its comparator is", {
+  skip_if_not_installed("mmrm")
+  source(test_path("fixtures", "missing-pretest-master.R"), local = TRUE)
+  source(test_path("fixtures", "sensitization-base.R"), local = TRUE)
+  long <- sensitization_base_data()$long
+  person <- long[!duplicated(long$id), ]
+  any_post <- as.vector(tapply(!is.na(long$y_post), long$id, any)[as.character(person$id)])
+  # Two pretested participants with a posttest lose the pretest, one of whom
+  # has no posttest at the last occasion.
+  mixed <- function(data) {
+    suppressWarnings(fit_solomon_mmrm(y_post, treat, pretested, id, occasion, y_pre, data = data,
+                                      df = "satterthwaite"))
+  }
+  blank <- person$id[person$pretested == 1L & any_post][1:2]
+  lost <- long
+  lost$y_pre[lost$id %in% blank] <- NA
+  fit <- mixed(lost)
+  sc <- fit$sensitization_check
+  r <- report_solomon(fit)
+  # The design statement counts the participants in the model.
+  cell <- function(pretested, treat) {
+    sum(any_post & person$pretested == pretested & person$treat == treat &
+          !person$id %in% blank)
+  }
+  analyzed <- c(cell(1L, 1L), cell(1L, 0L), cell(0L, 1L), cell(0L, 0L))
+  # Some of those who are not excluded have no posttest.
+  expect_lt(sum(analyzed), sum(!person$id %in% blank))
+  expect_match(flat(r$design), sprintf("with %d, %d, %d, and %d participants analyzed",
+                                       analyzed[1], analyzed[2], analyzed[3], analyzed[4]),
+               fixed = TRUE)
+  # The share without a posttest at the last occasion leaves out the two.
+  last <- fit$occasions[length(fit$occasions)]
+  pre <- long[long$occasion == last & long$pretested == 1L & !long$id %in% blank, ]
+  text <- flat_print(fit)
+  expect_match(text, sprintf(paste("Posttests missing at occasion %s among the participants not",
+                                   "excluded for a missing pretest: pretested %.1f%%"), last,
+                             100 * mean(is.na(pre$y_post))), fixed = TRUE)
+  expect_match(flat(r$results), sprintf(paste(
+    "At occasion %s, among the participants not excluded for a missing pretest, posttests were",
+    "missing for %.1f%% of the pretested"), last, 100 * mean(is.na(pre$y_post))), fixed = TRUE)
+  whole <- mixed(long)
+  expect_no_match(c(flat_print(whole), flat(report_solomon(whole)$results)),
+                  "not excluded for a missing pretest")
+  # The bias is minus the slope times the selection by arm.
+  shift <- sc$arms$shift
+  expect_equal(sc$gap$bias, -sc$gap$slope * (shift[2] - shift[1]), tolerance = 1e-10)
+  expect_match(text, paste("minus each occasion's pretest slope times the selection by arm (the",
+                           "treated arm's shift minus the control arm's)"), fixed = TRUE)
+  # The comparator is a mixed model and not the 2 x 2 of an occasion's means.
+  expect_match(flat(r$results), paste(
+    "Unadjusted for the pretest (the same mixed model without the pretest, with one covariance",
+    "for all four groups), the Pretest x Treatment interaction"), fixed = TRUE)
+  now <- long[long$occasion == last & !is.na(long$y_post) & !long$id %in% blank, ]
+  m <- tapply(now$y_post, list(now$pretested, now$treat), mean)
+  u <- sc$estimates[sc$estimates$analysis == "unadjusted" & sc$estimates$occasion == last &
+                      sc$estimates$contrast == "Pretest x Treatment", ]
+  expect_gt(abs(u$estimate - (m["1", "1"] - m["1", "0"] - m["0", "1"] + m["0", "0"])), 0.01)
+})
+
+test_that("check_solomon_missing() says which fit's unadjusted contrast leaves participants out", {
+  d <- sens_data(missing_pre = 3L)
+  x <- suppressWarnings(check_solomon_missing(y_post, treat, pretested, y_pre, data = d))
+  raw <- x$raw_sensitization$estimate[x$raw_sensitization$analysis == "raw"]
+  unadjusted <- function(handling) {
+    e <- text_fit(d, y_post, missing_pretest = handling)$fit$sensitization_check$estimates
+    e$estimate[e$analysis == "unadjusted"]
+  }
+  expect_gt(abs(unadjusted("drop") - raw), 0.01)
+  expect_equal(unadjusted("indicator"), raw, tolerance = 1e-12)
+  expect_match(flat_print(x), paste(
+    "So does the unadjusted contrast that fit_solomon_glm() prints with missing_pretest =",
+    "\"drop\", the default, which can therefore differ from the raw row here; missing_pretest =",
+    "\"indicator\" keeps them."), fixed = TRUE)
+})
+
+test_that("results of the unadjusted contrast name it in their reports and figures", {
+  d <- text_data(n = 14)
+  gone <- in_group(d, 1L, 1L)[1:3]
+  d$y_pre[gone] <- NA
+  un <- text_fit(d, y_post)$fit
+  default <- text_fit(d, y_post, sensitization_contrast = "adjusted")$fit
+  # The reports of a randomization test and of an equivalence test.
+  p <- perm_solomon(un, "Pretest x Treatment", reps = 49, seed = 1439136)
+  r <- report_solomon(p)
+  expect_match(r$method, paste("The Pretest x Treatment interaction tested was that of the model",
+                               "without the pretest score, on the same participants."),
+               fixed = TRUE)
+  expect_match(flat(r$results), ", unadjusted for the pretest, the estimate was", fixed = TRUE)
+  e <- report_solomon(equivalence_solomon(un, bounds = 1))
+  expect_match(e$method, ", unadjusted for the pretest, was tested with two one-sided tests",
+               fixed = TRUE)
+  expect_match(e$method, "the standard error of the fitted model without the pretest score.",
+               fixed = TRUE)
+  others <- list(
+    report_solomon(equivalence_solomon(un, bounds = 1, contrast = "ATE (avg over pretest)")),
+    report_solomon(perm_solomon(un, "ATE (avg over pretest)", reps = 49, seed = 1439136)),
+    report_solomon(equivalence_solomon(default, bounds = 1)),
+    report_solomon(perm_solomon(default, "Pretest x Treatment", reps = 49, seed = 1439136)))
+  for (r in others) expect_no_match(flat(c(r$method, r$results)), "unadjusted|without the pretest")
+  # The figure draws the means of the participants analyzed, which without
+  # covariates are adjusted for nothing.
+  plot <- plot_sensitization(un)
+  caption <- flat(plot$labels$caption)
+  expect_identical(plot$labels$y, "Posttest mean")
+  expect_match(caption, "Pretest x Treatment: unadjusted for the pretest", fixed = TRUE)
+  expect_match(caption, "Hollow points: observed cell means of the participants analyzed.",
+               fixed = TRUE)
+  analyzed <- d[!seq_len(nrow(d)) %in% gone, ]
+  means <- tapply(analyzed$y_post, list(analyzed$pretested, analyzed$treat), mean)
+  drawn <- plot$data
+  number <- vapply(drawn, is.numeric, NA)
+  expect_true(any(vapply(drawn[number], function(v) {
+    length(v) == 4L && isTRUE(all.equal(sort(v), sort(as.vector(means)), tolerance = 1e-8))
+  }, NA)))
+  adjusted <- plot_sensitization(default)
+  expect_identical(adjusted$labels$y, "Adjusted posttest mean")
+  expect_match(adjusted$labels$caption, "Hollow points: observed cell means.", fixed = TRUE)
+  with_z <- plot_sensitization(text_fit(d, y_post, covariates = "z")$fit)
+  expect_identical(with_z$labels$y, "Adjusted posttest mean")
+  expect_match(with_z$labels$caption, "Pretest x Treatment: unadjusted for the pretest",
+               fixed = TRUE)
+  count <- text_fit(d, count, family = stats::poisson())$fit
+  expect_identical(plot_sensitization(count)$labels$y, "Mean (log link scale)")
+  plain <- fit_solomon_glm(y_post, treat, pretested, data = d)
+  expect_identical(plot_sensitization(plain)$labels$y, "Posttest mean")
+  un6 <- fit_solomon_glm(y_post, condition, pretested, y_pre, control = "C",
+                         data = sens_data6(), sensitization_contrast = "unadjusted")
+  plot6 <- plot_sensitization(un6)
+  expect_identical(plot6$labels$y, "Posttest mean")
+  expect_match(plot6$labels$caption, "observed cell means of the participants analyzed",
+               fixed = TRUE)
+})
+
+test_that("a cluster test on a model that adjusts for nothing reports unweighted summaries", {
+  set.seed(1439137)
+  d <- expand.grid(id = seq_len(5), cluster = seq_len(16))
+  d$treat <- as.integer(d$cluster %% 2 == 0)
+  d$pretested <- as.integer(d$cluster <= 8)
+  base <- stats::rnorm(nrow(d))
+  d$y_pre <- ifelse(d$pretested == 1L, round(base, 3), NA)
+  d$y_post <- round(0.5 * base + stats::rnorm(nrow(d)), 3)
+  fit <- function(primary) {
+    suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d, robust = "CR2",
+                                     cluster = cluster, sensitization_contrast = primary))
+  }
+  test <- function(x) perm_solomon(x, "Pretest x Treatment", reps = 49, seed = 1439138)
+  p <- test(fit("unadjusted"))
+  means <- tapply(d$y_post, d$cluster, mean)
+  key <- d[!duplicated(d$cluster), ]
+  by_group <- tapply(means, list(key$pretested, key$treat), mean)
+  expect_equal(p$estimate, by_group["1", "1"] - by_group["1", "0"] - by_group["0", "1"] +
+                 by_group["0", "0"], tolerance = 1e-10)
+  expect_false(p$covariate_adjusted)
+  r <- report_solomon(p)
+  expect_match(r$method, "using unweighted cluster summaries (Hayes & Moulton, 2017)",
+               fixed = TRUE)
+  expect_no_match(flat(c(r$method, r$references)), "Bennett|covariate-adjusted")
+  p <- test(fit("adjusted"))
+  expect_null(p$covariate_adjusted)
+  expect_match(report_solomon(p)$method,
+               "using covariate-adjusted cluster summaries (Bennett et al., 2002)", fixed = TRUE)
+})
+
+test_that("the help pages say what holds for the unadjusted contrast", {
+  help_text <- function(topic) {
+    path <- test_path("..", "..", "man", paste0(topic, ".Rd"))
+    rd <- if (file.exists(path)) {
+      tools::parse_Rd(path)
+    } else {
+      tools::Rd_db("solomonR")[[paste0(topic, ".Rd")]]
+    }
+    gsub("\\s+", " ", paste(unlist(rd), collapse = ""))
+  }
+  stated <- list(
+    fit_solomon_glm = c(
+      "which uses the posttests of everyone kept: they are all counted for that test",
+      "whose model has no indicator and uses that participant's posttest), and each pretest",
+      "For the unadjusted Pretest x Treatment (see",
+      "so it needs no assumption about the lost pretests.",
+      "also assumes that whether a covariate is missing does not depend on the pretest.",
+      "The unadjusted Pretest x Treatment does not have this problem",
+      "follow the leverages of the model they come from",
+      "Pretest x Treatment is no longer the difference of the two treatment effects beside it",
+      "with one pretest slope b and no covariates,",
+      "the print of a fit on the identity or the log link also gives",
+      "the factors of -b and -gamma are the Pretest x Treatment coefficients",
+      "The treatment contrasts and the adjusted Pretest x Treatment are the coefficients",
+      "It is not the pretest effect on their mean posttest",
+      "on the identity and the log link, printed.",
+      "(without covariates, the 2 x 2 analysis of the posttests)"
+    ),
+    marginal_solomon = c(
+      "so without other covariates the rate ratios of Treatment | pretested",
+      "is another contrast, because its model keeps them."),
+    equivalence_solomon = "all three are those of the model without the pretest)",
+    perm_solomon = "at that of the model without the pretest)",
+    plot_sensitization = c(
+      "That model has no pretest and no indicator, so what is said above",
+      "distribution of the model whose means are drawn"),
+    plot_solomon_effects = "so it is not the difference between the two treatment effects drawn",
+    solomon_output = c("so it is not the difference of the two rows below",
+                       "added rows: those of the contrasts adjusted and unadjusted"),
+    report_solomon = "a row for each contrast that the report gives beside it",
+    check_solomon_missing = "prints with missing_pretest = \"drop\", the default",
+    analysis_plan_solomon = c("is not that of an unadjusted Pretest x Treatment",
+                              "leaves a place for an analysis of that contrast's own assumption")
+  )
+  for (topic in names(stated)) {
+    text <- help_text(topic)
+    for (sentence in stated[[topic]]) expect_match(text, sentence, fixed = TRUE, info = topic)
+  }
 })

@@ -340,7 +340,7 @@ within the window.
 arise under some permutations and not others, so whether the test stops
 can depend on the seed.
 \item The negative binomial's theta is fixed at the fit's estimate in every
-refit. When the fit warned that theta did not converge
+refit (for Pretest x Treatment with \code{sensitization_contrast = "unadjusted"}, at that of the model without the pretest). When the fit warned that theta did not converge
 (\code{solomonR_theta_boundary_warning}), the test proceeds at that
 estimate; no reference p-value covers that case, at either level.
 \item The reference set has gaps, listed on issue #134. It does not include

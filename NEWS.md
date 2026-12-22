@@ -49,10 +49,11 @@
   pretest, the print says that the selection cannot be estimated, rather
   than give 0. Outside the linear model only the two estimates are
   printed, and on the logit link, as on every link but the identity and
-  log links, no link-scale unadjusted contrast. The print also gives the
-  posttests missing by group, by treatment arm, and by pretest
-  condition, in counts and shares. See the new section "Pretest x
-  Treatment when posttests are missing" in `?fit_solomon_glm`.
+  log links, no link-scale unadjusted contrast. On the identity and log
+  links the print also gives the posttests missing by group, by
+  treatment arm, and by pretest condition, in counts and shares. See the
+  new section "Pretest x Treatment when posttests are missing" in
+  `?fit_solomon_glm`.
 * **`check_solomon_missing()`** adds Fisher's test of loss by treatment
   condition, as a description (Steyn, 2009, step 7); for each
   comparison, the selection by arm, the bias I of a linear model of
@@ -88,12 +89,37 @@
   item that names the primary contrast and its assumption, recommends
   the unadjusted contrast when the treatment may change who stays (the
   package's own transfer of What Works Clearinghouse, 2022, p. 41, and
-  ICH, 1998, sec. 5.7), and adds a sensitivity analysis for selection by
-  arm in the unpretested groups.
+  ICH, 1998, sec. 5.7), and, when the adjusted contrast is primary, adds
+  a sensitivity analysis for selection by arm in the unpretested groups.
+  `report_solomon()` stops when the plan's primary contrast is not that of
+  the fit.
 * **Output that changes.** The print of every fit with `y_pre`, and of
   its summary, gains the line or block above; `check_solomon_missing()`,
   `marginal_solomon()`, and `report_solomon()` gain the parts above.
-  Fits saved by earlier versions print, report, and plot as before.
+  Fits saved by earlier versions print, report, and plot as before, but
+  for the corrections of the next item.
+* **Corrected sentences.** Some sentences that earlier versions wrote
+  were wrong or incomplete, whatever the new argument says:
+
+  - `report_solomon()` names the covariates of the model. It names the
+    family and link of a model that is not a linear, logistic, Poisson,
+    or negative-binomial regression, which it called "a linear model" or
+    "a logistic regression". It names the pretested participants dropped
+    who lacked both the pretest and a covariate, and it says that the
+    two pretest centers coincide only when they do.
+  - The report of `fit_solomon_mmrm()` counts as analyzed only the
+    participants in the model, not those without any posttest. The share
+    of posttests missing at the last occasion says that it leaves out
+    those excluded for a missing pretest.
+  - The report of a clustered randomization test calls the cluster
+    summaries covariate-adjusted only when the model has a pretest or a
+    covariate, and `plot_sensitization()` calls the means adjusted only
+    when it has one of these or an exposure.
+  - The print of a fit says whose pretests its check by condition
+    compares, and calls the participants not analyzed dropouts only when
+    none of them has a posttest.
+  - The notes that point to `marginal_solomon()` do so only for the fits
+    it takes.
 
 ## Participants left out for a missing covariate are named (#193)
 
