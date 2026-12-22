@@ -25,7 +25,7 @@
   )
   nodes <- data.frame(node = names(names), name = unname(names), estimand = unname(estimand[names(names)]),
                       stringsAsFactors = FALSE)
-  # Positions: the row of the tree, and the centre and the width of the box,
+  # Positions: the row of the tree, and the center and the width of the box,
   # in inches of a figure 7 inches wide. The later tests are on the right,
   # Tests B and C side by side under Test A, and the exit between them.
   nodes$row <- c(1, 2, 2, 1, 2, 3, 4, 3)

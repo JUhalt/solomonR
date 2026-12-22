@@ -227,7 +227,8 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
 }
 
 # The checks of plot_power_solomon() that come before those of
-# power_solomon(), which take one value of each argument (W3 of issue #198).
+# power_solomon(), which take one value of each argument (row W3 of the power
+# figure in issue #198).
 # Returns the sizes, sorted and each once.
 .check_power_curve_inputs <- function(n, delta, sens, rho, sigma, alpha, target, method, sims) {
   if (is.list(n)) {
@@ -268,9 +269,9 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
 .power_rate <- function(x) ifelse(x >= 0.995, "> .99", sub("^0", "", sprintf("%.2f", x)))
 
 # The title of each panel. A panel in which every curve has a true effect of
-# 0 shows Type I error rates, not power (W1 of issue #198), which is how
-# power_solomon() describes them; when only some curves do, the title says
-# which.
+# 0 shows Type I error rates, not power (row W1 of the power figure in issue
+# #198), which is how power_solomon() describes them; when only some curves
+# do, the title says which.
 .power_strips <- function(labels, effects, series, values) {
   strips <- vapply(labels, function(label) {
     zero <- effects$zero[effects$estimand == label]
