@@ -23,7 +23,7 @@ test_that("raw cell-mean intervals use t with n - 1 degrees of freedom", {
   expect_equal(g90$data$lo, g90$data$mean - stats::qt(0.95, g90$data$n - 1) * g90$data$se)
 })
 
-test_that("the cell-means plot drops missing posttests and keeps empty cells", {
+test_that("the cell-means plot drops missing posttests and keeps a cell of one participant", {
 
   d <- solomon_example
   d$y_post[1:3] <- NA
@@ -32,8 +32,11 @@ test_that("the cell-means plot drops missing posttests and keeps empty cells", {
 
   d1 <- solomon_example[!(solomon_example$treat == 1 & solomon_example$pretested == 0), ]
   d1 <- rbind(d1, solomon_example[solomon_example$treat == 1 & solomon_example$pretested == 0, ][1, ])
+  # A cell with no participant is refused; see test-plot-means.R.
   g1 <- plot_solomon_means(y_post, treat, pretested, data = d1)
   expect_equal(nrow(g1$data), 4L)
   expect_true(is.na(g1$data$lo[g1$data$treat == 1 & g1$data$pretested == 0]))
+  expect_match(gsub("\\s+", " ", g1$labels$caption),
+               "No interval: unpretested Treatment (one participant).", fixed = TRUE)
   expect_silent(ggplot2::ggplot_build(g1))
 })

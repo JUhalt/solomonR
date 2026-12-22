@@ -128,6 +128,73 @@ classic_flow_layout <- function(p, size) {
        width = size[1])
 }
 
+# The rows of text of a faceted figure drawn at `size` whose neighbours could
+# run into each other: the axis labels, the labels that a geom_text() layer
+# puts under the groups, and the panel titles. One row for each label, with
+# its `kind`, the `row` of panels it is in, its centre `x` in inches from the
+# left of the figure, and its `width` in inches.
+facet_text_layout <- function(p, size) {
+  local_figure_device(size[1], size[2])
+  built <- ggplot2::ggplot_build(p)
+  g <- ggplot2::ggplotGrob(p)
+  widths <- grid::convertWidth(g$widths, "in", valueOnly = TRUE)
+  free <- vapply(seq_along(g$widths), function(i) {
+    identical(grid::unitType(g$widths[i]), "null")
+  }, logical(1))
+  # Panels with space = "free_x" have widths in proportion to their scales.
+  share <- as.numeric(g$widths[free])
+  widths[free] <- (size[1] - sum(widths[!free])) * share / sum(share)
+  columns <- sort(unique(g$layout$l[grepl("^panel", g$layout$name)]))
+
+  layout <- built$layout$layout
+  texts <- which(vapply(p$layers, function(l) inherits(l$geom, "GeomText"), logical(1)))
+  out <- lapply(seq_len(nrow(layout)), function(i) {
+    params <- built$layout$panel_params[[i]]
+    column <- columns[layout$COL[i]]
+    left <- sum(widths[seq_len(column - 1L)])
+    place <- function(x) left + (x - params$x.range[1]) / diff(params$x.range) * widths[column]
+    one <- function(kind, label, x, fontsize) {
+      if (!length(label)) return(NULL)
+      data.frame(kind = kind, row = layout$ROW[i], label = label, x = x,
+                 width = text_extent(label, fontsize)[1, ], stringsAsFactors = FALSE)
+    }
+    # A break outside a panel's scale is NA; those of a discrete scale are
+    # its labels.
+    ticks <- params$x$get_labels()
+    at <- params$x$get_breaks()
+    at <- if (is.numeric(at)) as.numeric(at) else seq_along(ticks)
+    shown <- !is.na(at)
+    under <- do.call(rbind, lapply(texts, function(t) {
+      d <- built$data[[t]]
+      d <- d[d$PANEL == layout$PANEL[i], ]
+      one(paste("layer", t), as.character(d$label), place(as.numeric(d$x)), d$size[1] * ggplot2::.pt)
+    }))
+    strip <- p$facet$params$labeller(layout[i, names(p$facet$params$facets %||% p$facet$params$cols),
+                                            drop = FALSE])
+    rbind(one("axis", ticks[shown], place(at[shown]), 9.6), under,
+          one("title", unlist(strip), left + widths[column] / 2, 9.6))
+  })
+  do.call(rbind, out)
+}
+
+# Expects no two neighbouring labels of `p` at `size` to touch, with the
+# allowance for wider fonts, and none to pass the edge of the figure.
+expect_facet_text_apart <- function(p, size) {
+  text <- facet_text_layout(p, size)
+  for (set in split(text, list(text$kind, text$row), drop = TRUE)) {
+    set <- set[order(set$x), ]
+    half <- set$width * font_allowance / 2
+    n <- nrow(set)
+    gap <- if (n > 1L) (set$x - half)[-1] - (set$x + half)[-n] else Inf
+    worst <- which.min(gap)
+    expect(min(gap) > 0, sprintf("\"%s\" and \"%s\" are %.2f inches apart at %.2f by %.2f inches.",
+                                 set$label[worst], set$label[worst + 1L], min(gap), size[1], size[2]))
+    expect(max(set$x + half) <= size[1] && min(set$x - half) >= 0,
+           sprintf("A label of the %s runs past the edge of the figure.", set$kind[1]))
+  }
+  invisible(p)
+}
+
 # The layer of plot_solomon_design() that draws the group sizes and means.
 design_summary_layer <- function(p) {
   Filter(function(l) "text" %in% names(l$data), p$layers)[[1]]

@@ -96,7 +96,8 @@ column for each occasion.
 \item \code{excluded}: the number of pretested participants left out because
 their pretest was missing (see Details).
 \item \code{pretest} (whether pretest scores were supplied) and \code{data} (the
-design indicators of each participant), which solomonR's own
+design indicators of each participant, and whether they were
+analyzed: with a posttest at some occasion), which solomonR's own
 functions use.
 }
 

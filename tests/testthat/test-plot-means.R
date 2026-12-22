@@ -1,0 +1,366 @@
+# plot_solomon_means(): rows N1 to N5 of the figures record (issue #198), with
+# the shared rows U2, U3, U5, U6, and U7 as this figure has them. The t and
+# Wilson limits are also tested in test-summary-plot.R and
+# test-figure-defects.R.
+
+means_plot <- function(d = solomon_example, ...) {
+  plot_solomon_means(y_post, treat, pretested, data = d, ...)
+}
+
+# solomon_example with 4 posttests, 3 pretests, and 2 values of a covariate
+# missing.
+means_gaps <- function() {
+  d <- solomon_example
+  d$age <- withr::with_seed(1980320, round(stats::rnorm(nrow(d), 40, 8)))
+  d$y_post[c(1, 2, 31, 70)] <- NA
+  d$y_pre[c(3, 4, 32)] <- NA
+  d$age[c(5, 90)] <- NA
+  d
+}
+
+# 16 classes of 8, four in each group, and a 0/1 outcome.
+means_clusters <- function() {
+  withr::with_seed(1980321, {
+    d <- expand.grid(i = 1:8, class = 1:16)
+    d$treat <- as.integer(d$class %% 2 == 0)
+    d$pretested <- as.integer(d$class <= 8)
+    d$score <- round(50 + stats::rnorm(16, 0, 5)[d$class] + 3 * d$treat +
+                       stats::rnorm(nrow(d), 0, 6), 1)
+    d$pass <- as.integer(d$score > 51)
+    d
+  })
+}
+
+# The layers of a figure whose geom is `geom`.
+layers_of <- function(p, geom) {
+  Filter(function(l) inherits(l$geom, geom), p$layers)
+}
+# The points of the participants: the point layer that maps `fill`.
+participants_of <- function(p) {
+  found <- Filter(function(l) "fill" %in% names(l$mapping), layers_of(p, "GeomPoint"))
+  if (length(found)) found[[1]]$data
+}
+one_line <- function(text) gsub("\\s+", " ", text)
+
+
+test_that("a fit gives the means of the participants it analyzed (row N1)", {
+
+  d <- means_gaps()
+  for (handling in c("drop", "indicator")) {
+    fit <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = age,
+                                            missing_pretest = handling, data = d))
+    p <- plot_solomon_means(fit = fit)
+    s <- p$data
+    used <- !is.na(d$y_post) & !is.na(d$age) &
+      (handling == "indicator" | d$pretested == 0 | !is.na(d$y_pre))
+    for (i in seq_len(nrow(s))) {
+      group <- d$treat == s$treat[i] & d$pretested == s$pretested[i]
+      expect_identical(s$n[i], sum(group & used))
+      expect_identical(s$n_data[i], sum(group))
+      expect_equal(s$mean[i], mean(d$y_post[group & used]))
+      expect_equal(c(s$lo[i], s$hi[i]), as.numeric(stats::t.test(d$y_post[group & used])$conf.int))
+    }
+    # The same counts as report_solomon(), whose groups put the treatment first.
+    expect_identical(s$n[c(2, 1, 4, 3)], as.integer(.report_parts(fit, 2L, FALSE)$cells))
+
+    # A participant with a posttest whom the model left out is an open point.
+    points <- participants_of(p)
+    expect_identical(nrow(points), sum(!is.na(d$y_post)))
+    expect_identical(sum(!points$analyzed), sum(!is.na(d$y_post) & !used))
+    expect_identical(points$fill == "open", !points$analyzed)
+    drawn <- ggplot2::ggplot_build(p)$data[[1]]
+    expect_identical(drawn$fill == "white", !points$analyzed)
+    # Filled points average to the drawn mean.
+    expect_equal(as.numeric(tapply(drawn$y[points$analyzed],
+                                   paste(drawn$PANEL, points$arm)[points$analyzed], mean)),
+                 s$mean)
+
+    # The caption counts who was left out, by reason.
+    expect_match(one_line(p$labels$caption),
+                 if (handling == "drop")
+                   "Not analyzed: 4 without a posttest, 3 pretested without a pretest, and 2 without a covariate."
+                 else "Not analyzed: 4 without a posttest and 2 without a covariate.", fixed = TRUE)
+    expect_match(one_line(p$labels$caption), "not adjusted as in the model", fixed = TRUE)
+  }
+
+  # By position, as `fit`, and with the fit's own confidence level.
+  expect_equal(plot_solomon_means(fit)$data, s)
+  fit90 <- fit_solomon_glm(y_post, treat, pretested, data = solomon_example, conf_level = 0.90)
+  p90 <- plot_solomon_means(fit90)
+  expect_match(p90$labels$subtitle, "^90% confidence intervals of each mean")
+  expect_equal(p90$data, means_plot(conf_level = 0.90)$data)
+  expect_match(plot_solomon_means(fit90, conf_level = 0.95)$labels$subtitle, "^95%")
+  # A fit with nothing to adjust for says nothing of adjusted means.
+  expect_no_match(p90$labels$caption, "adjusted")
+})
+
+
+test_that("fits of the other classes are drawn or refused with their reason (row N1)", {
+
+  six <- fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
+                         control = "Control", data = mai2020)
+  p <- plot_solomon_means(six)
+  expect_identical(as.character(p$data$arm), rep(c("Control", "RP", "GS"), 2))
+  expect_identical(p$data$n, c(27L, 24L, 23L, 22L, 22L, 15L))
+  expect_identical(p$data$n_data, c(50L, 35L, 33L, 35L, 31L, 27L))
+  expect_identical(p$data$label[1], "n = 27 of 50")
+
+  ml <- with(solomon_example, fit_solomon_ml(y_post, treat, pretested, y_pre))
+  expect_equal(plot_solomon_means(ml)$data, means_plot()$data)
+
+  summary_fit <- with(steyn2005, solomon_from_summary(
+    n = n, mean = mean, sd = sd, treat = condition, pretested = pretested, control = "Control"
+  ))
+  expect_error(plot_solomon_means(summary_fit), "sizes, means, and standard deviations",
+               class = "solomonR_figure_fit_error")
+  classic <- with(solomon_example, fit_solomon_classic(y_post, treat, pretested, y_pre))
+  expect_error(plot_solomon_means(fit = classic), "fit_solomon_glm()", fixed = TRUE,
+               class = "solomonR_figure_fit_error")
+  expect_error(plot_solomon_means(six, control = "Control"), "already names the control")
+  expect_error(plot_solomon_means(six, data = mai2020), "already holds the data")
+  expect_error(plot_solomon_means(six, fit = six), "Supply the fit once")
+  expect_error(means_plot(fit = six), "not both")
+  expect_error(plot_solomon_means(), "Give the data")
+  expect_error(plot_solomon_means(solomon_example$y_post), "`treat` and `pretested` are required")
+})
+
+
+test_that("the participants are drawn by default, by a fixed spread (row N2)", {
+
+  expect_true(formals(plot_solomon_means)$show_individuals)
+  p <- means_plot()
+  points <- participants_of(p)
+  expect_identical(nrow(points), nrow(solomon_example))
+  # Each at its own score, beside the mean of its own condition: the mean is
+  # on the tick, and the points are to the left of its interval.
+  expect_equal(sort(points$y[points$arm == "Control" & points$condition == "Pretested"]),
+               sort(solomon_example$y_post[solomon_example$treat == 0 &
+                                             solomon_example$pretested == 1]))
+  offset <- points$x - as.integer(points$arm)
+  expect_true(all(offset > -0.45 & offset < -0.10))
+  bars <- ggplot2::layer_data(p, 2L)
+  expect_equal(as.numeric(bars$x), c(1, 2, 1, 2))
+  expect_true(all(bars$xmin > as.numeric(bars$x) - 0.10))
+
+  # The same figure each time, and no random number drawn.
+  withr::local_seed(1980322)
+  before <- .Random.seed
+  expect_identical(participants_of(means_plot()), points)
+  expect_identical(.Random.seed, before)
+
+  # The n under each group, and "n analyzed of n" with missing posttests.
+  expect_identical(p$data$label, rep("n = 30", 4))
+  d <- solomon_example
+  d$y_post[1:3] <- NA
+  expect_identical(means_plot(d)$data$label, c("n = 30", "n = 27 of 30", "n = 30", "n = 30"))
+  expect_match(means_plot(d)$labels$caption, "Not in the means: 3 without a posttest.",
+               fixed = TRUE)
+
+  # The former figure: the means and intervals alone, the same numbers.
+  alone <- means_plot(show_individuals = FALSE)
+  expect_null(participants_of(alone))
+  expect_equal(alone$data, p$data)
+  expect_identical(alone$labels$y, "Posttest mean")
+  expect_identical(p$labels$y, "Posttest score")
+  expect_error(means_plot(show_individuals = NA), "TRUE or FALSE")
+})
+
+
+test_that("the subtitle says what the intervals are, and are not (row N3)", {
+
+  # plot_solomon_estimation() takes the place of plot_solomon_effects() here
+  # when it is added (issue #198).
+  expect_identical(
+    one_line(means_plot()$labels$subtitle),
+    paste("95% confidence intervals of each mean; they do not test any contrast;",
+          "see plot_solomon_effects()")
+  )
+  expect_true(is.function(plot_solomon_effects))
+  expect_match(means_plot(conf_level = 0.9)$labels$subtitle, "^90% ")
+  expect_match(one_line(means_plot()$labels$caption),
+               paste0("t with n ", intToUtf8(0x2212), " 1 df in each group."), fixed = TRUE)
+})
+
+
+test_that("clusters give CR2 intervals, from the data and from a fit (row N4)", {
+
+  d <- means_clusters()
+  p <- plot_solomon_means(score, treat, pretested, data = d, cluster = class)
+  s <- p$data
+  for (i in seq_len(nrow(s))) {
+    g <- d[d$treat == s$treat[i] & d$pretested == s$pretested[i], ]
+    model <- stats::lm(score ~ 1, data = g)
+    ci <- clubSandwich::conf_int(model, vcov = "CR2", cluster = g$class)
+    expect_equal(c(s$mean[i], s$se[i], s$df[i], s$lo[i], s$hi[i]),
+                 c(ci$beta, ci$SE, ci$df, ci$CI_L, ci$CI_U), tolerance = 1e-8)
+  }
+  expect_identical(s$clusters, rep(4L, 4))
+  expect_identical(s$label, rep("n = 32\n4 clusters", 4))
+  expect_match(one_line(p$labels$caption), "cluster-robust (CR2), t with Satterthwaite df (3.0)",
+               fixed = TRUE)
+
+  # Taking the pupils as independent gave narrower intervals (A1 F-M6).
+  naive <- plot_solomon_means(score, treat, pretested, data = d)$data
+  expect_gt(mean((s$hi - s$lo) / (naive$hi - naive$lo)), 1.3)
+  expect_true(all(is.na(naive$clusters)))
+
+  # A fit that knows its clusters brings them.
+  fit <- fit_solomon_glm(score, treat, pretested, robust = "CR2", cluster = class, data = d)
+  expect_equal(plot_solomon_means(fit)$data, s)
+  expect_error(plot_solomon_means(fit, cluster = d$class), "already holds the clusters")
+
+  # A 0/1 outcome in clusters: within 0 and 1, wider than Wilson's.
+  pass <- plot_solomon_means(pass, treat, pretested, data = d, cluster = class)$data
+  expect_true(all(pass$lo > 0 & pass$hi < 1))
+
+  # A participant without a cluster ID is not in the means, and a group with
+  # one cluster has no interval.
+  d$class[1] <- NA
+  d$class[d$treat == 0 & d$pretested == 0] <- 99
+  one <- plot_solomon_means(score, treat, pretested, data = d, cluster = class)
+  expect_identical(one$data$label[c(1, 3)], c("n = 31 of 32\n4 clusters", "n = 32\n1 cluster"))
+  expect_true(is.na(one$data$lo[3]) && !is.na(one$data$mean[3]))
+  expect_match(one_line(one$labels$caption), "No interval: unpretested Control (one cluster).",
+               fixed = TRUE)
+  expect_match(one_line(one$labels$caption), "Not in the means: 1 without a cluster ID.",
+               fixed = TRUE)
+})
+
+
+test_that("empty groups and long data are refused (row N4)", {
+
+  absent <- solomon_example[!(solomon_example$treat == 1 & solomon_example$pretested == 0), ]
+  expect_error(means_plot(absent), "unpretested treatment (no participants)", fixed = TRUE,
+               class = "solomonR_empty_group_error")
+  d <- solomon_example
+  d$y_post[d$treat == 0 & d$pretested == 1] <- NA
+  expect_error(means_plot(d), "pretested control (no posttest)", fixed = TRUE,
+               class = "solomonR_empty_group_error")
+  m <- mai2020[!(mai2020$condition == "GS" & mai2020$pretested == 0), ]
+  expect_error(plot_solomon_means(post_behavior, condition, pretested, control = "Control",
+                                  data = m),
+               "unpretested GS", class = "solomonR_empty_group_error")
+
+  # Two rows for each participant.
+  long <- rbind(solomon_example, solomon_example)
+  long$id <- rep(seq_len(nrow(solomon_example)), 2)
+  expect_error(means_plot(long, id = id), "fit_solomon_mmrm()", fixed = TRUE,
+               class = "solomonR_long_data_error")
+  long$row <- seq_len(nrow(long))
+  expect_identical(sum(means_plot(long, id = row)$data$n), nrow(long))
+})
+
+
+test_that("the user's names and the outcome's name are kept (row N5)", {
+
+  d <- solomon_example
+  d$arm <- ifelse(d$treat == 1, "Program", "Waitlist")
+  p <- plot_solomon_means(y_post, arm, pretested, control = "Waitlist", data = d)
+  expect_identical(levels(p$data$arm), c("Waitlist", "Program"))
+  expect_identical(ggplot2::ggplot_build(p)$layout$panel_params[[1]]$x$get_labels(),
+                   c("Waitlist", "Program"))
+  # The numbers are those of the 0/1 coding.
+  coded <- means_plot(d)
+  expect_equal(p$data[names(p$data) != "arm"], coded$data[names(coded$data) != "arm"])
+  expect_identical(levels(coded$data$arm), c("Control", "Treatment"))
+
+  # The outcome is named on the axis from the call; "y_post" says nothing.
+  expect_identical(p$labels$y, "Posttest score")
+  d$anxiety <- d$y_post
+  expect_identical(plot_solomon_means(anxiety, treat, pretested, data = d)$labels$y,
+                   "Posttest score (anxiety)")
+  expect_identical(plot_solomon_means(d$anxiety, d$treat, d$pretested)$labels$y,
+                   "Posttest score (anxiety)")
+  fit <- fit_solomon_glm(anxiety, treat, pretested, data = d)
+  expect_identical(plot_solomon_means(fit)$labels$y, "Posttest score (anxiety)")
+  expect_identical(plot_solomon_means(anxiety > 54, treat, pretested, data = d)$labels$y,
+                   "Posttest proportion")
+})
+
+
+test_that("each condition has its colour and shape in every figure (row U2)", {
+
+  look <- function(p) {
+    b <- ggplot2::ggplot_build(p)$data[[1]]
+    arm <- as.character(participants_of(p)$arm)
+    unique(data.frame(arm = arm, colour = b$colour, shape = b$shape))
+  }
+  six <- look(plot_solomon_means(post_behavior, condition, pretested, control = "Control",
+                                 data = mai2020))
+  expect_identical(six$colour[match(c("Control", "RP", "GS"), six$arm)],
+                   c("#0072B2", "#D55E00", "#009E73"))
+  expect_identical(anyDuplicated(six$shape), 0L)
+  # The user's option for ggplot2's default scale does not change them: they
+  # are set by condition, as the shapes are.
+  withr::local_options(ggplot2.discrete.colour = c("#000000", "#E69F00", "#56B4E9"))
+  expect_identical(look(plot_solomon_means(post_behavior, condition, pretested,
+                                           control = "Control", data = mai2020)), six)
+  # A scale added to the plot does.
+  p <- suppressMessages(means_plot() + ggplot2::scale_colour_manual(values = c("red", "blue")))
+  expect_setequal(ggplot2::ggplot_build(p)$data[[1]]$colour, c("red", "blue"))
+})
+
+
+test_that("the alternative text gives every estimate (row U6)", {
+
+  figures <- list(
+    means_plot(), means_plot(show_individuals = FALSE),
+    plot_solomon_means(post_behavior, condition, pretested, control = "Control", data = mai2020),
+    plot_solomon_means(pass, treat, pretested, data = means_clusters())
+  )
+  for (p in figures) {
+    alt <- ggplot2::get_alt_text(p)
+    s <- p$data
+    number <- if (max(s$mean) < 1) function(x) sub("^0", "", sprintf("%.2f", x)) else
+      function(x) sprintf("%.2f", x)
+    for (i in seq_len(nrow(s))) {
+      expect_match(alt, sprintf("%s %s [%s, %s], n = %d", s$arm[i], number(s$mean[i]),
+                                number(s$lo[i]), number(s$hi[i]), s$n[i]), fixed = TRUE)
+    }
+  }
+  # One sentence on the pattern, from the drawn means.
+  alt <- ggplot2::get_alt_text(figures[[1]])
+  s <- figures[[1]]$data
+  expect_match(alt, sprintf("The Treatment mean is %.2f above the Control mean with a pretest and %.2f above it without one.",
+                            s$mean[2] - s$mean[1], s$mean[4] - s$mean[3]), fixed = TRUE)
+  expect_match(ggplot2::get_alt_text(figures[[3]]),
+               "The highest mean is that of pretested GS (3.17), and the lowest that of pretested RP (2.93).",
+               fixed = TRUE)
+})
+
+
+test_that("the figures of posttest means have room for their text at 7 inches (row U3)", {
+
+  gaps <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = age,
+                                           data = means_gaps()))
+  many <- withr::with_seed(1980323, {
+    d <- expand.grid(i = 1:12, arm = c("Waitlist control", "Psychoeducation leaflet or booklet",
+                                       "cognitive_behavioral_therapy",
+                                       "Electroencephalographic biofeedback", "Role play"),
+                     pretested = c(1, 0), stringsAsFactors = FALSE)
+    d$y <- stats::rnorm(nrow(d), 50, 10)
+    d$y[c(4, 30, 77)] <- NA
+    d
+  })
+  cases <- list(
+    list(means_plot(), pkgdown_size), list(means_plot(), c(7, 4.5)),
+    list(plot_solomon_means(gaps), c(7, 4.5)),
+    list(plot_solomon_means(post_behavior, condition, pretested, control = "Control",
+                            data = mai2020), c(7, 4.5)),
+    list(plot_solomon_means(score, treat, pretested, data = means_clusters(), cluster = class),
+         c(7, 4.5)),
+    list(plot_solomon_means(y, arm, pretested, control = "Waitlist control", data = many), c(7, 6))
+  )
+  for (case in cases) {
+    expect_figure_text_fits(case[[1]], case[[2]])
+    expect_facet_text_apart(case[[1]], case[[2]])
+  }
+  # Four conditions or more: the two panels are set one above the other.
+  expect_identical(ggplot2::ggplot_build(cases[[6]][[1]])$layout$layout$ROW, 1:2)
+  # The n labels lie below every score and limit.
+  p <- plot_solomon_means(gaps)
+  text <- layers_of(p, "GeomText")
+  expect_length(text, 1L)
+  label_y <- ggplot2::layer_data(p, which(vapply(p$layers, identical, NA, text[[1]])))$y
+  expect_true(all(label_y < min(p$data$lo, participants_of(p)$y)))
+})

@@ -377,6 +377,65 @@
   fit
 }
 
+# The participants of data given to a figure, checked: `treat` and
+# `pretested` as fit_solomon_glm() takes them, one row per participant
+# (`id`), numeric scores, and not a table of group means.
+.data_participants <- function(fun, y_post, treat, pretested, control = NULL,
+                               y_pre = NULL, cluster = NULL, id = NULL,
+                               require_observed = TRUE, refuse_means = TRUE) {
+  if (is.null(y_post)) {
+    stop("Give the data (`y_post`, `treat`, and `pretested`) or a `fit`.", call. = FALSE)
+  }
+  if (is.null(treat) || is.null(pretested)) {
+    stop("When `y_post` is given, `treat` and `pretested` are required.", call. = FALSE)
+  }
+  cond <- .solomon_conditions(treat, control)
+  pretested <- .solomon_indicator(pretested, "pretested")
+  .solomon_check_lengths(y_post = y_post, treat = treat, pretested = pretested,
+                         y_pre = y_pre, cluster = cluster, id = id)
+  .stop_repeated_ids(id, fun)
+  y_post <- .figure_posttest_scores(y_post, require_observed)
+  people <- .solomon_participants(cond, pretested, y_post, y_pre, cluster)
+  if (refuse_means) {
+    scores <- people$rows$cell[!is.na(people$rows$y)]
+    .stop_group_summaries(tabulate(scores, nrow(people$cells)), fun)
+  }
+  people
+}
+
+# Whether the clusters of the participants analyzed are known, so that their
+# intervals can take them into account.
+.has_clusters <- function(rows) {
+  !is.null(rows$cluster) && !anyNA(rows$cluster[rows$analyzed])
+}
+
+# Stops when a group has no participant to draw (row N4): an empty place in
+# the figure says nothing of why it is empty.
+.stop_empty_groups <- function(cells, fun) {
+  empty <- cells$n_analyzed == 0L
+  if (!any(empty)) return(invisible(NULL))
+  why <- ifelse(cells$n[empty] == 0L, "no participants", "no posttest")
+  stop(structure(
+    class = c("solomonR_empty_group_error", "error", "condition"),
+    list(
+      message = paste0(
+        "`", fun, "` needs participants with a posttest in every group. Without: ",
+        paste(sprintf("%s (%s)", cells$group[empty], why), collapse = "; "),
+        ". plot_solomon_design() marks the empty groups of a design."
+      ),
+      call = NULL
+    )
+  ))
+}
+
+# TRUE or FALSE, or an error.
+.check_flag <- function(x, name) {
+  if (!is.logical(x) || length(x) != 1L || is.na(x)) {
+    stop("`", name, "` must be TRUE or FALSE.", call. = FALSE)
+  }
+  invisible(x)
+}
+
 # Stops for a result whose participants a figure cannot draw, with the
 # reason for its class.
 .stop_figure_fit <- function(fit, fun) {
@@ -521,9 +580,9 @@
     if (!all(is.finite(df))) return(NULL)
     text <- .num(df, 1L)
     return(paste0(
-      "Intervals: cluster-robust (CR2), t with Satterthwaite df, ",
-      if (text[1] == text[2]) paste0("df = ", text[1]) else
-        sprintf("%s to %s by row", text[1], text[2]), "."
+      "Intervals: cluster-robust (CR2), t with Satterthwaite df (",
+      if (text[1] == text[2]) text[1] else
+        sprintf("%s to %s by group", text[1], text[2]), ")."
     ))
   }
   if (binary) return("Intervals: Wilson (1927) score, for a proportion.")
@@ -604,8 +663,9 @@
   .series_and(x)
 }
 
-# The first letter in upper case: "Pretested treatment".
+# The first letter in upper case, "Pretested treatment", or in lower case.
 .capitalized <- function(x) paste0(toupper(substr(x, 1L, 1L)), substring(x, 2L))
+.uncapitalized <- function(x) paste0(tolower(substr(x, 1L, 1L)), substring(x, 2L))
 
 # Condition labels set on lines of at most `width` characters, so that
 # neighbouring labels do not overlap (A1 F-M11 of the record). Lines are
@@ -662,6 +722,19 @@
 .figure_break_labels <- function(breaks) {
   .minus(format(breaks, trim = TRUE, scientific = FALSE, drop0trailing = FALSE,
                 digits = 7))
+}
+
+# The y scale: breaks within the range drawn, `drawn`, and room below them
+# down to `floor`. `extra` is a named position for a label of another kind,
+# such as the band of missing scores.
+.figure_y_scale <- function(drawn, floor, binary = FALSE, extra = NULL) {
+  breaks <- .figure_breaks(drawn, binary)
+  ggplot2::scale_y_continuous(
+    breaks = c(breaks, unname(extra)),
+    labels = c(.figure_break_labels(breaks), names(extra)),
+    limits = c(floor, if (binary) 1 else NA),
+    expand = ggplot2::expansion(mult = c(0, 0.04))
+  )
 }
 
 # The theme of the figures of the data. The title, the subtitle, and the
