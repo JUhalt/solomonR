@@ -43,9 +43,9 @@ several treatments, use \code{\link[=plot_solomon_means]{plot_solomon_means()}} 
 The pretested groups are drawn on the left and the unpretested groups on
 the right, each labeled by its own codes: \code{"Pre"} or \code{"Un"} from
 \code{pretested}, and \code{"C"} or \code{"T"} from \code{treat}. Before solomonR 0.9.0 the
-labels were set in a fixed order over cells sorted by their values, so
-that \code{"Pre"} stood over the unpretested groups, and \code{"C"} over whichever
-condition sorted first (issue #198).
+labels were set in a fixed order over cells sorted by their codes,
+unpretested first, so that \code{"Pre"} stood over the unpretested groups, and
+\code{"C"} over whichever condition sorted first (issue #198).
 }
 \examples{
 # Use plot_solomon_means() instead:

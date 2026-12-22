@@ -6,10 +6,12 @@ These are the defects W1 to W8 of the figures record (#198), which showed
 something false whatever is decided about the figures' design.
 
 * `plot_solomon()` (deprecated) set its labels `Pre:C`, `Pre:T`, `Un:C`,
-  and `Un:T` in a fixed order over cells sorted by their values, so "Pre" stood
-  over the unpretested groups, and "C" over whichever condition sorted
-  first. Each label now comes from its own cell, and the pretested groups
-  are drawn on the left, as in `plot_solomon_means()`. `treat` and
+  and `Un:T` in a fixed order over cells sorted by their codes, unpretested
+  first, so "Pre" stood over the unpretested groups, and "C" over whichever
+  condition sorted first. Each label now comes from its own cell, and the
+  pretested groups are drawn on the left, as in `plot_solomon_means()`.
+  The numbers 1 to 5 of the default x axis are no longer printed over the
+  labels. `treat` and
   `pretested` must be coded 0/1 (or logical), as `plot_solomon_means()`
   requires without `control`: condition labels and other codings, such as
   1/2, are refused. In the returned table, whose rows keep their order,

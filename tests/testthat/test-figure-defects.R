@@ -7,10 +7,17 @@
 # calls to graphics::axis() and graphics::points().
 solomon_ticks <- function(...) {
   drawn <- new.env()
+  drawn$numbered <- 0L
   local_mocked_bindings(
-    axis = function(side, at, labels, ...) {
-      drawn$at <- at
-      drawn$labels <- labels
+    # plot() draws its default axes through axis() too: a side-1 call
+    # without labels and without xaxt = "n" draws numbers under the cells.
+    axis = function(side, at = NULL, labels = TRUE, ...) {
+      if (is.character(labels)) {
+        drawn$at <- at
+        drawn$labels <- labels
+      } else if (side == 1 && !identical(list(...)$xaxt, "n")) {
+        drawn$numbered <- drawn$numbered + 1L
+      }
     },
     points = function(x, y, ...) {
       drawn$x <- x
@@ -22,7 +29,8 @@ solomon_ticks <- function(...) {
   on.exit(grDevices::dev.off(), add = TRUE)
   table <- suppressWarnings(plot_solomon(...))
   list(at = drawn$at, labels = drawn$labels,
-       mean = drawn$y[match(drawn$at, drawn$x)], table = table)
+       mean = drawn$y[match(drawn$at, drawn$x)], table = table,
+       numbered = drawn$numbered)
 }
 
 test_that("each plot_solomon() tick label stands under its own cell's mean (W1)", {
@@ -37,9 +45,14 @@ test_that("each plot_solomon() tick label stands under its own cell's mean (W1)"
   }
   # The pretested groups on the left, as in plot_solomon_means().
   expect_identical(got$labels[order(got$at)], c("Pre:C", "Pre:T", "Un:C", "Un:T"))
-  # On solomon_example the unpretested control mean is 51.1: it is no longer
-  # labelled "Pre:C".
-  expect_false(isTRUE(all.equal(got$mean[got$labels == "Pre:C"], 51.1)))
+  # On solomon_example the unpretested control mean, about 51.1, is no longer
+  # labeled "Pre:C".
+  un_control <- mean(d$y_post[d$pretested == 0 & d$treat == 0])
+  expect_equal(round(un_control, 1), 51.1)
+  expect_false(isTRUE(all.equal(got$mean[got$labels == "Pre:C"], un_control)))
+  # No numbered x axis is drawn under the labels, which read "Pr1:C" with
+  # one.
+  expect_identical(got$numbered, 0L)
 })
 
 test_that("plot_solomon() places a logical treat by its codes (W2)", {
@@ -269,4 +282,6 @@ test_that("the vignette alt texts describe what their figures draw (W8)", {
   alt <- vignette_alt(file.path("articles", "missing-and-repeated.Rmd"), "tipping")
   expect_match(alt, "from \u221225 to +10 points", fixed = TRUE)
   expect_no_match(alt, "one standard deviation", fixed = TRUE)
+  # The tipping offset of the chunk, tp$tipping, drawn as the dashed line.
+  expect_match(alt, "dashed line marks \u221212.5 points", fixed = TRUE)
 })

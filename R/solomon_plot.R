@@ -12,9 +12,9 @@
 #' The pretested groups are drawn on the left and the unpretested groups on
 #' the right, each labeled by its own codes: `"Pre"` or `"Un"` from
 #' `pretested`, and `"C"` or `"T"` from `treat`. Before solomonR 0.9.0 the
-#' labels were set in a fixed order over cells sorted by their values, so
-#' that `"Pre"` stood over the unpretested groups, and `"C"` over whichever
-#' condition sorted first (issue #198).
+#' labels were set in a fixed order over cells sorted by their codes,
+#' unpretested first, so that `"Pre"` stood over the unpretested groups, and
+#' `"C"` over whichever condition sorted first (issue #198).
 #'
 #' @param y Numeric vector of posttest scores.
 #' @param treat Treatment indicator coded 0 = control and 1 = treatment (or
@@ -88,7 +88,9 @@ plot_solomon <- function(y, treat, pretested) {
   # Not `agg$x <- xpos` without dplyr: .set_cell_positions() keeps the error
   # of a missing or an extra cell, call included, as dplyr's method gave it.
   if (with_dplyr) agg$x <- xpos else agg <- .set_cell_positions(agg, xpos)
-  graphics::plot(NA, xlim=c(.5,5.5), ylim=range(c(agg$lo, agg$hi)),
+  # No default x axis: its numbers 1 to 5 were printed over the labels, as
+  # in "Pr1:C" (issue #198).
+  graphics::plot(NA, xlim=c(.5,5.5), ylim=range(c(agg$lo, agg$hi)), xaxt = "n",
        xlab="Group (Pretested vs Unpretested; Control vs Treat)", ylab="Posttest mean")
   graphics::segments(agg$x, agg$lo, agg$x, agg$hi)
   graphics::points(agg$x, agg$mean, pch=19)
