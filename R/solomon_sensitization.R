@@ -140,11 +140,11 @@
 # How many pretested participants with a posttest a fit, its summary, or a
 # marginal_solomon() result leaves out for a missing pretest: under
 # missing_pretest = "drop", those who lack only the pretest and those who
-# lack a covariate as well (issue #193), whom the warning on missing
-# pretests counts too; for fit_solomon_mmrm(), which always leaves them
-# out, those with a posttest at some occasion. They are out of the
-# unadjusted Pretest x Treatment as well, which has no pretest to account
-# for their absence.
+# lack a covariate (issue #193) or the exposure (issue #206) as well, whom
+# the warning on missing pretests counts too; for fit_solomon_mmrm(), which
+# always leaves them out, those with a posttest at some occasion. They are
+# out of the unadjusted Pretest x Treatment as well, which has no pretest
+# to account for their absence.
 .n_dropped_for_pretest <- function(x) {
   if (inherits(x, "solomon_mmrm")) {
     g <- x$sensitization_check$groups
@@ -152,7 +152,18 @@
     return(sum(g$n - g$analyzed - g$posttest_missing))
   }
   if (!identical(x$missing_pretest, "drop")) return(0L)
-  sum(x$n_missing_pretest) + length(x$missing_pretest_covariate_rows)
+  sum(x$n_missing_pretest) + sum(.n_lacks_besides(x))
+}
+
+# Of those participants, how many lack a covariate (issue #193) or the
+# exposure (issue #206) besides the pretest, each counted once: one who
+# lacks both of these is counted with the exposure
+# (.missing_pretest_exposure_rows()). Named by what they lack, without the
+# zeros.
+.n_lacks_besides <- function(x) {
+  n <- c("a covariate" = length(x$missing_pretest_covariate_rows),
+         "the exposure" = length(x$missing_pretest_exposure_rows))
+  n[n > 0L]
 }
 
 # What the unadjusted contrast assumes of those `n` participants, as a

@@ -1368,7 +1368,7 @@ stouffer_solomon <- function(p) {
 #' pretest effects with them kept and dropped and the difference, their
 #' mean posttest beside that of the participants with a pretest, and the
 #' arm check. Under `"drop"` it also gives the number of those who lack a
-#' covariate as well. [report_solomon()] gives the pretest effects under the other
+#' covariate or the exposure as well. [report_solomon()] gives the pretest effects under the other
 #' handling in a sentence, and `missing_pretest_sensitivity` returns them. A
 #' pretested participant who also lacks the posttest, a covariate, or the
 #' exposure is in neither model. If some of these participants never took
@@ -1420,6 +1420,43 @@ stouffer_solomon <- function(p) {
 #' one is counted in both. No method keeps these participants yet (issue
 #' #193).
 #'
+#' @section Participants with a missing exposure:
+#' A participant whose `exposure` is missing (`NA` or `NaN`) is left out of
+#' the model, whose offset it is. solomonR fills in no exposure: a count
+#' over an unknown observation time or population at risk gives no rate.
+#' When such a participant has a posttest, the fit gives a classed warning,
+#' `solomonR_missing_exposure_warning`, with their number and their groups,
+#' named as for a missing covariate; the print and the design statement of
+#' [report_solomon()] give the same numbers, and `n_missing_exposure`
+#' returns them. A participant without a posttest is out of the model
+#' whatever the exposure, and is not counted.
+#'
+#' Leaving them out assumes that whether the exposure is missing does not
+#' depend on the posttest, given the exposure and the other variables of the
+#' model; it may depend on the exposure itself. (A derivation: the model's
+#' estimating equations then keep a mean of zero among those who remain.)
+#' The unadjusted Pretest x Treatment comes from a model without the
+#' pretest, so for it leaving them out also assumes that whether the
+#' exposure is missing does not depend on the pretest. The model also takes
+#' the rate not to change with the exposure. If the exposure is related to
+#' the pretest, the rate of the unpretested groups, which have no pretest in
+#' the model, does change with it. When the exposure is then missing by its
+#' own value in some groups and not in others, the contrasts can be biased
+#' (a derivation and a simulation; issue #206).
+#'
+#' Each participant left out who has a posttest is counted once. One who
+#' lacks the exposure and a covariate is counted here, not in
+#' `n_missing_covariate`. A pretested participant who lacks the exposure and
+#' the pretest is counted, under `missing_pretest = "drop"`, with the
+#' missing pretests and not here, because the exposure alone would not bring
+#' them into the model; under `"indicator"`, which would keep them without a
+#' pretest, they are counted here. `missing_exposure_also` gives how many of
+#' those counted here lack the pretest or a covariate as well. Under either
+#' handling, a classed warning of its own,
+#' `solomonR_missing_pretest_exposure_warning`, names those who lack both
+#' the pretest and the exposure by their row numbers in the data, which
+#' `missing_pretest_exposure_rows` returns.
+#'
 #' @section Covariates:
 #' `covariates` enter the model as main effects, beside the pretest. The
 #' inference is computed with each numeric covariate standardized, centered
@@ -1450,8 +1487,9 @@ stouffer_solomon <- function(p) {
 #' model fit's warnings. The warnings about the data given, raised before
 #' the fit (pretested participants with a missing pretest, `y_pre` given
 #' for unpretested participants, participants left out for a missing
-#' covariate, pretested participants who lack both the pretest and a
-#' covariate), still come before that error. An error
+#' covariate or a missing exposure, pretested participants who lack the
+#' pretest and also a covariate or the exposure), still come before that
+#' error. An error
 #' inside the fit itself still comes after the warnings the fit gave.
 #'
 #' Covariates collinear with the other terms stop the fit wherever they
@@ -1851,10 +1889,13 @@ stouffer_solomon <- function(p) {
 #'   a family function, or its name; or `"negative_binomial"` for the NB2
 #'   model for counts.
 #' @param conf_level confidence level for intervals (default 0.95)
-#' @param exposure optional positive exposure (for example, observation time)
-#'   for each participant, entered as a log offset; requires a log-link family
-#'   such as `poisson()` or `"negative_binomial"`. Contrasts are then log rate
-#'   ratios per unit of exposure.
+#' @param exposure optional positive, finite exposure (for example,
+#'   observation time) for each participant, entered as a log offset; requires
+#'   a log-link family such as `poisson()` or `"negative_binomial"`. Contrasts
+#'   are then log rate ratios per unit of exposure. An exposure of 0 or below
+#'   stops with an error. A participant whose exposure is missing is left out
+#'   of the model, with a warning when they have a posttest (see
+#'   "Participants with a missing exposure").
 #' @param control the control condition, when `treat` is a factor or
 #'   character vector. With two conditions the design is a four-group design
 #'   and the result is the same as with a 0/1 `treat`; with three or more it
@@ -2003,6 +2044,16 @@ stouffer_solomon <- function(p) {
 #'     posttest and every other variable of the model but lack both the
 #'     pretest and a covariate (empty when there are none); `NULL` without
 #'     `covariates` or without `y_pre`.
+#'   - `n_missing_exposure`: by group, named as in `n_missing_covariate`,
+#'     the number of participants with a posttest who are left out because
+#'     the exposure is missing (see "Participants with a missing exposure");
+#'     `missing_exposure_also`: of these, how many lack the pretest
+#'     (`pretest`) or a covariate (`covariate`) as well, naming only what
+#'     someone lacks. `NULL` without `exposure`.
+#'     `missing_pretest_exposure_rows`: the row numbers in the data of the
+#'     pretested participants who have a posttest but lack both the pretest
+#'     and the exposure (empty when there are none); `NULL` without
+#'     `exposure` or without `y_pre`.
 #'   - `robust`, `family`, `cluster` (the cluster of each participant), and
 #'     `n_clusters`: the settings used. The last two are `NULL` without
 #'     `cluster`.
@@ -2469,6 +2520,10 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
       missing_pretest
     )
   }
+  # Participants left out because the exposure is missing (issue #206):
+  # counted and named in the same way.
+  missing_exposure <- .missing_exposure(df, covariates, missing_pretest, arm, arm_names,
+                                        unadjusted)
 
   # Pretested participants with a posttest and no pretest (issue #142):
   # `kept` flags those whom only the pretest keeps out of the model. With
@@ -2989,6 +3044,9 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
     n_missing_covariate = missing_covariate$by_group,
     missing_covariates = missing_covariate$by_covariate,
     missing_pretest_covariate_rows = if (!is.null(lacks_both)) which(lacks_both),
+    n_missing_exposure = missing_exposure$n_missing_exposure,
+    missing_exposure_also = missing_exposure$missing_exposure_also,
+    missing_pretest_exposure_rows = missing_exposure$missing_pretest_exposure_rows,
     robust = robust,
     hc3_leverage = if (robust == "HC3") if (is.null(hc3)) integer() else hc3$rows,
     family = family,

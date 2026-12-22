@@ -68,17 +68,24 @@
 # in `levels`.
 .missing_covariate_counts <- function(rows, covariates, condition, levels, pretested) {
   if (is.null(rows)) return(list(by_group = NULL, by_covariate = NULL))
+  by_group <- .left_out_by_group(rows, condition, levels, pretested)
+  by_covariate <- vapply(seq_along(covariates), function(j) {
+    sum(rows & !stats::complete.cases(covariates[j]))
+  }, integer(1))
+  names(by_covariate) <- names(covariates)
+  list(by_group = by_group, by_covariate = by_covariate[by_covariate > 0L])
+}
+
+# The number of the participants `rows` in each group, as `by_group` above
+# describes it. Shared with the counts of a missing exposure (issue #206).
+.left_out_by_group <- function(rows, condition, levels, pretested) {
   cells <- expand.grid(condition = levels, pretested = c(1L, 0L), stringsAsFactors = FALSE)
   by_group <- vapply(seq_len(nrow(cells)), function(i) {
     sum(rows & condition %in% cells$condition[i] & pretested %in% cells$pretested[i])
   }, integer(1))
   names(by_group) <- paste(ifelse(cells$pretested == 1L, "pretested", "unpretested"),
                            cells$condition)
-  by_covariate <- vapply(seq_along(covariates), function(j) {
-    sum(rows & !stats::complete.cases(covariates[j]))
-  }, integer(1))
-  names(by_covariate) <- names(covariates)
-  list(by_group = by_group, by_covariate = by_covariate[by_covariate > 0L])
+  by_group
 }
 
 # The covariates that those participants lack, as words: the name alone

@@ -561,8 +561,9 @@
     refs = c(p$refs, .missing_pretest_refs(fit), .missing_covariate_refs(fit),
              .report_sensitization_refs(sc, sensitization)),
     cells = .cell_counts(fit$data$treat[used], fit$data$pretested[used]),
-    # The participants left out for a missing covariate (issue #193).
-    left_out = .missing_covariate_sentence(fit)
+    # The participants left out for a missing covariate (issue #193) or a
+    # missing exposure (issue #206).
+    left_out = c(.missing_covariate_sentence(fit), .missing_exposure_sentence(fit))
   )
 }
 
@@ -793,8 +794,9 @@
     cells = .cell_counts(fit$data$condition[used], fit$data$pretested[used], conditions),
     groups = design$groups,
     design_text = design$design_text,
-    # The participants left out for a missing covariate (issue #193).
-    left_out = .missing_covariate_sentence(fit)
+    # The participants left out for a missing covariate (issue #193) or a
+    # missing exposure (issue #206).
+    left_out = c(.missing_covariate_sentence(fit), .missing_exposure_sentence(fit))
   )
 }
 

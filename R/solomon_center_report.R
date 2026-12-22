@@ -343,10 +343,11 @@
   unadjusted <- !marginal && .unadjusted_primary(x)
   counts <- .series_and(sprintf("%d in the %s condition", n[n > 0L], names(n)[n > 0L]))
   share <- .pct(x$missing_pretest_share)
-  # Those who lack a covariate as well, whom neither handling keeps (issue
-  # #193), and the contrasts beside the pretest effects that leaving
-  # participants out bears on, as in the printed block.
+  # Those who lack a covariate (issue #193) or the exposure (issue #206) as
+  # well, whom neither handling keeps, and the contrasts beside the pretest
+  # effects that leaving participants out bears on, as in the printed block.
   both <- .n_dropped_for_pretest(x) - if (kept) 0L else k
+  besides <- .n_lacks_besides(x)
   beside <- if (marginal && !is.null(x$sensitization_check)) {
     " and for the contrasts unadjusted for the pretest"
   } else if (unadjusted) {
@@ -379,7 +380,11 @@
       "condition, they would have had the same mean %s as the participants with a pretest ",
       "score."
     ), outcome, k, counts,
-    if (both > 0L) sprintf("; and %d who also lacked a covariate", both) else "", beside,
+    if (both > 0L) {
+      paste0("; and ", .series_and(sprintf("%d who also lacked %s", besides, names(besides))))
+    } else {
+      ""
+    }, beside,
     if (marginal) "outcome" else "posttest")
   }
   other <- if (!is.null(other_text)) {

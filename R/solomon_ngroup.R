@@ -625,6 +625,10 @@
       missing_pretest
     )
   }
+  # Participants left out because the exposure is missing (issue #206).
+  missing_exposure <- .missing_exposure(df, covariates, missing_pretest,
+                                        as.character(df$condition),
+                                        c(cond$treatments, cond$control), unadjusted)
 
   # Pretested participants with a posttest and no pretest (issue #142), as
   # in the four-group model: with missing_pretest = "indicator" the model
@@ -1233,6 +1237,9 @@
     n_missing_covariate = missing_covariate$by_group,
     missing_covariates = missing_covariate$by_covariate,
     missing_pretest_covariate_rows = if (!is.null(lacks_both)) which(lacks_both),
+    n_missing_exposure = missing_exposure$n_missing_exposure,
+    missing_exposure_also = missing_exposure$missing_exposure_also,
+    missing_pretest_exposure_rows = missing_exposure$missing_pretest_exposure_rows,
     robust = robust,
     hc3_leverage = if (robust == "HC3") if (is.null(hc3)) integer() else hc3$rows,
     family = family,
@@ -1418,6 +1425,8 @@ print.solomon_ngroup <- function(x, digits = 3, ...) {
   .missing_pretest_output(x, digits)
   # Participants left out for a missing covariate (issue #193).
   .missing_covariate_output(x)
+  # Participants left out for a missing exposure (issue #206).
+  .missing_exposure_output(x)
   cat(.ngroup_lifecycle_note(x), sep = "\n")
   invisible(x)
 }
