@@ -486,8 +486,10 @@
       .fit_missing_pretest_sentences(fit, digits)
     ),
     table = fit$effects,
-    refs = c(p$refs, .missing_pretest_refs(fit)),
-    cells = .cell_counts(fit$data$treat[used], fit$data$pretested[used])
+    refs = c(p$refs, .missing_pretest_refs(fit), .missing_covariate_refs(fit)),
+    cells = .cell_counts(fit$data$treat[used], fit$data$pretested[used]),
+    # The participants left out for a missing covariate (issue #193).
+    left_out = .missing_covariate_sentence(fit)
   )
 }
 
@@ -692,7 +694,7 @@
   if (length(added)) {
     results[length(results)] <- paste(c(results[length(results)], added), collapse = " ")
   }
-  refs <- c(refs, .missing_pretest_refs(fit))
+  refs <- c(refs, .missing_pretest_refs(fit), .missing_covariate_refs(fit))
 
   used <- .glm_rows_used(fit)
 
@@ -703,7 +705,9 @@
     refs = refs,
     cells = .cell_counts(fit$data$condition[used], fit$data$pretested[used], conditions),
     groups = design$groups,
-    design_text = design$design_text
+    design_text = design$design_text,
+    # The participants left out for a missing covariate (issue #193).
+    left_out = .missing_covariate_sentence(fit)
   )
 }
 
@@ -2295,7 +2299,10 @@
 #   baseline_text optional character: for design$assignment = "nonrandom",
 #                the sentence on which groups have a baseline; NULL means
 #                the one for designs with pretested and unpretested arms,
-#                whose unpretested arms form a static-group comparison.
+#                whose unpretested arms form a static-group comparison;
+#   left_out     optional character: sentences that follow the numbers
+#                analyzed, on participants left out for a missing
+#                covariate (issue #193); NULL for none.
 # The solomon_steyn handler is .report_steyn() in R/solomon_steyn.R; it is
 # called through a wrapper because that file is collated after this one.
 .report_handlers <- list(
@@ -2322,10 +2329,10 @@
 
 # ---- Design reporting ----------------------------------------------------------------
 
-# `groups`, `design_text`, and `baseline_text` come from the report handler
-# (see .report_handlers); NULL gives the four-group design.
+# `groups`, `design_text`, `baseline_text`, and `left_out` come from the
+# report handler (see .report_handlers); NULL gives the four-group design.
 .report_design <- function(cells, design, groups = NULL, design_text = NULL,
-                           baseline_text = NULL) {
+                           baseline_text = NULL, left_out = NULL) {
   four <- is.null(groups)
   if (four) {
     groups <- c("pretested treatment", "pretested control", "unpretested treatment",
@@ -2350,6 +2357,7 @@
   } else {
     out <- c(out, "The design was a Solomon four-group design (Solomon, 1949).")
   }
+  out <- c(out, left_out)
   if (!is.null(design$randomized)) {
     randomized <- design$randomized
     if (!is.numeric(randomized) || length(randomized) != n_groups) {
@@ -2659,7 +2667,7 @@ report_solomon <- function(fit, design = NULL, digits = 2, format = c("text", "m
       method = parts$method,
       results = parts$results,
       design = .report_design(parts$cells, design, parts$groups, parts$design_text,
-                              parts$baseline_text),
+                              parts$baseline_text, parts$left_out),
       table = parts$table,
       references = refs,
       format = format
