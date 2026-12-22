@@ -154,4 +154,12 @@ test_that("each line ends at its group's points (row C1 of #198)", {
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off(), add = TRUE)
   expect_silent(ggplot2::ggplotGrob(p))
+
+  # The same with several treatments.
+  m <- mai2020
+  m$pre_behavior <- NA_real_
+  p <- plot_solomon_change(post_behavior, condition, pretested, pre_behavior,
+                           control = "Control", data = m)
+  expect_identical(nrow(p$layers[[1]]$data), 0L)
+  expect_silent(ggplot2::ggplotGrob(p))
 })

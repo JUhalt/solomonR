@@ -222,6 +222,13 @@ test_that("plot_solomon_means() refuses a table of group means (W7)", {
                "numeric scores")
   expect_error(plot_solomon_means(rep(NA_real_, nrow(d)), d$treat, d$pretested),
                "no observed scores")
+  # The same checks with several treatments.
+  expect_error(plot_solomon_means(as.character(post_behavior), condition, pretested,
+                                  control = "Control", data = mai2020),
+               "numeric scores")
+  expect_error(plot_solomon_means(rep(NA_real_, nrow(mai2020)), condition, pretested,
+                                  control = "Control", data = mai2020),
+               "no observed scores")
 })
 
 test_that("plot_solomon_design() refuses a y_post that is not numeric (W7, row D3)", {
@@ -267,6 +274,23 @@ test_that("plot_solomon_means() draws a 0/1 outcome as proportions within [0, 1]
   }
   # A logical outcome is the same outcome.
   expect_equal(plot_solomon_means(y == 1, treat, pretested, data = d)$data, cells)
+
+  # With several treatments, each of the six groups is drawn the same way:
+  # its proportion with the Wilson limits, which prop.test() gives without
+  # the continuity correction.
+  m <- mai2020
+  m$above <- as.integer(m$post_behavior > stats::median(m$post_behavior, na.rm = TRUE))
+  p <- plot_solomon_means(above, condition, pretested, control = "Control", data = m)
+  cells <- p$data
+  expect_identical(nrow(cells), 6L)
+  expect_identical(p$labels$y, "Posttest proportion")
+  expect_match(p$labels$subtitle, "Wilson", fixed = TRUE)
+  for (i in seq_len(nrow(cells))) {
+    v <- m$above[m$condition == cells$treat[i] & m$pretested == cells$pretested[i] &
+                   !is.na(m$above)]
+    expect_equal(c(cells$mean[i], cells$lo[i], cells$hi[i]),
+                 c(mean(v), stats::prop.test(sum(v), length(v), correct = FALSE)$conf.int))
+  }
 })
 
 test_that("plot_solomon_change() refuses a table of group means (W7)", {
@@ -274,17 +298,47 @@ test_that("plot_solomon_change() refuses a table of group means (W7)", {
     post_mean = c(50, 55, 52, 57), pre_mean = c(48, 49, NA, NA),
     treat = c(0, 1, 0, 1), pretested = c(1, 1, 0, 0)
   )), class = "solomonR_summary_data_error")
+  # With several treatments: the six group means of mai2020, with a
+  # pretest mean for each pretested group.
+  means <- stats::aggregate(cbind(post_behavior, pre_behavior) ~ condition + pretested,
+                            data = mai2020, FUN = function(x) mean(x, na.rm = TRUE),
+                            na.action = stats::na.pass)
+  means$pre_behavior[means$pretested == 0] <- NA
+  expect_identical(nrow(means), 6L)
+  expect_false(anyNA(means$pre_behavior[means$pretested == 1]))
+  expect_error(plot_solomon_change(post_behavior, condition, pretested, pre_behavior,
+                                   control = "Control", data = means),
+               "solomon_from_summary", class = "solomonR_summary_data_error")
 })
+
+# The colour a built figure gives each group (or condition) it draws, by
+# name, and the entries of its colour legend.
+drawn_colours <- function(p, var = "group") {
+  scale <- ggplot2::ggplot_build(p)$plot$scales$get_scales("colour")
+  drawn <- levels(droplevels(factor(p$data[[var]])))
+  stats::setNames(scale$map(drawn), drawn)
+}
+colour_legend <- function(p) {
+  as.character(ggplot2::ggplot_build(p)$plot$scales$get_scales("colour")$get_breaks())
+}
+# The colours ggplot2's default discrete scale gives `levels`, in this
+# order, in a figure that draws all of them.
+default_colours <- function(levels) {
+  probe <- ggplot2::ggplot(data.frame(g = factor(levels, levels = levels), y = 1),
+                           ggplot2::aes(x = g, y = y, colour = g)) +
+    ggplot2::geom_point()
+  stats::setNames(ggplot2::ggplot_build(probe)$data[[1]]$colour, levels)
+}
+change_groups <- c("Pretested treatment", "Pretested control",
+                   "Unpretested treatment", "Unpretested control")
 
 test_that("plot_solomon_change() keeps a pretested group with no pretests, in its colour (W7)", {
   d <- solomon_example
-  # The colour the built figure gives each group it draws.
-  colours <- function(p) {
-    scale <- ggplot2::ggplot_build(p)$plot$scales$get_scales("colour")
-    groups <- levels(droplevels(p$data$group))
-    stats::setNames(scale$map(groups), groups)
-  }
+  colours <- drawn_colours
   full <- plot_solomon_change(y_post, treat, pretested, y_pre, data = d)
+  # Each group has the colour the default scale gives it in the design's
+  # order, as before the fix.
+  expect_identical(colours(full), default_colours(change_groups))
   d$y_pre[d$pretested == 1 & d$treat == 0] <- NA
   p <- plot_solomon_change(y_post, treat, pretested, y_pre, data = d)
   # The pretested control's posttest is drawn, from all its posttests.
@@ -297,15 +351,32 @@ test_that("plot_solomon_change() keeps a pretested group with no pretests, in it
   # Every group keeps the colour it has in the full figure.
   after <- colours(p)
   expect_identical(after, colours(full)[names(after)])
-  # A group with no participants at all leaves the others' colours as they are.
-  d <- solomon_example[!(solomon_example$pretested == 0 & solomon_example$treat == 1), ]
-  after <- colours(plot_solomon_change(y_post, treat, pretested, y_pre, data = d))
+  # With no pretest at all, both pretested groups are drawn at posttest, and
+  # the caption names them in the plural.
+  d$y_pre <- NA_real_
+  p <- plot_solomon_change(y_post, treat, pretested, y_pre, data = d)
+  expect_match(gsub("\\s+", " ", p$labels$caption),
+               paste("Pretested treatment (n = 30), Pretested control (n = 30) have no",
+                     "participant with both scores and are drawn at posttest only."),
+               fixed = TRUE)
+  expect_identical(colours(p), colours(full))
+  # A group with no participants at all leaves the others' colours as they
+  # are, and is not in the legend.
+  absent <- solomon_example[!(solomon_example$pretested == 0 & solomon_example$treat == 1), ]
+  p <- plot_solomon_change(y_post, treat, pretested, y_pre, data = absent)
+  after <- colours(p)
   expect_length(after, 3L)
   expect_identical(after, colours(full)[names(after)])
-  # The colours fixed by name are those of ggplot2's default discrete scale,
-  # so that the full figures keep the colours they had.
-  expect_identical(.default_hues(4), c("#F8766D", "#7CAE00", "#00BFC4", "#C77CFF"))
-  expect_identical(.default_hues(3), c("#F8766D", "#00BA38", "#619CFF"))
+  expect_identical(colour_legend(p), names(after))
+  # The colours follow options(ggplot2.discrete.colour), as the default
+  # scale and plot_sensitization() do, and stay by name.
+  okabe <- c("#000000", "#E69F00", "#56B4E9", "#009E73")
+  withr::local_options(ggplot2.discrete.colour = okabe)
+  expect_identical(colours(plot_solomon_change(y_post, treat, pretested, y_pre,
+                                               data = solomon_example)),
+                   stats::setNames(okabe, change_groups))
+  after <- colours(plot_solomon_change(y_post, treat, pretested, y_pre, data = absent))
+  expect_identical(after, stats::setNames(okabe, change_groups)[names(after)])
 })
 
 test_that("plot_solomon_change() keeps a pretested group with no pretests with several treatments (W7)", {
@@ -328,6 +399,19 @@ test_that("plot_solomon_change() keeps a pretested group with no pretests with s
   # The other pretested groups keep their trajectories.
   traced <- p$data[p$data$time == "Pretest", ]
   expect_setequal(as.character(traced$group), c("Pretested, RP", "Pretested, Control"))
+  # Each condition has the colour plot_sensitization() gives it, under
+  # ggplot2's default scale and under options(ggplot2.discrete.colour).
+  fit <- fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
+                         control = "Control", data = mai2020)
+  expect_identical(drawn_colours(p, "condition"),
+                   drawn_colours(plot_sensitization(fit), "treatment"))
+  withr::local_options(ggplot2.discrete.colour = c("#000000", "#E69F00", "#56B4E9"))
+  p <- plot_solomon_change(post_behavior, condition, pretested, pre_behavior,
+                           control = "Control", data = d)
+  expect_identical(drawn_colours(p, "condition"),
+                   c(Control = "#000000", RP = "#E69F00", GS = "#56B4E9"))
+  expect_identical(drawn_colours(p, "condition"),
+                   drawn_colours(plot_sensitization(fit), "treatment"))
 })
 
 # ---- W8: vignette alt texts -------------------------------------------------
@@ -350,6 +434,23 @@ test_that("the vignette alt texts describe what their figures draw (W8)", {
   alt <- vignette_alt("getting-started.Rmd", "sensitization-plot")
   expect_match(alt, "^Model-adjusted posttest means")
   expect_match(alt, "the bounds are not drawn", fixed = TRUE)
+  # Its numbers are those of the figure the chunk draws: the adjusted means
+  # of each line, from control to treatment, and the equivalence test of
+  # the caption.
+  fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, data = solomon_example)
+  p <- plot_sensitization(fit, bounds = 5)
+  ends <- function(pretested) {
+    cells <- p$data[p$data$pretested == pretested, ]
+    formatC(cells$estimate[order(cells$treat)], format = "f", digits = 1)
+  }
+  expect_match(alt, sprintf("The pretested line rises from %s to %s and the unpretested line from %s to %s.",
+                            ends(1)[1], ends(1)[2], ends(0)[1], ends(0)[2]), fixed = TRUE)
+  test <- regmatches(p$labels$caption,
+                     regexec("bounds -([0-9.]+) to ([0-9.]+) \\(outcome units\\): ([a-z]+)",
+                             p$labels$caption))[[1]]
+  expect_length(test, 4L)
+  expect_match(alt, sprintf("bounds of \u2212%s to %s, which is %s;", test[2], test[3], test[4]),
+               fixed = TRUE)
   alt <- vignette_alt(file.path("articles", "teaching.Rmd"), "lesson2-plot")
   expect_match(alt, "^Model-adjusted posttest means")
   # The estimate is the effect among the pretested minus the effect among
@@ -362,6 +463,20 @@ test_that("the vignette alt texts describe what their figures draw (W8)", {
   alt <- vignette_alt(file.path("articles", "missing-and-repeated.Rmd"), "tipping")
   expect_match(alt, "from \u221225 to +10 points", fixed = TRUE)
   expect_no_match(alt, "one standard deviation", fixed = TRUE)
+  # In standard deviations: the offsets over the pooled within-group SD of
+  # the observed posttests, the scale tipping_point_solomon() reports, of
+  # the data of the vignette's chunk mi-data.
+  d <- simulate_solomon(n = 50, delta = 5, sens = 0, pretest_effect = 2, rho = 0.6,
+                        sigma = 10, mean = 50, digits = 0, seed = 2082)
+  p_missing <- ifelse(d$pretested == 1, stats::plogis(-1.4 - 0.08 * (d$y_pre - 50)), 0.2)
+  d$y_post[withr::with_seed(2083, stats::runif(nrow(d))) < p_missing] <- NA
+  obs <- d[!is.na(d$y_post), ]
+  cell <- paste(obs$treat, obs$pretested)
+  sd_pooled <- sqrt(sum((obs$y_post - stats::ave(obs$y_post, cell))^2) /
+                      (nrow(obs) - length(unique(cell))))
+  sd_units <- formatC(c(-25, 10) / sd_pooled, format = "f", digits = 1)
+  expect_match(alt, sprintf("about \u2212%s to +%s pooled within-group standard deviations",
+                            sub("^-", "", sd_units[1]), sd_units[2]), fixed = TRUE)
   # The tipping offset of the chunk, tp$tipping, drawn as the dashed line.
   expect_match(alt, "dashed line marks \u221212.5 points", fixed = TRUE)
 })

@@ -9,12 +9,6 @@
   c(mean = mean(v), lo = mean(v) - crit * se, hi = mean(v) + crit * se, n = n)
 }
 
-# The colours of ggplot2's default discrete scale (scales::hue_pal()) for `n`
-# levels, so that a figure can fix each level's colour by name.
-.default_hues <- function(n) {
-  grDevices::hcl(h = seq(15, 375, length.out = n + 1L)[seq_len(n)], c = 100, l = 65)
-}
-
 #' Pretest-to-posttest change in a Solomon design
 #'
 #' `r lifecycle::badge("stable")`
@@ -30,7 +24,8 @@
 #' [check_solomon_missing()]. A pretested group in which no participant has
 #' both scores is drawn at posttest only, from its observed posttests, and
 #' the caption names it. Each group keeps its color whichever groups are
-#' drawn.
+#' drawn. The colors are those of ggplot2's default discrete scale, which
+#' follows `options(ggplot2.discrete.colour)`.
 #'
 #' A change reading of this figure applies only to the pretested groups. The
 #' Solomon contrasts the package reports compare posttests, adjusting for the
@@ -232,9 +227,15 @@ plot_solomon_change <- function(y_post, treat, pretested, y_pre,
   # points among four (row C1 of issue #198). With no group traced there is
   # no line to draw.
   line_data <- if (length(traced)) summaries else summaries[0L, ]
-  # Each group or condition keeps its colour, named, whichever are drawn
-  # (W7 of issue #198): the colours ggplot2 would give all of them.
+  # Each group or condition keeps its colour whichever are drawn (W7 of
+  # issue #198). The colour scale's limits are all the groups or conditions,
+  # so that each takes the colour it has in the full figure; its breaks are
+  # those drawn, so that the legend lists only them. The scale is ggplot2's
+  # default discrete scale, which follows
+  # options(ggplot2.discrete.colour), as plot_sensitization()'s does.
   colour_levels <- if (ngroup) levels(d$condition) else levels(d$group)
+  drawn_levels <- as.character(if (ngroup) summaries$condition else summaries$group)
+  colour_breaks <- colour_levels[colour_levels %in% drawn_levels]
   # A fixed order of the two legends: groups or conditions, then pretest
   # status. The four groups of the four-group design are set two by two, as
   # in the design, so that their legend fits the width of the figure.
@@ -254,9 +255,7 @@ plot_solomon_change <- function(y_post, treat, pretested, y_pre,
     ggplot2::geom_errorbar(ggplot2::aes(ymin = lo, ymax = hi),
                            width = if (ngroup) 0.04 else 0.08, position = dodge) +
     ggplot2::geom_point(ggplot2::aes(shape = design), size = 3, position = dodge) +
-    ggplot2::scale_colour_manual(
-      values = stats::setNames(.default_hues(length(colour_levels)), colour_levels)
-    ) +
+    ggplot2::scale_colour_discrete(limits = colour_levels, breaks = colour_breaks) +
     ggplot2::scale_shape_manual(values = c(pretested = 16, unpretested = 17),
                                 labels = c(pretested = "Pretested", unpretested = "Unpretested (posttest only)")) +
     ggplot2::labs(x = NULL, y = "Mean score", colour = NULL, shape = NULL,
