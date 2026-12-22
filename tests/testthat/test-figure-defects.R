@@ -71,11 +71,40 @@ test_that("plot_solomon() refuses a treat that is not coded 0/1 (W2)", {
   arm <- ifelse(d$treat == 1, "Active", "Waitlist")
   expect_error(suppressWarnings(plot_solomon(d$y_post, arm, d$pretested)),
                "`treat` must be a numeric 0/1")
+  # The message asks for a recode, not a recode "before fitting": the
+  # figure fits nothing.
+  msg <- tryCatch(suppressWarnings(plot_solomon(d$y_post, arm, d$pretested)),
+                  error = conditionMessage)
+  expect_match(msg, "Recode it, for example", fixed = TRUE)
+  expect_no_match(msg, "fitting", fixed = TRUE)
   # A treat coded 1/2 was drawn as if 1 were the control.
   expect_error(suppressWarnings(plot_solomon(d$y_post, d$treat + 1, d$pretested)),
                "`treat` must be coded 0/1")
   expect_error(suppressWarnings(plot_solomon(d$y_post, d$treat, d$pretested + 1)),
                "`pretested` must be coded 0/1")
+})
+
+test_that("plot_solomon() leaves out a row with a missing value (row B2)", {
+  d <- solomon_example
+  y <- d$y_post
+  treat <- d$treat
+  pretested <- d$pretested
+  y[c(1, 40)] <- NA
+  treat[2] <- NA
+  pretested[3] <- NA
+  keep <- !is.na(y) & !is.na(treat) & !is.na(pretested)
+  # Each of these stopped the figure: a mean of NA, or a cell of NA.
+  got <- solomon_ticks(y, treat, pretested)
+  # The rows run by pretested, then treat.
+  expect_equal(got$table$n, as.vector(t(table(pretested[keep], treat[keep]))))
+  for (i in seq_along(got$labels)) {
+    pre <- if (startsWith(got$labels[i], "Pre")) 1 else 0
+    trt <- if (endsWith(got$labels[i], "T")) 1 else 0
+    expect_equal(got$mean[i], mean(y[keep & pretested == pre & treat == trt]),
+                 label = got$labels[i])
+  }
+  # Complete data give the table they gave.
+  expect_identical(solomon_ticks(y[keep], treat[keep], pretested[keep])$table, got$table)
 })
 
 # ---- W3: plot_sensitization() scale for a non-identity link ------------------
@@ -195,6 +224,26 @@ test_that("plot_solomon_means() refuses a table of group means (W7)", {
                "no observed scores")
 })
 
+test_that("plot_solomon_design() refuses a y_post that is not numeric (W7, row D3)", {
+  d <- solomon_example
+  # Character scores gave every group "posttest mean NA".
+  expect_error(plot_solomon_design(as.character(d$y_post), d$treat, d$pretested),
+               "numeric scores")
+  expect_error(plot_solomon_design(factor(d$y_post), d$treat, d$pretested),
+               "numeric scores")
+  # Scores with none observed are still drawn, each group flagged.
+  p <- plot_solomon_design(rep(NA_real_, nrow(d)), d$treat, d$pretested)
+  expect_match(p$labels$caption, "^Flagged:")
+  # A logical outcome is drawn as 0/1, as before.
+  drawn_text <- function(p) {
+    unlist(lapply(ggplot2::ggplot_build(p)$data, function(layer) layer$label))
+  }
+  y <- d$y_post > stats::median(d$y_post)
+  coded <- drawn_text(plot_solomon_design(as.integer(y), d$treat, d$pretested))
+  expect_true(any(grepl("posttest mean 0.", coded, fixed = TRUE)))
+  expect_identical(drawn_text(plot_solomon_design(y, d$treat, d$pretested)), coded)
+})
+
 test_that("plot_solomon_means() draws a 0/1 outcome as proportions within [0, 1] (W7)", {
   d <- withr::with_seed(1610805, data.frame(
     treat = rep(c(0, 1), each = 50), pretested = rep(c(0, 1, 0, 1), each = 25)
@@ -253,6 +302,32 @@ test_that("plot_solomon_change() keeps a pretested group with no pretests, in it
   after <- colours(plot_solomon_change(y_post, treat, pretested, y_pre, data = d))
   expect_length(after, 3L)
   expect_identical(after, colours(full)[names(after)])
+  # The colours fixed by name are those of ggplot2's default discrete scale,
+  # so that the full figures keep the colours they had.
+  expect_identical(.default_hues(4), c("#F8766D", "#7CAE00", "#00BFC4", "#C77CFF"))
+  expect_identical(.default_hues(3), c("#F8766D", "#00BA38", "#619CFF"))
+})
+
+test_that("plot_solomon_change() keeps a pretested group with no pretests with several treatments (W7)", {
+  d <- mai2020
+  d$pre_behavior[d$condition == "GS" & d$pretested == 1] <- NA
+  p <- plot_solomon_change(post_behavior, condition, pretested, pre_behavior,
+                           control = "Control", data = d)
+  # The pretested GS group, left out before, is drawn at posttest from its
+  # observed posttests.
+  drawn <- p$data[p$data$group == "Pretested, GS", ]
+  expect_identical(nrow(drawn), 1L)
+  expect_identical(as.character(drawn$time), "Posttest")
+  gs <- d$post_behavior[d$condition == "GS" & d$pretested == 1 & !is.na(d$post_behavior)]
+  expect_identical(length(gs), 23L)
+  expect_equal(drawn$mean, mean(gs))
+  expect_equal(drawn$n, 23)
+  expect_identical(as.character(drawn$condition), "GS")
+  expect_match(p$labels$caption, "Pretested, GS (n = 23) has no participant",
+               fixed = TRUE)
+  # The other pretested groups keep their trajectories.
+  traced <- p$data[p$data$time == "Pretest", ]
+  expect_setequal(as.character(traced$group), c("Pretested, RP", "Pretested, Control"))
 })
 
 # ---- W8: vignette alt texts -------------------------------------------------
@@ -277,6 +352,11 @@ test_that("the vignette alt texts describe what their figures draw (W8)", {
   expect_match(alt, "the bounds are not drawn", fixed = TRUE)
   alt <- vignette_alt(file.path("articles", "teaching.Rmd"), "lesson2-plot")
   expect_match(alt, "^Model-adjusted posttest means")
+  # The estimate is the effect among the pretested minus the effect among
+  # the unpretested.
+  expect_match(alt, paste("\u22120.61 (95% CI \u22121.08 to \u22120.15), the treatment effect among",
+                          "pretested participants minus the treatment effect among unpretested",
+                          "participants."), fixed = TRUE)
   # The offsets run over the deltas of the chunk, -25 to 10 points, not
   # one standard deviation either way.
   alt <- vignette_alt(file.path("articles", "missing-and-repeated.Rmd"), "tipping")

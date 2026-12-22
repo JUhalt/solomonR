@@ -1450,6 +1450,23 @@ test_that("z_perm has one entry per draw, and plot_perm() and print() read it (#
   ))
 })
 
+test_that("the printout gives a p-value below .001 as p < .001 (row U4 of #198)", {
+  # It read "Permutation p = < .001".
+  tu <- "Treatment | unpretested"
+  obj <- structure(list(contrast = tu, statistic = "difference", level = "participant",
+                        estimate = 9, z_obs = 9, p_perm = 1 / 5001, reps = 5000L,
+                        valid_reps = 5000L, exact = FALSE), class = "solomon_perm")
+  out <- capture.output(print(obj))
+  expect_true("Permutation p < .001" %in% out)
+  expect_no_match(out, "p = <", fixed = TRUE)
+  exact <- structure(list(contrast = tu, statistic = "difference", level = "participant",
+                          estimate = 9, z_obs = 9, p_perm = 1 / 2002, exact = TRUE,
+                          n_allocations = 2002, min_p = 1 / 2002), class = "solomon_perm")
+  expect_true(all(c("Permutation p < .001 (exact)",
+                    "All 2,002 possible allocations used; smallest attainable p < .001") %in%
+                    capture.output(print(exact))))
+})
+
 # report_solomon() says why an observed statistic is infinite, and what the
 # p-value then counts (#134, step 9). The issue's item-2 data; the draws come
 # from seed 1342009.

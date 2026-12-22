@@ -16,6 +16,10 @@
 #' unpretested first, so that `"Pre"` stood over the unpretested groups, and
 #' `"C"` over whichever condition sorted first (issue #198).
 #'
+#' A row with a missing `y`, `treat`, or `pretested` is left out, as in
+#' [plot_solomon_means()]; before solomonR 0.9.0 such a row stopped the
+#' figure with an error.
+#'
 #' @param y Numeric vector of posttest scores.
 #' @param treat Treatment indicator coded 0 = control and 1 = treatment (or
 #'   logical). Other codings, such as 1/2 or condition labels, are refused,
@@ -60,6 +64,11 @@ plot_solomon <- function(y, treat, pretested) {
   treat <- .solomon_indicator(treat, "treat")
   pretested <- .solomon_indicator(pretested, "pretested")
   df <- data.frame(y=y, treat=factor(treat), pretested=factor(pretested))
+  # A missing score or code leaves the row out, as in plot_solomon_means();
+  # it gave a mean of NA, which stopped plot() on its axis limits, or a cell
+  # of NA (row B2 of issue #198).
+  observed <- !is.na(df$y) & !is.na(df$treat) & !is.na(df$pretested)
+  if (!all(observed)) df <- df[observed, , drop = FALSE]
   # Where dplyr, a suggested package since #84, is installed, the cells are
   # made with it, as before, and its methods keep the groups of the table
   # up to date when the user changes it. Elsewhere, the helpers of

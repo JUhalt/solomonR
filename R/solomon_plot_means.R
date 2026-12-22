@@ -150,13 +150,15 @@ plot_solomon_means <- function(y_post, treat, pretested, conf_level = 0.95,
 }
 
 # The posttest scores of a figure drawn from data: numeric, or logical read
-# as 0/1, with at least one observed (W7 of issue #198).
-.figure_posttest_scores <- function(y_post) {
+# as 0/1, with at least one observed unless `require_observed` is FALSE
+# (W7 of issue #198). plot_solomon_design() draws a group with no observed
+# posttest as flagged, so it checks only the type (row D3).
+.figure_posttest_scores <- function(y_post, require_observed = TRUE) {
   if (is.logical(y_post)) y_post <- as.integer(y_post)
   if (!is.numeric(y_post)) {
     stop("`y_post` must hold numeric scores, not ", class(y_post)[1], ".", call. = FALSE)
   }
-  if (!any(!is.na(y_post))) {
+  if (require_observed && !any(!is.na(y_post))) {
     stop("`y_post` has no observed scores.", call. = FALSE)
   }
   y_post

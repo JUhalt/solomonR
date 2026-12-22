@@ -46,6 +46,10 @@ the right, each labeled by its own codes: \code{"Pre"} or \code{"Un"} from
 labels were set in a fixed order over cells sorted by their codes,
 unpretested first, so that \code{"Pre"} stood over the unpretested groups, and
 \code{"C"} over whichever condition sorted first (issue #198).
+
+A row with a missing \code{y}, \code{treat}, or \code{pretested} is left out, as in
+\code{\link[=plot_solomon_means]{plot_solomon_means()}}; before solomonR 0.9.0 such a row stopped the
+figure with an error.
 }
 \examples{
 # Use plot_solomon_means() instead:

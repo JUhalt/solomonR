@@ -264,6 +264,9 @@ plot_solomon_design <- function(y_post = NULL, treat = NULL, pretested = NULL,
     }
     pretested <- .solomon_indicator(pretested, "pretested")
     .solomon_check_lengths(y_post = y_post, treat = treat, pretested = pretested)
+    # Scores that are not numeric gave every group "posttest mean NA" (row
+    # D3 of issue #198).
+    y_post <- .figure_posttest_scores(y_post, require_observed = FALSE)
     observed <- data.frame(y = y_post, treat = treat, pretested = pretested,
                            stringsAsFactors = FALSE)
   } else if (!is.null(treatments)) {

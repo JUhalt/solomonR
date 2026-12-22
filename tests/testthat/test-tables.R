@@ -119,11 +119,16 @@ test_that("without dplyr, plot_solomon() returns the table that dplyr makes", {
     integer = list(as.integer(round(d$y_post)), d$treat, d$pretested),
     # Means that keep a class, which dplyr kept.
     dates = list(as.Date("2020-01-01") + round(d$y_post), d$treat, d$pretested),
-    minutes = list(as.difftime(d$y_post, units = "mins"), d$treat, d$pretested)
+    minutes = list(as.difftime(d$y_post, units = "mins"), d$treat, d$pretested),
+    # Rows with a missing value are left out since #198 (row B2).
+    missing = list(replace(d$y_post, c(1, 40), NA), replace(d$treat, 2, NA),
+                   replace(d$pretested, 3, NA))
   )
   for (nm in names(inputs)) {
     a <- do.call(cell, inputs[[nm]])
     b <- do.call(without, inputs[[nm]])
+    # Each input gives a table, not an error.
+    expect_s3_class(a, "grouped_df")
     expect_identical(b, a, label = nm)
     # Serialized, the attributes count in their order, with the form of the
     # row names; version 2 leaves out how R stores a vector internally.

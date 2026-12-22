@@ -3,7 +3,8 @@
 ## Figures that showed something false (bug fixes)
 
 These are the defects W1 to W8 of the figures record (#198), which showed
-something false whatever is decided about the figures' design.
+something false whatever is decided about the figures' design, and four
+smaller fixes from the same record, at the end of the list.
 
 * `plot_solomon()` (deprecated) set its labels `Pre:C`, `Pre:T`, `Un:C`,
   and `Un:T` in a fixed order over cells sorted by their codes, unpretested
@@ -61,6 +62,20 @@ something false whatever is decided about the figures' design.
   about -2.4 to +1.0 standard deviations), and treatment effects where the
   figure draws means (teaching). Each now describes its figure, with its
   numbers.
+* In the four-group figure of `plot_solomon_change()`, the lines were
+  dodged among the pretested groups only and the points among all four
+  groups, so a line did not end at its group's point at posttest. The
+  lines are now dodged as the points are, as they already were with
+  several treatments.
+* `plot_solomon_design()` labeled every group "posttest mean NA" when
+  `y_post` was not numeric. It now refuses such a `y_post`, as
+  `plot_solomon_means()` does.
+* `plot_solomon()` (deprecated) stopped with an error when `y`, `treat`,
+  or `pretested` had a missing value. Such a row is now left out, as in
+  `plot_solomon_means()`.
+* The printout of a `perm_solomon()` result read "Permutation
+  p = < .001". It now reads "Permutation p < .001", as the package's
+  reports and `plot_perm()` give it.
 
 ## A newer version of R is required
 

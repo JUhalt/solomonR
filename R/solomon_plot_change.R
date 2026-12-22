@@ -225,14 +225,13 @@ plot_solomon_change <- function(y_post, treat, pretested, y_pre,
   }
 
   dodge <- ggplot2::position_dodge(width = if (ngroup) 0.3 else 0.2)
-  # With several treatments the lines get every group, so that they are
-  # dodged as the points are; an unpretested group has one point and draws
-  # no line.
-  line_data <- if (ngroup) {
-    summaries
-  } else {
-    summaries[summaries$design == "pretested" & summaries$group %in% traced, ]
-  }
+  # The lines get every group, so that they are dodged as the points are and
+  # each line ends at its group's points; a group drawn at posttest only has
+  # one point and draws no line. The four-group figure gave the lines only
+  # the pretested groups, so that they were dodged among two groups and the
+  # points among four (row C1 of issue #198). With no group traced there is
+  # no line to draw.
+  line_data <- if (length(traced)) summaries else summaries[0L, ]
   # Each group or condition keeps its colour, named, whichever are drawn
   # (W7 of issue #198): the colours ggplot2 would give all of them.
   colour_levels <- if (ngroup) levels(d$condition) else levels(d$group)
