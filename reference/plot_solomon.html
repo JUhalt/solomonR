@@ -115,18 +115,23 @@ draws in base graphics and returns the cell summaries invisibly.</p>
 
 
 <dt id="arg-treat">treat<a class="anchor" aria-label="anchor" href="#arg-treat"></a></dt>
-<dd><p>Treatment indicator coded 0 = control and 1 = treatment.</p></dd>
+<dd><p>Treatment indicator coded 0 = control and 1 = treatment (or
+logical). Other codings, such as 1/2 or condition labels, are refused,
+as <code><a href="plot_solomon_means.html">plot_solomon_means()</a></code> refuses them without <code>control</code>.</p></dd>
 
 
 <dt id="arg-pretested">pretested<a class="anchor" aria-label="anchor" href="#arg-pretested"></a></dt>
-<dd><p>Pretest indicator coded 0 = not pretested and 1 = pretested.</p></dd>
+<dd><p>Pretest indicator coded 0 = not pretested and 1 =
+pretested (or logical).</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>Invisibly, a data frame with one row for each cell, in the columns
 <code>pretested</code>, <code>treat</code>, <code>n</code>, <code>mean</code>, <code>sd</code>, <code>se</code>, the limits <code>lo</code> and <code>hi</code>
-of the 95% interval, and <code>x</code>, the position of the cell on the axis. It
+of the 95% interval, and <code>x</code>, the position of the cell on the axis
+(1 and 2 for the pretested control and treatment, 4 and 5 for the
+unpretested). The rows are sorted by <code>pretested</code> and then <code>treat</code>. It
 is a tibble grouped by <code>pretested</code>, as dplyr groups one; it is made with
 dplyr where dplyr is installed and with base R and tibble where it is
 not. Without dplyr's methods, <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> keeps its <code>groups</code>
@@ -138,6 +143,15 @@ wrong groups if it is later used with dplyr.</p>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><code>plot_solomon()</code> draws the four-group design only. For a design with
 several treatments, use <code><a href="plot_solomon_means.html">plot_solomon_means()</a></code> with <code>control</code>.</p>
+<p>The pretested groups are drawn on the left and the unpretested groups on
+the right, each labeled by its own codes: <code>"Pre"</code> or <code>"Un"</code> from
+<code>pretested</code>, and <code>"C"</code> or <code>"T"</code> from <code>treat</code>. Before solomonR 0.9.0 the
+labels were set in a fixed order over cells sorted by their codes,
+unpretested first, so that <code>"Pre"</code> stood over the unpretested groups, and
+<code>"C"</code> over whichever condition sorted first (issue #198).</p>
+<p>A row with a missing <code>y</code>, <code>treat</code>, or <code>pretested</code> is left out, as in
+<code><a href="plot_solomon_means.html">plot_solomon_means()</a></code>; before solomonR 0.9.0 such a row stopped the
+figure with an error.</p>
     </div>
 
     <div class="section level2">

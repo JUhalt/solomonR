@@ -1390,6 +1390,15 @@ for incremental fit indices in structural equation modeling.
 > or 1 by construction
 > ([\#161](https://github.com/JUhalt/solomonR/issues/161)).
 
+Wilson, E. B. (1927). Probable inference, the law of succession, and
+statistical inference. *Journal of the American Statistical Association,
+22*(158), 209–212. <https://doi.org/10.1080/01621459.1927.10502953>
+
+> The score interval for a proportion. *In solomonR:* the intervals of
+> [`plot_solomon_means()`](https://juhalt.github.io/solomonR/reference/plot_solomon_means.md)
+> for a 0/1 outcome, which stay within 0 and 1
+> ([\#198](https://github.com/JUhalt/solomonR/issues/198)).
+
 Wu, J., & Ding, P. (2021). Randomization tests for weak null hypotheses
 in randomized experiments. *Journal of the American Statistical
 Association, 116*(536), 1898–1913.

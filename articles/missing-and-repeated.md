@@ -299,10 +299,14 @@ tp$tipping_sd
 plot_tipping_point(tp)
 ```
 
-![Pooled average treatment effect with its confidence band as the offset
-added to imputed treatment-group posttests goes from minus to plus one
-standard
-deviation.](missing-and-repeated_files/figure-html/tipping-1.png)
+![Pooled average treatment effect with its 95% confidence band as the
+offset added to the imputed treatment-group posttests goes from −25 to
++10 points, about −2.4 to +1.0 pooled within-group standard deviations
+of the observed posttests. The effect falls as the offset falls. A
+dashed line marks −12.5 points, the offset at which it is no longer
+statistically significant at the .05 level; hollow points mark the
+offsets with p of .05 or
+more.](missing-and-repeated_files/figure-html/tipping-1.png)
 
 `tp$tipping` gives the smallest offsets, in points, at which the
 conclusion about the average treatment effect changes, and

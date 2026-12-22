@@ -26,7 +26,7 @@ plot_solomon_means(
 
 - y_post:
 
-  Numeric posttest scores.
+  Numeric posttest scores, or a 0/1 (or logical) outcome.
 
 - treat:
 
@@ -56,9 +56,32 @@ plot_solomon_means(
 ## Value
 
 A ggplot object. Its `data` element holds the group summaries: `n`,
-`mean`, `sd`, `se`, and the interval limits `lo` and `hi`. Its `treat`
-column is 0/1 for a four-group design and holds the condition for a
-design with several treatments.
+`mean`, `sd`, `se`, and the interval limits `lo` and `hi` (for a 0/1
+outcome, `mean` is the proportion and `lo` and `hi` are the Wilson
+limits). Its `treat` column is 0/1 for a four-group design and holds the
+condition for a design with several treatments.
+
+## Details
+
+For an outcome scored 0/1 (or logical), the figure shows the proportion
+of each group with Wilson's (1927) score interval, which stays within 0
+and 1, as the t interval of a mean does not.
+
+## Data the figure can draw
+
+Each row must be one participant's posttest score. The figure stops with
+an error of class `solomonR_summary_data_error` when every group has a
+single score, as in a table of group means: analyze such a table with
+[`solomon_from_summary()`](https://juhalt.github.io/solomonR/reference/solomon_from_summary.md).
+It cannot tell rows that repeat a participant (long data, with one row
+per occasion) or participants in clusters from independent participants:
+each row is counted as one participant, and the intervals assume
+independent participants. Give one row per participant, and for
+clustered data draw the figures of a fit made with `robust = "CR2"`,
+such as
+[`plot_sensitization()`](https://juhalt.github.io/solomonR/reference/plot_sensitization.md)
+and
+[`plot_solomon_effects()`](https://juhalt.github.io/solomonR/reference/plot_solomon_effects.md).
 
 ## Designs with several treatments
 
@@ -74,6 +97,10 @@ Steyn, R. (2009). Re-designing the Solomon four-group: Can we improve on
 this exemplary model? *Design Principles and Practices: An International
 Journal—Annual Review, 3*(1), 383–394.
 https://doi.org/10.18848/1833-1874/CGP/v03i01/37588
+
+Wilson, E. B. (1927). Probable inference, the law of succession, and
+statistical inference. *Journal of the American Statistical Association,
+22*(158), 209–212. https://doi.org/10.1080/01621459.1927.10502953
 
 ## See also
 

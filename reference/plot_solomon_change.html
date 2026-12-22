@@ -172,12 +172,30 @@ strings (<code>y_post = "post"</code>).</p></dd>
     <p>Trajectories use pretested participants with both scores observed.
 Pretested participants whose pretest is incidentally missing are left out
 of the trajectories and counted in the caption, and are never imputed; see
-<code><a href="check_solomon_missing.html">check_solomon_missing()</a></code>.</p>
+<code><a href="check_solomon_missing.html">check_solomon_missing()</a></code>. A pretested group in which no participant has
+both scores is drawn at posttest only, from its observed posttests, and
+the caption names it. Each group keeps its color whichever groups are
+drawn. The colors are those of ggplot2's default discrete scale, which
+follows <code>options(ggplot2.discrete.colour)</code>.</p>
 <p>A change reading of this figure applies only to the pretested groups. The
 Solomon contrasts the package reports compare posttests, adjusting for the
 pretest where one exists; see <code><a href="compare_solomon_methods.html">compare_solomon_methods()</a></code> for the estimand
 behind each analysis.</p>
 <p>The caption is broken into lines for a figure at least 7 inches wide.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="data-the-figure-can-draw">Data the figure can draw<a class="anchor" aria-label="anchor" href="#data-the-figure-can-draw"></a></h2>
+
+
+<p>Each row must be one participant's scores. The figure stops with an
+error of class <code>solomonR_summary_data_error</code> when every group has a
+single posttest, as in a table of group means: analyze such a table with
+<code><a href="solomon_from_summary.html">solomon_from_summary()</a></code>. It cannot tell rows that repeat a participant
+(long data, with one row per occasion) or participants in clusters from
+independent participants: each row is counted as one participant in the
+caption, and the intervals assume independent participants. Give one row
+per participant, and for clustered data draw the figures of a fit made
+with <code>robust = "CR2"</code>, such as <code><a href="plot_sensitization.html">plot_sensitization()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="designs-with-several-treatments">Designs with several treatments<a class="anchor" aria-label="anchor" href="#designs-with-several-treatments"></a></h2>

@@ -135,8 +135,8 @@ supplied. Default is 0.05.</p></dd>
 
 
 <dt id="arg-show-observed">show_observed<a class="anchor" aria-label="anchor" href="#arg-show-observed"></a></dt>
-<dd><p>Logical; if <code>TRUE</code> (default), overlay observed cell
-means as hollow points.</p></dd>
+<dd><p>Logical; if <code>TRUE</code> (default), overlay the observed
+cell means of the participants the model analyzed as hollow points.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -169,11 +169,17 @@ model's scale, and the figure stops with an error of class
 what each handling assumes. Because neither model has a
 treatment-by-pretest-score term, the difference of differences among these
 adjusted means equals the fitted Pretest x Treatment estimate exactly.
-Observed cell means are shown as hollow points for comparison.</p>
+Observed cell means are shown as hollow points for comparison. They are
+the means of the participants the model analyzed, so that they leave
+out those the fit left out, such as pretested participants without a
+pretest under <code>missing_pretest = "drop"</code>.</p>
 <p>Intervals for the adjusted means use the fit's own covariance matrix and
 reference distribution:</p><ul><li><p>for <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>, t with residual degrees of freedom, Satterthwaite
-t for CR2, or the normal distribution for binomial and Poisson models,
-whose means are shown on the link scale;</p></li>
+t for CR2, or the normal distribution for binomial and Poisson models.
+The means of a model whose link is not the identity, such as a binomial
+model with the logit link, a Poisson model, or a Gaussian model with a
+log link, are shown on the link scale, which the y axis names, and the
+observed means, on the outcome's scale, are not drawn;</p></li>
 <li><p>for <code><a href="fit_solomon_ml.html">fit_solomon_ml()</a></code>, t with the residual degrees of freedom of the
 cell's pretest condition under its default Satterthwaite inference (the
 Welch-Satterthwaite degrees of freedom of Satterthwaite, 1946, and Welch,

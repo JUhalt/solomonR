@@ -168,8 +168,13 @@ fit
 plot_sensitization(fit)
 ```
 
-![Treatment effects among pretested and unpretested participants, with
-the interaction.](teaching_files/figure-html/lesson2-plot-1.png)
+![Model-adjusted posttest means of the control and treatment groups, one
+line for pretested and one for unpretested participants, with 95%
+intervals and the observed means as hollow points. The lines are not
+parallel: the subtitle gives the Pretest x Treatment estimate, −0.61
+(95% CI −1.08 to −0.15), the treatment effect among pretested
+participants minus the treatment effect among unpretested
+participants.](teaching_files/figure-html/lesson2-plot-1.png)
 
 **Exercise 2.** Simulate the same study with `rho = 0` and with
 `rho = 0.8`, keeping the seed. Compare the standard errors of the four

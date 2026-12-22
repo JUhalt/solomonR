@@ -444,10 +444,13 @@ estimate above. Hollow points show the observed means:
 plot_sensitization(fit, bounds = 5)
 ```
 
-![Model-based posttest means by treatment for pretested and unpretested
-participants, with observed means as hollow points and the equivalence
-bounds for the
-interaction.](getting-started_files/figure-html/sensitization-plot-1.png)
+![Model-adjusted posttest means of the control and treatment groups, one
+line for pretested and one for unpretested participants, with 95%
+intervals and the observed means as hollow points. The pretested line
+rises from 54.5 to 56.2 and the unpretested line from 51.1 to 54.7. The
+caption reports the equivalence test of the interaction with bounds of
+−5 to 5, which is inconclusive; the bounds are not
+drawn.](getting-started_files/figure-html/sensitization-plot-1.png)
 
 A forest plot shows the four treatment contrasts at once, with the
 equivalence bounds shaded on the sensitization row:

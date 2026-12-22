@@ -3,7 +3,8 @@
 **\[stable\]** Draws the permutation distribution of the test statistic
 with the observed value marked. The subtitle reports the same p-value as
 [`perm_solomon()`](https://juhalt.github.io/solomonR/reference/perm_solomon.md),
-and says whether it came from every possible allocation or from sampled
+to three decimals without the leading zero, or as "p \< .001", and says
+whether it came from every possible allocation or from sampled
 permutations.
 
 ## Usage

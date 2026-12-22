@@ -45,8 +45,8 @@ plot_sensitization(fit, bounds = NULL, alpha = 0.05, show_observed = TRUE)
 
 - show_observed:
 
-  Logical; if `TRUE` (default), overlay observed cell means as hollow
-  points.
+  Logical; if `TRUE` (default), overlay the observed cell means of the
+  participants the model analyzed as hollow points.
 
 ## Value
 
@@ -86,6 +86,9 @@ for what each handling assumes. Because neither model has a
 treatment-by-pretest-score term, the difference of differences among
 these adjusted means equals the fitted Pretest x Treatment estimate
 exactly. Observed cell means are shown as hollow points for comparison.
+They are the means of the participants the model analyzed, so that they
+leave out those the fit left out, such as pretested participants without
+a pretest under `missing_pretest = "drop"`.
 
 Intervals for the adjusted means use the fit's own covariance matrix and
 reference distribution:
@@ -93,8 +96,11 @@ reference distribution:
 - for
   [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md),
   t with residual degrees of freedom, Satterthwaite t for CR2, or the
-  normal distribution for binomial and Poisson models, whose means are
-  shown on the link scale;
+  normal distribution for binomial and Poisson models. The means of a
+  model whose link is not the identity, such as a binomial model with
+  the logit link, a Poisson model, or a Gaussian model with a log link,
+  are shown on the link scale, which the y axis names, and the observed
+  means, on the outcome's scale, are not drawn;
 
 - for
   [`fit_solomon_ml()`](https://juhalt.github.io/solomonR/reference/fit_solomon_ml.md),
