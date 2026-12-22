@@ -38,7 +38,8 @@ minus sign, and carry an alternative text with their numbers
   whose target is not reached within the sizes plotted, the subtitle gives
   `sigma` and the effects in standard deviations, analytic curves are drawn
   through every size instead of joining the points, and several curves differ
-  in line type and shape as well as in color.
+  in line type and shape as well as in color, with a note where some of them
+  coincide.
 * `plot_power_solomon(method = "simulation")` marked the designs of the
   normal-theory plan on simulated curves. Its crosses now come from
   `plan_solomon(method = "simulation")` with the same `sims` and `seed`. In

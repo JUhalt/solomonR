@@ -26,7 +26,8 @@ Other cells follow \code{allocation}.}
 \item{delta, sens, rho}{Treatment effect among unpretested participants,
 sensitization, and pretest-posttest correlation, as in \code{\link[=power_solomon]{power_solomon()}}.
 At most one of them may have more than one value; that one is shown by
-color, line type, and the shape of the points. \code{rho} must be strictly
+color, line type, and the shape of the points. Curves with the same power
+lie on top of each other, and the caption says so. \code{rho} must be strictly
 between -1 and 1: at either limit the pretest predicts the posttest
 exactly, and the power for the pretested groups is not defined.}
 

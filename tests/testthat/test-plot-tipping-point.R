@@ -118,7 +118,8 @@ test_that("the tipping figure names its scales, the MAR offset, and the missing 
     expect_match(caption, sprintf("%s %d of %d (%.0f%%)", missing$group[i], missing$missing[i], missing$n[i],
                                   100 * missing$missing[i] / missing$n[i]), fixed = TRUE)
   }
-  expect_match(caption, "the conclusion can depend on the seed at small m", fixed = TRUE)
+  expect_match(caption, paste("Near a boundary, the conclusion can depend on the seed at small m:",
+                              "raise m or compare seeds."), fixed = TRUE)
 })
 
 test_that("the text of the tipping figure fits, and its alt text gives the numbers (T4, U3, U6, U7)", {

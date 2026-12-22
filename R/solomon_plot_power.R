@@ -45,7 +45,8 @@
 #' @param delta,sens,rho Treatment effect among unpretested participants,
 #'   sensitization, and pretest-posttest correlation, as in [power_solomon()].
 #'   At most one of them may have more than one value; that one is shown by
-#'   color, line type, and the shape of the points. `rho` must be strictly
+#'   color, line type, and the shape of the points. Curves with the same power
+#'   lie on top of each other, and the caption says so. `rho` must be strictly
 #'   between -1 and 1: at either limit the pretest predicts the posttest
 #'   exactly, and the power for the pretested groups is not defined.
 #' @param sigma Posttest residual standard deviation in all cells.
@@ -166,6 +167,11 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
   # One curve in each panel needs no key; several are told apart by line
   # type and shape as well as by color.
   several <- !is.na(series)
+  # Curves with the same power hide one another, as those of the unpretested
+  # effect do when `sens` or `rho` varies: it depends on neither.
+  hidden <- several && any(vapply(split(curves, curves$estimand), function(d) {
+    anyDuplicated(lapply(split(d$power, d$series), signif, digits = 10)) > 0L
+  }, logical(1)))
   mapping <- if (several) {
     ggplot2::aes(x = n, y = power, colour = factor(series, key_levels), shape = factor(series, key_levels),
                  linetype = factor(series, key_levels), group = series)
@@ -218,7 +224,7 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
       colour = if (several) series, shape = if (several) series, linetype = if (several) series,
       title = "Power for Solomon estimands",
       subtitle = .fill_figure_text(.power_settings(values, sigma), .figure_subtitle_size, sep = "; "),
-      caption = .power_caption(method, sims, alpha, allocation, target, planned, series, max(n)),
+      caption = .power_caption(method, sims, alpha, allocation, target, planned, series, max(n), hidden),
       alt = .power_alt(curves, planned, target, series, effects, values, method, alpha)
     ) +
     ggplot2::theme_minimal(base_size = 12) +
@@ -297,9 +303,9 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
 }
 
 # The caption, broken into lines between its pieces, so that no label or
-# value is split: the method, the crosses, the targets not reached, and the
-# true effects of 0.
-.power_caption <- function(method, sims, alpha, allocation, target, planned, series, max_n) {
+# value is split: the method, curves that coincide, the crosses, the targets
+# not reached, and the true effects of 0.
+.power_caption <- function(method, sims, alpha, allocation, target, planned, series, max_n, hidden) {
   fill <- function(...) .fill_figure_text(c(...), .figure_caption_size)
   basis <- if (method == "analytic") {
     "Normal-theory power;"
@@ -310,6 +316,7 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
     basis, sprintf("alpha = %s;", sub("^0", "", format(alpha))),
     sprintf("allocation n1:n2:n3:n4 = %s.", paste(format(allocation / min(allocation)), collapse = ":"))
   )
+  if (hidden) caption <- paste0(caption, "\nCurves with the same power lie on top of each other.")
   if (is.null(target)) return(caption)
   name <- function(rows) {
     if (is.na(series)) return(as.character(rows$estimand))

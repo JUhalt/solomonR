@@ -248,6 +248,22 @@ test_that("the curves of a varying parameter differ in line type and shape, not 
 })
 
 
+test_that("the caption says when curves hide one another", {
+
+  same <- "Curves with the same power lie on top of each other."
+  # The unpretested effect depends on neither sens nor rho.
+  for (target in list(0.80, NULL)) {
+    p <- plot_power_solomon(n = c(10, 40), delta = 0.4, rho = c(0, 0.8), target = target)
+    d <- p$data[p$data$estimand == "Treatment | unpretested", ]
+    expect_equal(d$power[d$rho == 0], d$power[d$rho == 0.8])
+    expect_match(p$labels$caption, same, fixed = TRUE)
+  }
+  p <- plot_power_solomon(n = c(10, 40), delta = 0.4, rho = c(0, 0.8), estimand = c("ate", "pretested"))
+  expect_no_match(p$labels$caption, same, fixed = TRUE)
+  expect_no_match(plot_power_solomon(n = c(10, 40), delta = 0.4)$labels$caption, same, fixed = TRUE)
+})
+
+
 test_that("the text of the power figure fits, and its alt text gives the numbers (U3, U6)", {
 
   local_mocked_bindings(power_solomon = fake_power(new.env()))
