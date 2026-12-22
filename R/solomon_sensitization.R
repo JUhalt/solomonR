@@ -908,7 +908,9 @@
       }, "")
       nonrandom <- identical(sc$assignment, "nonrandom")
       # Both models hold the covariates, so without random assignment a
-      # difference in these is no departure for either test.
+      # difference in these is no departure for either test. For the
+      # adjusted test this needs a covariate with the same slope with and
+      # without the pretest (see .which_holds()).
       given <- if (length(sc$covariates)) paste(", given the", .covariate_word(sc)) else ""
       alike <- if (nonrandom) {
         paste0("that, within each arm, the completers of both pretest conditions are alike on ",

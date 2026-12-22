@@ -478,6 +478,8 @@ the audit:
     a vector or a matrix — [#146](https://github.com/JUhalt/solomonR/issues/146); merged in [PR #155](https://github.com/JUhalt/solomonR/pull/155)
   - [x] `fit_solomon_glm()` leaves out a participant with a missing
     covariate without saying so — [#193](https://github.com/JUhalt/solomonR/issues/193); merged in [PR #200](https://github.com/JUhalt/solomonR/pull/200)
+  - [ ] `fit_solomon_glm()` leaves out a participant with a missing
+    exposure without saying so — [#206](https://github.com/JUhalt/solomonR/issues/206)
   - [x] `marginal_solomon()` and `plot_sensitization()` code a factor
     covariate by the contrasts option in force when they refit the
     model, not as the fit coded it — [#168](https://github.com/JUhalt/solomonR/issues/168); merged in [PR #169](https://github.com/JUhalt/solomonR/pull/169)
@@ -516,6 +518,9 @@ the audit:
   - [x] `fit_solomon_glm()` with HC3 when a participant has leverage 1:
     an internal error, undefined or rounding-dependent standard errors,
     and a refusal for a group of one without a class — [#173](https://github.com/JUhalt/solomonR/issues/173); merged in [PR #176](https://github.com/JUhalt/solomonR/pull/176)
+  - [ ] `fit_solomon_glm()` with model-based standard errors and a
+    negative-binomial family whose theta is given: the dispersion is
+    estimated, but the tests are normal — [#205](https://github.com/JUhalt/solomonR/issues/205)
   - [ ] Robustness study of the recommended inference, under a protocol
     posted before any run — [#116](https://github.com/JUhalt/solomonR/issues/116)
 - **Interface**

@@ -92,9 +92,9 @@
   covariates and exposure) accounts for whatever else the pretested
   groups' completers differed in on baseline; and that the unadjusted test
   assumes that, within each arm, the completers of both pretest conditions
-  are alike on baseline. Both allow for the covariates of the model, and
-  for a mixed model it adds that losses depending only on the observed
-  posttests are accounted for.
+  are alike on baseline. Both assumptions allow for the covariates of the
+  model, and for a mixed model it adds that losses depending only on the
+  observed posttests are accounted for.
 * **`analysis_plan_solomon()`** gains `sensitization_contrast` and an
   item that names the primary contrast and its assumption, recommends
   the unadjusted contrast when the treatment may change who stays (the
