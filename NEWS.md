@@ -38,9 +38,8 @@
   (2018) come from studies of factor models. The stored `fitmeasures`
   are unchanged and still ask for lavaan's default SRMR, which counts
   the mean residuals (0.216 for `solomon_example`). If lavaan cannot
-  compute the SRMR,
-  or, with very small groups under MLR, the scaled test, the report and
-  the print say so instead of giving `NA`.
+  compute the SRMR, or, with very small groups under MLR, the scaled
+  test, the report and the print say so instead of giving `NA`.
 * `?fit_solomon_sem` explains the test and the SRMR. The reference list
   gains seven sources, each with a note on what of it was read.
 * **Tests.** The comparison of the SEM results with master's now uses

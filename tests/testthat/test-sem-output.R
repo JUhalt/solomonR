@@ -322,13 +322,15 @@ test_that("with equal_var = TRUE the SRMR leaves out the mean residuals, and the
     expect_equal(fm[["srmr_bentler_nomean"]], sum(n_g / sum(n_g) * abs(s2_g - v) / s2_g),
                  tolerance = 1e-5, info = info)
     # lavaan's default SRMR counts the four mean residuals, so it is that SRMR
-    # divided by sqrt(2). fit_solomon_sem() stores it where lavaan can compute
-    # the CFI, RMSEA, and SRMR in one call, and otherwise NA for all three;
-    # for one data set, which of the two depends on the platform.
+    # divided by sqrt(2). fit_solomon_sem() stores it unless lavaan stops with
+    # an error when asked for the CFI, RMSEA, and SRMR, and then stores NA for
+    # all three; for one data set, which of the two depends on the platform.
     expect_equal(fm[["srmr"]], fm[["srmr_bentler_nomean"]] / sqrt(2), tolerance = 1e-5, info = info)
     stored <- fit$fitmeasures
-    if (is.na(stored[["srmr"]])) {
-      expect_true(is.na(stored[["cfi"]]) && is.na(stored[["rmsea"]]), info = info)
+    asked <- try(suppressWarnings(lavaan::fitMeasures(fit$fit, c("cfi", "rmsea", "srmr"))),
+                 silent = TRUE)
+    if (inherits(asked, "try-error")) {
+      expect_true(all(is.na(unlist(stored[c("cfi", "rmsea", "srmr")]))), info = info)
     } else {
       expect_equal(stored[["srmr"]], fm[["srmr"]], info = info)
     }
