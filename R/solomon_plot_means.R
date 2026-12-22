@@ -325,11 +325,13 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
   counted <- if (!is.null(left_out)) {
     # Data have no model, so the participants counted are those the means
     # can use.
-    paste0(if (is.null(people$fit)) "Not in the means: " else "Not analyzed: ",
+    paste0(if (!is.null(people$fit)) "Not analyzed: "
+           else if (binary) "Not in the proportions: " else "Not in the means: ",
            left_out, ".")
   }
   adjusted <- if (.fit_adjusts(people$fit)) {
-    paste("The means are as observed, not adjusted as in the model;",
+    paste(if (binary) "The proportions" else "The means",
+          "are as observed, not adjusted as in the model;",
           "plot_sensitization() draws the adjusted means.")
   }
   c(marks,

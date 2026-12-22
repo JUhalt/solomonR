@@ -212,6 +212,9 @@ test_that("clusters give CR2 intervals, from the data and from a fit (row N4)", 
   # A 0/1 outcome in clusters: within 0 and 1, wider than Wilson's.
   pass <- plot_solomon_means(pass, treat, pretested, data = d, cluster = class)$data
   expect_true(all(pass$lo > 0 & pass$hi < 1))
+  d$pass[1:2] <- NA
+  expect_match(one_line(plot_solomon_means(pass, treat, pretested, data = d)$labels$caption),
+               "Not in the proportions: 2 without a posttest.", fixed = TRUE)
 
   # A participant without a cluster ID is not in the means, and a group with
   # one cluster has no interval.

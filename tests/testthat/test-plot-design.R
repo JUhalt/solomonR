@@ -346,6 +346,9 @@ test_that("a 0/1 outcome is given as a proportion with its counts (row D3)", {
     expect_match(s$text[i], sprintf("(%d/%d)", row$events, row$n), fixed = TRUE)
   }
   expect_equal(summary_layer(plot_solomon_design(used, treat, pretested, data = d)), s)
+  d$used[1:3] <- NA
+  expect_match(plot_solomon_design(used, treat, pretested, data = d)$labels$caption,
+               "Not in the proportions: 3 without a posttest.", fixed = TRUE)
 })
 
 

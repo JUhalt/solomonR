@@ -449,8 +449,7 @@ plot_solomon_design <- function(y_post = NULL, treat = NULL, pretested = NULL,
 # al., 2012). `status` flags the groups that validate_solomon() flags.
 .solomon_design_summaries <- function(people, counts, groups, n_rows) {
   two_lines <- .solomon_design_summary_lines(n_rows) == 2L
-  y <- people$rows$y[people$rows$analyzed]
-  binary <- length(y) > 0L && all(y %in% c(0, 1))
+  binary <- .design_binary(people)
   clustered <- !is.null(people$rows$cluster)
   some <- counts$n_analyzed < counts$n
   # Data have no model, so there the participants counted are those with a
@@ -511,6 +510,12 @@ plot_solomon_design <- function(y_post = NULL, treat = NULL, pretested = NULL,
   note
 }
 
+# Whether the posttests that the figure counts are scored 0/1.
+.design_binary <- function(people) {
+  y <- people$rows$y[people$rows$analyzed]
+  length(y) > 0L && all(y %in% c(0, 1))
+}
+
 # Whether whole clusters can have been assigned to the groups: the clusters
 # are known and none has participants in more than one group. Where one has,
 # whole clusters were not assigned to the groups, though the treatment alone
@@ -547,7 +552,8 @@ plot_solomon_design <- function(y_post = NULL, treat = NULL, pretested = NULL,
   left_out <- .not_analyzed_text(counts)
   if (!is.null(left_out)) {
     lines <- c(lines, wrap(paste0(
-      if (is.null(people$fit)) "Not in the means: " else "Not analyzed by the model: ",
+      if (!is.null(people$fit)) "Not analyzed by the model: "
+      else if (.design_binary(people)) "Not in the proportions: " else "Not in the means: ",
       left_out, "."
     )))
   }
