@@ -2,8 +2,9 @@
 
 ## Changes of default in the figures of the data (#198)
 
-Two figures now draw the participants, not the means alone. No estimate,
-interval, or test changes.
+Two figures now draw the participants, not the means alone. No fitted model
+or test changes. With missing pretests or clusters, some means and intervals
+in the figures do, as the next section says.
 
 * `plot_solomon_means()` draws a point for each participant beside the
   group's mean and interval, and gives the n under each group. The former
@@ -24,8 +25,8 @@ interval, or test changes.
 
 ## Clearer figures of the data (#198)
 
-These are the rows U1 to U7, N1 to N5, C2, C3, C5, and D1 to D3 of the
-figures record.
+These are the rows U1 to U3, U5 to U7, N1 to N5, C2, C3, C5, and D1 to D3
+of the figures record.
 
 * **One count of the participants.** The figures of the data and
   `report_solomon()` now count from one table: the participants in the data,

@@ -23,6 +23,7 @@ solomon_ticks <- function(...) {
       drawn$x <- x
       drawn$y <- y
     },
+    title = function(..., ylab = NULL) if (is.character(ylab)) drawn$ylab <- ylab,
     .package = "graphics"
   )
   grDevices::pdf(NULL)
@@ -30,7 +31,7 @@ solomon_ticks <- function(...) {
   table <- suppressWarnings(plot_solomon(...))
   list(at = drawn$at, labels = drawn$labels,
        mean = drawn$y[match(drawn$at, drawn$x)], table = table,
-       numbered = drawn$numbered)
+       numbered = drawn$numbered, ylab = drawn$ylab)
 }
 
 test_that("each plot_solomon() tick label stands under its own cell's mean (W1)", {
@@ -53,6 +54,16 @@ test_that("each plot_solomon() tick label stands under its own cell's mean (W1)"
   # No numbered x axis is drawn under the labels, which read "Pr1:C" with
   # one.
   expect_identical(got$numbered, 0L)
+})
+
+test_that("plot_solomon() names the intervals it draws (rows B2 and U5)", {
+  d <- solomon_example
+  got <- solomon_ticks(d$y_post, d$treat, d$pretested)
+  expect_identical(got$ylab, "Posttest means, 95% t intervals of each mean")
+  for (i in seq_len(nrow(got$table))) {
+    y <- d$y_post[d$pretested == got$table$pretested[i] & d$treat == got$table$treat[i]]
+    expect_equal(c(got$table$lo[i], got$table$hi[i]), as.numeric(stats::t.test(y)$conf.int))
+  }
 })
 
 test_that("plot_solomon() places a logical treat by its codes (W2)", {
