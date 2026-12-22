@@ -47,4 +47,15 @@ test_that("filled text is broken only between its pieces", {
   expect_equal(.fill_figure_text(c("a", long, "b"), 12), paste("a", long, "b", sep = "\n"))
   expect_equal(.fill_figure_text(c("x", "y"), 12, sep = "; "), "x; y")
   expect_equal(.fill_figure_text(character(), 12), "")
+
+  # With `split`, a piece of several words that is longer than a line is
+  # broken between them, starts a line of its own, and shares its last line
+  # with the next.
+  values <- paste("sens =", paste(seq(0.05, 0.75, by = 0.05), collapse = ", "))
+  lines <- strsplit(.fill_figure_text(c("delta = 0.3", values, "rho = 0.5"), 12, sep = "; ", split = TRUE), "\n")[[1]]
+  expect_identical(lines[1], "delta = 0.3")
+  expect_true(all(nchar(lines) <= 74L))
+  expect_identical(paste(lines[-1], collapse = " "), paste0(values, "; rho = 0.5"))
+  expect_identical(.fill_figure_text(c("a", values), 12), paste("a", values, sep = "\n"))
+  expect_identical(.fill_figure_text(c("a", long), 12, split = TRUE), paste("a", long, sep = "\n"))
 })

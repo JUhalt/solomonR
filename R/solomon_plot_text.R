@@ -26,20 +26,25 @@
 
 # Sets `pieces` on lines that fit `width` inches at `size` points, joined by
 # `sep` and broken only between pieces. A piece longer than a line gets a
-# line of its own.
-.fill_figure_text <- function(pieces, size, width = .figure_text_width, sep = " ") {
+# line of its own; with `split`, for pieces of any length such as lists of
+# values, it is also broken between its words.
+.fill_figure_text <- function(pieces, size, width = .figure_text_width, sep = " ", split = FALSE) {
   chars <- .figure_text_chars(size, width)
   lines <- character()
   current <- NULL
   for (piece in pieces) {
-    if (is.null(current)) {
-      current <- piece
-    } else if (nchar(current) + nchar(sep) + nchar(piece) <= chars) {
+    if (!is.null(current) && nchar(current) + nchar(sep) + nchar(piece) <= chars) {
       current <- paste0(current, sep, piece)
-    } else {
-      lines <- c(lines, current)
-      current <- piece
+      next
     }
+    rows <- if (split && nchar(piece) > chars) {
+      words <- strsplit(piece, " ", fixed = TRUE)[[1]]
+      strsplit(.fill_figure_text(words, size, width), "\n", fixed = TRUE)[[1]]
+    } else {
+      piece
+    }
+    lines <- c(lines, current, rows[-length(rows)])
+    current <- rows[length(rows)]
   }
   paste(c(lines, current), collapse = "\n")
 }

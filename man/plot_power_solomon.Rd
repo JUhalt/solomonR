@@ -66,16 +66,21 @@ line marks the target power, and each curve is annotated with the design
 Curves use the normal-theory power calculations validated for
 \code{\link[=power_solomon]{power_solomon()}} by default, and are drawn through every whole number of
 participants (or 200 of them, for a wider range), with points at the sizes
-in \code{n}. With \code{method = "simulation"}, each point is the rejection rate of
-the package's own GLM test from \code{\link[=power_solomon]{power_solomon()}}, shown with a band of two
-Monte Carlo standard errors, and the lines join the points.
+in \code{n}. They start at the smallest planned design when it is smaller than
+every size in \code{n}. With \code{method = "simulation"}, each point is the rejection
+rate of the package's own GLM test from \code{\link[=power_solomon]{power_solomon()}}, shown with a band
+of two Monte Carlo standard errors, and the lines join the points.
 
 The crosses come from \code{\link[=plan_solomon]{plan_solomon()}} with the same method as the curves,
 and for simulated curves with the same \code{sims} and \code{seed}. No design larger
 than the largest size in \code{n} is considered; the caption names the
 estimands whose target is not reached by then. A cross on a simulated curve
-stands at the smallest size \code{\link[=plan_solomon]{plan_solomon()}} found, which can lie a little
-off the straight line between two points.
+can lie a little off the straight line between two points, and stands to the
+left of the curve when the planned design is smaller than every size in \code{n}.
+The search of \code{\link[=plan_solomon]{plan_solomon()}} starts at the design that normal theory gives
+and considers none smaller, so a simulated curve can reach the target at a
+size below its cross, or without any design planned within the sizes plotted.
+The caption says so in the second case.
 
 Power differs sharply between estimands: the sensitization contrast has
 four times the sampling variance of the average treatment effect, so its
@@ -87,7 +92,8 @@ the sensitization contrast is with the default \code{sens = 0}, the rate of
 significant results is not power but the Type I error rate of the test,
 whatever the sample size. The panel says so, and no design is planned for
 it. To see the power for sensitization, give \code{sens} the smallest value that
-would matter.
+would matter. Effects of less than 1e-8 of \code{sigma} count as 0: only rounding
+leaves them, as in \code{seq(-0.3, 0.3, by = 0.1)}.
 
 The subtitle gives the planning values, with \code{delta} and \code{sens} also in
 posttest standard deviations (divided by \code{sigma}). The alternative text of

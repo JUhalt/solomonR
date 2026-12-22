@@ -106,7 +106,7 @@ test_that("a panel whose true effect is 0 is labelled a Type I error rate (W1)",
   # It is the level of the test at every size.
   zero <- p$data[p$data$estimand == "Pretest x Treatment", ]
   expect_equal(zero$power, c(0.05, 0.05), tolerance = 1e-6)
-  expect_identical(p$labels$y, "Power, or Type I error rate")
+  expect_identical(p$labels$y, "Power, or\nType I error rate")
   expect_match(caption_of(p), "No design is planned for a true effect of 0.", fixed = TRUE)
 
   # The average effect is 0 when sensitization cancels it, for that curve only.
@@ -120,14 +120,39 @@ test_that("a panel whose true effect is 0 is labelled a Type I error rate (W1)",
 })
 
 
+test_that("an effect or a value that is 0 but for rounding is 0 (W1)", {
+
+  # delta + sens is -5.6e-17 at sens = -0.3.
+  sens <- seq(-0.4, 0.4, by = 0.1)
+  expect_false(0.3 + sens[2] == 0)
+  p <- plot_power_solomon(n = c(10, 40), delta = 0.3, sens = sens, estimand = "pretested")
+  expect_identical(strips_of(p), "Treatment | pretested\nType I error rate at sens = \u22120.3 (effect 0)")
+  expect_match(p$labels$y, "Type I error rate", fixed = TRUE)
+  expect_match(caption_of(p), "(sens = \u22120.4, \u22120.2, \u22120.1, 0", fixed = TRUE)
+  expect_match(caption_of(p), "No design is planned for a true effect of 0.", fixed = TRUE)
+  expect_match(ggplot2::get_alt_text(p), "at sens = \u22120.3, the true effect is 0", fixed = TRUE)
+  # The middle of this sequence is 5.6e-17, and that of `rho` too.
+  delta <- seq(-0.3, 0.3, by = 0.1)
+  expect_false(delta[4] == 0)
+  p <- plot_power_solomon(n = c(10, 40), delta = delta, estimand = "ate")
+  expect_identical(sort(unique(p$data$delta))[4], 0)
+  expect_match(p$labels$subtitle, "delta = \u22120.3, \u22120.2, \u22120.1, 0, 0.1, 0.2, 0.3", fixed = TRUE)
+  expect_no_match(c(p$labels$subtitle, p$labels$caption, ggplot2::get_alt_text(p), unique(p$data$series)), "[0-9]e")
+  expect_identical(sort(unique(plot_power_solomon(n = c(10, 40), rho = delta, estimand = "pretested")$data$rho))[4], 0)
+  # Two values that differ only by rounding are one curve.
+  p <- plot_power_solomon(n = c(10, 40), delta = c(0.3, 0.1 + 0.2), estimand = "ate")
+  expect_identical(unique(p$data$series), "all")
+})
+
+
 # A stand-in for the simulations of power_solomon(), which take seconds each:
-# the normal-theory power of a design with two participants fewer per cell.
-# It keeps the arguments it is called with in `calls`.
-fake_power <- function(calls) {
+# the normal-theory power of a design with `more` participants more per cell,
+# by default two fewer. It keeps the arguments it is called with in `calls`.
+fake_power <- function(calls, more = -2L) {
   function(n, delta, rho, sens, sigma, sims, stouffer, alpha, seed) {
     calls$sims <- c(calls$sims, sims)
     calls$seed <- c(calls$seed, seed)
-    a <- .solomon_power_analytic(n = n - 2L, delta = delta, rho = rho, sens = sens, sigma = sigma, alpha = alpha)
+    a <- .solomon_power_analytic(n = n + more, delta = delta, rho = rho, sens = sens, sigma = sigma, alpha = alpha)
     data.frame(test = "GLM (HC3, t)", estimand = a$estimand, power = a$power,
                mcse = sqrt(a$power * (1 - a$power) / sims))
   }
@@ -190,6 +215,60 @@ test_that("the caption says which targets are not reached (W3)", {
 })
 
 
+test_that("a simulated curve above the target is not said to miss it (W3)", {
+
+  # Normal theory needs 20 per cell for the average effect. The stand-in finds
+  # more power than normal theory: .85 at 19, where no design is planned.
+  expect_identical(plan_solomon(delta = 0.6, estimand = "ate")$n1, 20L)
+  local_mocked_bindings(power_solomon = fake_power(new.env(), more = 3L))
+  p <- plot_power_solomon(n = c(12, 19), delta = 0.6, estimand = c("ate", "unpretested"), method = "simulation",
+                          sims = 100, seed = 1980161)
+  d <- p$data[p$data$n == 19, ]
+  expect_identical(d$power >= 0.80, c(TRUE, FALSE))
+  expect_length(geom_layers(p, "GeomPoint"), 1L)
+  expect_match(caption_of(p), paste(
+    "No design planned with up to 19 in the smallest cell, although the simulated power reaches .80 at a size",
+    "plotted: ATE (avg over pretest). plan_solomon() starts its search at the normal-theory design and considers",
+    "none smaller."), fixed = TRUE)
+  expect_match(caption_of(p), "Target of .80 not reached with up to 19 in the smallest cell: Treatment | unpretested.",
+               fixed = TRUE)
+  alt <- ggplot2::get_alt_text(p)
+  expect_match(alt, sprintf("ATE (avg over pretest): power goes from %s at 12 to %s at 19, reaching .80 at 19, but no",
+                            .power_rate(p$data$power[1]), .power_rate(d$power[1])), fixed = TRUE)
+  expect_match(alt, "Treatment | unpretested: power goes from [.0-9]+ at 12 to [.0-9]+ at 19, without reaching .80")
+  expect_figure_text_fits(p, c(7, 4.5))
+  # A cross on such a curve is not called the smallest design: at 19 the curve
+  # is above the target already.
+  p <- plot_power_solomon(n = c(19, 40), delta = 0.6, estimand = "ate", method = "simulation", sims = 100,
+                          seed = 1980161)
+  expect_identical(geom_layers(p, "GeomPoint")[[2]]$data$n, 20L)
+  expect_no_match(p$labels$caption, "smallest designs", fixed = TRUE)
+  expect_match(caption_of(p), paste("Crosses: designs from plan_solomon() whose simulated power reaches the target of",
+                                    ".80; its search starts at the normal-theory design."), fixed = TRUE)
+  expect_match(ggplot2::get_alt_text(p), "and the design planned for .80 has 20.", fixed = TRUE)
+})
+
+
+test_that("the target is printed as given, and a rate on its other side is not rounded onto it (W3)", {
+
+  expect_identical(.power_target(0.8), ".80")
+  for (target in c(0.825, 0.975, 0.995, 0.999)) {
+    p <- plot_power_solomon(n = c(10, 400), delta = 0.5, estimand = c("ate", "unpretested"), target = target)
+    text <- sub("^0", "", format(target))
+    expect_match(caption_of(p), sprintf("reaching the target of %s, from", text), fixed = TRUE)
+    expect_match(ggplot2::get_alt_text(p), sprintf("and reaches %s at ", text), fixed = TRUE)
+    p <- plot_power_solomon(n = c(10, 20), delta = 0.5, estimand = "unpretested", target = target)
+    expect_match(caption_of(p), sprintf("Target of %s not reached", text), fixed = TRUE)
+    expect_match(ggplot2::get_alt_text(p), sprintf("without reaching %s.", text), fixed = TRUE)
+  }
+  # The power at 44 is .7973.
+  p <- plot_power_solomon(n = c(10, 44), delta = 0.602, estimand = "unpretested")
+  expect_equal(max(p$data$power), 0.7973, tolerance = 1e-4)
+  expect_match(ggplot2::get_alt_text(p), "to .797 at 44, without reaching .80.", fixed = TRUE)
+  expect_identical(.power_rate(c(0.7973, 0.80, 0.8025, 0.996), 0.80), c(".797", ".80", ".80", "> .99"))
+})
+
+
 test_that("the curves are drawn on a fine grid, with points at the sizes asked for (W3)", {
 
   p <- plot_power_solomon(n = c(10, 60, 400), delta = 0.4, sens = 0.2)
@@ -210,6 +289,12 @@ test_that("the curves are drawn on a fine grid, with points at the sizes asked f
   cross <- utils::tail(geom_layers(plot_power_solomon(n = c(10, 60), delta = 0.6, estimand = "ate"), "GeomPoint"), 1)[[1]]$data
   power_at <- function(k) .solomon_power_analytic(n = k, delta = 0.6, rho = 0.5, sens = 0)$power[1]
   expect_true(power_at(cross$n) >= 0.80 && power_at(cross$n - 1) < 0.80)
+  # So does one to the left of every size asked for.
+  p <- plot_power_solomon(n = c(40, 100), delta = 0.6, estimand = "ate")
+  expect_identical(geom_layers(p, "GeomPoint")[[2]]$data$n, cross$n)
+  line <- geom_layers(p, "GeomLine")[[1]]$data
+  expect_setequal(line$n, cross$n:100)
+  expect_identical(unique(p$data$n), c(40L, 100L))
 })
 
 
@@ -272,7 +357,11 @@ test_that("the text of the power figure fits, and its alt text gives the numbers
     plot_power_solomon(n = c(10, 20), delta = 0.1, target = 0.9, allocation = c(1, 1, 2.5, 2.5)),
     plot_power_solomon(n = seq(10, 40, 10), delta = c(0.2, 0.35, 0.5, 0.8)),
     plot_power_solomon(n = c(10, 30), delta = 0.3, sens = c(-0.6, 0, 0.6), sigma = 12.5),
-    plot_power_solomon(n = c(10, 20), delta = 0.6, method = "simulation", sims = 20, seed = 1980018)
+    plot_power_solomon(n = c(10, 20), delta = 0.6, method = "simulation", sims = 20, seed = 1980018),
+    # Lists of values longer than a line, and a panel low enough for the title
+    # of the y axis to reach the subtitle.
+    plot_power_solomon(n = c(10, 40), delta = 0.3, sens = seq(-0.4, 0.4, by = 0.1), estimand = "pretested"),
+    plot_power_solomon(n = c(10, 40), delta = 0.3, sens = seq(0.01, 0.15, by = 0.01), estimand = "sensitization")
   )
   for (p in figures) {
     expect_figure_text_fits(p, c(7, 4.5))
@@ -281,12 +370,19 @@ test_that("the text of the power figure fits, and its alt text gives the numbers
       local_figure_device(7, 4.5)
       panels <- if (nlevels(p$data$estimand) > 1L) 2 else 1
       wide <- text_extent(strips_of(p), 0.8 * 12)[1, ] * font_allowance
-      room <- figure_geometry(ggplot2::ggplotGrob(p), 7, 4.5)$panel_width / panels
-      expect_lt(max(wide), room)
+      g <- ggplot2::ggplotGrob(p)
+      geometry <- figure_geometry(g, 7, 4.5)
+      expect_lt(max(wide), geometry$panel_width / panels)
+      # The title of the y axis, centred on the panels, ends below the
+      # subtitle.
+      tall <- max(text_extent(strsplit(p$labels$y, "\n")[[1]], 12)[1, ]) * font_allowance
+      above <- (g$layout$t[g$layout$name == "subtitle"] + 1L):(min(g$layout$t[grepl("^panel", g$layout$name)]) - 1L)
+      expect_lt((tall - geometry$panel_height) / 2, sum(geometry$heights[above]))
     })
     alt <- ggplot2::get_alt_text(p)
     d <- p$data[p$data$n %in% range(p$data$n), ]
-    for (x in unique(d$power)) expect_match(alt, .power_rate(x), fixed = TRUE)
+    target <- unique(c(geom_layers(p, "GeomHline")[[1]]$data$yintercept))
+    for (x in unique(d$power)) expect_match(alt, .power_rate(x, target), fixed = TRUE)
     points <- geom_layers(p, "GeomPoint")
     if (length(points) > 1L) {
       for (k in points[[2]]$data$n) expect_match(alt, sprintf("reaches .80 at %d", k), fixed = TRUE)
