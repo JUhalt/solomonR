@@ -256,7 +256,11 @@ the number of participants who have a posttest and every other
 variable of the model but lack a covariate (see "Participants with a
 missing covariate"); \code{missing_covariates}: the covariates they lack,
 each with the number of them who lack it (empty when they lack none).
-\code{NULL} without \code{covariates}.
+\code{NULL} without \code{covariates}. \code{missing_pretest_covariate_rows}: the
+row numbers in the data of the pretested participants who have a
+posttest and every other variable of the model but lack both the
+pretest and a covariate (empty when there are none); \code{NULL} without
+\code{covariates} or without \code{y_pre}.
 \item \code{robust}, \code{family}, \code{cluster} (the cluster of each participant), and
 \code{n_clusters}: the settings used. The last two are \code{NULL} without
 \code{cluster}.
@@ -876,10 +880,24 @@ the design statement of \code{\link[=report_solomon]{report_solomon()}} give the
 out assumes that whether a covariate is missing does not depend on the
 posttest, given the other variables of the model; it may depend on the
 covariate's own value (Groenwold et al., 2012, p. 1266; Carpenter &
-Smuk, 2021, Table 2). Under \code{missing_pretest = "drop"}, a pretested
-participant who also lacks the pretest is counted with the participants
-without a pretest instead, since the covariate alone would not bring
-them into the model. No method keeps these participants yet (issue
+Smuk, 2021, Table 2). The warning, the print, the report, and
+\code{n_missing_covariate} name the groups as the design statement does: in
+a four-group design "pretested treatment", "pretested control",
+"unpretested treatment", and "unpretested control", whatever the
+conditions are called; with several treatments, by the conditions.
+
+A pretested participant who has the posttest and every other variable
+of the model but lacks both the pretest and a covariate gets a classed
+warning of their own, \code{solomonR_missing_pretest_covariate_warning},
+which names them by their row numbers in the data (the first 10, and
+how many more), with the covariates they lack and their groups;
+\code{missing_pretest_covariate_rows} returns those row numbers. Under
+\code{missing_pretest = "drop"} the covariate alone would not bring them
+into the model, so the warning on missing pretests counts them and
+\code{n_missing_covariate} does not; under \code{"indicator"}, which would keep
+them if the covariate were observed, \code{n_missing_covariate} counts them
+and \code{n_missing_pretest}, the number the indicator keeps, does not. No
+one is counted in both. No method keeps these participants yet (issue
 #193).
 }
 
@@ -914,6 +932,7 @@ a fit that stops at one of these checks gives the error without the
 model fit's warnings. The warnings about the data given, raised before
 the fit (pretested participants with a missing pretest, \code{y_pre} given
 for unpretested participants, participants left out for a missing
+covariate, pretested participants who lack both the pretest and a
 covariate), still come before that error. An error
 inside the fit itself still comes after the warnings the fit gave.
 

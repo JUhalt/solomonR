@@ -17,14 +17,24 @@
   does not depend on the posttest, given the other variables of the model;
   it may depend on the covariate's own value (Groenwold et al., 2012,
   p. 1266; Carpenter & Smuk, 2021, Table 2).
-* Under `missing_pretest = "drop"`, a pretested participant who lacks both
-  the pretest and a covariate is counted with those without a pretest, as
-  before, since the covariate alone would not bring them into the model;
-  under `"indicator"`, which would keep them, they are counted here.
+* A pretested participant who has the posttest but lacks both the pretest
+  and a covariate gets a classed warning of their own,
+  `solomonR_missing_pretest_covariate_warning`, which names them by their
+  row numbers in the data (the first 10, and how many more), with the
+  covariates they lack and their groups, under either `missing_pretest`;
+  the new element `missing_pretest_covariate_rows` returns those row
+  numbers. Under `missing_pretest = "drop"` they are counted with those
+  without a pretest, since the covariate alone would not bring them into
+  the model; under `"indicator"`, which would keep them, they are counted
+  in `n_missing_covariate`. No one is counted twice.
+* In a four-group design, the groups are named as in the design statement
+  of `report_solomon()` ("pretested treatment" and so on), whatever the
+  conditions are called; with several treatments, by the conditions, as
+  the design statement names them.
 * No estimate, standard error, test, or interval changes, and a fit with
   no participant left out for a missing covariate prints and reports as
-  before. No method keeps these participants yet; that question stays open
-  on #193.
+  before. No method keeps these participants yet; whether one should, and
+  which, is left to a separate issue.
 
 ## A newer version of R is required
 

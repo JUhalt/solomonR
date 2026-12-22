@@ -1194,10 +1194,24 @@ stouffer_solomon <- function(p) {
 #' out assumes that whether a covariate is missing does not depend on the
 #' posttest, given the other variables of the model; it may depend on the
 #' covariate's own value (Groenwold et al., 2012, p. 1266; Carpenter &
-#' Smuk, 2021, Table 2). Under `missing_pretest = "drop"`, a pretested
-#' participant who also lacks the pretest is counted with the participants
-#' without a pretest instead, since the covariate alone would not bring
-#' them into the model. No method keeps these participants yet (issue
+#' Smuk, 2021, Table 2). The warning, the print, the report, and
+#' `n_missing_covariate` name the groups as the design statement does: in
+#' a four-group design "pretested treatment", "pretested control",
+#' "unpretested treatment", and "unpretested control", whatever the
+#' conditions are called; with several treatments, by the conditions.
+#'
+#' A pretested participant who has the posttest and every other variable
+#' of the model but lacks both the pretest and a covariate gets a classed
+#' warning of their own, `solomonR_missing_pretest_covariate_warning`,
+#' which names them by their row numbers in the data (the first 10, and
+#' how many more), with the covariates they lack and their groups;
+#' `missing_pretest_covariate_rows` returns those row numbers. Under
+#' `missing_pretest = "drop"` the covariate alone would not bring them
+#' into the model, so the warning on missing pretests counts them and
+#' `n_missing_covariate` does not; under `"indicator"`, which would keep
+#' them if the covariate were observed, `n_missing_covariate` counts them
+#' and `n_missing_pretest`, the number the indicator keeps, does not. No
+#' one is counted in both. No method keeps these participants yet (issue
 #' #193).
 #'
 #' @section Covariates:
@@ -1230,6 +1244,7 @@ stouffer_solomon <- function(p) {
 #' model fit's warnings. The warnings about the data given, raised before
 #' the fit (pretested participants with a missing pretest, `y_pre` given
 #' for unpretested participants, participants left out for a missing
+#' covariate, pretested participants who lack both the pretest and a
 #' covariate), still come before that error. An error
 #' inside the fit itself still comes after the warnings the fit gave.
 #'
@@ -1751,7 +1766,11 @@ stouffer_solomon <- function(p) {
 #'     variable of the model but lack a covariate (see "Participants with a
 #'     missing covariate"); `missing_covariates`: the covariates they lack,
 #'     each with the number of them who lack it (empty when they lack none).
-#'     `NULL` without `covariates`.
+#'     `NULL` without `covariates`. `missing_pretest_covariate_rows`: the
+#'     row numbers in the data of the pretested participants who have a
+#'     posttest and every other variable of the model but lack both the
+#'     pretest and a covariate (empty when there are none); `NULL` without
+#'     `covariates` or without `y_pre`.
 #'   - `robust`, `family`, `cluster` (the cluster of each participant), and
 #'     `n_clusters`: the settings used. The last two are `NULL` without
 #'     `cluster`.
@@ -2109,21 +2128,28 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
     rhs <- c(rhs, "offset(log_exposure)")
   }
 
-  arms <- if (is.null(conditions$control)) {
-    c("treatment", "control")
-  } else {
-    c(conditions$treatments, conditions$control)
-  }
-
   # Participants whom only a missing covariate keeps out of the model
   # (issue #193): counted, and named in a classed warning before any fit,
-  # as those without a pretest are above.
+  # as those without a pretest are above. The groups are named as in the
+  # design statement of report_solomon(), whatever the conditions are
+  # called. Pretested participants who lack both the pretest and a
+  # covariate get a warning of their own, which gives their row numbers.
+  arm_names <- c("treatment", "control")
+  arm <- ifelse(df$treat == 1L, arm_names[1], arm_names[2])
   missing_covariate <- .missing_covariate_counts(
     .missing_covariate_rows(df, covariates, missing_pretest), covariates,
-    ifelse(df$treat == 1L, arms[1], arms[2]), arms, df$pretested
+    arm, arm_names, df$pretested
   )
   if (.has_missing_covariate(list(n_missing_covariate = missing_covariate$by_group))) {
     .warn_missing_covariate(missing_covariate)
+  }
+  lacks_both <- .missing_pretest_covariate_rows(df, covariates)
+  if (any(lacks_both)) {
+    .warn_missing_pretest_covariate(
+      which(lacks_both),
+      .missing_covariate_counts(lacks_both, covariates, arm, arm_names, df$pretested),
+      missing_pretest
+    )
   }
 
   # Pretested participants with a posttest and no pretest (issue #142):
@@ -2199,6 +2225,11 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
   # check is needed. The standardized model is checked as well, for terms
   # collinear but for the rounding error of the values given, which glm()
   # can take for distinct ones far from zero (.collinear_positions()).
+  arms <- if (is.null(conditions$control)) {
+    c("treatment", "control")
+  } else {
+    c(conditions$treatments, conditions$control)
+  }
   group_counts <- table(
     factor(df$treat[in_model], levels = c(1L, 0L), labels = arms),
     factor(df$pretested[in_model], levels = c(1L, 0L))
@@ -2585,6 +2616,7 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
     missing_pretest_arm_check = missing$missing_pretest_arm_check,
     n_missing_covariate = missing_covariate$by_group,
     missing_covariates = missing_covariate$by_covariate,
+    missing_pretest_covariate_rows = if (!is.null(lacks_both)) which(lacks_both),
     robust = robust,
     hc3_leverage = if (robust == "HC3") if (is.null(hc3)) integer() else hc3$rows,
     family = family,

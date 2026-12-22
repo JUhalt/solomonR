@@ -21,6 +21,28 @@
 # Leaving them out assumes that whether a covariate is missing does not
 # depend on the posttest, given the model's other variables (Groenwold et
 # al., 2012, p. 1266; Carpenter & Smuk, 2021, Table 2).
+#
+# The maintainer's decisions of 2026-12-21 on #193:
+# - A pretested participant with a posttest who lacks both the pretest and
+#   a covariate gets a warning of their own, which names them by their row
+#   numbers in the data, under either handling:
+#   `solomonR_missing_pretest_covariate_warning`, and the row numbers in
+#   the result, `missing_pretest_covariate_rows`. The counts above do not
+#   change, so no one is counted twice in them: under "drop" these
+#   participants are in neither `n_missing_pretest` nor
+#   `n_missing_covariate`, and under "indicator" in `n_missing_covariate`.
+#   A class of its own, as the package gives one to each condition a
+#   handler may want to catch (`solomonR_missing_pretest_separation_warning`
+#   beside `solomonR_missing_pretest_warning`); under "drop" these
+#   participants are not among those the warning on a missing covariate
+#   counts.
+# - In the four-group design the groups are named as in the design
+#   statement of report_solomon(), "pretested treatment", "pretested
+#   control", "unpretested treatment", and "unpretested control", whatever
+#   the conditions are called: the two factors of the design, pretest and
+#   treatment, each present or absent (Walton Braver & Braver, 1988,
+#   p. 151). With several treatments the groups are named by the
+#   conditions, as the design statement names them.
 
 # The rows of the model data `df` left out only because a covariate is
 # missing: complete in every other variable of the model and incomplete in
@@ -93,6 +115,70 @@
   )
   warning(structure(
     class = c("solomonR_missing_covariate_warning", "warning", "condition"),
+    list(message = text, call = NULL)
+  ))
+}
+
+# The rows of the model data `df` of the pretested participants who lack
+# both the pretest and a covariate but have every other variable of the
+# model: the posttest, the condition, the pretest indicator, and the
+# exposure (as .missing_covariate_rows() and .missing_pretest_rows() take
+# them). `pre_obs` is 0 for the unpretested, so, with the pretest indicator
+# recorded (it is among `others`), a missing `pre_obs` marks a pretested
+# participant without a pretest. One logical value per row; NULL without
+# covariates or without a pretest.
+.missing_pretest_covariate_rows <- function(df, covariates) {
+  if (is.null(covariates) || !"pre_obs" %in% names(df)) return(NULL)
+  others <- df[setdiff(names(df), c(names(covariates), "pre_obs"))]
+  stats::complete.cases(others) & is.na(df$pre_obs) & !stats::complete.cases(covariates)
+}
+
+# "Participant 5 (row number of the data)" or "Participants 5, 9 (row
+# numbers of the data)", from the row numbers `rows`: the first 10, and the
+# number of the others when there are more, as the warning of "HC3 at
+# leverage 1" names participants (.warn_hc3_leverage()).
+.participants_by_row <- function(rows) {
+  one <- length(rows) == 1L
+  shown <- if (length(rows) > 10L) {
+    c(rows[1:10], sprintf("and %d more", length(rows) - 10L))
+  } else {
+    rows
+  }
+  paste0(if (one) "Participant " else "Participants ", paste(shown, collapse = ", "),
+         if (one) " (row number of the data)" else " (row numbers of the data)")
+}
+
+# The classed warning on the pretested participants who lack both the
+# pretest and a covariate (the maintainer's decision of 2026-12-21 on
+# #193): their row numbers `rows`, the covariates they lack and their
+# groups (`counts`, from .missing_covariate_counts() of those rows), and
+# which count takes them under the handling `handling`.
+.warn_missing_pretest_covariate <- function(rows, counts, handling) {
+  one <- length(rows) == 1L
+  where <- if (identical(handling, "indicator")) {
+    paste(
+      "Under missing_pretest = \"indicator\", observing the covariate would bring them into",
+      "the model, so they are counted among the participants left out for a missing",
+      "covariate, not among those the indicator keeps."
+    )
+  } else {
+    paste(
+      "Under missing_pretest = \"drop\", observing the covariate would not bring them into",
+      "the model, so the warning on missing pretests counts them, and they are not counted",
+      "among the participants left out for a missing covariate."
+    )
+  }
+  text <- paste0(
+    .participants_by_row(rows), if (one) " is" else " are",
+    " missing both the pretest and a covariate (",
+    .missing_covariate_names(counts$by_covariate), "): ",
+    .missing_covariate_groups(counts$by_group), ". ",
+    if (one) "This participant has a posttest but is" else "They have a posttest but are",
+    " left out of the model. ", where,
+    " See \"Participants with a missing covariate\" in ?fit_solomon_glm."
+  )
+  warning(structure(
+    class = c("solomonR_missing_pretest_covariate_warning", "warning", "condition"),
     list(message = text, call = NULL)
   ))
 }
