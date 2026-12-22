@@ -31,8 +31,9 @@ This article shows how to analyze such a design with solomonR:
 
 ## The design
 
-```{r design, fig.width = 7, fig.height = 4.2, fig.alt = "Schematic of a Solomon six-group design: two treatments and a control, each with and without a pretest."}
-plot_solomon_design(treatments = 2)
+```{r design, fig.width = 7, fig.height = 4.2, fig.alt = ggplot2::get_alt_text(design_plot)}
+design_plot <- plot_solomon_design(treatments = 2)
+design_plot
 ```
 
 The example is the study of Mai et al. (2020), bundled as `mai2020`.

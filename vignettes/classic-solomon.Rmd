@@ -220,12 +220,16 @@ Test F compares change scores between the two pretested groups.
 classic$tests$F$result
 ```
 
-The change being compared is visible in the pretested groups' pretest and
-posttest means. `plot_solomon_change()` shows them beside the unpretested
-groups, which are observed at posttest only:
+The change being compared is that of the two pretested groups.
+`plot_solomon_change()` joins the two scores of each participant, and the two
+means of each group, beside the unpretested groups, which are observed at
+posttest only. The intervals are of each mean and say nothing of the change
+itself, which Test F compares:
 
-```{r change-plot, fig.width = 7, fig.height = 4.5, fig.alt = "Pretest and posttest means of the two pretested groups, beside the posttest means of the two unpretested groups."}
-with(solomon_example, plot_solomon_change(y_post, treat, pretested, y_pre))
+```{r change-plot, fig.width = 7, fig.height = 4.5, fig.alt = ggplot2::get_alt_text(change_plot)}
+change_plot <- plot_solomon_change(y_post, treat, pretested, y_pre,
+                                   data = solomon_example)
+change_plot
 ```
 
 ### Test G: repeated-measures formulation
