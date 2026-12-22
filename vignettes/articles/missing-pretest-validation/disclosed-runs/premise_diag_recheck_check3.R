@@ -1,7 +1,7 @@
 # Diagnostic, deterministic (no random numbers): where does the recheck's
 # check3 refit with 12 kept rows fail? Instrumented copy of .logistic_irls()
 # from the e97bdc2 export. The data are the recheck's own construction
-# (final-recheck/sep_irls_check3.R).
+# (sep_irls_check3.R, in a temporary working folder).
 # Usage: Rscript premise_diag_recheck_check3.R <dir holding lib/, the e97bdc2 install>
 args <- commandArgs(TRUE); D <- args[1]
 .libPaths(c(file.path(D, "lib"), .libPaths()))

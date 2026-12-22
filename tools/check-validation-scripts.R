@@ -4,17 +4,17 @@
 #   Rscript tools/check-validation-scripts.R [pattern]
 #
 # Each simulation script behind a validation article, every .R file in a
-# vignettes/articles/*-validation/ folder or in a folder below it (save the
-# folder `not_run` below), has a smoke mode: with the environment variable
-# SOLOMONR_SMOKE_DIR set, it runs SOLOMONR_SMOKE_REPS replications (default
-# 2) of a few scenarios, writes
-# everything under that folder, and stops if a replication caught an error or
-# gave no usable result. This check runs every script that way, each in a new
-# R process, so that a change to the package's output that breaks a script,
+# vignettes/articles/*-validation/ folder or in a folder below it (save
+# the folder `not_run` below), has a smoke mode: with the environment
+# variable SOLOMONR_SMOKE_DIR set, it runs SOLOMONR_SMOKE_REPS
+# replications (default 2) of a few scenarios, writes everything under
+# that folder, and stops if a replication caught an error or gave no
+# usable result. This check runs every script that way, each in a new R
+# process, so that a change to the package's output that breaks a script,
 # or makes it store the wrong rows, is found before the next full run. It
-# fails if a script fails, if a script has no smoke mode, or if a file of the
-# package changes, disappears, or appears, so the stored results are never
-# touched. A script that another script only sources is listed in
+# fails if a script fails, if a script has no smoke mode, or if a file of
+# the package changes, disappears, or appears, so the stored results are
+# never touched. A script that another script only sources is listed in
 # `sourced_by` below and passes or fails with that script.
 #
 # `pattern`, a regular expression, runs only the scripts whose paths match
