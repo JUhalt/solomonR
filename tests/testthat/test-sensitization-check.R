@@ -359,6 +359,43 @@ test_that("several treatments give each comparison's gap and I against the contr
     expect_identical(aht_heading %in% utils::capture.output(print(un)), robust != "none",
                      info = info)
   }
+  # Under HC3, a family other than the Gaussian, or a link other than the
+  # identity, takes the Wald test of the fit's own rule: on chi-square with
+  # a fixed dispersion (Poisson), on F with the residual degrees of freedom
+  # otherwise (Gamma, log link).
+  d$count <- ifelse(is.na(d$y_post), NA, round(exp(1 + d$y_post / 2)))
+  d$positive <- exp(d$y_post)
+  families <- list(
+    list(y = "count", family = stats::poisson(), method = "wald_chisq_hc3"),
+    list(y = "positive", family = stats::Gamma(link = "log"), method = "wald_f_hc3")
+  )
+  for (case in families) {
+    info <- case$family$family
+    args <- list(y_post = d[[case$y]], treat = d$condition, pretested = d$pretested,
+                 control = "C", family = case$family)
+    un <- do.call(fit_solomon_glm, c(args, list(y_pre = d$y_pre,
+                                                sensitization_contrast = "unadjusted")))
+    without <- do.call(fit_solomon_glm, args)
+    expect_equal(un$omnibus[2, num], without$omnibus[2, num], tolerance = 1e-10,
+                 ignore_attr = TRUE, info = info)
+    expect_identical(un$omnibus[2, c("test", "reference", "method")],
+                     without$omnibus[2, c("test", "reference", "method")], info = info)
+    expect_identical(un$omnibus$method, rep(.omnibus_methods[[case$method]], 4L), info = info)
+  }
+  # With pretested participants who lack a pretest, left out by the default
+  # "drop", the row is that of the fit without `y_pre` on the participants
+  # the fit analyzed, not on every row.
+  dm <- d
+  dm$y_pre[which(dm$pretested == 1L & !is.na(dm$y_post))[c(1, 5, 9, 30)]] <- NA
+  un <- suppressWarnings(fit_solomon_glm(y_post, condition, pretested, y_pre, control = "C",
+                                         data = dm, sensitization_contrast = "unadjusted"))
+  analyzed <- !(dm$pretested == 1L & is.na(dm$y_pre))
+  without <- fit_solomon_glm(y_post, condition, pretested, control = "C", data = dm[analyzed, ])
+  expect_equal(un$omnibus[2, num], without$omnibus[2, num], tolerance = 1e-10,
+               ignore_attr = TRUE)
+  expect_identical(un$omnibus$method[2], .omnibus_methods[["aht_hc2"]])
+  every_row <- fit_solomon_glm(y_post, condition, pretested, control = "C", data = dm)
+  expect_gt(abs(un$omnibus$statistic[2] - every_row$omnibus$statistic[2]), 1e-3)
 })
 
 test_that("sensitization_contrast = \"unadjusted\" fills the row of effects and says so", {
@@ -1337,6 +1374,19 @@ test_that("with the unadjusted contrast primary, the report says which Pretest x
                fixed = TRUE)
   expect_match(paste(r6$results, collapse = " "),
                "The Pretest x Treatment interactions reported above are the unadjusted contrasts",
+               fixed = TRUE)
+  # The omnibus sentence quotes the AHT test on HC2 of the model without the
+  # pretest, with its degrees of freedom (not the residual ones), as the fit
+  # without `y_pre` on the same participants gives it; the method names
+  # that test.
+  w6 <- fit_solomon_glm(y_post, condition, pretested, control = "C", data = d6)
+  om <- w6$omnibus[w6$omnibus$test == "Pretest x Condition", ]
+  expect_identical(om$method, .omnibus_methods[["aht_hc2"]])
+  expect_gt(abs(om$df2 - stats::df.residual(w6$model)), 1)
+  expect_match(r6$results[1], paste0("unadjusted for the pretest, gave ",
+                                     .apa_omnibus(om$statistic, om$df1, om$df2, "F", FALSE),
+                                     ", "), fixed = TRUE)
+  expect_match(r6$method, "with the HC2 covariance matrix (MacKinnon & White, 1985)",
                fixed = TRUE)
   text <- gsub("\\s+", " ", paste(utils::capture.output(print(un6)), collapse = " "))
   expect_match(text, "The omnibus test of Pretest x Condition is the unadjusted model's as well.",
