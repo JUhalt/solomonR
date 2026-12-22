@@ -502,8 +502,8 @@ the audit:
   - [x] A warning when the difference statistic of the permutation test
     is used with unequal arms — [#113](https://github.com/JUhalt/solomonR/issues/113); merged in [PR #122](https://github.com/JUhalt/solomonR/pull/122)
   - [x] Satterthwaite inference by default in `fit_solomon_ml()` — [#115](https://github.com/JUhalt/solomonR/issues/115); merged in [PR #124](https://github.com/JUhalt/solomonR/pull/124)
-  - [ ] `baseline_solomon()` without a significance test of the baseline
-    difference after random assignment (`assignment = `) — [#192](https://github.com/JUhalt/solomonR/issues/192)
+  - [x] `baseline_solomon()` without a significance test of the baseline
+    difference after random assignment (`assignment = `) — [#192](https://github.com/JUhalt/solomonR/issues/192); merged in [PR #204](https://github.com/JUhalt/solomonR/pull/204)
   - [x] Permutations tied with the observed statistic counted exactly in
     `perm_solomon()` — [#131](https://github.com/JUhalt/solomonR/issues/131); merged in [PR #132](https://github.com/JUhalt/solomonR/pull/132), released in 0.8.2
   - [x] `perm_solomon()`: ties with a covariate in iterated models, and

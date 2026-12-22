@@ -337,7 +337,7 @@
 # - 7a, the counts: a posttest and no pretest (`n_without_pretest`), both
 #   scores (`n_with_pretest`), a pretest and no posttest (`n_pretest_only`),
 #   and neither (`n_neither`), as CONSORT asks for the numbers analyzed
-#   (Moher et al., 2010, item 16; Hopewell et al., 2025, item 21c).
+#   (Moher et al., 2010, item 16; Hopewell et al., 2025, item 26).
 # - 7b, among those with a posttest: the mean posttest without and with a
 #   pretest, their `difference` (without minus with), its Welch standard
 #   error, and Welch's (1947) t test. The difference is what dropping
