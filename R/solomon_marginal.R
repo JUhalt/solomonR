@@ -1098,6 +1098,10 @@
 #' pretest and the covariates, beside the standardized ones, whatever
 #' `method` is. For a fit with covariates, the unadjusted Pretest x Treatment
 #' of [fit_solomon_glm()] is another contrast, because its model keeps them.
+#' So it is for a negative-binomial fit with an exposure: the rates that
+#' model estimates need not equal the observed ones, because it weights
+#' participants with different exposures otherwise. (The rates of a Poisson
+#' or quasi-Poisson fit without covariates equal them.)
 #' For a fit with `sensitization_contrast = "unadjusted"`, the unadjusted
 #' contrast is the one named as primary, and `effects` still gives the
 #' standardized one; the print and [report_solomon()] say so. The reporting guidance asks for unadjusted and adjusted
@@ -1108,7 +1112,10 @@
 #' carries the unpretested contrast's selection, and the unadjusted one is
 #' protected when both pretest conditions of each arm lose the same kinds
 #' of participants; see "Pretest x Treatment when posttests are missing"
-#' in [fit_solomon_glm()]. Both contrasts are marginal, so they compare
+#' in [fit_solomon_glm()]. When the fit dropped participants without a
+#' pretest, the unadjusted contrasts also assume that these would have had
+#' the same mean outcome as the others of their pretested group. Both
+#' contrasts are marginal, so they compare
 #' like with like on every scale (Daniel et al., 2021). When outcomes are
 #' missing, the print adds what each compares and the selection shifts of
 #' the pretested arms. No bias of the standardized contrasts is given on
@@ -1422,8 +1429,9 @@
 #'     `"standardized"` and `"unadjusted"` in `analysis`, in the columns of
 #'     an effects table), `missing` (whether an outcome is missing), `arms`
 #'     and `tests` (the selection diagnostic of the fit's
-#'     `sensitization_check`), `unpretested_complete`, `covariates`, and
-#'     `contrast` (those of the fit's `sensitization_check`), `method` (`"delta"`, that of the unadjusted
+#'     `sensitization_check`), `unpretested_complete`, `covariates`,
+#'     `exposure`, `family`, and `contrast` (those of the fit's
+#'     `sensitization_check`), `method` (`"delta"`, that of the unadjusted
 #'     rows), and `failed` (whether the fit without the pretest failed, in
 #'     which case those rows are `NA`); absent otherwise, and for fits made
 #'     before it existed. Outside the stable interface (see
@@ -2395,9 +2403,9 @@ print.solomon_fisher <- function(x, digits = 3, ...) {
 # element `sensitization_check` of the result: `estimates`, Pretest x
 # Treatment and Treatment | pretested on each scale, `"standardized"` and
 # `"unadjusted"` (`analysis`); `missing`, whether an
-# outcome is missing; `unpretested_complete`, `covariates`, `arms`,
-# `tests`, and `contrast` (the fit's primary contrast), as in the
-# fit's `sensitization_check`; and `method`, "delta". No bias I is given on
+# outcome is missing; `unpretested_complete`, `covariates`, `exposure`,
+# `family`, `arms`, `tests`, and `contrast` (the fit's primary contrast), as
+# in the fit's `sensitization_check`; and `method`, "delta". No bias I is given on
 # these scales: no linear identity or verified source supplies one. NULL
 # for fits without `sensitization_check` (no pretest, or made before #143),
 # so that their results are as before.
@@ -2439,6 +2447,8 @@ print.solomon_fisher <- function(x, digits = 3, ...) {
     missing = isTRUE(sc$missing),
     unpretested_complete = sc$unpretested_complete,
     covariates = sc$covariates,
+    exposure = isTRUE(sc$exposure),
+    family = sc$family,
     arms = sc$arms,
     tests = sc$tests,
     contrast = sc$contrast,
@@ -2532,6 +2542,10 @@ print.solomon_fisher <- function(x, digits = 3, ...) {
   if (covariates) {
     sprintf(" The standardized contrasts are adjusted for the %s as well%s.", .covariate_word(sc),
             if (count) ", and so is the unadjusted Pretest x Treatment of fit_solomon_glm()" else "")
+  } else if (!.observed_rates(sc)) {
+    paste(" With an exposure, the rates that this model estimates need not equal the observed",
+          "ones, so the unadjusted Pretest x Treatment of fit_solomon_glm() can differ from the",
+          "one here.")
   },
   if (identical(sc$contrast, "unadjusted")) {
     paste0(" The fit's primary Pretest x Treatment is the unadjusted contrast ",
@@ -2562,10 +2576,10 @@ print.solomon_fisher <- function(x, digits = 3, ...) {
       "scales, because no linear identity or verified source supplies one. The",
       "standardized contrasts assume that the unpretested groups' completers are balanced",
       "on baseline, and the unadjusted ones that both pretest conditions lost alike within",
-      "each arm%s See ?marginal_solomon."
-    ), shifts, unknown, .which_holds(sc, lead = "; the", lost = "an outcome",
-                                     tests = c("standardized contrasts their",
-                                               "unadjusted ones")))))
+      "each arm%s%s See ?marginal_solomon."
+    ), shifts, unknown, .dropped_assumption(.n_dropped_for_pretest(x), "outcome"),
+    .which_holds(sc, lead = "; the", lost = "an outcome", also = "they also assume",
+                 tests = c("standardized contrasts", "unadjusted ones")))))
   }
   lines
 }

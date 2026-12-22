@@ -89,8 +89,9 @@ covariates, the 2 x 2 analysis of the posttests), as in
 \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}; see "Pretest x Treatment when posttests are
 missing" there. The plan writes the fit's call with it and states the
 item described under "Which Pretest x Treatment is primary".
-\code{\link[=report_solomon]{report_solomon()}} stops when the plan and the fit name different
-contrasts.}
+\code{\link[=report_solomon]{report_solomon()}} stops when the plan and the fit, or the fit whose
+Pretest x Treatment \code{\link[=perm_solomon]{perm_solomon()}} or \code{\link[=equivalence_solomon]{equivalence_solomon()}} tested,
+name different contrasts.}
 }
 \value{
 An object of class \code{solomon_analysis_plan}, a list with:

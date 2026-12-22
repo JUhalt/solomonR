@@ -92,7 +92,9 @@
   ICH, 1998, sec. 5.7), and, when the adjusted contrast is primary, adds
   a sensitivity analysis for selection by arm in the unpretested groups.
   `report_solomon()` stops when the plan's primary contrast is not that of
-  the fit.
+  the fit, or of the fit whose Pretest x Treatment `perm_solomon()` or
+  `equivalence_solomon()` tested; the results of both name that contrast
+  in `sensitization_contrast`.
 * **Output that changes.** The print of every fit with `y_pre`, and of
   its summary, gains the line or block above; `check_solomon_missing()`,
   `marginal_solomon()`, and `report_solomon()` gain the parts above.
@@ -378,8 +380,11 @@
   handling and now has the class `solomonR_missing_pretest_warning`.
 * **One such participant, or separation.** With exactly one, the
   indicator fits that participant exactly: the treatment contrasts equal
-  those of `"drop"`, and under HC3 the pretest effects have no standard
-  error, by the rule of #173, with a warning that names the indicator.
+  those of `"drop"` (but for a negative-binomial fit, which estimates
+  theta again with that participant in the model, and for the unadjusted
+  Pretest x Treatment of #143, whose model has no indicator), and under
+  HC3 the pretest effects have no standard error, by the rule of #173,
+  with a warning that names the indicator.
   Under CR2, to which that rule does not apply, they keep one, which
   leaves out the variance of that participant's posttest; the help and
   the print say so.

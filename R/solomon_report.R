@@ -540,7 +540,8 @@
   sc <- fit$sensitization_check
   # Pretest x Treatment adjusted and unadjusted for the pretest (issue
   # #143).
-  sensitization <- .report_sensitization_sentences(sc, fit$conf_level, digits, md)
+  sensitization <- .report_sensitization_sentences(sc, fit$conf_level, digits, md,
+                                                   dropped = .n_dropped_for_pretest(fit))
   list(
     method = method,
     results = c(
@@ -770,7 +771,7 @@
   sc <- fit$sensitization_check
   sensitization <- .report_sensitization_sentences(sc, fit$conf_level, digits, md, function(r) {
     paste("for", .comparison_clause(r$comparison, w[r$comparison, ]))
-  }, adjust = fit$adjust)
+  }, adjust = fit$adjust, dropped = .n_dropped_for_pretest(fit))
   added <- c(sensitization,
              if (!separated) .ngroup_center_sentences(fit, digits, md),
              .attrition_sentences(.fit_attrition(fit), is.finite(.null_na(fit$pretest_mean)),
@@ -2307,7 +2308,7 @@
     } else {
       sprintf("at occasion %s", r$occasion)
     }
-  })
+  }, dropped = .n_dropped_for_pretest(fit))
   results <- c(results, sensitization,
                .mmrm_center_sentences(fit, digits, md),
                .attrition_sentences(.mmrm_attrition(fit), is.finite(.null_na(fit$pretest_mean)),
@@ -2688,8 +2689,10 @@
 #'   `TRUE` or `FALSE` for whether the sensitization analysis was
 #'   pre-specified; `plan`, the [analysis_plan_solomon()] result the study
 #'   registered, which sets `prespecified` from the plan's confirmatory
-#'   contrasts (the report stops when the plan's `sensitization_contrast` is
-#'   not that of the fit); `measurement`, one description of the measurement
+#'   contrasts (the report of a fit of [fit_solomon_glm()], or of a test of
+#'   its Pretest x Treatment by [perm_solomon()] or [equivalence_solomon()],
+#'   stops when the plan's `sensitization_contrast` is not that of the
+#'   fit); `measurement`, one description of the measurement
 #'   procedure or one per group; and `assignment`, `"random"` or
 #'   `"nonrandom"`. For a design with k treatments, `randomized` (and
 #'   `measurement`, when given per group) has one entry for each of the
@@ -2814,9 +2817,10 @@ report_solomon <- function(fit, design = NULL, digits = 2, format = c("text", "m
 # Stop when the plan's primary Pretest x Treatment is not the fit's: a report
 # would otherwise say that the analysis followed the plan (issue #143). A
 # plan names it when it has `sensitization_contrast` and a pretest, and a
-# fit of fit_solomon_glm(), or a result of a function that tests its
-# contrast, holds it. fit_solomon_mmrm() has no such choice: its report
-# gives both contrasts, and the adjusted one fills its table.
+# fit of fit_solomon_glm() holds it, as does a test of that contrast by
+# perm_solomon() or equivalence_solomon(). fit_solomon_mmrm() has no such
+# choice: its report gives both contrasts, and the adjusted one fills its
+# table; so does that of marginal_solomon(), with the standardized one.
 .check_planned_sensitization <- function(plan, fit) {
   planned <- plan$settings$sensitization_contrast
   used <- if (inherits(fit, c("solomon_glm", "solomon_ngroup"))) {

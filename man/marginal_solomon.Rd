@@ -134,8 +134,9 @@ number whose kept participants all had the same outcome
 \code{"standardized"} and \code{"unadjusted"} in \code{analysis}, in the columns of
 an effects table), \code{missing} (whether an outcome is missing), \code{arms}
 and \code{tests} (the selection diagnostic of the fit's
-\code{sensitization_check}), \code{unpretested_complete}, \code{covariates}, and
-\code{contrast} (those of the fit's \code{sensitization_check}), \code{method} (\code{"delta"}, that of the unadjusted
+\code{sensitization_check}), \code{unpretested_complete}, \code{covariates},
+\code{exposure}, \code{family}, and \code{contrast} (those of the fit's
+\code{sensitization_check}), \code{method} (\code{"delta"}, that of the unadjusted
 rows), and \code{failed} (whether the fit without the pretest failed, in
 which case those rows are \code{NA}); absent otherwise, and for fits made
 before it existed. Outside the stable interface (see
@@ -237,6 +238,10 @@ contrasts, with delta-method standard errors from the fit without the
 pretest and the covariates, beside the standardized ones, whatever
 \code{method} is. For a fit with covariates, the unadjusted Pretest x Treatment
 of \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} is another contrast, because its model keeps them.
+So it is for a negative-binomial fit with an exposure: the rates that
+model estimates need not equal the observed ones, because it weights
+participants with different exposures otherwise. (The rates of a Poisson
+or quasi-Poisson fit without covariates equal them.)
 For a fit with \code{sensitization_contrast = "unadjusted"}, the unadjusted
 contrast is the one named as primary, and \code{effects} still gives the
 standardized one; the print and \code{\link[=report_solomon]{report_solomon()}} say so. The reporting guidance asks for unadjusted and adjusted
@@ -247,7 +252,10 @@ treatment changes who drops out the standardized Pretest x Treatment
 carries the unpretested contrast's selection, and the unadjusted one is
 protected when both pretest conditions of each arm lose the same kinds
 of participants; see "Pretest x Treatment when posttests are missing"
-in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. Both contrasts are marginal, so they compare
+in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. When the fit dropped participants without a
+pretest, the unadjusted contrasts also assume that these would have had
+the same mean outcome as the others of their pretested group. Both
+contrasts are marginal, so they compare
 like with like on every scale (Daniel et al., 2021). When outcomes are
 missing, the print adds what each compares and the selection shifts of
 the pretested arms. No bias of the standardized contrasts is given on

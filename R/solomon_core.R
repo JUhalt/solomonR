@@ -1078,8 +1078,13 @@ stouffer_solomon <- function(p) {
 #' the difference of the two treatment effects beside it in the table, or of
 #' the pretest effects at the center, all of which stay adjusted for the
 #' pretest. The print gives the pretest effects of the model without the
-#' pretest, whose difference it is; without covariates they are the raw
-#' pretest effects, differences of posttest means. [perm_solomon()],
+#' pretest, whose difference it is. Without covariates they are the raw
+#' pretest effects: differences of posttest means on the identity link, and,
+#' on the log link, log ratios of the means or, with an exposure, of the
+#' rates. Those rates are the observed ones in a Poisson or quasi-Poisson
+#' fit; a fit of another family, such as the negative binomial, weights
+#' participants with different exposures otherwise, and the rates it
+#' estimates need not equal the observed ones. [perm_solomon()],
 #' [equivalence_solomon()], and [plot_sensitization()] then use the
 #' unadjusted contrast and name it, and [report_solomon()] says that it,
 #' and with several treatments the omnibus test of Pretest x Condition,
@@ -1303,8 +1308,13 @@ stouffer_solomon <- function(p) {
 #' of 1. The treatment contrasts then equal those of `"drop"` exactly
 #' (except Pretest x Treatment with `sensitization_contrast =
 #' "unadjusted"`, whose model has no indicator and uses that participant's
-#' posttest), and each pretest effect differs from that of `"drop"` by m times that
-#' participant's residual from the `"drop"` fit. Under HC3 the rule of "HC3
+#' posttest), and each pretest effect differs from that of `"drop"` by m times the
+#' difference, on the scale of the link, between that participant's
+#' posttest and what the `"drop"` fit predicts for them at the center; on
+#' the identity link that is their residual. A negative-binomial fit is the
+#' exception: it estimates theta again with that participant in the model,
+#' so its treatment contrasts need not equal those of `"drop"`, nor its
+#' pretest effects differ by exactly that much. Under HC3 the rule of "HC3
 #' at leverage 1" then gives the pretest effects no standard error, and the
 #' classed warning `solomonR_hc3_leverage_warning` names the indicator as
 #' the cause; `robust = "none"` gives one. Under `robust = "CR2"` that rule
@@ -1338,7 +1348,8 @@ stouffer_solomon <- function(p) {
 #' pretest, under either handling, the print gives their number, the
 #' pretest effects with them kept and dropped and the difference, their
 #' mean posttest beside that of the participants with a pretest, and the
-#' arm check. [report_solomon()] gives the pretest effects under the other
+#' arm check. Under `"drop"` it also gives the number of those who lack a
+#' covariate as well. [report_solomon()] gives the pretest effects under the other
 #' handling in a sentence, and `missing_pretest_sensitivity` returns them. A
 #' pretested participant who also lacks the posttest, a covariate, or the
 #' exposure is in neither model. If some of these participants never took
@@ -3303,6 +3314,9 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
 #'     permutation in the order drawn (one per allocation when every
 #'     allocation was used): `NA` for a permutation left out, `Inf` for an
 #'     infinite statistic.
+#'   - `sensitization_contrast`: for Pretest x Treatment of a fit with a
+#'     pretest, which contrast was tested, `"adjusted"` or `"unadjusted"`
+#'     (issue #143); absent otherwise.
 #'
 #'   The result tests one contrast and gives no interval, so it has no
 #'   effects table; see [solomon_output].
@@ -3441,6 +3455,12 @@ perm_solomon <- function(
     out$sensitization_contrast <- "unadjusted"
     return(out)
   }
+  # Otherwise the result of a fit with a pretest names the adjusted one, as
+  # that of equivalence_solomon() does, so that report_solomon() can compare
+  # it with a plan's.
+  sensitization_contrast <- if (identical(contrast, "Pretest x Treatment")) {
+    fit$sensitization_check$contrast
+  }
 
   # The Pretest x Treatment contrast on a noncollapsible link (issue #114).
   .warn_link_scale(fit, contrast)
@@ -3456,7 +3476,9 @@ perm_solomon <- function(
   }
 
   if (!is.null(fit$cluster)) {
-    return(.perm_solomon_cluster(fit, contrast, reps, return_dist, statistic))
+    out <- .perm_solomon_cluster(fit, contrast, reps, return_dist, statistic)
+    out$sensitization_contrast <- sensitization_contrast
+    return(out)
   }
 
   # The model is refitted with the numeric covariates standardized and the
@@ -3736,6 +3758,7 @@ perm_solomon <- function(
     # that are not NA.
     out$z_perm <- z_perm
   }
+  out$sensitization_contrast <- sensitization_contrast
 
   class(out) <- "solomon_perm"
 

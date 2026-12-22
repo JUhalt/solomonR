@@ -155,8 +155,10 @@
 # that assumes. Those fits drop such participants; the handling of
 # fit_solomon_glm(missing_pretest = "indicator") waits for an amendment to
 # the protocol of each (issues #57 and #82). `of` is the number excluded
-# in all, when some were excluded for another reason.
-.excluded_pretest_lines <- function(n, of = n) {
+# in all, when some were excluded for another reason. `unadjusted` says
+# that the result gives the unadjusted Pretest x Treatment too, as
+# fit_solomon_mmrm() does (issue #143): its model leaves them out as well.
+.excluded_pretest_lines <- function(n, of = n, unadjusted = FALSE) {
   who <- if (of > n) {
     sprintf("%d of them %s pretested with no pretest score.", n, if (n == 1L) "is" else "are")
   } else if (n == 1L) {
@@ -164,11 +166,14 @@
   } else {
     "Pretested participants with no pretest score."
   }
-  strwrap(paste(
-    who, "Excluding them assumes, for the pretest effects, that in each pretested group",
-    "they would have had the same mean posttest as those with a pretest; when their loss",
-    "relates to baseline, the pretest effects are biased. See \"Pretested participants",
-    "without a pretest\" in ?fit_solomon_glm."
+  strwrap(paste0(
+    who, " Excluding them assumes, for the pretest effects",
+    if (unadjusted) " and the unadjusted Pretest x Treatment", ", that in each pretested group ",
+    "they would have had the same mean posttest as those with a pretest; when their loss ",
+    "relates to baseline, the pretest effects are biased",
+    if (unadjusted) {
+      ", and so is the unadjusted Pretest x Treatment when it does so differently in the two arms"
+    }, ". See \"Pretested participants without a pretest\" in ?fit_solomon_glm."
   ), width = 78, indent = 2, exdent = 2)
 }
 
@@ -580,6 +585,11 @@
     missing_pretest_sensitivity = NULL,
     missing_pretest_arm_check = fit$missing_pretest_arm_check
   )
+  # Those who lack a covariate as well (issue #193), whom "drop" leaves out
+  # for the missing pretest too, so that the print can count them.
+  if (length(fit$missing_pretest_covariate_rows)) {
+    out$missing_pretest_covariate_rows <- fit$missing_pretest_covariate_rows
+  }
   if (!isTRUE(sum(fit$n_missing_pretest) > 0L) || !other_handling) return(out)
   used <- effects[effects$contrast %in% .solomon_pretest_order, c("scale", "contrast", "estimate")]
   other <- rep(NA_real_, nrow(used))

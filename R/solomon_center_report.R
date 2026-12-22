@@ -343,6 +343,17 @@
   unadjusted <- !marginal && .unadjusted_primary(x)
   counts <- .series_and(sprintf("%d in the %s condition", n[n > 0L], names(n)[n > 0L]))
   share <- .pct(x$missing_pretest_share)
+  # Those who lack a covariate as well, whom neither handling keeps (issue
+  # #193), and the contrasts beside the pretest effects that leaving
+  # participants out bears on, as in the printed block.
+  both <- .n_dropped_for_pretest(x) - if (kept) 0L else k
+  beside <- if (marginal && !is.null(x$sensitization_check)) {
+    " and for the contrasts unadjusted for the pretest"
+  } else if (unadjusted) {
+    " and for the unadjusted Pretest x Treatment interaction"
+  } else {
+    ""
+  }
   handled <- if (kept) {
     sprintf(paste0(
       "Of the pretested participants analyzed, %d (%s) had %s but no pretest score (%s). ",
@@ -364,11 +375,11 @@
   } else {
     sprintf(paste0(
       "Pretested participants who had %s but no pretest score were excluded from the model ",
-      "(%d: %s). For the pretest effects%s, that assumes that, within each pretested ",
+      "(%d: %s%s). For the pretest effects%s, that assumes that, within each pretested ",
       "condition, they would have had the same mean %s as the participants with a pretest ",
       "score."
     ), outcome, k, counts,
-    if (unadjusted) " and for the unadjusted Pretest x Treatment interaction" else "",
+    if (both > 0L) sprintf("; and %d who also lacked a covariate", both) else "", beside,
     if (marginal) "outcome" else "posttest")
   }
   other <- if (!is.null(other_text)) {
@@ -377,7 +388,10 @@
               if (k == 1L) "this participant" else "these participants", other_text)
     } else {
       sprintf(paste0("With %s kept by the missing-indicator method (Groenwold et al., 2012), ",
-                     "%s."), if (k == 1L) "this participant" else "them", other_text)
+                     "%s."), if (both > 0L) {
+                       if (k == 1L) "the one who lacked only the pretest" else
+                         sprintf("the %d who lacked only the pretest", k)
+                     } else if (k == 1L) "this participant" else "them", other_text)
     }
   }
   separation <- if (!is.null(s) && !identical(s$separation, 0L)) {
@@ -406,12 +420,26 @@
     }
   }
   single <- if (k == 1L && kept && !marginal && is.null(separation)) {
+    # Theta of a negative-binomial fit is estimated again with them in the
+    # model, as the printed block says.
+    theta <- !is.null(x$family) && .is_negbin(x$family)
     paste0(
-      "With one such participant, the indicator fitted that participant exactly, so the ",
-      "treatment contrasts equal those of the analysis that excludes the participant",
-      if (unadjusted) {
-        paste0(", except the Pretest x Treatment interaction, whose model has no indicator and ",
-               "used that participant's posttest")
+      "With one such participant, the indicator fitted that participant exactly, ",
+      if (theta) {
+        paste0("but theta was estimated again with that participant in the model, so the ",
+               "treatment contrasts need not equal those of the analysis that excludes the ",
+               "participant",
+               if (unadjusted) {
+                 paste0("; the model of the Pretest x Treatment interaction has no indicator and ",
+                        "used that participant's posttest")
+               })
+      } else {
+        paste0("so the treatment contrasts equal those of the analysis that excludes the ",
+               "participant",
+               if (unadjusted) {
+                 paste0(", except the Pretest x Treatment interaction, whose model has no ",
+                        "indicator and used that participant's posttest")
+               })
       }, ".",
       if (identical(x$robust, "HC3")) {
         " The pretest effects then have no HC3 standard error."

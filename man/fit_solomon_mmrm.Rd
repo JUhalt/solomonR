@@ -240,7 +240,10 @@ selection by arm. And with intermittent loss, I_t is approximate: in
 an unpretested arm a missing first posttest is reached only through the
 later posttests, and only as far as they are missing at random given
 them. The print also gives the participants without any posttest by
-group, by treatment arm, and by pretest condition. As in
+group, by treatment arm, and by pretest condition. When pretested
+participants without a pretest are excluded, both models leave them
+out, so the unadjusted contrast also assumes that they would have had
+the same mean posttests as the others of their pretested group. As in
 \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, no shift and no I_t are given, rather than a
 misleading 0, when no pretested participant without any posttest is in
 the data while a posttest is missing at some occasion, or when every

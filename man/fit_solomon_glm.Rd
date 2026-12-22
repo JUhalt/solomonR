@@ -824,8 +824,13 @@ data (European Medicines Agency, 2015, secs. 6.1 and 7.1; Moher et al.,
 the difference of the two treatment effects beside it in the table, or of
 the pretest effects at the center, all of which stay adjusted for the
 pretest. The print gives the pretest effects of the model without the
-pretest, whose difference it is; without covariates they are the raw
-pretest effects, differences of posttest means. \code{\link[=perm_solomon]{perm_solomon()}},
+pretest, whose difference it is. Without covariates they are the raw
+pretest effects: differences of posttest means on the identity link, and,
+on the log link, log ratios of the means or, with an exposure, of the
+rates. Those rates are the observed ones in a Poisson or quasi-Poisson
+fit; a fit of another family, such as the negative binomial, weights
+participants with different exposures otherwise, and the rates it
+estimates need not equal the observed ones. \code{\link[=perm_solomon]{perm_solomon()}},
 \code{\link[=equivalence_solomon]{equivalence_solomon()}}, and \code{\link[=plot_sensitization]{plot_sensitization()}} then use the
 unadjusted contrast and name it, and \code{\link[=report_solomon]{report_solomon()}} says that it,
 and with several treatments the omnibus test of Pretest x Condition,
@@ -1052,8 +1057,13 @@ stack the means by cluster; the validation study does not cover them.
 participant, the indicator fits that participant exactly, at a leverage
 of 1. The treatment contrasts then equal those of \code{"drop"} exactly
 (except Pretest x Treatment with \code{sensitization_contrast = "unadjusted"}, whose model has no indicator and uses that participant's
-posttest), and each pretest effect differs from that of \code{"drop"} by m times that
-participant's residual from the \code{"drop"} fit. Under HC3 the rule of "HC3
+posttest), and each pretest effect differs from that of \code{"drop"} by m times the
+difference, on the scale of the link, between that participant's
+posttest and what the \code{"drop"} fit predicts for them at the center; on
+the identity link that is their residual. A negative-binomial fit is the
+exception: it estimates theta again with that participant in the model,
+so its treatment contrasts need not equal those of \code{"drop"}, nor its
+pretest effects differ by exactly that much. Under HC3 the rule of "HC3
 at leverage 1" then gives the pretest effects no standard error, and the
 classed warning \code{solomonR_hc3_leverage_warning} names the indicator as
 the cause; \code{robust = "none"} gives one. Under \code{robust = "CR2"} that rule
@@ -1087,7 +1097,8 @@ value of the indicator.
 pretest, under either handling, the print gives their number, the
 pretest effects with them kept and dropped and the difference, their
 mean posttest beside that of the participants with a pretest, and the
-arm check. \code{\link[=report_solomon]{report_solomon()}} gives the pretest effects under the other
+arm check. Under \code{"drop"} it also gives the number of those who lack a
+covariate as well. \code{\link[=report_solomon]{report_solomon()}} gives the pretest effects under the other
 handling in a sentence, and \code{missing_pretest_sensitivity} returns them. A
 pretested participant who also lacks the posttest, a covariate, or the
 exposure is in neither model. If some of these participants never took

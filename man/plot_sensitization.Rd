@@ -72,8 +72,8 @@ participants the fit analyzed. Their difference of differences is that
 contrast, and the caption says so. That model has no pretest and no
 indicator, so what is said above of the pretest center and of
 participants without a pretest does not apply to this figure, and
-without covariates its means are the observed means of the participants
-analyzed. The hollow points are also those participants' means.
+without covariates or an exposure its means are the observed means of the
+participants analyzed. The hollow points are also those participants' means.
 
 Intervals for the adjusted means use the covariance matrix and reference
 distribution of the model whose means are drawn:

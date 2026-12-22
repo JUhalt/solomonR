@@ -100,20 +100,63 @@
 # assume, from `sensitization_check` (`sc`). The unpretested groups' losses
 # cannot be checked against a pretest, so the data cannot tell which
 # assumption holds. When no unpretested participant was lost, random
-# assignment gives the adjusted test its assumption, if the data hold
-# everyone randomized, as .no_loss_text() says of the pretest effects.
-# `lead` joins the first form to the statement; `tests` names the two, and
-# `lost` what a participant lacks, for marginal_solomon().
-.which_holds <- function(sc, lead = ". The", tests = c("adjusted test its", "unadjusted test"),
-                         lost = "a posttest") {
+# assignment balances the unpretested groups, if the data hold everyone
+# randomized, as .no_loss_text() says of the pretest effects; what the
+# adjusted test assumes of the pretested groups' losses remains (see "Which
+# test is right" in ?fit_solomon_glm). `lead` joins the first form to the
+# statement; `tests` names the two, `also` begins the clause on the first,
+# and `lost` is what a participant lacks, for marginal_solomon().
+.which_holds <- function(sc, lead = ". The", tests = c("adjusted test", "unadjusted test"),
+                         also = "it also assumes", lost = "a posttest") {
   if (!isTRUE(sc$unpretested_complete)) {
     return(paste(lead, "data cannot tell which holds (Campbell, 1957, p. 305)."))
   }
   sprintf(paste(
     ". No unpretested participant in the data lacks %s: if the data hold everyone",
-    "randomized to those groups, random assignment gives the %s assumption, and that of the",
-    "%s holds only if the pretested groups' losses were unrelated to baseline."
-  ), lost, tests[1], tests[2])
+    "randomized to those groups, random assignment gives the %s that balance; %s that the",
+    "pretested groups' losses depended at most on the pretest and the arm, and the",
+    "assumption of the %s holds only if those losses were unrelated to baseline."
+  ), lost, tests[1], also, tests[2])
+}
+
+# How many pretested participants with a posttest a fit, its summary, or a
+# marginal_solomon() result leaves out for a missing pretest: under
+# missing_pretest = "drop", those who lack only the pretest and those who
+# lack a covariate as well (issue #193), whom the warning on missing
+# pretests counts too; for fit_solomon_mmrm(), which always leaves them
+# out, those with a posttest at some occasion. They are out of the
+# unadjusted Pretest x Treatment as well, which has no pretest to account
+# for their absence.
+.n_dropped_for_pretest <- function(x) {
+  if (inherits(x, "solomon_mmrm")) {
+    g <- x$sensitization_check$groups
+    g <- g[g$pretested == 1L, , drop = FALSE]
+    return(sum(g$n - g$analyzed - g$posttest_missing))
+  }
+  if (!identical(x$missing_pretest, "drop")) return(0L)
+  sum(x$n_missing_pretest) + length(x$missing_pretest_covariate_rows)
+}
+
+# What the unadjusted contrast assumes of those `n` participants, as a
+# clause that follows its other assumption; "" when there is none.
+# `outcome` words the posttest.
+.dropped_assumption <- function(n, outcome = "posttest") {
+  if (n == 0L) return("")
+  one <- n == 1L
+  sprintf(paste0(", and that the %s dropped for a missing pretest would have had the same mean ",
+                 "%s as the others of %s pretested group"),
+          if (one) "participant" else paste(n, "participants"), outcome,
+          if (one) "that" else "their")
+}
+
+# Whether the rates of the model without the pretest are the observed ones
+# (events over exposure), from `sensitization_check` (`sc`): with an
+# exposure, the score equations of a Poisson or quasi-Poisson fit without
+# covariates give each group's observed rate, and those of the other
+# families weight participants with different exposures otherwise. TRUE
+# without an exposure, where each group's mean is the observed one.
+.observed_rates <- function(sc) {
+  !isTRUE(sc$exposure) || sc$family %in% c("poisson", "quasipoisson")
 }
 
 # The words of the reason why an interval for I is not given, for a row
@@ -744,10 +787,11 @@
 # says for the two pretest centers (issue #135). On the logit link, where
 # the two estimate different quantities, the sentence says so. `phrase`
 # gives, for a row of the estimates, the phrase that places it ("for A
-# relative to Control", "at occasion 2"), or NULL. character(0) without
-# `sc`.
+# relative to Control", "at occasion 2"), or NULL; `dropped` is the number
+# left out for a missing pretest (.n_dropped_for_pretest()). character(0)
+# without `sc`.
 .report_sensitization_sentences <- function(sc, level, digits, md, phrase = function(r) NULL,
-                                            adjust = "none") {
+                                            adjust = "none", dropped = 0L) {
   if (is.null(sc)) return(character(0))
   if (!is.null(sc$link) && !sc$link %in% c("identity", "log")) {
     if (identical(sc$link, "logit")) {
@@ -823,7 +867,9 @@
                       "adjusted test assumes that the unpretested groups' completers are balanced",
                       "on baseline, and the unadjusted test that both pretest conditions lost the",
                       paste0("same kinds of participants within each arm",
-                             .which_holds(sc, lead = ", and the"))))
+                             .dropped_assumption(dropped),
+                             .which_holds(sc, lead = if (dropped > 0L) "; the" else
+                               ", and the"))))
     }
   }
   text

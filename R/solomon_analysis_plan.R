@@ -164,8 +164,9 @@
 #'   [fit_solomon_glm()]; see "Pretest x Treatment when posttests are
 #'   missing" there. The plan writes the fit's call with it and states the
 #'   item described under "Which Pretest x Treatment is primary".
-#'   [report_solomon()] stops when the plan and the fit name different
-#'   contrasts.
+#'   [report_solomon()] stops when the plan and the fit, or the fit whose
+#'   Pretest x Treatment [perm_solomon()] or [equivalence_solomon()] tested,
+#'   name different contrasts.
 #'
 #' @return An object of class `solomon_analysis_plan`, a list with:
 #'   - `text`: the lines of the plan, in Markdown.

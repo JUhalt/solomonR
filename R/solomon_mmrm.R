@@ -321,7 +321,10 @@
 #'   an unpretested arm a missing first posttest is reached only through the
 #'   later posttests, and only as far as they are missing at random given
 #'   them. The print also gives the participants without any posttest by
-#'   group, by treatment arm, and by pretest condition. As in
+#'   group, by treatment arm, and by pretest condition. When pretested
+#'   participants without a pretest are excluded, both models leave them
+#'   out, so the unadjusted contrast also assumes that they would have had
+#'   the same mean posttests as the others of their pretested group. As in
 #'   [fit_solomon_glm()], no shift and no I_t are given, rather than a
 #'   misleading 0, when no pretested participant without any posttest is in
 #'   the data while a posttest is missing at some occasion, or when every
@@ -944,7 +947,8 @@ print.solomon_mmrm <- function(x, digits = 3, ...) {
   }
   if (x$excluded > 0L) {
     cat("Excluded participants: ", x$excluded, "\n", sep = "")
-    cat(.excluded_pretest_lines(x$excluded), sep = "\n")
+    cat(.excluded_pretest_lines(x$excluded, unadjusted = !is.null(x$sensitization_check)),
+        sep = "\n")
   }
   cat("\nObserved posttests by group and occasion:\n")
   print(x$observed)
@@ -1275,8 +1279,11 @@ print.solomon_mmrm <- function(x, digits = 3, ...) {
       "counts %s SD of attrition bias as high."
     ), .series_and(parts), format(.wwc_attrition_bias))
   }
-  closing <- if (is.null(sc$bias_reason)) "The unadjusted test assumes that;" else
-    "The unadjusted test assumes that both pretest conditions lost alike within each arm;"
+  closing <- paste0(
+    if (is.null(sc$bias_reason)) "The unadjusted test assumes that" else
+      "The unadjusted test assumes that both pretest conditions lost alike within each arm",
+    .dropped_assumption(.n_dropped_for_pretest(x)), ";"
+  )
   c(lines, losses, wrap(explain), wrap(shift_text), wrap(bias_text), wrap(paste(
     closing, "the adjusted test assumes the unpretested groups' completers are balanced on",
     paste0("baseline", .which_holds(sc)), "See ?check_solomon_missing."

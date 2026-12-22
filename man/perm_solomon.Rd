@@ -87,6 +87,9 @@ clustered fits.
 permutation in the order drawn (one per allocation when every
 allocation was used): \code{NA} for a permutation left out, \code{Inf} for an
 infinite statistic.
+\item \code{sensitization_contrast}: for Pretest x Treatment of a fit with a
+pretest, which contrast was tested, \code{"adjusted"} or \code{"unadjusted"}
+(issue #143); absent otherwise.
 }
 
 The result tests one contrast and gives no interval, so it has no
