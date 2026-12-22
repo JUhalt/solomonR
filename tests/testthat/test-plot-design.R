@@ -137,7 +137,7 @@ test_that("the group summaries take one line when the design has ten or more gro
   d$y[d$condition == "T2" & d$pretested == 0][-1] <- NA
   sparse <- summary_layer(plot_solomon_design(y, condition, pretested, control = "Control", data = d))
   expect_match(sparse$text[sparse$row == "Group 7: unpretested, T2"],
-               "^n = 5; posttest mean [0-9.]+ \\(sparse\\)$")
+               "^n = 5; 1 posttest; mean [0-9.]+ \\(sparse\\)$")
 })
 
 
@@ -173,4 +173,213 @@ test_that("incomplete or miscoded inputs are refused", {
     with(solomon_example, plot_solomon_design(y_post, treat * 2, pretested)),
     "treat"
   )
+})
+
+
+# ---- Rows D1 to D3, U6, and U7 of issue #198 -----------------------------------
+
+one_line <- function(text) gsub("\\s+", " ", text)
+
+# The notes under the symbols, by step and group.
+notes_of <- function(p) {
+  d <- p$data[order(p$data$group), ]
+  split(d$note, d$step)
+}
+
+# 16 classes of 8, four in each group.
+design_clusters <- function() {
+  withr::with_seed(1980340, {
+    d <- expand.grid(i = 1:8, class = 1:16)
+    d$treat <- as.integer(d$class %% 2 == 0)
+    d$pretested <- as.integer(d$class <= 8)
+    d$score <- round(stats::rnorm(nrow(d), 50, 8), 1)
+    d$pass <- as.integer(d$score > 51)
+    d
+  })
+}
+
+
+test_that("each group's n and the n of its mean are given (row D1)", {
+
+  d <- solomon_example
+  d$age <- withr::with_seed(1980341, round(stats::rnorm(nrow(d), 40, 8)))
+  d$y_post[c(1, 2, 31, 70)] <- NA
+  d$y_pre[c(2, 3, 32)] <- NA
+  d$age[c(5, 90)] <- NA
+  for (handling in c("drop", "indicator")) {
+    fit <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = age,
+                                            missing_pretest = handling, data = d))
+    p <- plot_solomon_design(fit)
+    s <- summary_layer(p)
+    # report_solomon()'s counts, which are in the order of the groups.
+    analyzed <- as.integer(.report_parts(fit, 2L, FALSE)$cells)
+    expect_identical(s$n_observed, analyzed)
+    expect_identical(s$n, rep(30L, 4))
+    expect_identical(sub("\n.*", "", s$text),
+                     c(sprintf("n = 30; %d analyzed", analyzed[1:3]), "n = 30"))
+    used <- !is.na(d$y_post) & !is.na(d$age) &
+      (handling == "indicator" | d$pretested == 0 | !is.na(d$y_pre))
+    g1 <- d$treat == 1 & d$pretested == 1 & used
+    expect_equal(s$mean[1], mean(d$y_post[g1]))
+    # The pretested participants with a pretest, under their O.
+    expect_identical(notes_of(p)$Pretest, c("28 of 30", "29 of 30", "", ""))
+    expect_match(one_line(p$labels$caption), "Not analyzed by the model: 4 without a posttest",
+                 fixed = TRUE)
+    expect_identical(grepl("pretested without a pretest", p$labels$caption), handling == "drop")
+  }
+
+  # Data have no model: the posttests are counted.
+  p <- plot_solomon_design(y_post, treat, pretested, data = d)
+  s <- summary_layer(p)
+  expect_identical(sub("\n.*", "", s$text),
+                   c("n = 30; 28 posttests", "n = 30; 29 posttests", "n = 30; 29 posttests", "n = 30"))
+  expect_match(p$labels$caption, "Not in the means: 4 without a posttest.", fixed = TRUE)
+  expect_identical(unique(p$data$note), "")
+
+  # The numbers of the record: mai2020.
+  fit <- fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
+                         control = "Control", data = mai2020)
+  s <- summary_layer(plot_solomon_design(fit))
+  expect_identical(s$n, c(35L, 33L, 50L, 31L, 27L, 35L))
+  expect_identical(s$n_observed, c(24L, 23L, 27L, 22L, 15L, 22L))
+})
+
+
+test_that("the figures of the data show the same counts and means (row U1)", {
+
+  d <- mai2020
+  d$pre_behavior[c(2, 9, 40)] <- NA
+  fits <- list(
+    suppressWarnings(fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
+                                     control = "Control", data = d)),
+    suppressWarnings(fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
+                                     control = "Control", data = d,
+                                     missing_pretest = "indicator")),
+    with(solomon_example, fit_solomon_ml(y_post, treat, pretested, y_pre)),
+    fit_solomon_glm(y_post, treat, pretested, y_pre, data = solomon_example)
+  )
+  for (fit in fits) {
+    cells <- .solomon_cell_table(fit)
+    design <- summary_layer(plot_solomon_design(fit))
+    means <- plot_solomon_means(fit)$data
+    means <- means[match(paste(cells$treat, cells$pretested), paste(means$treat, means$pretested)), ]
+    change <- plot_solomon_change(fit)$data
+    change <- change[change$time == "Posttest", ]
+    expect_identical(as.integer(.report_parts(fit, 2L, FALSE)$cells), cells$n_analyzed)
+    for (n in list(design$n_observed, means$n, change$n)) {
+      expect_identical(as.integer(n), cells$n_analyzed)
+    }
+    for (n in list(design$n, means$n_data, change$n_data)) expect_identical(n, cells$n)
+    for (m in list(design$mean, means$mean, change$mean)) expect_equal(m, cells$mean)
+  }
+
+  # plot_solomon(), from data, agrees with them.
+  d <- solomon_example
+  d$y_post[c(1, 40, 41)] <- NA
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  base <- suppressWarnings(plot_solomon(d$y_post, d$treat, d$pretested))
+  means <- plot_solomon_means(y_post, treat, pretested, data = d)$data
+  at <- match(paste(base$treat, base$pretested), paste(means$treat, means$pretested))
+  for (v in c("n", "mean", "lo", "hi")) expect_equal(base[[v]], means[[v]][at])
+})
+
+
+test_that("clusters are counted, and R says when they were assigned (row D2)", {
+
+  d <- design_clusters()
+  p <- plot_solomon_design(score, treat, pretested, data = d, cluster = class)
+  s <- summary_layer(p)
+  expect_identical(sub("\n.*", "", s$text), rep("4 clusters, n = 32", 4))
+  expect_identical(notes_of(p)$Randomized, rep("(clusters)", 4))
+  expect_match(one_line(p$labels$caption), "R (clusters): whole clusters were assigned",
+               fixed = TRUE)
+  fit <- fit_solomon_glm(score, treat, pretested, robust = "CR2", cluster = class, data = d)
+  expect_equal(summary_layer(plot_solomon_design(fit)), s)
+
+  # Some not analyzed.
+  d$score[1:3] <- NA
+  s <- summary_layer(plot_solomon_design(score, treat, pretested, data = d, cluster = class))
+  expect_match(s$text[2], "^4 clusters, n = 32\n29 posttests, mean [0-9.]+$")
+
+  # Participants assigned within clusters: the clusters were not assigned.
+  d <- design_clusters()
+  d$class <- rep(1:8, 16)
+  within <- plot_solomon_design(score, treat, pretested, data = d, cluster = class)
+  expect_identical(unique(within$data$note), "")
+  expect_match(one_line(within$labels$caption), "clusters were not what was assigned", fixed = TRUE)
+
+  # Eight groups or more have no room for a note; the caption says it.
+  m <- expand.grid(i = 1:12, condition = c("Control", paste0("T", 1:3)), pretested = c(1, 0),
+                   stringsAsFactors = FALSE)
+  m$y <- seq_len(nrow(m))
+  m$class <- paste(m$condition, m$pretested, m$i %% 3)
+  eight <- plot_solomon_design(y, condition, pretested, control = "Control", data = m,
+                               cluster = class)
+  expect_identical(unique(eight$data$note), "")
+  expect_match(eight$labels$caption, "^R: whole clusters were assigned")
+})
+
+
+test_that("a 0/1 outcome is given as a proportion with its counts (row D3)", {
+
+  d <- kvalem1996[rep(seq_len(nrow(kvalem1996)), kvalem1996$n), c("treat", "pretested")]
+  d$used <- unlist(lapply(seq_len(nrow(kvalem1996)), function(i) {
+    rep(1:0, c(kvalem1996$events[i], kvalem1996$n[i] - kvalem1996$events[i]))
+  }))
+  fit <- fit_solomon_glm(used, treat, pretested, family = stats::binomial(), data = d)
+  s <- summary_layer(plot_solomon_design(fit))
+  expect_identical(s$text[1], "n = 73\nproportion .70 (51/73)")
+  for (i in 1:4) {
+    row <- kvalem1996[kvalem1996$treat == c(1, 0, 1, 0)[i] &
+                        kvalem1996$pretested == c(1, 1, 0, 0)[i], ]
+    expect_match(s$text[i], sprintf("(%d/%d)", row$events, row$n), fixed = TRUE)
+  }
+  expect_equal(summary_layer(plot_solomon_design(used, treat, pretested, data = d)), s)
+})
+
+
+test_that("other results and long data are refused with the reason (row D3)", {
+
+  summary_fit <- with(steyn2005, solomon_from_summary(
+    n = n, mean = mean, sd = sd, treat = condition, pretested = pretested, control = "Control"
+  ))
+  expect_error(plot_solomon_design(summary_fit), "solomon_from_summary()", fixed = TRUE,
+               class = "solomonR_figure_fit_error")
+  classic <- with(solomon_example, fit_solomon_classic(y_post, treat, pretested, y_pre))
+  expect_error(plot_solomon_design(classic), "class \"solomon_classic\"", fixed = TRUE,
+               class = "solomonR_figure_fit_error")
+  long <- rbind(solomon_example, solomon_example)
+  long$id <- rep(seq_len(nrow(solomon_example)), 2)
+  expect_error(plot_solomon_design(y_post, treat, pretested, data = long, id = id),
+               class = "solomonR_long_data_error")
+})
+
+
+test_that("long names give way to the key's marks in designs of ten groups or more", {
+
+  long <- c("Relapse prevention, weekly", "Goal setting with a coach", "Role play", "Leaflet")
+  p <- plot_solomon_design(treatments = long)
+  labels <- ggplot2::ggplot_build(p)$layout$panel_params[[1]]$y$get_labels()
+  expect_identical(rev(labels)[c(1, 2, 5, 6)],
+                   c("Group 1: pretested, X1", "Group 2: pretested, X2",
+                     "Group 5: pretested, control", "Group 6: unpretested, X1"))
+  # The plot's data keep the names.
+  expect_true("Group 1: pretested, Relapse prevention, weekly" %in% levels(p$data$row))
+})
+
+
+test_that("the alternative text gives every row and its numbers (row U6)", {
+
+  fit <- fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
+                         control = "Control", data = mai2020)
+  alt <- ggplot2::get_alt_text(plot_solomon_design(fit))
+  s <- summary_layer(plot_solomon_design(fit))
+  for (i in seq_len(nrow(s))) {
+    expect_match(alt, as.character(s$row[i]), fixed = TRUE)
+    expect_match(alt, gsub("\n", "; ", s$text[i], fixed = TRUE), fixed = TRUE)
+  }
+  expect_match(alt, "The groups have 27 to 50 participants each.", fixed = TRUE)
+  alt <- ggplot2::get_alt_text(plot_solomon_design())
+  expect_match(alt, "Group 3: unpretested, treatment: R, none, X, O.", fixed = TRUE)
 })

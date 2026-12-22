@@ -12,7 +12,9 @@ plot_solomon_design(
   control = NULL,
   treatments = NULL,
   data = NULL,
-  x = deprecated()
+  x = deprecated(),
+  cluster = NULL,
+  id = NULL
 )
 }
 \arguments{
@@ -26,8 +28,10 @@ character vector of conditions, with the control named by \code{control}.}
 \item{pretested}{Pretest indicator coded 0 = unpretested and 1 = pretested,
 when \code{y_post} is given.}
 
-\item{fit}{Optional fit from \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, used instead of
-\code{y_post}, \code{treat}, and \code{pretested}.}
+\item{fit}{Optional fit from \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} or \code{\link[=fit_solomon_ml]{fit_solomon_ml()}},
+used instead of \code{y_post}, \code{treat}, and \code{pretested}. Other results do not
+hold the participants and are refused with an error of class
+\code{solomonR_figure_fit_error}.}
 
 \item{control}{The control condition, when \code{treat} is a factor or
 character vector. With \code{treatments}, an optional label for the control
@@ -42,6 +46,12 @@ are looked up in it first, as bare column names (\code{y_post = post}) or as
 strings (\code{y_post = "post"}).}
 
 \item{x}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{y_post} or \code{fit}.}
+
+\item{cluster}{Optional cluster identifiers, one for each row. A fit brings
+its own.}
+
+\item{id}{Optional participant identifiers, one for each row, used only to
+refuse data in which a participant has several rows.}
 }
 \value{
 A ggplot object. The rows are drawn at the positions 1, 2, and so
@@ -49,7 +59,9 @@ on, from the bottom, on a continuous y scale labeled with the groups.
 In the plot's data, \code{row} is a factor of the group labels whose levels
 run from the bottom row to the top, so \code{as.integer(row)} is a group's
 position. A layer added by group label maps \code{y} to that position, for
-example \code{y = match(label, levels(p$data$row))} for a plot \code{p}.
+example \code{y = match(label, levels(p$data$row))} for a plot \code{p}. Its
+alternative text, which \code{\link[ggplot2:get_alt_text]{ggplot2::get_alt_text()}} returns, gives every
+row in words, with its numbers.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#stable}{\figure{lifecycle-stable.svg}{options: alt='[Stable]'}}}{\strong{[Stable]}}
@@ -62,12 +74,37 @@ part of the experiment rather than missing data.
 \details{
 Called with no data, the function draws the generic schematic used for
 teaching. Given data or a fitted model, it labels each group with its size
-and posttest mean. Groups with no participants, or with fewer than two
-observed posttest scores, are flagged, using the same rule as
-\code{\link[=validate_solomon]{validate_solomon()}}. Each row of the data is counted as one
-participant: the function cannot tell rows that repeat a participant
-(long data, with one row per occasion) from different participants, so
-give one row per participant (issue #198).
+and posttest mean, or, for an outcome scored 0/1, with the proportion and
+its counts, as in "proportion .70 (51/73)". Groups with no participants, or
+with fewer than two observed posttest scores, are flagged, using the same
+rule as \code{\link[=validate_solomon]{validate_solomon()}}.
+}
+\section{Who is counted}{
+
+Each group's label gives the participants in the data and, where some of
+them are not in the mean, how many are: "n = 35; 24 analyzed". Trial
+reports are asked for both numbers in each group (Hopewell et al., 2025;
+Schulz et al., 2010). For data, those in the mean have a posttest ("24
+posttests"); for a fit, they are the participants the model analyzed, the
+counts of \code{\link[=report_solomon]{report_solomon()}}, and the caption gives the reasons for the
+others. When some pretested participants have no pretest score, the number
+who have one stands under the pretest O of each pretested group ("30 of
+35").
+
+With \code{cluster}, or a fit made with \code{cluster}, the label gives the number of
+clusters too, "6 clusters, n = 60", as reports of cluster randomized trials
+should (Campbell et al., 2012), and R (clusters) says that whole clusters
+were assigned, which the function reads from the data: no cluster has
+participants in two groups. In designs with eight groups or more, whose
+rows are low, the caption says what the notes under the symbols would.
+
+Each row of the data is counted as one participant. The function cannot
+tell rows that repeat a participant (long data, with one row per occasion)
+from different participants without \code{id}; with it, such data are refused
+with an error of class \code{solomonR_long_data_error}.
+}
+
+\section{Layout}{
 
 The key and the caption are broken into lines for a figure at least 7
 inches wide. The group sizes and means are given the width they need
@@ -76,6 +113,7 @@ figure, also when a theme is added to the returned plot. With up to eight
 groups, each group's size and mean are set on two lines; with ten or
 more, whose rows are shorter, on one.
 }
+
 \section{Designs with several treatments}{
 
 A Solomon N-group design crosses k treatments and a control with
@@ -83,7 +121,9 @@ pretesting, giving 2(k + 1) groups: six for two treatments and eight for
 three (Steyn, 2009). The rows run in the order solomonR uses for these
 designs: the pretested treatment groups, the pretested control group, then
 the unpretested groups in the same order. With two or more treatments, X1,
-X2, and so on mark the treatments, and the subtitle gives the key.
+X2, and so on mark the treatments, and the subtitle gives the key. Long
+condition names are set on two lines; with ten groups or more, the rows
+have the marks of the key ("Group 1: pretested, X1") in their place.
 
 To draw such a design, give a fit from \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} with several
 treatments, or data with \code{treat} as a factor or character vector of
@@ -96,6 +136,11 @@ without data, give \code{treatments}: the number of treatments
 plot_solomon_design()
 plot_solomon_design(y_post, treat, pretested, data = solomon_example)
 
+# From a fit: how many participants the model analyzed.
+fit <- fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
+                       control = "Control", data = mai2020)
+plot_solomon_design(fit)
+
 # A six-group design: two treatments and a control.
 plot_solomon_design(treatments = 2)
 plot_solomon_design(post_behavior, condition, pretested,
@@ -106,6 +151,22 @@ plot_solomon_design(post_behavior, condition, pretested,
 Campbell, D. T., & Stanley, J. C. (1966). \emph{Experimental and
 quasi-experimental designs for research}. Rand McNally. (Original work
 published 1963)
+
+Campbell, M. K., Piaggio, G., Elbourne, D. R., Altman, D. G., & CONSORT
+Group. (2012). Consort 2010 statement: Extension to cluster randomised
+trials. \emph{BMJ, 345}, Article e5661. https://doi.org/10.1136/bmj.e5661
+
+Hopewell, S., Chan, A.-W., Collins, G. S., Hróbjartsson, A., Moher, D.,
+Schulz, K. F., Tunn, R., Aggarwal, R., Berkwits, M., Berlin, J. A.,
+Bhandari, N., Butcher, N. J., Campbell, M. K., Chidebe, R. C. W.,
+Elbourne, D., Farmer, A., Fergusson, D. A., Golub, R. M., Goodman, S. N.,
+. . . Boutron, I. (2025). CONSORT 2025 explanation and elaboration:
+Updated guideline for reporting randomised trials. \emph{BMJ, 389}, Article
+e081124. https://doi.org/10.1136/bmj-2024-081124
+
+Schulz, K. F., Altman, D. G., Moher, D., & CONSORT Group. (2010). CONSORT
+2010 statement: Updated guidelines for reporting parallel group randomised
+trials. \emph{BMJ, 340}, Article c332. https://doi.org/10.1136/bmj.c332
 
 Solomon, R. L. (1949). An extension of control group design. \emph{Psychological
 Bulletin, 46}(2), 137–150. https://doi.org/10.1037/h0062958

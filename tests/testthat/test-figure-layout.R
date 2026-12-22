@@ -153,16 +153,28 @@ test_that("plot_classic_flow() fits its arrows to the panel its caption leaves",
 
 test_that("the plot_solomon_change() caption and legend fit the figure", {
 
-  four <- with(solomon_example, plot_solomon_change(y_post, treat, pretested, y_pre))
+  # The figure of the means has a legend; that of the participants, whose
+  # panels name the groups, is in test-plot-change.R.
+  four <- with(solomon_example, plot_solomon_change(y_post, treat, pretested, y_pre,
+                                                    show_individuals = FALSE))
   d <- solomon_example
   d$y_pre[which(d$pretested == 1)[1:3]] <- NA
-  missing <- with(d, plot_solomon_change(y_post, treat, pretested, y_pre))
+  missing <- with(d, plot_solomon_change(y_post, treat, pretested, y_pre,
+                                         show_individuals = FALSE))
   six <- plot_solomon_change(post_behavior, condition, pretested, pre_behavior,
-                             control = "Control", data = mai2020)
+                             control = "Control", data = mai2020, show_individuals = FALSE)
+  long <- c(RP = "Relapse prevention with weekly calls", GS = "Goal setting with a coach",
+            Control = "Waitlist control")
+  named <- mai2020
+  named$condition <- long[as.character(named$condition)]
+  named <- plot_solomon_change(post_behavior, condition, pretested, pre_behavior,
+                               control = "Waitlist control", data = named,
+                               show_individuals = FALSE)
 
   # classic-solomon.Rmd, and the reference examples.
   for (case in list(list(four, c(7, 4.5)), list(missing, c(7, 4.5)),
-                    list(four, pkgdown_size), list(six, pkgdown_size))) {
+                    list(four, pkgdown_size), list(six, pkgdown_size),
+                    list(named, c(7, 4.5)))) {
     expect_figure_text_fits(case[[1]], case[[2]])
     room <- legend_room(case[[1]], case[[2]])
     expect_lte(room[["legend"]] * font_allowance, room[["room"]])
@@ -182,8 +194,14 @@ test_that("the plot_solomon_design() key and caption fit the figure", {
   expect_figure_text_fits(plot_solomon_design(), c(pkgdown_size[1], 3.5))
   expect_figure_text_fits(plot_solomon_design(treatments = 2), c(7, 4.2))
 
-  # The reference examples, and figures with flagged groups.
+  # The reference examples, figures with flagged groups, and a fit, whose
+  # caption gives the reasons for those not analyzed.
+  gaps <- solomon_example
+  gaps$y_post[1:4] <- NA
+  gaps$y_pre[4:9] <- NA
   figures <- list(
+    plot_solomon_design(suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre,
+                                                         data = gaps))),
     plot_solomon_design(), data_figure, plot_solomon_design(treatments = 2),
     plot_solomon_design(post_behavior, condition, pretested, control = "Control", data = mai2020),
     plot_solomon_design(y_post, treat, pretested, data = sparse),
@@ -213,7 +231,10 @@ test_that("plot_solomon_design() sets aside the width of the group sizes and mea
     list(four, pkgdown_size),
     list(plot_solomon_design(post_behavior, condition, pretested, control = "Control",
                              data = mai2020), pkgdown_size),
-    list(k_treatment_design(3), pkgdown_size)
+    list(k_treatment_design(3), pkgdown_size),
+    # Two numbers for each group: "n = 35; 24 posttests".
+    list(plot_solomon_design(post_behavior, condition, pretested, control = "Control",
+                             data = mai2020), c(7, 4.5))
   )
   for (case in cases) {
     layout <- design_layout(case[[1]], case[[2]])
