@@ -880,9 +880,16 @@ the design statement of \code{\link[=report_solomon]{report_solomon()}} give the
 out assumes that whether a covariate is missing does not depend on the
 posttest, given the other variables of the model; it may depend on the
 covariate's own value (Groenwold et al., 2012, p. 1266; Carpenter &
-Smuk, 2021, Table 2). The warning, the print, the report, and
-\code{n_missing_covariate} name the groups as the design statement does: in
-a four-group design "pretested treatment", "pretested control",
+Smuk, 2021, Table 2). It also assumes that the model is right in every
+group. The model gives a covariate one slope, but one that is correlated
+with the pretest needs a smaller or larger slope in the pretested groups,
+whose model has the pretest, than in the unpretested groups. That does no
+harm when the covariate is missing in the same way in every group. When it
+is not, Pretest x Treatment and the other contrasts can be biased, even if
+the covariate explains all of the missingness (a simulation; issue #193).
+
+The warning, the print, the report, and \code{n_missing_covariate} name the
+groups as the design statement does: in a four-group design "pretested treatment", "pretested control",
 "unpretested treatment", and "unpretested control", whatever the
 conditions are called; with several treatments, by the conditions.
 
