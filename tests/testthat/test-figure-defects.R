@@ -505,3 +505,24 @@ test_that("the analysis figures of the vignettes use the alt text made from thei
   }
   expect_gte(checked, 7L)
 })
+
+test_that("the study template passes on the alt text of its tipping-point figure (U6)", {
+  # test-analysis-plan.R renders it as it stands, without missing posttests and
+  # so without this figure. A few offsets and imputations are enough here.
+  skip_on_cran()
+  skip_if_not_installed("rmarkdown")
+  skip_if_not(rmarkdown::pandoc_available())
+  dir <- withr::local_tempdir()
+  path <- file.path(dir, "study.Rmd")
+  rmarkdown::draft(path, template = "solomon-study", package = "solomonR", edit = FALSE)
+  lines <- readLines(path, encoding = "UTF-8")
+  data <- grep("^d <- solomon_example", lines)
+  call <- grep("groups = plan$settings$tipping_groups, seed = 1", lines, fixed = TRUE)
+  expect_true(length(data) == 1L && length(call) == 1L)
+  lines[data] <- "d <- solomon_example; d$y_post[c(3, 40, 75, 100)] <- NA"
+  lines[call] <- sub("seed = 1", "deltas = c(-5, 5), m = 5, seed = 1", lines[call], fixed = TRUE)
+  writeLines(enc2utf8(lines), path, useBytes = TRUE)
+  out <- rmarkdown::render(path, quiet = TRUE, envir = new.env())
+  html <- paste(readLines(out, warn = FALSE, encoding = "UTF-8"), collapse = " ")
+  expect_match(html, "alt=\"Line plot of the pooled estimate of ATE (avg over pretest)", fixed = TRUE)
+})
