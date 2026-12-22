@@ -171,7 +171,13 @@ shown to have been equivalent (Campbell & Stanley, 1963/1966, pp. 12,
 25). Solomon's three-group design (\code{\link[=fit_solomon_1949]{fit_solomon_1949()}}) has one
 unpretested group and so no such comparison; its report says instead
 that the pretest mean inferred for Control Group II assumes an
-equivalence of the groups that cannot be checked.
+equivalence of the groups that cannot be checked. When a posttest is
+missing and the Pretest x Treatment adjusted and unadjusted for the
+pretest disagree (see "Which test is right" in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}), the
+report says that the data cannot tell which test's assumption holds, even
+when every unpretested participant has a posttest: a comparison of groups
+without a pretest is open to selection bias and remains suspect without
+random assignment (Campbell, 1957, p. 305).
 
 The report of a \code{\link[=baseline_solomon]{baseline_solomon()}} comparison gives the t test of the
 pretest difference only when the comparison was made with \code{assignment = "nonrandom"}; that help page gives the reason. If \code{design$assignment} is
@@ -200,6 +206,10 @@ Rao, S. M. (2018). Journal article reporting standards for quantitative
 research in psychology: The APA Publications and Communications Board task
 force report. \emph{American Psychologist, 73}(1), 3–25.
 https://doi.org/10.1037/amp0000191
+
+Campbell, D. T. (1957). Factors relevant to the validity of experiments in
+social settings. \emph{Psychological Bulletin, 54}(4), 297–312.
+https://doi.org/10.1037/h0040950
 
 Campbell, D. T., & Stanley, J. C. (1966). \emph{Experimental and
 quasi-experimental designs for research}. Rand McNally. (Original work

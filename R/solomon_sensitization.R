@@ -110,11 +110,15 @@
 # two, `also` begins the clause on the first, and `lost` is what a
 # participant lacks, for marginal_solomon(), whose unadjusted contrasts,
 # those of the observed proportions or rates, adjust for no covariate
-# (`unadjusted_given = FALSE`).
+# (`unadjusted_given = FALSE`). For a design that report_solomon() is told
+# was not randomized (`assignment`), complete unpretested groups say
+# nothing of their balance: a comparison of groups without a pretest is
+# open to selection bias, and without random assignment it remains suspect
+# (Campbell, 1957, p. 305).
 .which_holds <- function(sc, lead = ". The", tests = c("adjusted test", "unadjusted test"),
                          also = "it also assumes", lost = "a posttest",
                          unadjusted_given = TRUE) {
-  if (!isTRUE(sc$unpretested_complete)) {
+  if (!isTRUE(sc$unpretested_complete) || identical(sc$assignment, "nonrandom")) {
     return(paste(lead, "data cannot tell which holds (Campbell, 1957, p. 305)."))
   }
   given <- c(if (length(sc$covariates)) paste("the", .covariate_word(sc)),
@@ -800,6 +804,16 @@
 # relative to Control", "at occasion 2"), or NULL; `dropped` is the number
 # left out for a missing pretest (.n_dropped_for_pretest()). character(0)
 # without `sc`.
+#
+# Without random assignment (`sc$assignment`, which report_solomon() sets
+# from `design$assignment`), equal losses do not make the two pretest
+# conditions of an arm alike, because they can have differed from the
+# start. With m_tp the mean baseline of the completers of arm t and pretest
+# condition p, and an outcome that rises by g per unit of baseline, the
+# unadjusted contrast is off by
+#   g [(m_T1 - m_T0) - (m_C1 - m_C0)],
+# which is 0 when the completers of both conditions of each arm are alike
+# on baseline. Random assignment reduces that to equal losses.
 .report_sensitization_sentences <- function(sc, level, digits, md, phrase = function(r) NULL,
                                             adjust = "none", dropped = 0L) {
   if (is.null(sc)) return(character(0))
@@ -871,13 +885,17 @@
         where <- phrase(adjusted[i, ])
         paste0("the Pretest x Treatment interaction", if (!is.null(where)) paste0(" ", where) else "")
       }, "")
+      alike <- if (identical(sc$assignment, "nonrandom")) {
+        "that, within each arm, the completers of both pretest conditions are alike on baseline"
+      } else {
+        "that both pretest conditions lost the same kinds of participants within each arm"
+      }
       text <- c(text, .disagreement_report(names, kind, level, what = "adjustment for the pretest",
                                            both = "with and without it"),
                 paste("No verdict on pretest sensitization follows from either test alone: the",
                       "adjusted test assumes that the unpretested groups' completers are balanced",
-                      "on baseline, and the unadjusted test that both pretest conditions lost the",
-                      paste0("same kinds of participants within each arm",
-                             .dropped_assumption(dropped),
+                      "on baseline, and the unadjusted test",
+                      paste0(alike, .dropped_assumption(dropped),
                              .which_holds(sc, lead = if (dropped > 0L) "; the" else
                                ", and the"))))
     }

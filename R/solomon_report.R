@@ -2686,7 +2686,13 @@
 #' 25). Solomon's three-group design ([fit_solomon_1949()]) has one
 #' unpretested group and so no such comparison; its report says instead
 #' that the pretest mean inferred for Control Group II assumes an
-#' equivalence of the groups that cannot be checked.
+#' equivalence of the groups that cannot be checked. When a posttest is
+#' missing and the Pretest x Treatment adjusted and unadjusted for the
+#' pretest disagree (see "Which test is right" in [fit_solomon_glm()]), the
+#' report says that the data cannot tell which test's assumption holds, even
+#' when every unpretested participant has a posttest: a comparison of groups
+#' without a pretest is open to selection bias and remains suspect without
+#' random assignment (Campbell, 1957, p. 305).
 #'
 #' The report of a [baseline_solomon()] comparison gives the t test of the
 #' pretest difference only when the comparison was made with `assignment =
@@ -2746,6 +2752,10 @@
 #' research in psychology: The APA Publications and Communications Board task
 #' force report. *American Psychologist, 73*(1), 3–25.
 #' https://doi.org/10.1037/amp0000191
+#'
+#' Campbell, D. T. (1957). Factors relevant to the validity of experiments in
+#' social settings. *Psychological Bulletin, 54*(4), 297–312.
+#' https://doi.org/10.1037/h0040950
 #'
 #' Campbell, D. T., & Stanley, J. C. (1966). *Experimental and
 #' quasi-experimental designs for research*. Rand McNally. (Original work
@@ -2816,8 +2826,13 @@ report_solomon <- function(fit, design = NULL, digits = 2, format = c("text", "m
     # A baseline comparison records the assignment too (issue #192).
     fit$assignment <- .baseline_assignment(fit, design$assignment)
   }
-  parts <- .report_parts(fit, digits, md)
   nonrandom <- identical(design$assignment, "nonrandom")
+  if (nonrandom && !is.null(fit$sensitization_check)) {
+    # What the adjusted and the unadjusted Pretest x Treatment assume depends
+    # on the assignment (issue #143; .report_sensitization_sentences()).
+    fit$sensitization_check$assignment <- "nonrandom"
+  }
+  parts <- .report_parts(fit, digits, md)
   if (nonrandom) {
     # Without random assignment, contrasts are differences between groups,
     # not treatment effects.

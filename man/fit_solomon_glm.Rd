@@ -874,14 +874,17 @@ clustered interval has not been validated.
 
 \strong{Which test is right.} The adjusted Pretest x Treatment is unbiased
 when the pretested participants' loss depends at most on the pretest and
-the arm, and the unpretested groups' completers are balanced on baseline
-between the arms. The unadjusted one is unbiased when both pretest
-conditions of each arm lost the same kinds of participants, whatever
-drives the loss; under the design's full null that holds by
-randomization. The data cannot tell which holds, because the unpretested
-groups' losses cannot be checked against baseline (Campbell, 1957, p.
-305), and equal loss rates do not show that the same kinds of
-participants were lost (Bell et al., 2013, p. 1). The adjusted test is
+the arm, and on the covariates and the exposure when the model has them,
+and the unpretested groups' completers are balanced on baseline between
+the arms. The unadjusted one is unbiased when both pretest conditions of
+each arm lost the same kinds of participants, whatever drives the loss;
+under the design's full null that holds by randomization. Without random
+assignment, equal losses are not enough; it is unbiased when the
+completers of both pretest conditions of each arm are alike on baseline.
+The data cannot tell which holds, because the unpretested groups' losses
+cannot be checked against baseline (Campbell, 1957, p. 305), and equal
+loss rates do not show that the same kinds of participants were lost
+(Bell et al., 2013, p. 1). The adjusted test is
 the more precise: with equal cell sizes and complete data, its variance
 is about 1 - r^2 / 2 times the unadjusted one's, for a pretest-posttest
 correlation r (about 0.875 at r = .5). Covariates recorded in all four

@@ -20,16 +20,16 @@
   says which estimate fills the Pretest x Treatment row of `effects`,
   and is fixed before the data are seen. The default, `"adjusted"`, is
   the released behavior: every element that an existing call returned
-  is unchanged (but for the bug fix of `marginal_solomon()` with a given
-  theta, below), as a fixture made by the previous code checks on a
-  battery of fits (four groups and several treatments, every family,
-  covariance, and pretest center, both values of `missing_pretest`,
-  `marginal_solomon()`, and `fit_solomon_mmrm()`). `"unadjusted"` is
-  allowed on the identity and log links; on the logit link it is an
-  error that points to `marginal_solomon()`. With it, the omnibus test
-  of Pretest x Condition of a design with several treatments,
-  `perm_solomon()`, `equivalence_solomon()`, and `plot_sensitization()`
-  use the unadjusted contrast and name it.
+  is unchanged (but for the standard errors with a given theta that
+  development versions had wrong, below), as a fixture made by the
+  previous code checks on a battery of fits (four groups and several
+  treatments, every family, covariance, and pretest center, both values
+  of `missing_pretest`, `marginal_solomon()`, and `fit_solomon_mmrm()`).
+  `"unadjusted"` is allowed on the identity and log links; on the logit
+  link it is an error that points to `marginal_solomon()`. With it, the
+  omnibus test of Pretest x Condition of a design with several
+  treatments, `perm_solomon()`, `equivalence_solomon()`, and
+  `plot_sensitization()` use the unadjusted contrast and name it.
 * **The gap and what explains it.** When a posttest is missing, the
   print adds, for the linear model, the gap between the two contrasts,
   which equals -b times the completers' pretest difference between the
@@ -85,7 +85,11 @@
   With `sensitization_contrast = "unadjusted"`, it says that the
   Pretest x Treatment it reports first comes from the model without the
   pretest, as does, with several treatments, the omnibus test of
-  Pretest x Condition.
+  Pretest x Condition. With `design$assignment = "nonrandom"`, it says
+  that the data cannot tell which test's assumption holds, even when every
+  unpretested participant has a posttest, and that the unadjusted test
+  assumes that, within each arm, the completers of both pretest conditions
+  are alike on baseline.
 * **`analysis_plan_solomon()`** gains `sensitization_contrast` and an
   item that names the primary contrast and its assumption, recommends
   the unadjusted contrast when the treatment may change who stays (the
@@ -124,17 +128,24 @@
     none of them has a posttest.
   - The notes that point to `marginal_solomon()` do so only for the fits
     it takes.
-* **Standard errors of `marginal_solomon()` with a given theta (bug
-  fix).** For a fit with `family = MASS::negative.binomial(theta)` and a
-  pretest or a numeric covariate, `marginal_solomon()` took its standard
-  errors, and the intervals and p-values that follow from them, from a
-  model whose theta was estimated again. They now come from the model with
-  the theta given, and change; in the example checked by hand they had
-  been up to 8% too small. The pretest effects under the other handling of
-  a missing pretest, which `marginal_solomon()` gives in
-  `missing_pretest_sensitivity`, had the same error, in the estimates too.
-  The contrasts themselves, the results of `fit_solomon_glm()`, and those
-  of `family = "negative_binomial"`, which estimates theta, are as before.
+* **Standard errors with a given theta (an error of development versions
+  only).** For a fit with `family = MASS::negative.binomial(theta)` and a
+  pretest or a numeric covariate, development versions took some results
+  from a model whose theta was estimated again, not from the one with the
+  theta given: the standard errors of `marginal_solomon()`, with the
+  intervals and p-values that follow from them; its pretest effects under
+  the other handling of a missing pretest, estimates included
+  (`missing_pretest_sensitivity`); and, under HC3 with a participant at
+  leverage 1, such as the only pretested participant kept without a
+  pretest, the standard errors and intervals that `plot_sensitization()`
+  draws. The standard errors were too small or too large, depending on the
+  data and the theta given. All of these now keep that theta. The errors
+  came in after the 0.8.2 release, with the standardized covariates
+  (#137), the rule for leverage 1 (#173), and `missing_pretest` (#142), so
+  no result of 0.8.2 or earlier changes for this reason. The contrasts of
+  `marginal_solomon()`, the means that the figure draws, the results of
+  `fit_solomon_glm()`, and those of `family = "negative_binomial"`, which
+  estimates theta, are as before.
 
 ## No significance test of a baseline difference after random assignment (#192)
 

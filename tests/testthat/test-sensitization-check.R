@@ -2586,6 +2586,65 @@ test_that("a theta that was given is kept in every refit, and is not said to be 
                tolerance = 1e-6)
 })
 
+test_that("the default figure keeps a theta that was given when a participant is at leverage 1", {
+  # The one pretested participant kept without a pretest is at leverage 1,
+  # so under HC3 the figure takes its standard errors from the model made
+  # again (.glm_linear_combination()). By hand: glm() with the theta given,
+  # and HC3 over the others, because that participant's residual is 0.
+  by_hand <- function(d, conditions, theta) {
+    d$condition <- factor(d$condition, levels = conditions)
+    d$kept <- as.numeric(d$pretested == 1L & is.na(d$y_pre))
+    d$pre <- ifelse(is.na(d$y_pre), 0, d$y_pre - mean(d$y_pre, na.rm = TRUE))
+    model <- stats::glm(count ~ condition * pretested + pre + kept + z, data = d,
+                        family = MASS::negative.binomial(theta),
+                        control = stats::glm.control(epsilon = 1e-14, maxit = 100))
+    X <- stats::model.matrix(model)
+    h <- stats::hatvalues(model)
+    ok <- h < 1 - 1e-8
+    expect_identical(sum(!ok), 1L)
+    score <- X * stats::residuals(model, "working") * model$weights
+    bread <- summary(model)$cov.unscaled
+    V <- bread %*% crossprod(score[ok, ] / (1 - h[ok])) %*% bread
+    L <- matrix(0, length(conditions), ncol(X), dimnames = list(conditions, colnames(X)))
+    L[, "(Intercept)"] <- 1
+    L[, "z"] <- mean(d$z)
+    for (k in conditions[-1]) L[k, paste0("condition", k)] <- 1
+    data.frame(estimate = drop(L %*% stats::coef(model)),
+               std.error = sqrt(rowSums((L %*% V) * L)))
+  }
+  data <- function(conditions) {
+    d <- text_data(n = 20, seed = 1439110, conditions = conditions)
+    set.seed(1439111)
+    d$count <- stats::rnbinom(nrow(d), mu = exp(0.8 + 0.4 * d$z), size = 1.4)
+    d$y_pre[which(d$pretested == 1L & d$count > 0)[1]] <- NA
+    d
+  }
+  one <- data(c("0", "1"))
+  several <- data(c("C", "A", "B"))
+  for (theta in c(0.3, 5)) {
+    family <- MASS::negative.binomial(theta)
+    fits <- suppressWarnings(list(
+      fit_solomon_glm(count, treat, pretested, y_pre, covariates = "z", family = family,
+                      missing_pretest = "indicator", data = one),
+      fit_solomon_glm(count, condition, pretested, y_pre, covariates = "z", family = family,
+                      missing_pretest = "indicator", control = "C", data = several)
+    ))
+    expected <- list(by_hand(one, c("0", "1"), theta), by_hand(several, c("C", "A", "B"), theta))
+    for (i in 1:2) {
+      expect_length(fits[[i]]$hc3_leverage, 1L)
+      drawn <- as.data.frame(suppressWarnings(plot_sensitization(fits[[i]]))$data)
+      drawn <- drawn[drawn$pretested == 0L, ]
+      drawn <- drawn[match(rownames(expected[[i]]), as.character(drawn$treat)), ]
+      for (column in c("estimate", "std.error")) {
+        expect_equal(drawn[[column]], expected[[i]][[column]], tolerance = 1e-4,
+                     info = paste(column, theta, i))
+      }
+      expect_equal(drawn$conf.high - drawn$estimate,
+                   stats::qnorm(0.975) * expected[[i]]$std.error, tolerance = 1e-4)
+    }
+  }
+})
+
 test_that("a negative-binomial fit with an exposure is not said to give the observed rates", {
   d <- negbin_data(seed = 1439166, exposure = TRUE)
   d$count[in_group(d, 0L, 1L)[1:2]] <- NA
@@ -2805,6 +2864,78 @@ test_that("with complete unpretested groups, the adjusted test still assumes som
   expect_lt(e$conf.high[e$analysis == "adjusted"], -0.1)
 })
 
+test_that("without random assignment, complete unpretested groups are not said to be balanced", {
+  d <- text_data(n = 14, seed = 1439112)
+  d$y_post[which(d$pretested == 1L)[1:4]] <- NA
+  report <- function(fit, ...) {
+    flat(suppressWarnings(report_solomon(fit, design = list(...)))$results)
+  }
+  premises <- paste(
+    "No verdict on pretest sensitization follows from either test alone: the adjusted test assumes",
+    "that the unpretested groups' completers are balanced on baseline, and the unadjusted test that,",
+    "within each arm, the completers of both pretest conditions are alike on baseline")
+  ending <- "data cannot tell which holds (Campbell, 1957, p. 305)."
+  randomized <- "random assignment gives the adjusted test that balance"
+  same_losses <- "that both pretest conditions lost the same kinds of participants within each arm"
+  six <- text_data(n = 10, seed = 1439113, conditions = c("C", "A", "B"))
+  six$y_post[which(six$pretested == 1L)[1:3]] <- NA
+  fits <- list(
+    one = disagreeing(text_fit(d, y_post, covariates = "z")$fit),
+    several = disagreeing(suppressWarnings(fit_solomon_glm(y_post, condition, pretested, y_pre,
+                                                           control = "C", data = six)))
+  )
+  if (requireNamespace("mmrm", quietly = TRUE)) {
+    long <- rbind(transform(d, id = seq_len(nrow(d)), occasion = 1L),
+                  transform(d, id = seq_len(nrow(d)), occasion = 2L, y_post = y_post + z / 2))
+    fits$mixed <- disagreeing(suppressWarnings(
+      fit_solomon_mmrm(y_post, treat, pretested, id, occasion, y_pre, data = long)))
+  }
+  for (name in names(fits)) {
+    fit <- fits[[name]]
+    expect_true(fit$sensitization_check$unpretested_complete)
+    text <- report(fit, assignment = "nonrandom")
+    expect_match(text, paste0(premises, ", and the ", ending), fixed = TRUE, info = name)
+    expect_no_match(text, "random assignment|randomized")
+    expect_no_match(text, same_losses, fixed = TRUE)
+    r <- suppressWarnings(report_solomon(fit, design = list(assignment = "nonrandom")))
+    expect_true(any(startsWith(r$references, "Campbell, D. T. (1957)")))
+    # A randomized design, and one whose assignment is not given, as before.
+    for (text in list(report(fit, assignment = "random"), report(fit))) {
+      expect_match(text, same_losses, fixed = TRUE, info = name)
+      expect_match(text, randomized, fixed = TRUE, info = name)
+    }
+  }
+  # With participants dropped for a missing pretest, whom the unadjusted
+  # test assumes to be like the others.
+  d$y_pre[which(d$pretested == 1L)[5:6]] <- NA
+  dropped <- disagreeing(text_fit(d, y_post)$fit)
+  expect_match(report(dropped, assignment = "nonrandom"), paste0(
+    premises, ", and that the 2 participants dropped for a missing pretest would have had the same ",
+    "mean posttest as the others of their pretested group; the ", ending), fixed = TRUE)
+  # With posttests missing in the unpretested groups as well.
+  d$y_post[which(d$pretested == 0L)[1]] <- NA
+  d$y_pre[d$pretested == 1L & is.na(d$y_pre)] <- 0
+  lost <- disagreeing(text_fit(d, y_post)$fit)
+  expect_match(report(lost, assignment = "nonrandom"), paste0(premises, ", and the ", ending),
+               fixed = TRUE)
+  expect_match(report(lost), paste0(same_losses, ", and the ", ending), fixed = TRUE)
+})
+
+test_that("without random assignment, equal losses do not protect the unadjusted contrast", {
+  # The pretested treated group started 0.5 SD higher. Every group loses
+  # posttests at random, so both pretest conditions of each arm lose the
+  # same kinds of participants, and nothing sensitizes.
+  set.seed(1439114)
+  d <- expand.grid(id = seq_len(3000), pretested = c(1L, 0L), treat = c(1L, 0L))
+  base <- stats::rnorm(nrow(d)) + 0.5 * d$treat * d$pretested
+  d$y_pre <- ifelse(d$pretested == 1L, base, NA)
+  d$y_post <- 0.8 * base + stats::rnorm(nrow(d), sd = 0.6)
+  d$y_post[stats::runif(nrow(d)) < 0.2] <- NA
+  e <- text_fit(d, y_post)$fit$sensitization_check$estimates
+  expect_gt(e$conf.low[e$analysis == "unadjusted"], 0.2)
+  expect_lt(abs(e$estimate[e$analysis == "adjusted"]), 0.1)
+})
+
 test_that("the help pages say what holds for the unadjusted contrast", {
   help_text <- function(topic) {
     path <- test_path("..", "..", "man", paste0(topic, ".Rd"))
@@ -2836,7 +2967,9 @@ test_that("the help pages say what holds for the unadjusted contrast", {
       "and the rates it estimates need not equal the observed ones.",
       "between that participant's posttest and what the \"drop\" fit predicts for them",
       "A fit with family = \"negative_binomial\" is the exception: it estimates theta again",
-      "participant in the model, so its treatment contrasts need not equal those"
+      "participant in the model, so its treatment contrasts need not equal those",
+      "the arm, and on the covariates and the exposure when the model has them, and the",
+      "Without random assignment, equal losses are not enough; it is unbiased when the completers"
     ),
     marginal_solomon = c(
       "so without other covariates the rate ratios of Treatment | pretested",
@@ -2855,7 +2988,8 @@ test_that("the help pages say what holds for the unadjusted contrast", {
     solomon_output = c("so it is not the difference of the two rows below",
                        "added rows: those of the contrasts adjusted and unadjusted"),
     report_solomon = c("a row for each contrast that the report gives beside it",
-                       "stops when the plan's sensitization_contrast is not that of the fit)"),
+                       "stops when the plan's sensitization_contrast is not that of the fit)",
+                       "assumption holds, even when every unpretested participant has a posttest:"),
     check_solomon_missing = "prints with missing_pretest = \"drop\", the default",
     analysis_plan_solomon = c("is not that of an unadjusted Pretest x Treatment",
                               "leaves a place for an analysis of that contrast's own assumption")
