@@ -19,6 +19,10 @@ print.solomon_sem_latent <- function(x, digits = 3, ...) {
   level <- .latent_conf_level(x)
 
   cat("Solomon SEM (latent)\n")
+  # The estimator, as the print of invariance_solomon() shows it (issue
+  # #161).
+  estimator <- .sem_print_estimator(x$settings$estimator, x$fit)
+  if (!is.null(estimator)) cat(sprintf("Estimator: %s\n", estimator))
   freed <- c(x$settings$partial_post, x$settings$partial_pre)
   cat(sprintf("POST measurement invariance: %s%s\n", x$settings$invariance_post,
               if (length(freed)) sprintf(" (partial; freed: %s)", paste(freed, collapse = ", ")) else ""))

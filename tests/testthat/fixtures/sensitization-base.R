@@ -1,18 +1,21 @@
 # Results of the base of the implementing pull request of issue #143
-# (commit 4f9df77, master with pull request #196, the small-sample omnibus
-# tests of #45, and #197), before `sensitization_contrast` and the element
+# (commit f20dc5a, master with pull requests #196, the small-sample omnibus
+# tests of #45, and #200, the participants left out for a missing covariate
+# of #193), before `sensitization_contrast` and the element
 # `sensitization_check` were added, for the test in
 # tests/testthat/test-sensitization-check.R that, with the default
 # `sensitization_contrast = "adjusted"`, every element that the base
 # returned is unchanged. The file was first made from c1df6f8, the head of
 # the pull request of issue #142; it was made again, by the steps below,
 # from 4f9df77, once #45 had changed the omnibus tests that the base
-# returns.
+# returns, and from f20dc5a, once #193 had added three elements to every
+# fit_solomon_glm() fit and warnings where a covariate is missing (nothing
+# else in the results differed between the last two).
 #
 # sensitization-base.rds was made with the package loaded from the source
-# of commit 4f9df77:
+# of commit f20dc5a:
 #
-#   git archive 4f9df77 | tar -x -C <folder>
+#   git archive f20dc5a | tar -x -C <folder>
 #   pkgload::load_all("<folder>")
 #   source("tests/testthat/fixtures/missing-pretest-master.R")
 #   source("tests/testthat/fixtures/sensitization-base.R")

@@ -2514,6 +2514,24 @@ test_that("with covariates near zero, results equal those of master (d446577)", 
         for (s in swaps) if (!is.null(got)) got <- swap(got, s[[1]], s[[2]])
         if (is.null(got)) next
       }
+      if (part == "text") {
+        # Since #193 the print of a fit names the participant whom the
+        # missing age leaves out, which master did silently, in a block of
+        # its own after an empty line. The block is checked and removed, so
+        # that every other line is compared as before.
+        at <- match("Participants left out for a missing covariate", got)
+        if (!is.na(at)) {
+          end <- at
+          while (end < length(got) && grepl("^  ", got[end + 1L])) end <- end + 1L
+          block <- paste(trimws(got[(at + 1L):end]), collapse = " ")
+          expect_match(block, paste(
+            "^1 participant who had a posttest and every other variable of the model was left",
+            "out because a covariate was missing \\(age\\): 1 in the"
+          ), info = info)
+          expect_identical(got[at - 1L], "", info = info)
+          got <- got[-((at - 1L):end)]
+        }
+      }
       if (part %in% c("text", "sentences")) {
         # A difference between a contrast's estimates at the two pretest
         # centers that is zero but for rounding error, that of a rate ratio

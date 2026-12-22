@@ -93,7 +93,9 @@ test_that("the center uses only the pretested participants in the model", {
   d <- solomon_example
   d$age <- seq_len(nrow(d)) %% 7
   d$age[c(2, 5)] <- NA
-  fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = "age", data = d)
+  expect_warning(fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = "age",
+                                        data = d),
+                 class = "solomonR_missing_covariate_warning")
   keep <- !is.na(d$age) & d$pretested == 1
   expect_equal(fit$pretest_mean, mean(d$y_pre[keep]))
   # Without a pretest there is nothing to center.

@@ -236,10 +236,14 @@ test_that("a vector whose names include NA is one covariate, as without names", 
   baseline <- stats::setNames(d$z, ids)
   looked_up <- baseline[replace(ids, 3, "id999")]
   expect_identical(sum(is.na(names(looked_up))), 1L)
-  expect_same_fit(
-    fit_solomon_glm(d$y_post, d$treat, d$pretested, d$y_pre, covariates = looked_up),
-    fit4(d, data.frame(looked_up = unname(looked_up)))
+  # Participant 3 then lacks the covariate, and each fit says so (issue #193).
+  expect_warning(
+    by_lookup <- fit_solomon_glm(d$y_post, d$treat, d$pretested, d$y_pre, covariates = looked_up),
+    class = "solomonR_missing_covariate_warning"
   )
+  expect_warning(ref_lookup <- fit4(d, data.frame(looked_up = unname(looked_up))),
+                 class = "solomonR_missing_covariate_warning")
+  expect_same_fit(by_lookup, ref_lookup)
 
   # A design with several treatments.
   m <- forms_six()

@@ -2351,7 +2351,17 @@ test_that("\"drop\", and fits without a missing pretest, give the results of mas
         if (part == "warnings") {
           # The warning on missing pretests now has a class.
           if (!complete) ref[ref == "simpleWarning"] <- "solomonR_missing_pretest_warning"
-          expect_identical(got, ref, info = info)
+          # Since #193 (the maintainer's decision of 2026-12-21), the
+          # pretested participant of these data who lacks both the pretest
+          # and the covariate (missing_pretest_data()) is named by a warning
+          # of its own, right after the warning on missing pretests; the
+          # other warnings are master's.
+          both <- "solomonR_missing_pretest_covariate_warning"
+          if (!complete && grepl(" age", name)) {
+            expect_identical(which(got == both),
+                             match("solomonR_missing_pretest_warning", got) + 1L, info = info)
+          }
+          expect_identical(got[got != both], ref, info = info)
           next
         }
         if (six && part == "omnibus") {
