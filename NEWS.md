@@ -40,8 +40,7 @@ figures record.
   of `plot_solomon_means()` are cluster-robust (CR2, with Satterthwaite
   degrees of freedom), and so are those of `plot_solomon_change()` for such
   a fit. `plot_solomon_design()` gives the number of clusters in each group,
-  and marks the design as cluster randomized when no cluster has
-  participants in two groups.
+  and writes "R (clusters)" when each cluster is in one group only.
 * **Missing scores are drawn.** `plot_solomon_change()` marks each missing
   pretest and posttest in a band below the scores and counts them in the
   caption, apart from the pretests that are absent by design. Its posttest

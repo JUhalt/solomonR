@@ -146,10 +146,12 @@
 #'
 #' With `cluster`, or a fit made with `cluster`, the label gives the number of
 #' clusters too, "6 clusters, n = 60", as reports of cluster randomized trials
-#' should (Campbell et al., 2012), and R (clusters) says that whole clusters
-#' were assigned, which the function reads from the data: no cluster has
-#' participants in two groups. In designs with eight groups or more, whose
-#' rows are low, the caption says what the notes under the symbols would.
+#' should (Campbell et al., 2012). R (clusters) marks a design in which each
+#' cluster is in one group only. The function takes this to mean that whole
+#' clusters were assigned to the groups; the data cannot show it, because
+#' clusters formed after the participants were assigned, such as therapy
+#' groups, look the same. In designs with eight groups or more, whose rows
+#' are low, the caption says what the notes under the symbols would.
 #'
 #' Each row of the data is counted as one participant. The function cannot
 #' tell rows that repeat a participant (long data, with one row per occasion)
@@ -509,10 +511,11 @@ plot_solomon_design <- function(y_post = NULL, treat = NULL, pretested = NULL,
   note
 }
 
-# Whether whole clusters were assigned to the groups: the clusters are known
-# and none has participants in more than one group. Where one has, the
-# participants were assigned within clusters, and the clusters are not the
-# units of assignment.
+# Whether whole clusters can have been assigned to the groups: the clusters
+# are known and none has participants in more than one group. Where one has,
+# whole clusters were not assigned to the groups, though the treatment alone
+# may have been assigned to clusters. The converse is taken from the data, not
+# shown by them: clusters formed after assignment are nested too.
 .clusters_assigned <- function(people) {
   rows <- people$rows
   if (is.null(rows$cluster)) return(FALSE)
@@ -559,9 +562,9 @@ plot_solomon_design <- function(y_post = NULL, treat = NULL, pretested = NULL,
   if (!is.null(people$rows$cluster)) {
     lines <- c(lines, wrap(if (.clusters_assigned(people)) {
       paste0(if (any(cells$note == "(clusters)")) "R (clusters)" else "R",
-             ": whole clusters were assigned; no cluster has participants in two groups.")
+             ": each cluster is in one group only, as when whole clusters are assigned.")
     } else {
-      "Clusters have participants in more than one group, so clusters were not what was assigned."
+      "Clusters have participants in more than one group: whole clusters were not assigned to the groups."
     }))
   }
   if (length(lines)) paste(lines, collapse = "\n")

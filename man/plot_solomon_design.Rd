@@ -93,10 +93,12 @@ who have one stands under the pretest O of each pretested group ("30 of
 
 With \code{cluster}, or a fit made with \code{cluster}, the label gives the number of
 clusters too, "6 clusters, n = 60", as reports of cluster randomized trials
-should (Campbell et al., 2012), and R (clusters) says that whole clusters
-were assigned, which the function reads from the data: no cluster has
-participants in two groups. In designs with eight groups or more, whose
-rows are low, the caption says what the notes under the symbols would.
+should (Campbell et al., 2012). R (clusters) marks a design in which each
+cluster is in one group only. The function takes this to mean that whole
+clusters were assigned to the groups; the data cannot show it, because
+clusters formed after the participants were assigned, such as therapy
+groups, look the same. In designs with eight groups or more, whose rows
+are low, the caption says what the notes under the symbols would.
 
 Each row of the data is counted as one participant. The function cannot
 tell rows that repeat a participant (long data, with one row per occasion)

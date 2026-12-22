@@ -292,7 +292,7 @@ test_that("clusters are counted, and R says when they were assigned (row D2)", {
   s <- summary_layer(p)
   expect_identical(sub("\n.*", "", s$text), rep("4 clusters, n = 32", 4))
   expect_identical(notes_of(p)$Randomized, rep("(clusters)", 4))
-  expect_match(one_line(p$labels$caption), "R (clusters): whole clusters were assigned",
+  expect_match(one_line(p$labels$caption), "R (clusters): each cluster is in one group only",
                fixed = TRUE)
   fit <- fit_solomon_glm(score, treat, pretested, robust = "CR2", cluster = class, data = d)
   expect_equal(summary_layer(plot_solomon_design(fit)), s)
@@ -307,7 +307,17 @@ test_that("clusters are counted, and R says when they were assigned (row D2)", {
   d$class <- rep(1:8, 16)
   within <- plot_solomon_design(score, treat, pretested, data = d, cluster = class)
   expect_identical(unique(within$data$note), "")
-  expect_match(one_line(within$labels$caption), "clusters were not what was assigned", fixed = TRUE)
+  expect_match(one_line(within$labels$caption), "whole clusters were not assigned to the groups",
+               fixed = TRUE)
+
+  # Clusters assigned to the treatment, with pretesting varied within them: no
+  # note under R, and no claim that the clusters were not assigned at all.
+  d$class <- paste(d$treat, rep(1:4, length.out = nrow(d)))
+  expect_true(all(tapply(d$treat, d$class, function(v) length(unique(v))) == 1L))
+  split <- plot_solomon_design(score, treat, pretested, data = d, cluster = class)
+  expect_identical(unique(split$data$note), "")
+  expect_match(one_line(split$labels$caption),
+               "more than one group: whole clusters were not assigned to the groups", fixed = TRUE)
 
   # Eight groups or more have no room for a note; the caption says it.
   m <- expand.grid(i = 1:12, condition = c("Control", paste0("T", 1:3)), pretested = c(1, 0),
@@ -317,7 +327,7 @@ test_that("clusters are counted, and R says when they were assigned (row D2)", {
   eight <- plot_solomon_design(y, condition, pretested, control = "Control", data = m,
                                cluster = class)
   expect_identical(unique(eight$data$note), "")
-  expect_match(eight$labels$caption, "^R: whole clusters were assigned")
+  expect_match(eight$labels$caption, "^R: each cluster is in one group only")
 })
 
 
