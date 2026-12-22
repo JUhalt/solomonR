@@ -9,22 +9,23 @@
 #'
 #' Each point is a participant, so that the reader sees the scores that a
 #' mean and an interval summarize, as Weissgerber et al. (2015) recommend. In
-#' the experiments of Zhang et al. (2023), researchers shown the participants'
-#' scores with the error bars judged the size of an effect more accurately
-#' than those shown the error bars alone. The points are spread by a fixed
-#' rule, not at random, so the same data give the same figure. The mean, a
-#' diamond, stands at the tick of its condition, beside the points. Under each
-#' group is its n. Colors are those of Okabe and Ito (2008), the control
-#' first; the shape of the points marks the condition too, so that color is
-#' never the only sign. For the means alone, as the figure was drawn before
-#' solomonR 0.9.0, use `show_individuals = FALSE`.
+#' two experiments of Zhang et al. (2023), data scientists and faculty shown
+#' the participants' scores with the error bars judged the size of an effect
+#' more accurately than those shown the error bars alone. The points are
+#' spread by a fixed rule, not at random, so the same data give the same
+#' figure. The mean, a diamond, stands at the tick of its condition, beside
+#' the points. Under each group is its n. Colors are those of Okabe and Ito
+#' (2008), the control first; the shape of the points marks the condition
+#' too, so that color is never the only sign. For the means alone, as the
+#' figure was drawn before solomonR 0.9.0, use `show_individuals = FALSE`.
 #'
 #' Data can be given as columns or as a fit from [fit_solomon_glm()] (one
 #' treatment or several) or `fit_solomon_ml()`. With a fit, the means are the
 #' observed means of the participants the model analyzed, the counts are those
 #' of [report_solomon()], and a participant with a posttest whom the model did
 #' not analyze is drawn as an open point. The caption counts, by reason, those
-#' who were not analyzed.
+#' who were not analyzed. The means of a count model with an exposure are of
+#' the counts as observed, not of rates, and the caption says so.
 #'
 #' @section Intervals:
 #' The intervals are of each mean. They do not test any contrast: two groups
@@ -43,8 +44,12 @@
 #'   the logit scale, so that they stay within 0 and 1. An interval that takes
 #'   the participants of a cluster as independent is usually too narrow.
 #'
-#' A group with one participant, with one cluster, or whose clustered scores
-#' are all alike has no interval, and the caption names it.
+#' Some groups have no interval, and the caption names them with the reason: a
+#' group with one participant (but for a 0/1 outcome without clusters) or one
+#' cluster, a group whose scores are all alike, and, with clusters, a group
+#' whose cluster means are all equal. The estimated standard error of the last
+#' two is 0. Their interval would have no width, though equal means of a few
+#' clusters often arise by chance.
 #'
 #' @section Data the figure can draw:
 #' Each row must be one participant's posttest score. The figure stops with an
@@ -68,7 +73,8 @@
 #' vector of conditions and name the control with `control`. Each panel then
 #' shows the k + 1 conditions, the control first, as with the four-group
 #' design. With more than three conditions the two panels are set one above
-#' the other. Long names are set on several lines.
+#' the other; such a figure is best drawn about 6 inches high. Long names,
+#' and a long name of the outcome, are set on several lines.
 #'
 #' @param y_post Numeric posttest scores, or a 0/1 (or logical) outcome. A fit
 #'   given here is used as `fit`.
@@ -95,7 +101,8 @@
 #' @return A ggplot object. Its `data` element holds the group summaries:
 #'   `n` (the participants in the mean), `mean`, `sd`, `se`, the interval
 #'   limits `lo` and `hi`, `n_data` (the participants in the data),
-#'   `clusters`, and `df`. For a 0/1 outcome, `mean` is the proportion and
+#'   `clusters`, `df`, and `no_interval` (why a group has no interval, or
+#'   `NA`). For a 0/1 outcome, `mean` is the proportion and
 #'   `lo` and `hi` are the Wilson limits. With clusters, `se` is the CR2
 #'   standard error. Its `treat` column is 0/1 for a four-group design and
 #'   holds the condition for a design with several treatments. Its
@@ -168,7 +175,7 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
   if (!is.null(fit)) {
     people <- .fit_participants(fit)
     if (missing(conf_level) && !is.null(fit$conf_level)) conf_level <- fit$conf_level
-    outcome <- .outcome_name(fit$call$y_post)
+    outcome <- .outcome_name(fit$call$y_post, columns = TRUE)
   } else {
     people <- .data_participants(fun, y_post, treat, pretested, control,
                                  cluster = cluster, id = id)
@@ -198,7 +205,7 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
     arm = factor(cells$condition, levels = conditions),
     condition = factor(ifelse(cells$pretested == 1L, "Pretested", "Unpretested"),
                        levels = c("Pretested", "Unpretested")),
-    n_data = cells$n, clusters = agg$clusters, df = agg$df,
+    n_data = cells$n, clusters = agg$clusters, df = agg$df, no_interval = agg$no_interval,
     stringsAsFactors = FALSE
   )
   # The figure of a 0/1 outcome shows its data as counts: a proportion and
@@ -214,12 +221,21 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
     range(c(points$y, agg$mean, agg$lo, agg$hi), na.rm = TRUE)
   span <- if (diff(drawn) > 0) diff(drawn) else 1
   agg$label <- .means_labels(agg, binary, clustered)
-  lines <- max(lengths(strsplit(agg$label, "\n", fixed = TRUE)))
-  floor <- drawn[1] - span * (0.06 + (if (stacked) 0.15 else 0.075) * lines)
-  # Room for each condition's name, in inches: the width of the panels of a
-  # figure 7 inches wide over the conditions. With many of them the names
-  # are short pieces, whose widths vary more, so an eighth is kept free.
-  room <- (if (stacked) 5.25 else 2.9) / length(conditions)
+  subtitle <- .wrap_figure_text(
+    c(sprintf("%s%% confidence intervals of each %s; they do not test any contrast;",
+              format(100 * conf_level), if (binary) "proportion" else "mean"),
+      "see plot_solomon_effects()"),
+    .figure_note_size
+  )
+  caption <- .wrap_figure_text(
+    .means_caption(people, cells, agg, points, binary, clustered), .figure_caption_size
+  )
+  layout <- .means_layout(
+    conditions, agg$label, subtitle, caption, stacked, outcome,
+    axis = paste("Posttest",
+                 if (binary) "proportion" else if (is.null(points)) "mean" else "score")
+  )
+  below <- span * layout$below
 
   p <- ggplot2::ggplot(agg, ggplot2::aes(x = arm, y = mean))
   if (!is.null(points)) {
@@ -236,13 +252,13 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
     ggplot2::geom_errorbar(ggplot2::aes(ymin = lo, ymax = hi), width = 0.1,
                            linewidth = 0.6, na.rm = TRUE) +
     ggplot2::geom_point(shape = 18, size = 3.4) +
-    ggplot2::geom_text(ggplot2::aes(y = drawn[1] - 0.05 * span, label = label),
-                       vjust = 1, size = 3.1, lineheight = 0.95, colour = "grey25") +
+    ggplot2::geom_text(ggplot2::aes(y = drawn[1] - layout$gap * below, label = label),
+                       vjust = 1, size = layout$size, lineheight = 0.95, colour = "grey25") +
     ggplot2::facet_wrap(~ condition, nrow = if (stacked) 2L else 1L) +
     ggplot2::scale_x_discrete(
-      limits = conditions, labels = function(x) .wrap_labels(x, .label_chars(room))
+      limits = conditions, labels = function(x) .wrap_labels(x, layout$name_chars)
     ) +
-    .figure_y_scale(drawn, floor, binary) +
+    .figure_y_scale(drawn, drawn[1] - below, binary, low = stacked) +
     ggplot2::scale_colour_manual(values = .solomon_palette(conditions), guide = "none",
                                  drop = FALSE) +
     ggplot2::scale_fill_manual(values = c(.solomon_palette(conditions), open = "white"),
@@ -250,21 +266,9 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
     ggplot2::scale_shape_manual(values = .solomon_shapes(conditions), guide = "none",
                                 drop = FALSE) +
     ggplot2::labs(
-      x = NULL,
-      y = paste0(
-        "Posttest ", if (binary) "proportion" else if (is.null(points)) "mean" else "score",
-        if (!is.null(outcome)) paste0(" (", outcome, ")")
-      ),
+      x = NULL, y = layout$y_title,
       title = if (binary) "Posttest proportions" else "Posttest means",
-      subtitle = .wrap_figure_text(
-        c(sprintf("%s%% confidence intervals of each %s; they do not test any contrast;",
-                  format(100 * conf_level), if (binary) "proportion" else "mean"),
-          "see plot_solomon_effects()"),
-        .figure_note_size
-      ),
-      caption = .wrap_figure_text(
-        .means_caption(people, cells, agg, points, binary, clustered), .figure_caption_size
-      ),
+      subtitle = subtitle, caption = caption,
       alt = .means_alt(people, agg, points, binary, conf_level, outcome)
     ) +
     .figure_theme() +
@@ -272,6 +276,76 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
                    panel.grid.minor = ggplot2::element_blank())
   p
 }
+
+# Where the text of plot_solomon_means() goes. A ggplot does not know the
+# size it will be drawn at, so the text is placed for a figure 7 inches wide
+# and 4.5 inches high, as low as the package's vignettes and pkgdown draw
+# one; a higher figure leaves more room.
+#
+# - `below`: the room for the group labels under the data, as a share of the
+#   data's range. The labels have a height in inches, so the share follows
+#   the height of the panels, which the lines of the subtitle, the caption,
+#   and the names of the conditions reduce. A share of the range alone cut the
+#   last line of the labels in panels set one above the other. At most
+#   .6 of a panel is set aside, so that the data keep some height; labels
+#   that need more fit from about 6 inches (judgment).
+# - `gap`: the space above the labels, as a share of `below`; `size`: that of
+#   their text, in millimetres.
+# - `name_chars`: the characters of a line of a condition's name.
+# - `y_title`: the title of the y axis with the outcome's name, on lines
+#   that fit beside the panels.
+.means_layout <- function(conditions, labels, subtitle, caption, stacked, outcome, axis) {
+  k1 <- length(conditions)
+  # The width of the panels over the conditions. With many of them the names
+  # are short pieces, whose widths vary more, so an eighth is kept free.
+  # Each line of the y title after the first takes 0.18 inches of it.
+  name_chars <- function(title) {
+    extra <- 0.18 * (.count_lines(title) - 1L)
+    .label_chars((if (stacked) 5.32 - extra else 2.9 - extra / 2) / k1)
+  }
+  panel <- function(title) {
+    names <- .wrap_labels(conditions, name_chars(title))
+    .means_panel_height(.count_lines(subtitle), .count_lines(caption), .count_lines(names),
+                        stacked)
+  }
+
+  y_title <- axis
+  if (!is.null(outcome)) {
+    beside <- panel(axis)
+    chars <- .label_chars(if (stacked) 2 * beside + 0.35 else beside, 12)
+    name <- paste0("(", outcome, ")")
+    y_title <- paste(axis, name)
+    if (nchar(y_title) > chars) y_title <- paste0(axis, "\n", .wrap_labels(name, chars))
+  }
+
+  # Labels of 2.9 mm where the panels are low. Their lines are 0.95 * 1.2
+  # times the size of the text apart.
+  size <- if (stacked) 2.9 else 3.1
+  gap <- 0.07
+  label <- size * ggplot2::.pt / 72 * (1 + 0.95 * 1.2 * (.count_lines(labels) - 1L))
+  needed <- gap + label + 0.03
+  # The y scale is 4% longer than from the floor to the highest value.
+  share <- min(0.6, 1.04 * needed / panel(y_title))
+  list(below = share / (1 - share), gap = gap / needed, size = size,
+       name_chars = name_chars(y_title), y_title = y_title)
+}
+
+# The height, in inches, of a panel of plot_solomon_means() drawn `height`
+# inches high. The title, the margins, and the space around the text take
+# 0.75 inches, or 0.952 with a second row of panels; a line of text takes
+# 1.08 times its size (a line height of 0.9, in lines set 1.2 times the size
+# of their text). Measured on the pdf() device, as .classic_flow_panel_height()
+# is; test-plot-means.R compares it with the drawn panels.
+.means_panel_height <- function(subtitle_lines, caption_lines, name_lines, stacked,
+                                height = 4.5) {
+  rows <- if (stacked) 2L else 1L
+  text <- 1.08 / 72 * (subtitle_lines * .figure_note_size +
+                         (caption_lines + name_lines + rows) * .figure_caption_size)
+  max(0.1, (height - (if (stacked) 0.952 else 0.75) - text) / rows)
+}
+
+# The most lines that any of the texts `x` has.
+.count_lines <- function(x) max(lengths(strsplit(x, "\n", fixed = TRUE)))
 
 # The participants' points of plot_solomon_means(), to the left of their
 # group's mean, which stays on the tick of its condition, so that a layer
@@ -334,28 +408,18 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
           "are as observed, not adjusted as in the model;",
           "plot_sensitization() draws the adjusted means.")
   }
-  c(marks,
-    paste(c(.interval_method(agg, binary, clustered), .no_interval_text(agg, clustered)),
-          collapse = " "),
-    counted, adjusted)
+  without <- .no_interval_text(paste(tolower(agg$condition), agg$arm), agg$no_interval)
+  c(marks, paste(c(.interval_method(agg, binary, clustered), without), collapse = " "),
+    counted, .exposure_note(people$fit), adjusted)
 }
 
-# Whether a fit adjusts the means, for a pretest or a covariate.
+# Whether a fit adjusts the means, for a pretest or a covariate. An exposure
+# is not one; .exposure_note() is for it.
 .fit_adjusts <- function(fit) {
   if (is.null(fit)) return(FALSE)
   if (inherits(fit, "solomon_ml")) return(TRUE)
   terms <- if (inherits(fit, "solomon_ngroup")) c("condition", fit$conditions$term)
   .fit_has_pretest(fit) || length(setdiff(names(fit$data), c(.design_names(fit), terms))) > 0L
-}
-
-# The groups drawn without an interval, with the reason.
-.no_interval_text <- function(agg, clustered) {
-  none <- which(is.na(agg$lo) & agg$n > 0L)
-  if (!length(none)) return(NULL)
-  why <- ifelse(agg$n[none] == 1L, "one participant",
-                ifelse(clustered & agg$clusters[none] %in% 1L, "one cluster", "scores all alike"))
-  paste0("No interval: ",
-         .some_of(sprintf("%s %s (%s)", tolower(agg$condition[none]), agg$arm[none], why)), ".")
 }
 
 # Alternative text: every mean with its interval and n, and one sentence on
@@ -391,7 +455,8 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
     " in the ", .count_word(nrow(agg)), " groups of a Solomon design, with ",
     format(100 * conf_level), "% confidence intervals of each ", what,
     if (!is.null(points)) " and a point for each participant", ". ",
-    each("Pretested"), " ", each("Unpretested"), " ", pattern
+    paste(c(each("Pretested"), each("Unpretested"), pattern, .exposure_note(people$fit)),
+          collapse = " ")
   )
 }
 

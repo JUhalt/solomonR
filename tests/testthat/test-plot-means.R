@@ -60,8 +60,10 @@ test_that("a fit gives the means of the participants it analyzed (row N1)", {
       expect_equal(s$mean[i], mean(d$y_post[group & used]))
       expect_equal(c(s$lo[i], s$hi[i]), as.numeric(stats::t.test(d$y_post[group & used])$conf.int))
     }
-    # The same counts as report_solomon(), whose groups put the treatment first.
-    expect_identical(s$n[c(2, 1, 4, 3)], as.integer(.report_parts(fit, 2L, FALSE)$cells))
+    # The counts that report_solomon() makes for a fit, without the shared
+    # table; its groups put the treatment first.
+    expect_identical(s$n[c(2, 1, 4, 3)],
+                     as.integer(.report_handlers$solomon_glm(fit, 2L, FALSE)$cells))
 
     # A participant with a posttest whom the model left out is an open point.
     points <- participants_of(p)
@@ -230,6 +232,52 @@ test_that("clusters give CR2 intervals, from the data and from a fit (row N4)", 
 })
 
 
+test_that("a group without an interval is named with the true reason (row N4)", {
+
+  # Two classes of 10 in each group. In the pretested control, 5 of 10 passed
+  # in both classes: the figure drew .50 [.50, .50].
+  d <- withr::with_seed(1980351, {
+    d <- expand.grid(i = 1:10, class = 1:8)
+    d$treat <- as.integer(d$class > 4)
+    d$pretested <- as.integer(d$class %% 4 < 2)
+    d$score <- sample(1:5, 80, replace = TRUE)
+    d
+  })
+  control <- d$treat == 0 & d$pretested == 1
+  d$pass <- rep(c(1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0), 4)
+  d$pass[control] <- rep(rep(1:0, each = 5), 2)
+  d$score[control] <- rep(c(1, 1, 2, 2, 3, 3, 4, 4, 5, 5), 2)
+  d$score[d$treat == 1 & d$pretested == 0] <- 3
+
+  p <- plot_solomon_means(pass, treat, pretested, data = d, cluster = class)
+  s <- p$data
+  expect_identical(s$no_interval, c("cluster means all equal", NA, NA, NA))
+  expect_identical(is.na(s$lo), c(TRUE, FALSE, FALSE, FALSE))
+  expect_true(all((s$hi - s$lo)[-1] > 0.1))
+  expect_match(one_line(p$labels$caption),
+               "No interval: pretested Control (cluster means all equal).", fixed = TRUE)
+  expect_match(ggplot2::get_alt_text(p), "Control .50 (no interval), n = 20", fixed = TRUE)
+  fit <- suppressWarnings(fit_solomon_glm(pass, treat, pretested, family = stats::binomial(),
+                                          robust = "CR2", cluster = class, data = d))
+  expect_equal(plot_solomon_means(fit)$data[c("lo", "hi", "no_interval")],
+               s[c("lo", "hi", "no_interval")])
+
+  p <- plot_solomon_means(score, treat, pretested, data = d, cluster = class)
+  expect_match(one_line(p$labels$caption), paste(
+    "No interval: pretested Control (cluster means all equal) and unpretested Treatment",
+    "(scores all alike)."), fixed = TRUE)
+  # The same group without clusters has a t interval, but for equal scores.
+  expect_identical(plot_solomon_means(score, treat, pretested, data = d)$data$no_interval,
+                   c(NA, NA, NA, "scores all alike"))
+  # No group with an interval: the figure still says why.
+  d$pass <- rep(rep(1:0, each = 5), 8)
+  p <- expect_silent(plot_solomon_means(pass, treat, pretested, data = d, cluster = class))
+  expect_no_match(p$labels$caption, "Satterthwaite")
+  expect_match(one_line(p$labels$caption), "No interval: pretested Control (cluster means all equal),",
+               fixed = TRUE)
+})
+
+
 test_that("empty groups and long data are refused (row N4)", {
 
   absent <- solomon_example[!(solomon_example$treat == 1 & solomon_example$pretested == 0), ]
@@ -278,6 +326,38 @@ test_that("the user's names and the outcome's name are kept (row N5)", {
   expect_identical(plot_solomon_means(fit)$labels$y, "Posttest score (anxiety)")
   expect_identical(plot_solomon_means(anxiety > 54, treat, pretested, data = d)$labels$y,
                    "Posttest proportion")
+
+  # Fits keep the names however they were made: with columns as strings, and,
+  # for the conditions, without a pretest.
+  fit <- fit_solomon_glm("anxiety", "arm", "pretested", control = "Waitlist", data = d)
+  q <- plot_solomon_means(fit)
+  expect_identical(q$labels$y, "Posttest score (anxiety)")
+  expect_identical(levels(q$data$arm), c("Waitlist", "Program"))
+  expect_equal(q$data, p$data)
+})
+
+
+test_that("the figure of a count model with an exposure says that its means are of counts (row N1)", {
+
+  d <- solomon_example
+  d$minutes <- ifelse(d$treat == 1, 20, 10)
+  d$count <- withr::with_seed(1980352, stats::rpois(nrow(d), 0.3 * d$minutes))
+  fit <- fit_solomon_glm(count, treat, pretested, family = stats::poisson(), exposure = minutes,
+                         data = d)
+  note <- "The means are of the observed counts and leave out the exposure;"
+  p <- plot_solomon_means(fit)
+  expect_match(one_line(p$labels$caption), note, fixed = TRUE)
+  expect_match(ggplot2::get_alt_text(p), note, fixed = TRUE)
+  expect_match(one_line(plot_solomon_design(fit)$labels$caption), note, fixed = TRUE)
+  fit <- fit_solomon_glm(count, treat, pretested, y_pre, family = stats::poisson(),
+                         exposure = minutes, data = d)
+  change <- plot_solomon_change(fit)
+  expect_match(one_line(change$labels$caption), note, fixed = TRUE)
+  expect_match(ggplot2::get_alt_text(change), note, fixed = TRUE)
+  # Not for a fit without one.
+  fit <- fit_solomon_glm(count, treat, pretested, family = stats::poisson(), data = d)
+  p <- plot_solomon_means(fit)
+  expect_no_match(paste(p$labels$caption, ggplot2::get_alt_text(p)), "exposure")
 })
 
 
@@ -366,4 +446,107 @@ test_that("the figures of posttest means have room for their text at 7 inches (r
   expect_length(text, 1L)
   label_y <- ggplot2::layer_data(p, which(vapply(p$layers, identical, NA, text[[1]])))$y
   expect_true(all(label_y < min(p$data$lo, participants_of(p)$y)))
+  # The title and the subtitle start at the left edge of the figure.
+  for (q in list(p, means_plot(show_individuals = FALSE))) {
+    expect_identical(q$theme$plot.title.position, "plot")
+    expect_identical(q$theme$plot.caption.position, "plot")
+  }
+})
+
+
+test_that("the labels under the groups are not cut at 4.5 inches high (row U3)", {
+
+  arms <- c("Wait-list control condition", "Cognitive-behavioral group therapy",
+            "Psychoeducation with telephone support", "Mindfulness", "Pharmacotherapy",
+            "Interpersonal psychotherapy", "Exercise prescription")
+  design <- function(k, names = arms) {
+    withr::with_seed(1980353, {
+      d <- expand.grid(i = 1:24, arm = names[seq_len(k)], pretested = 1:0,
+                       stringsAsFactors = FALSE)
+      d$score <- round(stats::rnorm(nrow(d), 50, 10), 1)
+      d$pass <- as.integer(d$score > 50)
+      d$school <- paste(d$arm, d$pretested, (d$i - 1) %/% 4)
+      d[1:3, c("score", "pass")] <- NA
+      d
+    })
+  }
+  count_lines <- function(text) lengths(strsplit(text, "\n", fixed = TRUE))
+  for (k in c(3L, 4L, 7L)) {
+    d <- design(k)
+    figures <- list(
+      plot_solomon_means(score, arm, pretested, control = arms[1], data = d),
+      # Three lines: "n = 21 of 24", "11/21", and "6 clusters".
+      plot_solomon_means(pass, arm, pretested, control = arms[1], data = d, cluster = school)
+    )
+    expect_identical(max(count_lines(figures[[2]]$data$label)), 3L)
+    for (p in figures) {
+      for (size in list(c(7, 4.5), pkgdown_size)) {
+        room <- figure_label_room(p, size)
+        expect_gt(room[["below"]], 0.02)
+        expect_gt(room[["above"]], 0.05)
+        if (size[2] == 4.5) panel <- room[["panel"]]
+        # The numbers of the y axis, of 9.6 points, are apart.
+        scale <- ggplot2::ggplot_build(p)$layout$panel_params[[1]]$y
+        breaks <- scale$get_breaks()
+        breaks <- breaks[!is.na(breaks)]
+        expect_gte(length(breaks), 2L)
+        expect_gt(min(diff(breaks)) / diff(scale$continuous_range) * room[["panel"]], 9.6 / 72)
+      }
+      # The height of the panels that the room is computed from.
+      names <- ggplot2::ggplot_build(p)$layout$panel_params[[1]]$x$get_labels()
+      estimate <- .means_panel_height(count_lines(p$labels$subtitle),
+                                      count_lines(p$labels$caption), max(count_lines(names)),
+                                      stacked = k > 3L)
+      expect_equal(estimate, panel, tolerance = 0.01)
+      expect_facet_text_apart(p, c(7, 4.5))
+    }
+  }
+  expect_gt(figure_label_room(p, c(7, 6))[["below"]], 0.02)
+  # A long caption leaves less: the help page gives a height of 6 inches.
+  d$y_pre <- ifelse(d$pretested == 1, d$i, NA)
+  d$y_pre[c(5, 30)] <- NA
+  d$age <- replace(d$i, c(6, 200), NA)
+  fit <- suppressWarnings(fit_solomon_glm(pass, arm, pretested, y_pre, covariates = age,
+                                          control = arms[1], family = stats::binomial(),
+                                          robust = "CR2", cluster = school, data = d))
+  p <- plot_solomon_means(fit)
+  expect_gt(figure_label_room(p, c(7, 6))[["below"]], 0.02)
+  # The labels of the change figure have that height too.
+  p <- plot_solomon_change(score, arm, pretested, y_pre, control = arms[1], data = d)
+  expect_gt(figure_label_room(p, c(7, 6))[["below"]], 0.02)
+})
+
+
+test_that("a long name of the outcome fits beside the panels (rows N5 and U3)", {
+
+  d <- solomon_example
+  title_room <- function(p, size) {
+    local_figure_device(size[1], size[2])
+    room <- figure_geometry(ggplot2::ggplotGrob(p), size[1], size[2])$panel_height
+    room - text_extent(p$labels$y, 12)[1, ] * font_allowance
+  }
+  for (name in c("anxiety", "posttest_total_anxiety_score", "posttest_total_anxiety_score_wave2",
+                 "posttest_total_score_of_the_anxiety_inventory_wave_two")) {
+    d$outcome <- d$y_post
+    names(d)[names(d) == "outcome"] <- name
+    p <- eval(bquote(plot_solomon_means(.(as.name(name)), treat, pretested, data = d)))
+    # Nothing of the name is lost.
+    expect_identical(gsub("\n", "", p$labels$y), paste0("Posttest score", if (name == "anxiety") " ",
+                                                        "(", name, ")"))
+    for (size in list(c(7, 4.5), pkgdown_size)) {
+      expect_gt(title_room(p, size), 0)
+      expect_facet_text_apart(p, size)
+    }
+    expect_gt(figure_label_room(p, c(7, 4.5))[["below"]], 0.02)
+    expect_match(ggplot2::get_alt_text(p), name, fixed = TRUE)
+  }
+  # Panels one above the other are beside one title.
+  m <- mai2020
+  m$condition <- as.character(m$condition)
+  m$condition[m$condition == "Control"][c(TRUE, FALSE)] <- "No contact"
+  m$self_reported_behavior_at_the_posttest <- m$post_behavior
+  p <- plot_solomon_means(self_reported_behavior_at_the_posttest, condition, pretested,
+                          control = "Control", data = m)
+  expect_gt(title_room(p, c(7, 4.5)), 0)
+  expect_facet_text_apart(p, c(7, 4.5))
 })

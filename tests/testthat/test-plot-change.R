@@ -129,7 +129,70 @@ test_that("the means alone are drawn on one pair of axes, as before (row C3)", {
   expect_identical(drawn$colour == "#0072B2", as.character(s$condition) == "Control")
   expect_identical(drawn$shape == 21, as.character(s$condition) == "Control")
   expect_identical(drawn$fill == "white", s$design == "unpretested")
-  expect_match(plain$labels$caption, "not for\\s+the change")
+  caption <- one_line(plain$labels$caption)
+  expect_match(caption, "not for the change")
+  expect_match(caption,
+               "Open points: the unpretested groups, observed at posttest only, by design.",
+               fixed = TRUE)
+  # The title starts at the left edge of the figure, in both forms.
+  for (p in list(plain, detailed)) expect_identical(p$theme$plot.title.position, "plot")
+})
+
+
+test_that("the means alone say their n and whose scores they leave out (rows C2, C3, and U5)", {
+
+  caption_of <- function(d = solomon_example, ...) {
+    one_line(change_plot(d, show_individuals = FALSE, ...)$labels$caption)
+  }
+  expect_match(caption_of(), "^n = 30 in each mean. Means with 95%")
+  expect_no_match(caption_of(), "leave out")
+
+  # Ten of the pretested treatment have no posttest: the pretest mean is that
+  # of the other 20.
+  d <- solomon_example
+  d$y_post[1:10] <- NA
+  p <- change_plot(d, show_individuals = FALSE)
+  expect_equal(p$data$mean[1], mean(d$y_pre[11:30]))
+  expect_match(caption_of(d), paste(
+    "^n of the means: pretested treatment 20 of 30; pretested control 30; unpretested treatment",
+    "30; unpretested control 30. The pretest means leave out the pretests of 10 participants",
+    "without a posttest."))
+  # The two occasions of a group can differ in n.
+  d$y_pre[12:13] <- NA
+  p <- change_plot(d, show_individuals = FALSE)
+  expect_identical(p$data$n[p$data$group == "Pretested treatment"], c(18L, 20L))
+  expect_match(caption_of(d), "pretested treatment 18 at pretest and 20 at posttest, of 30;",
+               fixed = TRUE)
+  for (q in list(p, change_plot(d))) {
+    expect_match(ggplot2::get_alt_text(q), "(n = 18 at pretest and 20 at posttest, of 30)",
+                 fixed = TRUE)
+  }
+  # With the participants, the n stand under the columns.
+  expect_no_match(one_line(change_plot(d)$labels$caption), "n of the means|leave out")
+
+  # A fit leaves out the scores of those it did not analyze.
+  d <- change_gaps()
+  fit <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = age,
+                                          data = d))
+  p <- plot_solomon_change(fit, show_individuals = FALSE)
+  used <- .fit_participants(fit)$rows$analyzed
+  some <- !is.na(d$y_post) | (d$pretested == 1 & !is.na(d$y_pre))
+  expect_match(one_line(p$labels$caption), sprintf(
+    "The means leave out the scores of %d participants the model did not analyze.",
+    sum(some & !used)), fixed = TRUE)
+
+  # More than eight groups: the range of the n.
+  many <- withr::with_seed(1980354, {
+    d <- expand.grid(i = 1:12, arm = letters[1:5], pretested = c(1, 0), stringsAsFactors = FALSE)
+    d$y <- stats::rnorm(nrow(d))
+    d$x <- ifelse(d$pretested == 1, d$y, NA)
+    d$y[1:2] <- NA
+    d
+  })
+  p <- plot_solomon_change(y, arm, pretested, x, control = "a", data = many,
+                           show_individuals = FALSE)
+  expect_match(one_line(p$labels$caption), "^n of the means: 10 to 12. The pretest means leave out")
+  expect_figure_text_fits(p, c(7, 4.5))
 })
 
 
@@ -307,6 +370,17 @@ test_that("the intervals follow the scores and the clusters (row U5)", {
                "1 df (pretest); Wilson (1927) score (posttest, scored 0/1).", fixed = TRUE)
   expect_equal(mixed$data$lo[mixed$data$time == "Pretest"],
                change_plot()$data$lo[change_plot()$data$time == "Pretest"])
+  # No change is stated between the two scales: "the mean falls by 49.07".
+  for (q in list(mixed, change_plot(d, show_individuals = FALSE))) {
+    alt <- ggplot2::get_alt_text(q)
+    expect_no_match(alt, "falls|rises")
+    expect_match(alt, "on different scales, as one of them is scored 0/1", fixed = TRUE)
+    expect_match(one_line(q$labels$caption), "The two occasions are on different scales",
+                 fixed = TRUE)
+  }
+  expect_match(ggplot2::get_alt_text(p), "From pretest to posttest, the mean rises by .20",
+               fixed = TRUE)
+  expect_no_match(one_line(p$labels$caption), "different scales")
 
   # A fit with clusters: CR2, at both occasions.
   d <- withr::with_seed(1980332, {
@@ -325,6 +399,17 @@ test_that("the intervals follow the scores and the clusters (row U5)", {
   s <- p$data[p$data$group == "Pretested control" & p$data$time == "Pretest", ]
   expect_equal(c(s$lo, s$hi, s$df), c(ci$CI_L, ci$CI_U, ci$df), tolerance = 1e-8)
   expect_match(one_line(p$labels$caption), "cluster-robust (CR2)", fixed = TRUE)
+  expect_no_match(p$labels$caption, "No interval")
+
+  # Equal means of the classes: no interval, with the reason.
+  in_group <- d$treat == 0 & d$pretested == 0
+  d$post[in_group] <- rep(c(48, 49, 50, 51, 52, 53, 54, 55), 4)
+  fit <- fit_solomon_glm(post, treat, pretested, pre, robust = "CR2", cluster = class, data = d)
+  p <- plot_solomon_change(fit)
+  expect_identical(is.na(p$data$lo), p$data$group == "Unpretested control")
+  expect_match(one_line(p$labels$caption),
+               "No interval: posttest of unpretested control (cluster means all equal).",
+               fixed = TRUE)
 })
 
 

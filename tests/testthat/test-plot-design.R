@@ -211,8 +211,9 @@ test_that("each group's n and the n of its mean are given (row D1)", {
                                             missing_pretest = handling, data = d))
     p <- plot_solomon_design(fit)
     s <- summary_layer(p)
-    # report_solomon()'s counts, which are in the order of the groups.
-    analyzed <- as.integer(.report_parts(fit, 2L, FALSE)$cells)
+    # The counts that report_solomon() makes for a fit, without the shared
+    # table, in the order of the groups.
+    analyzed <- as.integer(.report_handlers$solomon_glm(fit, 2L, FALSE)$cells)
     expect_identical(s$n_observed, analyzed)
     expect_identical(s$n, rep(30L, 4))
     expect_identical(sub("\n.*", "", s$text),
@@ -265,7 +266,8 @@ test_that("the figures of the data show the same counts and means (row U1)", {
     means <- means[match(paste(cells$treat, cells$pretested), paste(means$treat, means$pretested)), ]
     change <- plot_solomon_change(fit)$data
     change <- change[change$time == "Posttest", ]
-    expect_identical(as.integer(.report_parts(fit, 2L, FALSE)$cells), cells$n_analyzed)
+    handler <- .report_handlers[[intersect(class(fit), names(.report_handlers))[1]]]
+    expect_identical(as.integer(handler(fit, 2L, FALSE)$cells), cells$n_analyzed)
     for (n in list(design$n_observed, means$n, change$n)) {
       expect_identical(as.integer(n), cells$n_analyzed)
     }
@@ -302,6 +304,21 @@ test_that("clusters are counted, and R says when they were assigned (row D2)", {
   s <- summary_layer(plot_solomon_design(score, treat, pretested, data = d, cluster = class))
   expect_match(s$text[2], "^4 clusters, n = 32\n29 posttests, mean [0-9.]+$")
 
+  # A participant with a posttest but no cluster ID is not in the mean, so the
+  # n of the mean is not the number of posttests: 27 were called posttests
+  # where 29 were observed.
+  d$class[4:5] <- NA
+  group <- d$treat == 0 & d$pretested == 1
+  expect_identical(sum(!is.na(d$score[group])), 29L)
+  p <- plot_solomon_design(score, treat, pretested, data = d, cluster = class)
+  s <- summary_layer(p)
+  used <- group & !is.na(d$score) & !is.na(d$class)
+  expect_identical(s$text[2], sprintf("4 clusters, n = 32\nmean of 27: %.2f", mean(d$score[used])))
+  expect_match(s$text[1], "^4 clusters, n = 32\nposttest mean ")
+  expect_match(p$labels$caption, "Not in the means: 3 without a posttest and 2 without a cluster ID.",
+               fixed = TRUE)
+  expect_no_match(paste(s$text, ggplot2::get_alt_text(p), collapse = " "), "27 posttests")
+
   # Participants assigned within clusters: the clusters were not assigned.
   d <- design_clusters()
   d$class <- rep(1:8, 16)
@@ -328,6 +345,29 @@ test_that("clusters are counted, and R says when they were assigned (row D2)", {
                                cluster = class)
   expect_identical(unique(eight$data$note), "")
   expect_match(eight$labels$caption, "^R: each cluster is in one group only")
+
+  # Ten groups or more have one line, "11 of 12", which the caption explains.
+  m <- expand.grid(i = 1:12, condition = c("Control", paste0("T", 1:4)), pretested = c(1, 0),
+                   stringsAsFactors = FALSE)
+  m$y <- seq_len(nrow(m))
+  m$class <- paste(m$condition, m$pretested, m$i %% 3)
+  ten <- function(data) {
+    plot_solomon_design(y, condition, pretested, control = "Control", data = data, cluster = class)
+  }
+  expect_no_match(ten(m)$labels$caption, "in a row")
+  m$y[13] <- NA
+  expect_match(summary_layer(ten(m))$text[1], "^3 clusters, 11 of 12; mean ")
+  expect_match(one_line(ten(m)$labels$caption),
+               "\"11 of 12\" in a row: the participants in the mean, of those in the group.",
+               fixed = TRUE)
+})
+
+
+test_that("cluster and id without the data they describe are refused", {
+
+  expect_error(plot_solomon_design(cluster = 1:4), "`cluster` describes the rows of the data")
+  expect_error(plot_solomon_design(treatments = 2, id = 1:4), "`id` describes the rows of the data")
+  expect_error(plot_solomon_design(cluster = treat, data = solomon_example), "give `y_post`")
 })
 
 
@@ -347,8 +387,16 @@ test_that("a 0/1 outcome is given as a proportion with its counts (row D3)", {
   }
   expect_equal(summary_layer(plot_solomon_design(used, treat, pretested, data = d)), s)
   d$used[1:3] <- NA
-  expect_match(plot_solomon_design(used, treat, pretested, data = d)$labels$caption,
-               "Not in the proportions: 3 without a posttest.", fixed = TRUE)
+  p <- plot_solomon_design(used, treat, pretested, data = d)
+  expect_match(p$labels$caption, "Not in the proportions: 3 without a posttest.", fixed = TRUE)
+  # The denominator is the n of the proportion, not of the group.
+  first <- d[d$treat == d$treat[1] & d$pretested == d$pretested[1], ]
+  events <- sum(first$used, na.rm = TRUE)
+  n <- sum(!is.na(first$used))
+  expect_identical(n, nrow(first) - 3L)
+  text <- summary_layer(p)$text
+  expect_match(text[grepl("; ", text)],
+               sprintf("proportion %s (%d/%d)", .prop(events / n), events, n), fixed = TRUE)
 })
 
 

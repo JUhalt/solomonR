@@ -54,7 +54,8 @@ refuse data in which a participant has several rows.}
 A ggplot object. Its \code{data} element holds the group summaries:
 \code{n} (the participants in the mean), \code{mean}, \code{sd}, \code{se}, the interval
 limits \code{lo} and \code{hi}, \code{n_data} (the participants in the data),
-\code{clusters}, and \code{df}. For a 0/1 outcome, \code{mean} is the proportion and
+\code{clusters}, \code{df}, and \code{no_interval} (why a group has no interval, or
+\code{NA}). For a 0/1 outcome, \code{mean} is the proportion and
 \code{lo} and \code{hi} are the Wilson limits. With clusters, \code{se} is the CR2
 standard error. Its \code{treat} column is 0/1 for a four-group design and
 holds the condition for a design with several treatments. Its
@@ -72,22 +73,23 @@ contrast, see \code{\link[=plot_sensitization]{plot_sensitization()}}; for prete
 \details{
 Each point is a participant, so that the reader sees the scores that a
 mean and an interval summarize, as Weissgerber et al. (2015) recommend. In
-the experiments of Zhang et al. (2023), researchers shown the participants'
-scores with the error bars judged the size of an effect more accurately
-than those shown the error bars alone. The points are spread by a fixed
-rule, not at random, so the same data give the same figure. The mean, a
-diamond, stands at the tick of its condition, beside the points. Under each
-group is its n. Colors are those of Okabe and Ito (2008), the control
-first; the shape of the points marks the condition too, so that color is
-never the only sign. For the means alone, as the figure was drawn before
-solomonR 0.9.0, use \code{show_individuals = FALSE}.
+two experiments of Zhang et al. (2023), data scientists and faculty shown
+the participants' scores with the error bars judged the size of an effect
+more accurately than those shown the error bars alone. The points are
+spread by a fixed rule, not at random, so the same data give the same
+figure. The mean, a diamond, stands at the tick of its condition, beside
+the points. Under each group is its n. Colors are those of Okabe and Ito
+(2008), the control first; the shape of the points marks the condition
+too, so that color is never the only sign. For the means alone, as the
+figure was drawn before solomonR 0.9.0, use \code{show_individuals = FALSE}.
 
 Data can be given as columns or as a fit from \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} (one
 treatment or several) or \code{fit_solomon_ml()}. With a fit, the means are the
 observed means of the participants the model analyzed, the counts are those
 of \code{\link[=report_solomon]{report_solomon()}}, and a participant with a posttest whom the model did
 not analyze is drawn as an open point. The caption counts, by reason, those
-who were not analyzed.
+who were not analyzed. The means of a count model with an exposure are of
+the counts as observed, not of rates, and the caption says so.
 }
 \section{Intervals}{
 
@@ -108,8 +110,12 @@ the logit scale, so that they stay within 0 and 1. An interval that takes
 the participants of a cluster as independent is usually too narrow.
 }
 
-A group with one participant, with one cluster, or whose clustered scores
-are all alike has no interval, and the caption names it.
+Some groups have no interval, and the caption names them with the reason: a
+group with one participant (but for a 0/1 outcome without clusters) or one
+cluster, a group whose scores are all alike, and, with clusters, a group
+whose cluster means are all equal. The estimated standard error of the last
+two is 0. Their interval would have no width, though equal means of a few
+clusters often arise by chance.
 }
 
 \section{Data the figure can draw}{
@@ -138,7 +144,8 @@ and without a pretest (Steyn, 2009), give \code{treat} as a factor or character
 vector of conditions and name the control with \code{control}. Each panel then
 shows the k + 1 conditions, the control first, as with the four-group
 design. With more than three conditions the two panels are set one above
-the other. Long names are set on several lines.
+the other; such a figure is best drawn about 6 inches high. Long names,
+and a long name of the outcome, are set on several lines.
 }
 
 \examples{

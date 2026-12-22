@@ -9,9 +9,10 @@ in the figures do, as the next section says.
 * `plot_solomon_means()` draws a point for each participant beside the
   group's mean and interval, and gives the n under each group. The former
   figure, the means and intervals alone: `show_individuals = FALSE`.
-  Weissgerber et al. (2015) advise showing the data points, and in the
-  experiments of Zhang et al. (2023) readers who saw them judged the size of
-  an effect more accurately than readers of error bars alone.
+  Weissgerber et al. (2015) advise showing the data points, and in two
+  experiments of Zhang et al. (2023) data scientists and faculty who saw
+  them beside the standard errors judged the size of an effect more
+  accurately than those who saw the standard errors alone.
 * `plot_solomon_change()` has `show_individuals = TRUE` by default, and
   draws each group in a panel of its own, with the scores of each
   participant joined. The former figure, the means on one pair of axes:
@@ -56,8 +57,23 @@ of the figures record.
   each mean, how they were made, and what they do not test: a contrast
   (`plot_solomon_means()`; Payton et al., 2003) or the change
   (`plot_solomon_change()`; Cumming et al., 2007).
+* **No interval of no width.** A group whose standard error is 0 has no
+  interval, and the caption names it with the reason: one participant, one
+  cluster, scores all alike, or, with clusters, cluster means all equal. The
+  data returned with the plot have the reason in a new column,
+  `no_interval`. Before, scores all alike gave an interval such as
+  50 [50, 50].
+* **Two scales, or an exposure.** When only one of the pretest and the
+  posttest is scored 0/1, `plot_solomon_change()` says that the lines do not
+  show an amount of change. For a count model with an exposure, the figures
+  say that their means are of the counts, without the exposure.
+* **The means alone.** With `show_individuals = FALSE`, the caption of
+  `plot_solomon_change()` gives the n of each mean and the number of
+  participants whose pretests the pretest means leave out.
 * **Names.** `plot_solomon_means()` keeps the names of two conditions given
-  with `control`, and names the outcome on its axis. The groups in
+  with `control`, and names the outcome on its axis, on several lines when
+  the name is long. A fit from `fit_solomon_glm()` with `control` holds the
+  two names in a new element, `condition_names`. The groups in
   `plot_solomon_change()` have the names that `report_solomon()` gives them,
   "Pretested RP" in place of "Pretested, RP". Long names are set on lines
   that fit, and titles write "10-group" for ten groups or more.

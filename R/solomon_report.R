@@ -321,12 +321,15 @@
          "reports and the results it leaves out on purpose.", call. = FALSE)
   }
   parts <- .report_handlers[[cls[1]]](fit, digits, md)
-  # A participant of an MMRM without a posttest at any occasion is not
-  # analyzed (?fit_solomon_mmrm), but the design statement counted everyone
-  # in the data. The numbers analyzed come from the shared cell table (row
-  # U1 of issue #198).
-  if (identical(cls[1], "solomon_mmrm")) {
-    parts$cells <- .solomon_cell_table(fit)$n_analyzed
+  # The numbers analyzed in the design statement come from the cell table that
+  # the figures of the data read (row U1 of issue #198). For an MMRM they
+  # differ from the handler's, which counts everyone in the data: a
+  # participant without a posttest at any occasion is not analyzed
+  # (?fit_solomon_mmrm). A result without a table keeps the handler's counts,
+  # if it has any.
+  if (!is.null(parts$cells)) {
+    counted <- .solomon_cell_table(fit, adjusted = FALSE)$n_analyzed
+    if (!is.null(counted)) parts$cells <- counted
   }
   parts
 }

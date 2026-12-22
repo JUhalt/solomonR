@@ -195,6 +195,27 @@ expect_facet_text_apart <- function(p, size) {
   invisible(p)
 }
 
+# Room, in inches, around the labels that the geom_text() layer of
+# plot_solomon_means() or plot_solomon_change() puts under the groups, in a
+# figure drawn at `size`: `below`, from the lowest line of a label to the edge
+# of its panel, negative when the edge cuts it; and `above`, from the lowest
+# score, limit, or mean of the figure to the highest label.
+figure_label_room <- function(p, size) {
+  local_figure_device(size[1], size[2])
+  built <- ggplot2::ggplot_build(p)
+  g <- ggplot2::ggplotGrob(p)
+  panels <- g$layout[grepl("^panel", g$layout$name), ]
+  height <- figure_geometry(g, size[1], size[2])$heights[panels$t[1]]
+  range <- built$layout$panel_params[[1]]$y.range
+  to_inches <- function(y) (y - range[1]) / diff(range) * height
+  is_text <- vapply(p$layers, function(l) inherits(l$geom, "GeomText"), logical(1))
+  labels <- built$data[[which(is_text)]]
+  tall <- text_extent(labels$label, labels$size[1] * ggplot2::.pt, labels$lineheight[1])[2, ]
+  marks <- unlist(lapply(built$data[!is_text], function(d) d[intersect(c("y", "ymin"), names(d))]))
+  c(below = min(to_inches(labels$y) - tall),
+    above = min(to_inches(min(marks, na.rm = TRUE)) - to_inches(labels$y)), panel = height)
+}
+
 # The layer of plot_solomon_design() that draws the group sizes and means.
 design_summary_layer <- function(p) {
   Filter(function(l) "text" %in% names(l$data), p$layers)[[1]]

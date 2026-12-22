@@ -1436,10 +1436,11 @@ Even experts confuse inferential uncertainty and outcome variability.
 *Proceedings of the National Academy of Sciences, 120*(33), Article
 e2302491120. https://doi.org/10.1073/pnas.2302491120
 
-> Experiments in which physicians, data scientists, and faculty who saw
-> only standard errors overestimated effects; estimates were closer to the
-> truth when the figure showed the individual scores too. *In solomonR:*
-> the participants' scores, drawn by default in `plot_solomon_means()`
+> Three experiments, in which medical providers, data scientists, and
+> faculty who saw only standard errors overestimated effects. In the second
+> and third, data scientists and faculty who also saw the individual scores
+> gave estimates closer to the truth. *In solomonR:* the participants'
+> scores, drawn by default in `plot_solomon_means()`
 > ([#198](https://github.com/JUhalt/solomonR/issues/198)).
 
 Zhao, A., & Ding, P. (2024). To adjust or not to adjust? Estimating the

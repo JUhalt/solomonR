@@ -1785,6 +1785,10 @@ stouffer_solomon <- function(p) {
 #'     the participants whose leverage is 1 (see "HC3 at leverage 1"), and
 #'     an empty vector when there are none; `NULL` with the other
 #'     covariances.
+#'   - `condition_names`: when `control` named the control, the names of the
+#'     two conditions, the control first; otherwise `NULL`. The figures of
+#'     the data, such as [plot_solomon_means()], use them. Outside the
+#'     stable interface.
 #'   - `call`, and `data` (the data the model was fitted to), which
 #'     solomonR's own functions use. In a fit that keeps a pretested
 #'     participant without a pretest, `data` holds the column `pre_missing`,
@@ -1813,8 +1817,8 @@ stouffer_solomon <- function(p) {
 #'     `"chi-square, model-based"`, or
 #'     `"AHT, CR2 (Pustejovsky & Tipton, 2018)"`. `df2` is usually not a
 #'     whole number for an AHT test, and is `Inf` for a chi-square test.
-#'   - `conditions`: the control and the treatments, with their model
-#'     terms (`condition`, `role`, and `term`).
+#'   - `conditions`, in place of `condition_names`: the control and the
+#'     treatments, with their model terms (`condition`, `role`, and `term`).
 #'   - `weights`: the weights of each comparison over the conditions, one
 #'     row for each comparison.
 #'   - `adjust`: the adjustment of the p-values.
@@ -2632,6 +2636,11 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
     conf_level = conf_level,
     call = match.call()
   )
+  # The names of the two conditions when `control` named them; `treat` in
+  # `data` is 0/1. The figures of the data read them (issue #198).
+  if (!is.null(conditions$control)) {
+    out$condition_names <- c(conditions$control, conditions$treatments)
+  }
 
   class(out) <- "solomon_glm"
 

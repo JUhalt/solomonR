@@ -44,7 +44,13 @@
 #'
 #' With `show_individuals = FALSE` the figure shows the means alone, on one
 #' pair of axes, as it was drawn by default before solomonR 0.9.0: color and
-#' shape mark the condition, and an open point an unpretested group.
+#' shape mark the condition, and an open point an unpretested group. The
+#' caption gives the n of the means and says whose scores they leave out.
+#'
+#' Both occasions share one scale. When one of them is scored 0/1 and the
+#' other is not, as for a pretest score and a posttest passed or failed, the
+#' lines do not show an amount of change, and the caption says so. For such
+#' data, [plot_solomon_means()] shows the posttest on its own scale.
 #'
 #' A change reading of this figure applies only to the pretested groups. The
 #' Solomon contrasts the package reports compare posttests, adjusting for the
@@ -58,6 +64,8 @@
 #' degrees of freedom; Wilson's (1927) score interval for an occasion scored
 #' 0/1; and, for a fit made with `cluster`, the cluster-robust CR2 standard
 #' error with Satterthwaite degrees of freedom (Pustejovsky & Tipton, 2018).
+#' The caption names the means without an interval, with the reasons that
+#' [plot_solomon_means()] explains.
 #'
 #' @section Data the figure can draw:
 #' Each row must be one participant's scores. The figure stops with an error
@@ -111,9 +119,10 @@
 #' @return A ggplot object. Its `data` element holds the means, one row for
 #'   each group and occasion: `group`, `condition`, `time`, `mean`, the limits
 #'   `lo` and `hi`, `n` (the scores in the mean), `design`, `n_observed` (the
-#'   scores observed), `n_data` (the participants in the data), and `df`. Its
-#'   alternative text, which [ggplot2::get_alt_text()] returns, gives every
-#'   mean with its interval.
+#'   scores observed), `n_data` (the participants in the data), `df`, and
+#'   `no_interval` (why a mean has no interval, or `NA`). Its alternative
+#'   text, which [ggplot2::get_alt_text()] returns, gives every mean with its
+#'   interval.
 #'
 #' @references
 #' Cumming, G., Fidler, F., & Vaux, D. L. (2007). Error bars in experimental
@@ -280,7 +289,7 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
         time = factor(t, levels = times), mean = s$mean, lo = s$lo, hi = s$hi, n = s$n,
         design = if (cells$pretested[i] == 1L) "pretested" else "unpretested",
         n_observed = sum(!is.na(d$score)), n_data = nrow(d), df = s$df,
-        stringsAsFactors = FALSE
+        no_interval = s$no_interval, stringsAsFactors = FALSE
       )
     }))
   }))
@@ -498,6 +507,51 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
     ggplot2::theme(legend.position = "bottom")
 }
 
+# Whether one occasion is scored 0/1 and the other is not, so that their
+# means are on different scales. Other differences of scale do not show in
+# the scores.
+.change_scales_differ <- function(summaries) {
+  length(unique(attr(summaries, "binary"))) > 1L
+}
+
+# The n of each group's means, "30", "20 of 30", or, where the two occasions
+# differ, "18 at pretest and 20 at posttest, of 30", named by the group.
+.change_group_n <- function(summaries) {
+  groups <- as.character(unique(summaries$group[order(summaries$group)]))
+  vapply(groups, function(g) {
+    s <- summaries[summaries$group == g, , drop = FALSE]
+    if (length(unique(s$n)) > 1L) {
+      return(paste0(.series_and(sprintf("%d at %s", s$n, tolower(s$time))), ", of ", s$n_data[1]))
+    }
+    if (s$n[1] < s$n_data[1]) sprintf("%d of %d", s$n[1], s$n_data[1]) else sprintf("%d", s$n[1])
+  }, "")
+}
+
+# For the figure of the means alone, which draws neither the participants nor
+# the n of a column: the n of the means, which a figure with error bars has
+# to state (Cumming et al., 2007, Rule 2), and whose scores the means leave
+# out. With more than eight groups, whose list would fill the caption, the
+# range of the n.
+.change_means_text <- function(people, scores, summaries) {
+  n <- .change_group_n(summaries)
+  size <- if (length(unique(n)) == 1L) {
+    sprintf("n = %s in each mean.", n[1])
+  } else if (length(n) <= 8L) {
+    paste0("n of the means: ", paste(.uncapitalized(names(n)), n, collapse = "; "), ".")
+  } else {
+    sprintf("n of the means: %d to %d.", min(summaries$n), max(summaries$n))
+  }
+  out <- length(unique(scores$person[!is.na(scores$score) & !scores$used]))
+  who <- sprintf("%d %s", out, if (out == 1L) "participant" else "participants")
+  c(size, if (out) {
+    if (is.null(people$fit)) {
+      paste0("The pretest means leave out the pretests of ", who, " without a posttest.")
+    } else {
+      paste0("The means leave out the scores of ", who, " the model did not analyze.")
+    }
+  })
+}
+
 # The caption: the marks; the intervals and what they are for (row C3);
 # the participants without a score; and the groups drawn at posttest only.
 .change_caption <- function(people, scores, summaries, level, show_individuals) {
@@ -522,6 +576,8 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
         "Under each column: the n of its mean, of the group's participants."
       }
     )
+  } else {
+    .change_means_text(people, scores, summaries)
   }
   by_design <- if (show_individuals) {
     "Unpretested groups are observed at posttest only, by design."
@@ -540,8 +596,18 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
   intervals <- paste0(
     if (show_individuals) "Diamonds: means, with " else "Means with ",
     format(100 * level), "% confidence intervals of each mean. ",
-    if (!is.null(method)) paste0(method, " "),
-    "The intervals are for each mean, not for the change."
+    paste(c(
+      method,
+      .no_interval_text(paste(tolower(summaries$time), "of",
+                              .uncapitalized(as.character(summaries$group))),
+                        summaries$no_interval),
+      "The intervals are for each mean, not for the change.",
+      if (.change_scales_differ(summaries)) {
+        paste("The two occasions are on different scales, so the lines do not show an amount",
+              "of change.")
+      },
+      .exposure_note(fit)
+    ), collapse = " ")
   )
 
   # Who has no score. The pretested participants without a posttest are
@@ -589,7 +655,9 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
 # direction of change in the pretested groups (row U6).
 .change_alt <- function(people, summaries, level, show_individuals) {
   value <- if (all(attr(summaries, "binary"))) .prop else .num
-  groups <- as.character(unique(summaries$group[order(summaries$group)]))
+  exposure <- .exposure_note(people$fit)
+  n <- .change_group_n(summaries)
+  groups <- names(n)
   at <- function(g, t) summaries[summaries$group == g & summaries$time == t, , drop = FALSE]
   text <- vapply(groups, function(g) {
     parts <- vapply(levels(summaries$time), function(t) {
@@ -597,16 +665,17 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
       if (!nrow(s)) return("")
       paste(tolower(t), .estimate_text(s$mean, s$lo, s$hi, value))
     }, "")
-    n <- at(g, "Posttest")
-    paste0(g, ": ", paste(parts[nzchar(parts)], collapse = ", "), " (n = ", n$n,
-           if (n$n < n$n_data) paste(" of", n$n_data), ")")
+    paste0(g, ": ", paste(parts[nzchar(parts)], collapse = ", "), " (n = ", n[[g]], ")")
   }, "")
   change <- vapply(groups, function(g) {
     if (!nrow(at(g, "Pretest"))) return(NA_real_)
     at(g, "Posttest")$mean - at(g, "Pretest")$mean
   }, numeric(1))
   change <- change[!is.na(change)]
-  pattern <- if (length(change)) {
+  pattern <- if (length(change) && .change_scales_differ(summaries)) {
+    paste(" The pretest and the posttest are on different scales, as one of them is scored 0/1,",
+          "so the figure does not show an amount of change.")
+  } else if (length(change)) {
     paste0(" From pretest to posttest, the mean ", .series_and(sprintf(
       "%s by %s in the %s group", ifelse(change >= 0, "rises", "falls"),
       value(abs(change)), .uncapitalized(names(change))
@@ -616,6 +685,6 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
     "Pretest-to-posttest change in a Solomon design: means with ", format(100 * level),
     "% confidence intervals", if (show_individuals) ", and each participant's scores", ". ",
     paste(text, collapse = "; "), ". The unpretested groups have no pretest by design.",
-    pattern
+    pattern, if (!is.null(exposure)) paste0(" ", exposure)
   )
 }

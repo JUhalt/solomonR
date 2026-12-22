@@ -142,7 +142,8 @@
 #' counts of [report_solomon()], and the caption gives the reasons for the
 #' others. When some pretested participants have no pretest score, the number
 #' who have one stands under the pretest O of each pretested group ("30 of
-#' 35").
+#' 35"). For a count model with an exposure, the means are of the counts as
+#' observed, and the caption says so.
 #'
 #' With `cluster`, or a fit made with `cluster`, the label gives the number of
 #' clusters too, "6 clusters, n = 60", as reports of cluster randomized trials
@@ -150,8 +151,13 @@
 #' cluster is in one group only. The function takes this to mean that whole
 #' clusters were assigned to the groups; the data cannot show it, because
 #' clusters formed after the participants were assigned, such as therapy
-#' groups, look the same. In designs with eight groups or more, whose rows
-#' are low, the caption says what the notes under the symbols would.
+#' groups, look the same. When a participant has a posttest but no cluster ID,
+#' and so is not in the mean, the label gives the n of the mean ("mean of 27:
+#' 55.48") in place of the number of posttests. In designs with eight groups or
+#' more, whose rows are low, the caption says what the notes under the
+#' symbols would. With ten groups or more, whose labels have one line, "4
+#' clusters, 22 of 24" gives the participants in the mean, of those in the
+#' group.
 #'
 #' Each row of the data is counted as one participant. The function cannot
 #' tell rows that repeat a participant (long data, with one row per occasion)
@@ -203,10 +209,10 @@
 #'   are looked up in it first, as bare column names (`y_post = post`) or as
 #'   strings (`y_post = "post"`).
 #' @param x `r lifecycle::badge("deprecated")` Use `y_post` or `fit`.
-#' @param cluster Optional cluster identifiers, one for each row. A fit brings
-#'   its own.
-#' @param id Optional participant identifiers, one for each row, used only to
-#'   refuse data in which a participant has several rows.
+#' @param cluster Optional cluster identifiers, one for each row of the data
+#'   given as `y_post`, `treat`, and `pretested`. A fit brings its own.
+#' @param id Optional participant identifiers, one for each row of those
+#'   data, used only to refuse data in which a participant has several rows.
 #'
 #' @return A ggplot object. The rows are drawn at the positions 1, 2, and so
 #'   on, from the bottom, on a continuous y scale labeled with the groups.
@@ -287,6 +293,13 @@ plot_solomon_design <- function(y_post = NULL, treat = NULL, pretested = NULL,
       "`fit` or `y_post` is given.",
       call. = FALSE
     )
+  }
+
+  # The schematic without data has no rows for them to describe.
+  unused <- c(if (!is.null(cluster)) "cluster", if (!is.null(id)) "id")
+  if (is.null(fit) && is.null(y_post) && length(unused)) {
+    stop("`", unused[1], "` describes the rows of the data: give `y_post`, `treat`, and ",
+         "`pretested` with it.", call. = FALSE)
   }
 
   # The control first, then the treatments, for a design drawn by condition
@@ -475,10 +488,16 @@ plot_solomon_design <- function(y_post = NULL, treat = NULL, pretested = NULL,
     ))
   } else {
     # The count of those analyzed takes the place of "posttest" where the
-    # size has no room for it.
+    # size has no room for it. In data, a participant without a cluster ID is
+    # not in the mean though they can have a posttest, so the count is then
+    # that of the mean, not of the posttests.
     long <- if (clustered) two_lines & !some else two_lines | !some
-    paste0(ifelse(clustered & two_lines & some, paste0(used, ", "), ""),
-           ifelse(long, "posttest mean ", "mean "), .num(counts$mean))
+    counted <- clustered & two_lines & some
+    of_mean <- counted & is.null(people$fit) & any(counts$no_cluster > 0L)
+    paste0(ifelse(of_mean, sprintf("mean of %d: ", counts$n_analyzed),
+                  paste0(ifelse(counted, paste0(used, ", "), ""),
+                         ifelse(long, "posttest mean ", "mean "))),
+           .num(counts$mean))
   }
   out <- data.frame(
     row = factor(groups$label, levels = rev(groups$label)),
@@ -557,6 +576,17 @@ plot_solomon_design <- function(y_post = NULL, treat = NULL, pretested = NULL,
       left_out, "."
     )))
   }
+  some <- which(counts$n_analyzed < counts$n)
+  if (!is.null(people$rows$cluster) && length(some) &&
+      .solomon_design_summary_lines(nrow(counts)) == 1L) {
+    lines <- c(lines, wrap(sprintf(
+      "\"%d of %d\" in a row: the participants in the %s, of those in the group.",
+      counts$n_analyzed[some[1]], counts$n[some[1]],
+      if (.design_binary(people)) "proportion" else "mean"
+    )))
+  }
+  exposure <- .exposure_note(people$fit)
+  if (!is.null(exposure)) lines <- c(lines, wrap(exposure))
   few <- which(counts$n_pretest < counts$n)
   if (any(cells$note != "" & cells$step == "Pretest")) {
     lines <- c(lines, wrap("Under a pretest O: the participants with a pretest score."))

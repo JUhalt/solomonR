@@ -162,17 +162,27 @@
   "pre_obs" %in% names(fit$data) && is.finite(.null_na(fit$pretest_mean))
 }
 
-# The names of a fit's conditions, the control first. A four-group fit keeps
-# the names that `control` gave only in its attrition table, which a fit
-# without a pretest does not have.
+# The names of a fit's conditions, the control first. A four-group fit has
+# them in `condition_names` when `control` named them. One made by an earlier
+# version has them only in its attrition table, which a fit without a pretest
+# does not have.
 .fit_conditions <- function(fit) {
   if (inherits(fit, "solomon_ngroup")) return(fit$conditions$condition)
+  if (!is.null(fit$condition_names)) return(fit$condition_names)
   a <- fit$pretest_sensitivity$attrition
   named <- unique(as.character(a$condition))
   if (length(named) == 2L && !identical(named, c("control", "treatment"))) {
     return(named)
   }
   c("Control", "Treatment")
+}
+
+# One sentence for a fit with an exposure, whose observed means are of counts
+# taken over different exposures, or NULL.
+.exposure_note <- function(fit) {
+  if (is.null(fit) || !"log_exposure" %in% names(fit$data)) return(NULL)
+  paste("The means are of the observed counts and leave out the exposure;",
+        "the model compares rates per unit of exposure.")
 }
 
 
@@ -490,11 +500,13 @@
 # axis of a figure (row N5): the bare name of a variable or a column, the
 # string that names a column, or the last name of `d$score` and
 # `d[["score"]]`. NULL for any other expression, and for the names that say
-# no more than "posttest": the arguments' own.
-.outcome_name <- function(expr, data = NULL) {
+# no more than "posttest": the arguments' own. In the call of a fit
+# (`columns = TRUE`) every string named a column, or the fit would have
+# stopped.
+.outcome_name <- function(expr, data = NULL, columns = FALSE) {
   name <- if (is.symbol(expr)) {
     as.character(expr)
-  } else if (is.character(expr) && length(expr) == 1L && expr %in% names(data)) {
+  } else if (is.character(expr) && length(expr) == 1L && (columns || expr %in% names(data))) {
     expr
   } else if (is.call(expr) && length(expr) == 3L &&
              as.character(expr[[1]])[1] %in% c("$", "[[") &&
@@ -509,7 +521,8 @@
 # ---- Intervals (rows N4 and U5) ------------------------------------------------
 
 # The mean of the scores `v` of one group, with its interval: `n`, `mean`,
-# `sd`, `se`, `df`, `clusters`, `lo`, and `hi`.
+# `sd`, `se`, `df`, `clusters`, `lo`, and `hi`; and `no_interval`, the reason
+# a group has none (.no_interval()), or NA.
 # - Scores 0/1: Wilson's (1927) interval (.wilson_interval()).
 # - Other scores: the t interval with n - 1 degrees of freedom.
 # - With `cluster`, the cluster-robust interval of .cr2_interval().
@@ -519,20 +532,62 @@
   sd <- if (n > 1L) stats::sd(v) else NA_real_
   out <- data.frame(
     n = n, mean = if (n) mean(v) else NA_real_, sd = sd,
-    se = if (n > 1L) sd / sqrt(n) else NA_real_, df = NA_real_,
-    clusters = NA_integer_, lo = NA_real_, hi = NA_real_
+    se = if (n > 1L && is.null(cluster)) sd / sqrt(n) else NA_real_, df = NA_real_,
+    clusters = if (is.null(cluster)) NA_integer_ else length(unique(cluster)),
+    lo = NA_real_, hi = NA_real_, no_interval = .no_interval(v, binary, cluster),
+    stringsAsFactors = FALSE
   )
+  if (!n || !is.na(out$no_interval)) return(out)
   if (!is.null(cluster)) {
-    ci <- .cr2_interval(v, cluster, level, binary)
-    out$clusters <- length(unique(cluster))
-    out[c("se", "df", "lo", "hi")] <- ci
+    out[c("se", "df", "lo", "hi")] <- .cr2_interval(v, cluster, level, binary)
     return(out)
   }
   ci <- if (binary) .wilson_interval(v, level) else .t_interval(v, level)
-  if (!binary && n > 1L) out$df <- n - 1
+  if (!binary) out$df <- n - 1
   out$lo <- ci[["lo"]]
   out$hi <- ci[["hi"]]
   out
+}
+
+# Why the mean of the scores `v` has no interval, or NA when it has one.
+#
+# A t interval needs two participants, and a cluster-robust one two clusters.
+# When the estimated standard error is 0, either would have a width of 0 and
+# show certainty that the scores do not give. That happens by chance: with a
+# 0/1 outcome and a proportion of .5, two clusters of 10 have equal counts in
+# 18% of samples (sum(dbinom(0:10, 10, .5)^2)). stats::t.test() stops for
+# such scores ("data are essentially constant").
+#
+# The standard error of the t interval is 0 when the scores are all alike.
+# The CR2 variance of a mean is the sum over the clusters of (a_j e_j)^2 /
+# n^2, where e_j is the sum of the residuals of cluster j and a_j > 0 its
+# adjustment. It is 0 when every e_j is 0: when the means of the clusters
+# are all equal, whatever the scores within them (derivation). Rounding
+# leaves a standard error near 1e-17 in place of that 0, so the means are
+# compared with a tolerance: 1e-8 of the standard deviation, and no less
+# than the rounding error of the scores themselves.
+#
+# Wilson's interval has a width above 0 for every n and count.
+.no_interval <- function(v, binary = FALSE, cluster = NULL) {
+  if (!length(v) || (binary && is.null(cluster))) return(NA_character_)
+  if (length(v) == 1L) return("one participant")
+  if (!is.null(cluster) && length(unique(cluster)) < 2L) return("one cluster")
+  equal <- function(x) {
+    isTRUE(max(abs(x - mean(v))) <= max(1e-8 * stats::sd(v), 1e-13 * max(abs(v))))
+  }
+  if (equal(v)) return("scores all alike")
+  if (!is.null(cluster) && equal(tapply(v, as.character(cluster), mean))) {
+    return("cluster means all equal")
+  }
+  NA_character_
+}
+
+# The groups `group` drawn without an interval, with the reasons `why` of
+# .no_interval(), for a caption.
+.no_interval_text <- function(group, why) {
+  none <- !is.na(why)
+  if (!any(none)) return(NULL)
+  paste0("No interval: ", .some_of(sprintf("%s (%s)", group[none], why[none])), ".")
 }
 
 # The interval of one group's mean when its participants come in clusters:
@@ -549,19 +604,14 @@
 # that of p divided by p^2 (1 - p)^2, on the same degrees of freedom
 # (derivation; checked in test-cell-table.R).
 #
-# A group with one cluster has no such interval, nor has one whose scores
-# are all alike: its estimated variance is 0, and its degrees of freedom are
-# not defined. Their limits are NA.
+# Called only for a group that .no_interval() gives no reason against.
 .cr2_interval <- function(v, cluster, level, binary = FALSE) {
-  none <- list(se = NA_real_, df = NA_real_, lo = NA_real_, hi = NA_real_)
-  if (length(unique(cluster)) < 2L || length(unique(v)) < 2L) return(none)
   model <- stats::lm(v ~ 1)
   test <- as.data.frame(clubSandwich::coef_test(
     model, vcov = "CR2", cluster = as.character(cluster), test = "Satterthwaite"
   ))
   se <- test$SE
   df <- test$df_Satt
-  if (!is.finite(se) || se <= 0 || !is.finite(df) || df <= 0) return(none)
   m <- mean(v)
   crit <- stats::qt(1 - (1 - level) / 2, df)
   limits <- if (binary) {
@@ -576,9 +626,9 @@
 # caption: one sentence for t, Wilson, and CR2 intervals.
 .interval_method <- function(s, binary, clustered) {
   if (clustered) {
-    df <- range(s$df, na.rm = TRUE)
-    if (!all(is.finite(df))) return(NULL)
-    text <- .num(df, 1L)
+    df <- s$df[!is.na(s$df)]
+    if (!length(df)) return(NULL)
+    text <- .num(range(df), 1L)
     return(paste0(
       "Intervals: cluster-robust (CR2), t with Satterthwaite df (",
       if (text[1] == text[2]) text[1] else
@@ -670,26 +720,16 @@
 # Condition labels set on lines of at most `width` characters, so that
 # neighbouring labels do not overlap (A1 F-M11 of the record). Lines are
 # broken at spaces and after "_", "-", "/", and "."; a word longer than a
-# line is cut into parts of about the same length, each ended by a hyphen.
+# line is cut into parts, each ended by a hyphen (.cut_word()).
 .wrap_labels <- function(labels, width) {
   width <- max(4L, as.integer(width))
-  cut_word <- function(w) {
-    if (nchar(w) <= width) return(w)
-    parts <- ceiling(nchar(w) / (width - 1))
-    at <- round(seq(0, nchar(w), length.out = parts + 1L))
-    out <- substring(w, at[-length(at)] + 1L, at[-1])
-    # A break after a mark needs no hyphen.
-    open <- !grepl("[-_/.]$", out)
-    open[parts] <- FALSE
-    paste0(out, ifelse(open, "-", ""))
-  }
   vapply(as.character(labels), function(label) {
     if (is.na(label)) return("NA")
     words <- strsplit(label, "(?<=[ _/.-])", perl = TRUE)[[1]]
     lines <- character()
     current <- ""
     for (word in words) {
-      for (piece in cut_word(word)) {
+      for (piece in .cut_word(word, width)) {
         if (nchar(trimws(paste0(current, piece))) <= width) {
           current <- paste0(current, piece)
         } else {
@@ -703,17 +743,71 @@
   }, character(1), USE.NAMES = FALSE)
 }
 
+# A word cut into the fewest parts that fit lines of `width` characters with
+# their hyphens. Each break is put between syllables where the spelling
+# shows one near the even split: after a common first part ("psycho-"),
+# before the last consonant of a cluster ("prescrip-tion", "Mindful-ness"),
+# or else between a vowel and a consonant ("Pharmaco-therapy"). A rule of
+# thumb for English, not a dictionary (judgment): elsewhere the parts are
+# about equal. A space at the end of the word stays with the last part.
+.cut_word <- function(word, width) {
+  bare <- trimws(word)
+  n <- nchar(bare)
+  if (n <= width) return(word)
+  letters <- strsplit(tolower(bare), "")[[1]]
+  # A letter outside ASCII is most often a vowel with an accent.
+  vowel <- letters %in% c("a", "e", "i", "o", "u", "y") |
+    vapply(letters, utf8ToInt, integer(1)) > 127L
+  after <- c(letters[-1], "")
+  # Two consonants that belong together: "th", "cr", "pl".
+  pair <- grepl("^([cgpstw]h|qu|ck|[bcdfgkpt]r|[bcfgkps]l)$", paste0(letters, after))
+  first <- nchar(sub(paste0("^((psycho|pharmaco|electro|neuro|physio|hypno|inter|multi|",
+                            "counter|tele)?).*$"), "\\1", tolower(bare)))
+  # What a break after letter i costs, from 0, beside its distance from the
+  # even split.
+  cost <- vapply(seq_len(n - 1L), function(i) {
+    # The consonants that begin the next part, up to its vowel.
+    onset <- if (pair[i + 1L]) 2L else 1L
+    starts <- !vowel[i + 1L] && isTRUE(vowel[i + 1L + onset])
+    if (i == first) 0
+    else if (pair[i]) 3
+    else if (starts && !vowel[i]) 0
+    else if (starts) 1
+    else if (vowel[i] && vowel[i + 1L]) 2
+    else 3
+  }, numeric(1))
+  parts <- ceiling(n / (width - 1L))
+  at <- 0L
+  for (j in seq_len(parts - 1L)) {
+    last <- at[j]
+    # The rest must fit the parts left, and this part its line.
+    from <- max(last + 1L, n - ((parts - j - 1L) * (width - 1L) + width))
+    to <- min(last + width - 1L, n - 1L)
+    # From the last place to the first, so that the later one wins a tie.
+    i <- to:from
+    even <- last + (n - last) / (parts - j + 1L)
+    # Parts of one or two letters are hard to read.
+    short <- 2 * (i - last < 3L | n - i < 3L)
+    at <- c(at, i[which.min(cost[i] + 0.2 * abs(i - even) + short)])
+  }
+  out <- substring(bare, at + 1L, c(at[-1], n))
+  out[-parts] <- paste0(out[-parts], "-")
+  out[parts] <- paste0(out[parts], substring(word, n + 1L))
+  out
+}
+
 # Characters of `size` points that fit in `width` inches, by the rule of
 # .figure_text_chars().
 .label_chars <- function(width, size = 9.6) .figure_text_chars(size, width)
 
 # Axis breaks within the range of what is drawn, so that the room set aside
 # below the data for the group sizes and the missing scores carries no
-# scores. 0 to 1 by quarters for proportions.
-.figure_breaks <- function(range, binary = FALSE) {
-  if (binary) return(seq(0, 1, 0.25))
+# scores. 0 to 1 by quarters for proportions, or by halves for `low` panels,
+# whose axis has no height for more numbers.
+.figure_breaks <- function(range, binary = FALSE, low = FALSE) {
+  if (binary) return(seq(0, 1, if (low) 0.5 else 0.25))
   if (diff(range) <= 0) return(range[1])
-  b <- pretty(range, 5)
+  b <- pretty(range, if (low) 3 else 5)
   slack <- diff(range) * 0.02
   b[b >= range[1] - slack & b <= range[2] + slack]
 }
@@ -727,8 +821,8 @@
 # The y scale: breaks within the range drawn, `drawn`, and room below them
 # down to `floor`. `extra` is a named position for a label of another kind,
 # such as the band of missing scores.
-.figure_y_scale <- function(drawn, floor, binary = FALSE, extra = NULL) {
-  breaks <- .figure_breaks(drawn, binary)
+.figure_y_scale <- function(drawn, floor, binary = FALSE, extra = NULL, low = FALSE) {
+  breaks <- .figure_breaks(drawn, binary, low)
   ggplot2::scale_y_continuous(
     breaks = c(breaks, unname(extra)),
     labels = c(.figure_break_labels(breaks), names(extra)),
@@ -756,6 +850,6 @@
 
 # "54.50 [50.90, 58.10]" for alternative text.
 .estimate_text <- function(mean, lo, hi, format = .num) {
-  ifelse(is.na(lo) | is.na(hi), format(mean),
+  ifelse(is.na(lo) | is.na(hi), paste(format(mean), "(no interval)"),
          sprintf("%s [%s, %s]", format(mean), format(lo), format(hi)))
 }

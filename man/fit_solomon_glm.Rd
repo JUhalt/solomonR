@@ -268,6 +268,10 @@ pretest and a covariate (empty when there are none); \code{NULL} without
 the participants whose leverage is 1 (see "HC3 at leverage 1"), and
 an empty vector when there are none; \code{NULL} with the other
 covariances.
+\item \code{condition_names}: when \code{control} named the control, the names of the
+two conditions, the control first; otherwise \code{NULL}. The figures of
+the data, such as \code{\link[=plot_solomon_means]{plot_solomon_means()}}, use them. Outside the
+stable interface.
 \item \code{call}, and \code{data} (the data the model was fitted to), which
 solomonR's own functions use. In a fit that keeps a pretested
 participant without a pretest, \code{data} holds the column \code{pre_missing},
@@ -298,8 +302,8 @@ several treatments"): \code{"AHT, HC2 (Pustejovsky & Tipton, 2018)"},
 \code{"chi-square, model-based"}, or
 \code{"AHT, CR2 (Pustejovsky & Tipton, 2018)"}. \code{df2} is usually not a
 whole number for an AHT test, and is \code{Inf} for a chi-square test.
-\item \code{conditions}: the control and the treatments, with their model
-terms (\code{condition}, \code{role}, and \code{term}).
+\item \code{conditions}, in place of \code{condition_names}: the control and the
+treatments, with their model terms (\code{condition}, \code{role}, and \code{term}).
 \item \code{weights}: the weights of each comparison over the conditions, one
 row for each comparison.
 \item \code{adjust}: the adjustment of the p-values.

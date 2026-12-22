@@ -53,9 +53,10 @@ refuse data in which a participant has several rows.}
 A ggplot object. Its \code{data} element holds the means, one row for
 each group and occasion: \code{group}, \code{condition}, \code{time}, \code{mean}, the limits
 \code{lo} and \code{hi}, \code{n} (the scores in the mean), \code{design}, \code{n_observed} (the
-scores observed), \code{n_data} (the participants in the data), and \code{df}. Its
-alternative text, which \code{\link[ggplot2:get_alt_text]{ggplot2::get_alt_text()}} returns, gives every
-mean with its interval.
+scores observed), \code{n_data} (the participants in the data), \code{df}, and
+\code{no_interval} (why a mean has no interval, or \code{NA}). Its alternative
+text, which \code{\link[ggplot2:get_alt_text]{ggplot2::get_alt_text()}} returns, gives every mean with its
+interval.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#stable}{\figure{lifecycle-stable.svg}{options: alt='[Stable]'}}}{\strong{[Stable]}}
@@ -93,7 +94,13 @@ drawn.
 
 With \code{show_individuals = FALSE} the figure shows the means alone, on one
 pair of axes, as it was drawn by default before solomonR 0.9.0: color and
-shape mark the condition, and an open point an unpretested group.
+shape mark the condition, and an open point an unpretested group. The
+caption gives the n of the means and says whose scores they leave out.
+
+Both occasions share one scale. When one of them is scored 0/1 and the
+other is not, as for a pretest score and a posttest passed or failed, the
+lines do not show an amount of change, and the caption says so. For such
+data, \code{\link[=plot_solomon_means]{plot_solomon_means()}} shows the posttest on its own scale.
 
 A change reading of this figure applies only to the pretested groups. The
 Solomon contrasts the package reports compare posttests, adjusting for the
@@ -108,6 +115,8 @@ are correlated (Cumming et al., 2007, Rule 8). They use t with n - 1
 degrees of freedom; Wilson's (1927) score interval for an occasion scored
 0/1; and, for a fit made with \code{cluster}, the cluster-robust CR2 standard
 error with Satterthwaite degrees of freedom (Pustejovsky & Tipton, 2018).
+The caption names the means without an interval, with the reasons that
+\code{\link[=plot_solomon_means]{plot_solomon_means()}} explains.
 }
 
 \section{Data the figure can draw}{

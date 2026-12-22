@@ -2,8 +2,13 @@
 # helpers of R/solomon_plot_helpers.R: the interval of a group's mean (N4),
 # the colours and the shapes of the conditions (U2), and the text (N5, U7).
 
-# The analyzed counts of report_solomon()'s design statement.
-reported_cells <- function(fit) .report_parts(fit, 2L, FALSE)$cells
+# The analyzed counts that report_solomon() makes for each class of result.
+# The design statement takes the table's counts (row U1), so the comparison is
+# with these, which are made without the table.
+reported_cells <- function(fit) {
+  class <- intersect(class(fit), names(.report_handlers))[1]
+  .report_handlers[[class]](fit, 2L, FALSE)$cells
+}
 
 # The table adds up: everyone in the data is analyzed or counted once under
 # a reason.
@@ -226,12 +231,56 @@ test_that("report_solomon() counts the MMRM participants with a posttest as anal
   expect_identical(cells$n, rep(20L, 4))
   expect_identical(cells$n_analyzed, c(17L, 20L, 19L, 20L))
   expect_identical(cells$no_posttest, c(3L, 0L, 1L, 0L))
-  expect_identical(reported_cells(fit), cells$n_analyzed)
+  expect_identical(.report_parts(fit, 2L, FALSE)$cells, cells$n_analyzed)
   # The design statement said 20, 20, 20, and 20 participants analyzed.
   text <- gsub("\\s+", " ", paste(utils::capture.output(print(report_solomon(fit))), collapse = " "))
   expect_match(text, "with 17, 20, 19, and 20 participants analyzed", fixed = TRUE)
   # The attrition statement still counts everyone in the data.
   expect_identical(.mmrm_attrition(fit)$n, rep(20L, 4))
+})
+
+
+test_that("report_solomon() takes its numbers analyzed from the cell table (row U1)", {
+
+  table <- .solomon_cell_table
+  local_mocked_bindings(.solomon_cell_table = function(...) {
+    out <- table(...)
+    if (!is.null(out)) out$n_analyzed <- 100L + seq_len(nrow(out))
+    out
+  })
+  fits <- list(
+    fit_solomon_glm(y_post, treat, pretested, y_pre, data = solomon_example),
+    fit_solomon_glm(post_behavior, condition, pretested, pre_behavior, control = "Control",
+                    data = mai2020),
+    with(solomon_example, fit_solomon_classic(y_post, treat, pretested, y_pre)),
+    with(solomon_example, fit_solomon_ml(y_post, treat, pretested, y_pre))
+  )
+  for (fit in fits) {
+    text <- gsub("\\s+", " ", paste(utils::capture.output(print(report_solomon(fit))), collapse = " "))
+    expect_match(text, "101, 102, 103")
+  }
+})
+
+
+test_that("a four-group fit keeps the names of its conditions without a pretest (row N5)", {
+
+  d <- solomon_example
+  d$arm <- ifelse(d$treat == 1, "Lecture", "Wait list")
+  fit <- fit_solomon_glm(y_post, arm, pretested, control = "Wait list", data = d)
+  expect_identical(fit$condition_names, c("Wait list", "Lecture"))
+  expect_identical(.fit_participants(fit)$conditions, c("Wait list", "Lecture"))
+  with_pretest <- fit_solomon_glm(y_post, arm, pretested, y_pre, control = "Wait list", data = d)
+  expect_identical(.fit_participants(with_pretest)$conditions, c("Wait list", "Lecture"))
+  # A fit made before `condition_names` has them in its attrition table.
+  with_pretest$condition_names <- NULL
+  expect_identical(.fit_participants(with_pretest)$conditions, c("Wait list", "Lecture"))
+  # The names are kept as given, also when they sort the other way.
+  d$arm <- ifelse(d$treat == 1, "Zumba", "A leaflet")
+  fit <- fit_solomon_glm(y_post, arm, pretested, control = "A leaflet", data = d)
+  expect_identical(.fit_conditions(fit), c("A leaflet", "Zumba"))
+  coded <- fit_solomon_glm(y_post, treat, pretested, data = d)
+  expect_null(coded$condition_names)
+  expect_identical(.fit_conditions(coded), c("Control", "Treatment"))
 })
 
 
@@ -297,6 +346,72 @@ test_that("the clustered interval of a mean is the CR2 interval of clubSandwich"
   # No interval with one cluster, or without variation.
   expect_true(is.na(.group_interval(d$y, 0.95, cluster = rep("a", 40))$lo))
   expect_true(is.na(.group_interval(rep(1, 6), 0.95, cluster = 1:6)$lo))
+})
+
+
+test_that("a mean whose standard error is 0 has no interval, for the right reason (row N4)", {
+
+  none <- function(v, reason, ...) {
+    ci <- .group_interval(v, 0.95, ...)
+    expect_identical(ci$no_interval, reason)
+    expect_true(is.na(ci$lo) && is.na(ci$hi))
+    expect_equal(ci$mean, mean(v))
+  }
+  some <- function(v, ...) {
+    ci <- .group_interval(v, 0.95, ...)
+    expect_identical(ci$no_interval, NA_character_)
+    expect_gt(ci$hi - ci$lo, 1e-3 * stats::sd(v))
+  }
+  two <- rep(1:2, each = 10)
+
+  # Equal counts in the clusters: the CR2 standard error is 0 but for
+  # rounding, 1.57e-17 here, and gave .50 [.50, .50].
+  half <- rep(rep(1:0, each = 5), 2)
+  none(half, "cluster means all equal", binary = TRUE, cluster = two)
+  none(half, "cluster means all equal", cluster = two)
+  none(rep(rep(c(1, 1, 1, 0, 0, 0, 0, 0, 0, 0)), 2), "cluster means all equal", binary = TRUE,
+       cluster = two)
+  # Equal means of clusters of different sizes, and scores far from 0.
+  none(c(1, 3, 1, 2, 3, 0, 4), "cluster means all equal", cluster = c(1, 1, 2, 2, 2, 3, 3))
+  none(1e6 + c(1, 3, 1, 2, 3, 0, 4) / 3, "cluster means all equal",
+       cluster = c(1, 1, 2, 2, 2, 3, 3))
+  # One count more is a difference between the clusters.
+  some(replace(half, 6, 1), binary = TRUE, cluster = two)
+  some(replace(half, 6, 1), cluster = two)
+  some(1e6 + c(1, 3, 1, 2, 4, 0, 4) / 3, cluster = c(1, 1, 2, 2, 2, 3, 3))
+
+  # No sample of equal cluster totals is given an interval of no width.
+  withr::with_seed(1980350, {
+    for (i in 1:40) {
+      v <- sample(1:5, 20, replace = TRUE)
+      ci <- .group_interval(v, 0.95, cluster = two)
+      equal <- sum(v[two == 1]) == sum(v[two == 2])
+      expect_identical(is.na(ci$lo), equal)
+      if (!equal) expect_gt(ci$hi - ci$lo, 0.1)
+    }
+  })
+
+  none(4, "one participant")
+  none(1, "one participant", binary = TRUE, cluster = "a")
+  none(c(2, 5, 6), "one cluster", cluster = rep("a", 3))
+  none(rep(1, 6), "scores all alike", binary = TRUE, cluster = rep(1:3, 2))
+  # Without clusters too: the t interval had no width.
+  none(rep(3, 6), "scores all alike")
+  none(rep(0.1 + 0.2, 6), "scores all alike")
+  # Wilson's interval has a width for every count.
+  some(c(0, 1, 0), binary = TRUE)
+  for (v in list(1, rep(0, 6), rep(1, 6))) {
+    ci <- .group_interval(v, 0.95, binary = TRUE)
+    expect_identical(ci$no_interval, NA_character_)
+    expect_gt(ci$hi - ci$lo, 0.1)
+  }
+
+  expect_null(.no_interval_text(c("a", "b"), c(NA, NA)))
+  expect_identical(.no_interval_text(c("a", "b", "c"), c("one cluster", NA, "scores all alike")),
+                   "No interval: a (one cluster) and c (scores all alike).")
+  # Without a df in any group there is no method to name.
+  expect_silent(expect_null(.interval_method(data.frame(df = c(NA_real_, NA)), FALSE, TRUE)))
+  expect_identical(.estimate_text(2, NA, NA), "2.00 (no interval)")
 })
 
 
@@ -388,6 +503,18 @@ test_that("condition labels are set on lines that fit (row N5)", {
   expect_identical(.wrap_labels("RP", 12L), "RP")
   expect_identical(.wrap_labels("cognitive_behavioral", 12L), "cognitive_\nbehavioral")
   expect_identical(.wrap_labels("Role play with feedback", 12L), "Role play\nwith\nfeedback")
+
+  # A word longer than a line is cut between syllables, not inside one.
+  fits(c("Mindfulness", "Electroencephalographic biofeedback", "Pharmacotherapy", "A1234567890123",
+         "Gedachtnistrainingsgruppe"), 10L)
+  expect_identical(.wrap_labels(c("Mindfulness", "Exercise prescription", "Pharmacotherapy",
+                                  "Psychoeducation"), 10L),
+                   c("Mindful-\nness", "Exercise\nprescrip-\ntion", "Pharmaco-\ntherapy",
+                     "Psycho-\neducation"))
+  # A word that fits its line is not cut for the space after it.
+  expect_identical(.wrap_labels("behavioral group", 10L), "behavioral\ngroup")
+  # Without a vowel, the parts are about equal.
+  expect_identical(.cut_word("BCDFGHJKLMNP", 10L), c("BCDFGH-", "JKLMNP"))
 })
 
 
@@ -402,5 +529,7 @@ test_that("the outcome is named from the expression given (row N5)", {
   expect_null(.outcome_name(quote(log(score))))
   expect_null(.outcome_name(quote(y_post)))
   expect_null(.outcome_name("elsewhere", d))
+  # A string in the call of a fit named a column.
+  expect_identical(.outcome_name("elsewhere", columns = TRUE), "elsewhere")
   expect_null(.outcome_name(c(1, 2)))
 })

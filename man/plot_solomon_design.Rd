@@ -47,11 +47,11 @@ strings (\code{y_post = "post"}).}
 
 \item{x}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{y_post} or \code{fit}.}
 
-\item{cluster}{Optional cluster identifiers, one for each row. A fit brings
-its own.}
+\item{cluster}{Optional cluster identifiers, one for each row of the data
+given as \code{y_post}, \code{treat}, and \code{pretested}. A fit brings its own.}
 
-\item{id}{Optional participant identifiers, one for each row, used only to
-refuse data in which a participant has several rows.}
+\item{id}{Optional participant identifiers, one for each row of those
+data, used only to refuse data in which a participant has several rows.}
 }
 \value{
 A ggplot object. The rows are drawn at the positions 1, 2, and so
@@ -89,7 +89,8 @@ posttests"); for a fit, they are the participants the model analyzed, the
 counts of \code{\link[=report_solomon]{report_solomon()}}, and the caption gives the reasons for the
 others. When some pretested participants have no pretest score, the number
 who have one stands under the pretest O of each pretested group ("30 of
-35").
+35"). For a count model with an exposure, the means are of the counts as
+observed, and the caption says so.
 
 With \code{cluster}, or a fit made with \code{cluster}, the label gives the number of
 clusters too, "6 clusters, n = 60", as reports of cluster randomized trials
@@ -97,8 +98,13 @@ should (Campbell et al., 2012). R (clusters) marks a design in which each
 cluster is in one group only. The function takes this to mean that whole
 clusters were assigned to the groups; the data cannot show it, because
 clusters formed after the participants were assigned, such as therapy
-groups, look the same. In designs with eight groups or more, whose rows
-are low, the caption says what the notes under the symbols would.
+groups, look the same. When a participant has a posttest but no cluster ID,
+and so is not in the mean, the label gives the n of the mean ("mean of 27:
+55.48") in place of the number of posttests. In designs with eight groups or
+more, whose rows are low, the caption says what the notes under the
+symbols would. With ten groups or more, whose labels have one line, "4
+clusters, 22 of 24" gives the participants in the mean, of those in the
+group.
 
 Each row of the data is counted as one participant. The function cannot
 tell rows that repeat a participant (long data, with one row per occasion)
