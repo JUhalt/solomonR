@@ -75,6 +75,62 @@ test_that("the crossing is the right limit in both directions and for estimates 
   expect_match(plot_tipping_point(none)$labels$caption, "^The conclusion is the same at every offset tried, from ")
 })
 
+test_that("an estimate significant on both sides of 0 is a change of the conclusion (T1)", {
+  # The treatment effect is significant under MAR and, with offsets two
+  # standard deviations apart, significant with the opposite sign at the next
+  # one: no offset tried is nonsignificant.
+  d <- simulate_solomon(n = 100, delta = 3.5, rho = 0.5, sigma = 10, mean = 50, seed = 1980150)
+  d$y_post[withr::with_seed(1980150, stats::runif(nrow(d))) < 0.4] <- NA
+  turned <- function(...) tipping_fit(..., deltas = c(-20, 0, 20), seed = 3)
+  mirrored <- d
+  mirrored[c("y_pre", "y_post")] <- 100 - d[c("y_pre", "y_post")]
+  cases <- list(
+    list(tp = turned(groups = "treatment", data = d), side = "negative", limits = c("conf.low", "conf.high")),
+    list(tp = turned(groups = "treatment", data = mirrored), side = "positive", limits = c("conf.high", "conf.low"))
+  )
+  for (case in cases) {
+    tp <- case$tp
+    r <- tp$results
+    at <- if (case$side == "negative") -20 else 20
+    expect_true(all(r$significant))
+    expect_identical(sign(r$estimate[r$delta == at]), -sign(r$estimate[r$delta == 0]))
+    expect_identical(tp$tipping[[case$side]], at)
+    expect_true(is.na(tp$tipping[[setdiff(c("negative", "positive"), case$side)]]))
+    # Both limits reach 0 on the way, first the one nearer to 0 under MAR.
+    crossings <- .tipping_crossings(tp)
+    expect_identical(crossings$limit, case$limits)
+    expect_true(all(crossings$reversed) && all(diff(abs(crossings$crossing)) > 0))
+    p <- plot_tipping_point(tp)
+    expect_equal(tipping_lines(p, "dashed"), crossings$crossing)
+    exact <- tipping_fit(groups = "treatment", deltas = crossings$crossing, seed = 3,
+                         data = if (case$side == "negative") d else mirrored)$results
+    for (i in 1:2) expect_lt(abs(exact[[crossings$limit[i]]][exact$delta == crossings$crossing[i]]), 0.25)
+    # The figure, its alt text, the printout, and the report say so.
+    caption <- gsub("\n", " ", p$labels$caption)
+    signed <- sub("-", "\u2212", at)
+    expect_match(caption, sprintf(
+      "The conclusion reverses between 0 and %s: significant at both, with opposite signs.", signed), fixed = TRUE)
+    expect_match(caption, sprintf("both between 0 and %s, the offsets tried", signed), fixed = TRUE)
+    expect_no_match(caption, "The conclusion is the same", fixed = TRUE)
+    alt <- ggplot2::get_alt_text(p)
+    expect_match(alt, sprintf("At offsets of 0 and %s it is significant at the .05 level with opposite signs;",
+                              signed), fixed = TRUE)
+    expect_no_match(alt, "at every offset tried", fixed = TRUE)
+    expect_output(print(tp), sprintf("The conclusion reverses at an offset of %d (%.2f SD)", at, at / tp$sd),
+                  fixed = TRUE)
+    said <- paste(report_solomon(tp)$results, collapse = " ")
+    expect_match(said, "It was statistically significant at alpha = .05 with the opposite sign at an offset of ",
+                 fixed = TRUE)
+    expect_match(said, sprintf("did not change for any %s offset", setdiff(c("negative", "positive"), case$side)),
+                 fixed = TRUE)
+    for (size in list(c(7, 4.5), pkgdown_size)) expect_figure_text_fits(p, size)
+    # An object whose `tipping` was found from the significance alone.
+    old <- tp
+    old$tipping[] <- NA_real_
+    expect_identical(plot_tipping_point(old)$labels$caption, p$labels$caption)
+  }
+})
+
 test_that("the estimates are linear in the offset, the confidence limits are not (T1)", {
   tp <- tipping_fit(groups = "treatment", deltas = seq(-30, 30, by = 5))
   r <- tp$results
@@ -128,7 +184,11 @@ test_that("the text of the tipping figure fits, and its alt text gives the numbe
     tipping_fit(contrast = "Pretest x Treatment", deltas = seq(-90, 90, by = 30)),
     tipping_fit(contrast = "Treatment | unpretested", groups = c(1, 2, 4), alpha = 0.01, m = 100,
                 deltas = c(-8, 8)),
-    tipping_fit(contrast = "Treatment | pretested", groups = 1, deltas = seq(-90, 90, by = 10))
+    tipping_fit(contrast = "Treatment | pretested", groups = 1, deltas = seq(-90, 90, by = 10)),
+    # Offsets in one direction only, or almost only.
+    tipping_fit(groups = "treatment", deltas = seq(-20, 0, by = 5)),
+    tipping_fit(groups = "treatment", deltas = c(-20, -10, 0.5)),
+    tipping_fit(groups = "treatment", deltas = seq(0, 20, by = 5))
   )
   for (tp in figures) {
     p <- plot_tipping_point(tp)
@@ -139,13 +199,24 @@ test_that("the text of the tipping figure fits, and its alt text gives the numbe
         local_figure_device(size[1], size[2])
         g <- ggplot2::ggplotGrob(p)
         geometry <- figure_geometry(g, size[1], size[2])
+        # The text itself is measured: the grob of an axis title reports no
+        # width, because the title takes the width of the panel.
         for (name in c("xlab-b", "xlab-t")) {
-          text <- g$grobs[[which(g$layout$name == name)]]
-          half <- grid::convertWidth(grid::grobWidth(text), "in", valueOnly = TRUE) * font_allowance / 2
+          title <- drawn_text(g$grobs[[which(g$layout$name == name)]])$label
+          expect_length(title, 1L)
+          half <- max(text_extent(title, 12)[1, ]) * font_allowance / 2
+          expect_gt(half, 1)
           centre <- geometry$panel_left + geometry$panel_width / 2
           expect_gt(centre - half, 0)
           expect_lt(centre + half, size[1])
         }
+        # "MAR" stands inside the panel, whichever side of the line it is on.
+        mar <- Filter(function(l) identical(l$aes_params$label, "MAR"), p$layers)[[1]]
+        range <- ggplot2::ggplot_build(p)$layout$panel_params[[1]]$x.range
+        wide <- text_extent("MAR", mar$aes_params$size * ggplot2::.pt)[1, ] * font_allowance
+        left <- (0 - range[1]) / diff(range) * geometry$panel_width - mar$aes_params$hjust * wide
+        expect_gt(left, 0)
+        expect_lt(left + wide, geometry$panel_width)
       })
     }
     alt <- ggplot2::get_alt_text(p)
@@ -166,6 +237,15 @@ test_that("the text of the tipping figure fits, and its alt text gives the numbe
     labels <- ggplot2::ggplot_build(p)$layout$panel_params[[1]]$x$get_labels()
     expect_no_match(c(p$labels$caption, alt, labels[!is.na(labels)]), "(^|[ (\\[])-[0-9.]")
   }
+  # Offset 0 alone: an interval, and no words about offsets not tried.
+  tp <- tipping_fit(deltas = 0)
+  p <- plot_tipping_point(tp)
+  shown <- Filter(function(l) class(l$geom)[1] == "GeomLinerange", p$layers)
+  expect_length(shown, 1L)
+  expect_match(p$labels$caption, "^Only offset 0 was tried: ")
+  expect_no_match(paste(p$labels$caption, ggplot2::get_alt_text(p)), "from 0|every offset|does not change")
+  expect_match(ggplot2::get_alt_text(p), sprintf("the estimate is %.2f,", tp$results$estimate), fixed = TRUE)
+  expect_figure_text_fits(p, c(7, 4.5))
   # Posttests in small units keep their digits.
   small <- tipping_data()
   small[c("y_pre", "y_post")] <- small[c("y_pre", "y_post")] / 1000
