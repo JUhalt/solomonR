@@ -21,7 +21,7 @@ local_figure_device <- function(width, height, env = parent.frame()) {
 }
 
 # Widths and heights, in inches, of the columns and rows of the gtable of a
-# one-panel plot drawn `width` by `height` inches.
+# plot drawn `width` by `height` inches, with one panel or several.
 figure_geometry <- function(g, width, height) {
   is_null <- function(u) {
     vapply(seq_along(u), function(i) identical(grid::unitType(u[i]), "null"), logical(1))
@@ -32,11 +32,13 @@ figure_geometry <- function(g, width, height) {
   null_h <- is_null(g$heights)
   widths[null_w] <- (width - sum(widths[!null_w])) / sum(null_w)
   heights[null_h] <- (height - sum(heights[!null_h])) / sum(null_h)
-  panel <- g$layout[g$layout$name == "panel", ]
+  # The panels of a faceted plot are named "panel-1-1" and so on; their
+  # extent is taken from the first to the last.
+  panel <- g$layout[grepl("^panel", g$layout$name), ]
   list(widths = widths, heights = heights,
-       panel_width = sum(widths[panel$l:panel$r]),
-       panel_height = sum(heights[panel$t:panel$b]),
-       panel_left = sum(widths[seq_len(panel$l - 1L)]))
+       panel_width = sum(widths[min(panel$l):max(panel$r)]),
+       panel_height = sum(heights[min(panel$t):max(panel$b)]),
+       panel_left = sum(widths[seq_len(min(panel$l) - 1L)]))
 }
 
 # Width, in inches, of a title, subtitle, or caption, and of the cell of the

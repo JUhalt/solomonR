@@ -164,6 +164,9 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
   if (!is.null(target)) {
     caption <- paste0(caption, "\nCrosses: smallest designs reaching the target, from plan_solomon().")
   }
+  # Broken into lines for a figure 7 inches wide, so that the simulation
+  # caption, the only label of the bands, is not cut off (W6 of issue #198).
+  caption <- .wrap_figure_text(caption, .figure_caption_size)
   fixed <- setdiff(c("delta", "sens", "rho"), series)
   subtitle <- paste(sprintf("%s = %s", fixed, vapply(fixed, function(f) format(values[[f]][1]), character(1))),
                     collapse = "; ")
@@ -173,5 +176,9 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
                   colour = if (is.na(series)) NULL else series,
                   title = "Power for Solomon estimands", subtitle = subtitle, caption = caption) +
     ggplot2::theme_minimal(base_size = 12) +
-    ggplot2::theme(legend.position = "bottom")
+    # The caption is set flush left under the whole figure, where it has the
+    # full width it was wrapped to.
+    ggplot2::theme(legend.position = "bottom",
+                   plot.caption = ggplot2::element_text(hjust = 0),
+                   plot.caption.position = "plot")
 }

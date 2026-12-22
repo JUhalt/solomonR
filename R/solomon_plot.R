@@ -9,12 +9,28 @@
 #' `plot_solomon()` draws the four-group design only. For a design with
 #' several treatments, use [plot_solomon_means()] with `control`.
 #'
+#' The pretested groups are drawn on the left and the unpretested groups on
+#' the right, each labeled by its own codes: `"Pre"` or `"Un"` from
+#' `pretested`, and `"C"` or `"T"` from `treat`. Before solomonR 0.9.0 the
+#' labels were set in a fixed order over cells sorted by their codes,
+#' unpretested first, so that `"Pre"` stood over the unpretested groups, and
+#' `"C"` over whichever condition sorted first (issue #198).
+#'
+#' A row with a missing `y`, `treat`, or `pretested` is left out, as in
+#' [plot_solomon_means()]; before solomonR 0.9.0 such a row stopped the
+#' figure with an error.
+#'
 #' @param y Numeric vector of posttest scores.
-#' @param treat Treatment indicator coded 0 = control and 1 = treatment.
-#' @param pretested Pretest indicator coded 0 = not pretested and 1 = pretested.
+#' @param treat Treatment indicator coded 0 = control and 1 = treatment (or
+#'   logical). Other codings, such as 1/2 or condition labels, are refused,
+#'   as [plot_solomon_means()] refuses them without `control`.
+#' @param pretested Pretest indicator coded 0 = not pretested and 1 =
+#'   pretested (or logical).
 #' @return Invisibly, a data frame with one row for each cell, in the columns
 #'   `pretested`, `treat`, `n`, `mean`, `sd`, `se`, the limits `lo` and `hi`
-#'   of the 95% interval, and `x`, the position of the cell on the axis. It
+#'   of the 95% interval, and `x`, the position of the cell on the axis
+#'   (1 and 2 for the pretested control and treatment, 4 and 5 for the
+#'   unpretested). The rows are sorted by `pretested` and then `treat`. It
 #'   is a tibble grouped by `pretested`, as dplyr groups one; it is made with
 #'   dplyr where dplyr is installed and with base R and tibble where it is
 #'   not. Without dplyr's methods, `as.data.frame()` keeps its `groups`
@@ -42,7 +58,17 @@ plot_solomon <- function(y, treat, pretested) {
     ))
   }
   lifecycle::deprecate_warn("0.8.0", "plot_solomon()", "plot_solomon_means()")
+  # The indicators are checked as plot_solomon_means() checks them, so that
+  # each cell is placed and labelled by its 0/1 codes, not by the order in
+  # which its values sort (W1 and W2 of issue #198).
+  treat <- .solomon_indicator(treat, "treat")
+  pretested <- .solomon_indicator(pretested, "pretested")
   df <- data.frame(y=y, treat=factor(treat), pretested=factor(pretested))
+  # A missing score or code leaves the row out, as in plot_solomon_means();
+  # it gave a mean of NA, which stopped plot() on its axis limits, or a cell
+  # of NA (row B2 of issue #198).
+  observed <- !is.na(df$y) & !is.na(df$treat) & !is.na(df$pretested)
+  if (!all(observed)) df <- df[observed, , drop = FALSE]
   # Where dplyr, a suggested package since #84, is installed, the cells are
   # made with it, as before, and its methods keep the groups of the table
   # up to date when the user changes it. Elsewhere, the helpers of
@@ -61,16 +87,25 @@ plot_solomon <- function(y, treat, pretested) {
   # base R plot to avoid extra deps
   op <- graphics::par(mar = c(4, 4, 1, 1))
   on.exit(graphics::par(op))
-  xpos <- c(1,2,4,5)  # spacing between pretested strata
   ord <- with(agg, order(pretested, treat))
   agg <- agg[ord,]
+  # The rows, sorted by their 0/1 codes, are the unpretested control and
+  # treatment, then the pretested control and treatment. The pretested groups
+  # are drawn on the left, as in plot_solomon_means(), with a gap between the
+  # pretest conditions.
+  xpos <- c(4, 5, 1, 2)
   # Not `agg$x <- xpos` without dplyr: .set_cell_positions() keeps the error
   # of a missing or an extra cell, call included, as dplyr's method gave it.
   if (with_dplyr) agg$x <- xpos else agg <- .set_cell_positions(agg, xpos)
-  graphics::plot(NA, xlim=c(.5,5.5), ylim=range(c(agg$lo, agg$hi)),
+  # No default x axis: its numbers 1 to 5 were printed over the labels, as
+  # in "Pr1:C" (issue #198).
+  graphics::plot(NA, xlim=c(.5,5.5), ylim=range(c(agg$lo, agg$hi)), xaxt = "n",
        xlab="Group (Pretested vs Unpretested; Control vs Treat)", ylab="Posttest mean")
   graphics::segments(agg$x, agg$lo, agg$x, agg$hi)
   graphics::points(agg$x, agg$mean, pch=19)
-  graphics::axis(1, at=xpos, labels=c("Pre:C","Pre:T","Un:C","Un:T"))
+  # Each cell's label comes from its own row.
+  labels <- paste0(ifelse(agg$pretested == "1", "Pre", "Un"), ":",
+                   ifelse(agg$treat == "1", "T", "C"))
+  graphics::axis(1, at = agg$x, labels = labels)
   invisible(if (with_dplyr) agg else .group_by_pretested(agg))
 }

@@ -35,8 +35,7 @@ test_that("the highlighted route follows the fitted path exactly", {
   expect_setequal(visited_edges, expected_edges)
 
   a <- nodes[nodes$node == "A", ]
-  expect_match(a$label, sprintf("p = %s", formatC(fit$tests$A$result$p.value, format = "f", digits = 3)),
-               fixed = TRUE)
+  expect_match(a$label, .apa_p(fit$tests$A$result$p.value, md = FALSE), fixed = TRUE)
   expect_match(p$labels$subtitle, fit$path_string, fixed = TRUE)
   # The caption is wrapped to the width of the figure (#108).
   caption <- gsub("\n", " ", p$labels$caption, fixed = TRUE)
@@ -75,8 +74,8 @@ test_that("the selected pretested-groups test is named", {
   # The p-value of a visited test is set beside its name (#108).
   expect_true("S" %in% nodes$node[nodes$visited])
   expect_match(nodes$label[nodes$node == "S"],
-               sprintf("^Test F \\(p = %s\\)\nGain-score treatment effect$",
-                       formatC(fit$tests$F$result$p.value, format = "f", digits = 3)))
+               sprintf("^Test F \\(%s\\)\nGain-score treatment effect$",
+                       .apa_p(fit$tests$F$result$p.value, md = FALSE)))
   generic <- flow_layer(plot_classic_flow(), "GeomLabel")
   expect_equal(generic$label[generic$node == "S"], "Test E / F / G\nTreatment in pretested groups")
 })

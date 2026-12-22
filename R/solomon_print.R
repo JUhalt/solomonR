@@ -368,22 +368,9 @@ print.solomon_classic <- function(x, digits = 3, ...) {
 #' @export
 print.solomon_perm <- function(x, digits = 2, ...) {
 
-  format_p <- function(p) {
-
-    if (is.na(p)) {
-      return("NA")
-    }
-
-    if (p < .001) {
-      return("< .001")
-    }
-
-    sub(
-      "^0",
-      "",
-      sprintf("%.3f", p)
-    )
-  }
+  # "p < .001" or "p = .023", as the package's reports and plot_perm() give
+  # it; the printout read "p = < .001" (row U4 of issue #198).
+  format_p <- function(p) .apa_p(p, md = FALSE)
 
   cat("Solomon randomization test\n")
   cat("--------------------------\n")
@@ -445,7 +432,7 @@ print.solomon_perm <- function(x, digits = 2, ...) {
 
   cat(
     sprintf(
-      "Permutation p = %s%s\n",
+      "Permutation %s%s\n",
       format_p(x$p_perm),
       if (isTRUE(x$exact)) " (exact)" else ""
     )
@@ -454,7 +441,7 @@ print.solomon_perm <- function(x, digits = 2, ...) {
   if (isTRUE(x$exact)) {
     cat(
       sprintf(
-        "All %s possible allocations used; smallest attainable p = %s\n",
+        "All %s possible allocations used; smallest attainable %s\n",
         format(x$n_allocations, big.mark = ","),
         format_p(x$min_p)
       )
