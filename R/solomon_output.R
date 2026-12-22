@@ -244,8 +244,8 @@ generics::tidy
 #'   [equivalence_solomon()], after `comparison` for a design with several
 #'   treatments. For [baseline_solomon()] it is `groups` or, for a design
 #'   with several treatments, `comparisons`, without the columns of the
-#'   t test (`statistic`, `df`, and `p.value`) unless `assignment` is
-#'   `"nonrandom"`.
+#'   t test (`statistic`, `df`, and `p.value`) unless the report gives the
+#'   test, that is, for `assignment = "nonrandom"` (see [report_solomon()]).
 #'
 #' **Results for one contrast.** [equivalence_solomon()] tests one contrast
 #' against two bounds, with two one-sided tests, a test against zero, and

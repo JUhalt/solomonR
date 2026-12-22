@@ -2559,7 +2559,9 @@
 #' The report of a [baseline_solomon()] comparison gives the t test of the
 #' pretest difference only when the comparison was made with `assignment =
 #' "nonrandom"`; that help page gives the reason. If `design$assignment` is
-#' given too, it must be the same, or the report stops with an error.
+#' given too, it must be the same, or the report stops with an error. A
+#' comparison saved by an earlier version, which did not record the
+#' assignment, gets the test only when `design$assignment` is `"nonrandom"`.
 #'
 #' **What the report does not decide.** It states results; it does not
 #' interpret them. Whether the analysis was pre-specified must be supplied,
@@ -2664,7 +2666,8 @@ report_solomon <- function(fit, design = NULL, digits = 2, format = c("text", "m
     design$prespecified <- planned
   }
   if (!is.null(design$assignment)) {
-    if (!design$assignment %in% c("random", "nonrandom")) {
+    if (length(design$assignment) != 1L ||
+        !design$assignment %in% c("random", "nonrandom")) {
       stop("`design$assignment` must be \"random\" or \"nonrandom\".", call. = FALSE)
     }
     # The value alone, without a name or factor levels, because identical()

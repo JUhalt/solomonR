@@ -308,8 +308,8 @@ and \code{contrast}, \code{estimate}, \code{p_equivalence}, and \code{outcome} f
 \code{\link[=equivalence_solomon]{equivalence_solomon()}}, after \code{comparison} for a design with several
 treatments. For \code{\link[=baseline_solomon]{baseline_solomon()}} it is \code{groups} or, for a design
 with several treatments, \code{comparisons}, without the columns of the
-t test (\code{statistic}, \code{df}, and \code{p.value}) unless \code{assignment} is
-\code{"nonrandom"}.
+t test (\code{statistic}, \code{df}, and \code{p.value}) unless the report gives the
+test, that is, for \code{assignment = "nonrandom"} (see \code{\link[=report_solomon]{report_solomon()}}).
 }
 
 \strong{Results for one contrast.} \code{\link[=equivalence_solomon]{equivalence_solomon()}} tests one contrast

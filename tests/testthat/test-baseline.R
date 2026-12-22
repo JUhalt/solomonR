@@ -409,6 +409,16 @@ test_that("an invalid `assignment` is refused by name (#192)", {
   }
 })
 
+test_that("an invalid `design$assignment` is refused by name (#192)", {
+  message <- "`design$assignment` must be \"random\" or \"nonrandom\"."
+  for (bad in list("randomized", NA, c("random", "nonrandom"), character(0))) {
+    expect_error(
+      report_solomon(assignment_cases$one_data(), design = list(assignment = bad)),
+      message, fixed = TRUE
+    )
+  }
+})
+
 test_that("a baseline report and its design agree on the assignment (#192)", {
   f <- assignment_cases$one_data
   # The same assignment twice.
