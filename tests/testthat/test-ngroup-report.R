@@ -237,7 +237,10 @@ test_that("a two-level factor treatment gives the four-group report", {
 })
 
 test_that("baseline comparisons of an N-group design are reported for each treatment", {
-  b <- baseline_solomon(pre_behavior, condition, pretested, control = "Control", data = mai2020)
+  # The tests are given for nonrandomized groups; test-baseline.R covers the
+  # default (#192).
+  b <- baseline_solomon(pre_behavior, condition, pretested, control = "Control", data = mai2020,
+                        assignment = "nonrandom")
   r <- report_solomon(b)
   expect_s3_class(r, "solomon_report")
   expect_false(any(grepl("NA", c(r$method, r$results), fixed = TRUE)))
