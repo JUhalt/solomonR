@@ -191,9 +191,9 @@ test_that("plot_classic_flow() gives a p-value below .001 as p < .001 (W5)", {
     if (is.null(t$result$p.value)) NA_real_ else as.numeric(t$result$p.value[1])
   }, numeric(1)), na.rm = TRUE), 0.001)
   p <- plot_classic_flow(fit)
-  i <- which(vapply(p$layers, function(l) class(l$geom)[1], character(1)) == "GeomLabel")
+  i <- which(vapply(p$layers, function(l) class(l$geom)[1], character(1)) == "GeomRect")
   labels <- p$layers[[i[1]]]$data$label
-  expect_true(any(grepl("(p < .001)", labels, fixed = TRUE)))
+  expect_true(any(grepl(", p < .001", labels, fixed = TRUE)))
   expect_false(any(grepl("0.000", labels, fixed = TRUE)))
 })
 

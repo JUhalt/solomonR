@@ -195,7 +195,7 @@ test_that("plot_classic_flow() draws the chosen version", {
   expect_match(g$labels$subtitle, "1990 flow")
 
   nodes <- function(g) {
-    layer <- Filter(function(l) inherits(l$geom, "GeomLabel"), g$layers)[[1]]
+    layer <- Filter(function(l) inherits(l$geom, "GeomRect"), g$layers)[[1]]
     layer$data$node
   }
   expect_false("D" %in% nodes(plot_classic_flow(flow = "1995")))

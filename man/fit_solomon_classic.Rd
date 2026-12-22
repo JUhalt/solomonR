@@ -175,7 +175,7 @@ only when the two-sided p-values of Tests E and H were converted to z as
 if one-tailed, a reading that differs from Walton Braver and Braver's
 (1988, p. 152) definition.
 \item \strong{The alpha allocations}, with Test I as defined here, gave
-experiment-wise error rates of .059, .079, .056, and .081 for
+experiment-wise error rates of .058, .079, .056, and .081 for
 \code{"method1_conservative"}, \code{"method1_liberal"}, \code{"method2_conservative"},
 and \code{"method2_liberal"}, against Sawilowsky's .054, .072, .057, and .076.
 All four exceed their limits of .055 and .075.
