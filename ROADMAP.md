@@ -476,8 +476,8 @@ the audit:
     far from 1 — [#137](https://github.com/JUhalt/solomonR/issues/137); merged in [PR #151](https://github.com/JUhalt/solomonR/pull/151)
   - [x] `fit_solomon_glm()` drops, without saying so, a covariate given as
     a vector or a matrix — [#146](https://github.com/JUhalt/solomonR/issues/146); merged in [PR #155](https://github.com/JUhalt/solomonR/pull/155)
-  - [ ] `fit_solomon_glm()` leaves out a participant with a missing
-    covariate without saying so — [#193](https://github.com/JUhalt/solomonR/issues/193)
+  - [x] `fit_solomon_glm()` leaves out a participant with a missing
+    covariate without saying so — [#193](https://github.com/JUhalt/solomonR/issues/193); merged in [PR #200](https://github.com/JUhalt/solomonR/pull/200)
   - [x] `marginal_solomon()` and `plot_sensitization()` code a factor
     covariate by the contrasts option in force when they refit the
     model, not as the fit coded it — [#168](https://github.com/JUhalt/solomonR/issues/168); merged in [PR #169](https://github.com/JUhalt/solomonR/pull/169)

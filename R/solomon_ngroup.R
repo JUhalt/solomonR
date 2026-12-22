@@ -1156,17 +1156,22 @@
   # "drop", and so are the AHT tests (a derivation, checked in
   # test-ngroup-aht.R). Otherwise the tests can differ from those of
   # "drop", and so can those with 4 or fewer denominator degrees of freedom.
+  # With `sensitization_contrast = "unadjusted"`, Pretest x Condition is the
+  # comparator's test, whose model has no pretest and which therefore uses
+  # every participant kept: it is named only when a group is small with
+  # those counted too (issue #143).
   if (aht || robust == "CR2") {
     few_df <- is.finite(omnibus$df2) & omnibus$df2 <= 4
     need <- as.integer(floor(3 + 4 / (k + 1))) + 1L
     small <- aht & with_pretest < need
+    small_pxt <- if (sensitization_contrast == "unadjusted") small & counts < need else small
     if (any(few_df) || any(small)) {
       .warn_aht_small_df(
         tests = omnibus$test[few_df], df2 = omnibus$df2[few_df],
         groups = .group_names(with_pretest, small), sizes = with_pretest[small],
         need = need,
         compared = unname(omnibus_labels[c(
-          any(small), any(small), any(small[, "1"]), any(small[, "0"])
+          any(small), any(small_pxt), any(small[, "1"]), any(small[, "0"])
         )]),
         uncounted = any(small & counts > with_pretest),
         clustered = robust == "CR2"

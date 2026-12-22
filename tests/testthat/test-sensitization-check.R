@@ -728,7 +728,7 @@ test_that("analysis_plan_solomon() states which Pretest x Treatment is primary",
 
 test_that("with the default, every element of the base's results is unchanged", {
   # fixtures/sensitization-base.rds holds results computed by the base of
-  # the implementing pull request (4f9df77), before sensitization_contrast
+  # the implementing pull request (f20dc5a), before sensitization_contrast
   # and sensitization_check were added; fixtures/sensitization-base.R made
   # it and defines the calls. Every element that the base returned must be
   # the same, with the default and with sensitization_contrast =
@@ -1135,6 +1135,77 @@ test_that("the comparator's contrast has no HC3 standard error when it depends o
   without <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, covariates = "z",
                                               data = d[!is.na(d$y_pre) | d$pretested == 0L, ]))
   expect_identical(without$effects$std.error[2], NA_real_)
+})
+
+test_that("the comparator's omnibus test is withheld when it depends on a participant at leverage 1", {
+  # As above, with two treatments: the unadjusted Pretest x Condition row
+  # has no statistic or p-value, as in the fit without `y_pre` (issue
+  # #173), under the AHT test on HC2 and under the Wald F test.
+  d <- sens_data6(n = 20)
+  analyzed_a <- which(d$pretested == 1L & d$condition == "A" & !is.na(d$y_post))
+  d <- d[!(d$pretested == 1L & d$condition == "A") | seq_len(nrow(d)) %in% analyzed_a[1:2], ]
+  d$z <- 0
+  d$z[which(d$pretested == 1L & d$condition == "A")[2]] <- 1
+  d$positive <- exp(d$y_post / 2)
+  cases <- list(
+    list(y = "y_post", family = stats::gaussian(), method = "aht_hc2"),
+    list(y = "positive", family = stats::Gamma(link = "log"), method = "wald_f_hc3")
+  )
+  for (case in cases) {
+    info <- case$family$family
+    args <- list(y_post = d[[case$y]], treat = d$condition, pretested = d$pretested,
+                 covariates = d["z"], control = "C", family = case$family)
+    un <- suppressWarnings(do.call(fit_solomon_glm, c(args, list(
+      y_pre = d$y_pre, sensitization_contrast = "unadjusted"))))
+    without <- suppressWarnings(do.call(fit_solomon_glm, args))
+    expect_identical(un$omnibus$test[2], "Pretest x Condition", info = info)
+    expect_identical(un$omnibus$method[2], .omnibus_methods[[case$method]], info = info)
+    expect_true(is.na(un$omnibus$statistic[2]), info = info)
+    expect_true(is.na(un$omnibus$p.value[2]), info = info)
+    num <- c("statistic", "df1", "df2", "p.value")
+    expect_equal(un$omnibus[2, num], without$omnibus[2, num], tolerance = 1e-10,
+                 ignore_attr = TRUE, info = info)
+    # The test that no participant at leverage 1 enters is still given.
+    expect_true(is.finite(un$omnibus$p.value[4]), info = info)
+  }
+})
+
+test_that("the small-group warning names the unadjusted Pretest x Condition by its own counts", {
+  # Six per group. Two pretested participants under A have no pretest: the
+  # adjusted tests count four there, fewer than five, while the unadjusted
+  # Pretest x Condition analyzes all six.
+  set.seed(1439103)
+  d <- expand.grid(id = seq_len(6), pretested = c(1L, 0L), condition = c("C", "A", "B"),
+                   stringsAsFactors = FALSE)
+  d$y_pre <- ifelse(d$pretested == 1L, round(stats::rnorm(nrow(d)), 3), NA)
+  d$y_post <- round(stats::rnorm(nrow(d)), 3)
+  d$y_pre[which(d$pretested == 1L & d$condition == "A")[1:2]] <- NA
+  small_warning <- function(d, ...) {
+    found <- character()
+    withCallingHandlers(
+      fit_solomon_glm(y_post, condition, pretested, y_pre, control = "C", data = d,
+                      missing_pretest = "indicator", ...),
+      warning = function(w) {
+        if (inherits(w, "solomonR_small_df_warning")) found <<- c(found, conditionMessage(w))
+        invokeRestart("muffleWarning")
+      }
+    )
+    found
+  }
+  adjusted <- small_warning(d)
+  expect_length(adjusted, 1L)
+  expect_match(adjusted, "Pretested, A (4)", fixed = TRUE)
+  expect_match(adjusted, "Pretest x Condition", fixed = TRUE)
+  unadjusted <- small_warning(d, sensitization_contrast = "unadjusted")
+  expect_length(unadjusted, 1L)
+  expect_match(unadjusted, "Pretested, A (4)", fixed = TRUE)
+  expect_match(unadjusted, "Condition (avg over pretest)", fixed = TRUE)
+  expect_match(unadjusted, "Condition | pretested", fixed = TRUE)
+  expect_no_match(unadjusted, "Pretest x Condition", fixed = TRUE)
+  # A group that is small with everyone counted is small for that test too.
+  d <- d[-which(d$pretested == 1L & d$condition == "A")[5:6], ]
+  expect_match(small_warning(d, sensitization_contrast = "unadjusted"), "Pretest x Condition",
+               fixed = TRUE)
 })
 
 test_that("only the #143 direction sentence is dropped from reports compared with master's", {
