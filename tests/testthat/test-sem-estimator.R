@@ -79,11 +79,20 @@ test_that("estimators other than MLR and ML stop with an error that names the ac
     expect_error(calls[[fun]](c(robust = "GLS")),
                  "(in upper or lower case), not \"GLS\". These are", fixed = TRUE, info = fun)
   }
-  expect_error(calls$invariance("GLS"), paste0(
-    "`estimator` must be \"MLR\" or \"ML\" (in upper or lower case), not \"GLS\". These are the ",
-    "estimators of the validation protocols posted on issues #117 and #55; other estimators ",
-    "can be fitted with lavaan directly."
-  ), fixed = TRUE)
+  # The whole message, which points to the help page of the function called
+  # and cites no issue numbers (issue #161).
+  pages <- c(sem = "fit_solomon_sem", sem_ancova = "fit_solomon_sem",
+             latent = "fit_solomon_sem_latent", invariance = "invariance_solomon")
+  for (fun in names(calls)) {
+    expect_error(calls[[fun]]("GLS"), paste0(
+      "`estimator` must be \"MLR\" or \"ML\" (in upper or lower case), not \"GLS\". These are the ",
+      "two estimators that solomonR plans to validate; see ?", pages[[fun]], ". Other ",
+      "estimators can be fitted with lavaan directly."
+    ), fixed = TRUE, info = fun)
+    msg <- tryCatch(calls[[fun]](NA_character_), error = conditionMessage)
+    expect_false(grepl("#", msg, fixed = TRUE), info = fun)
+    expect_match(msg, paste0("see ?", pages[[fun]], "."), fixed = TRUE, info = fun)
+  }
 })
 
 test_that("lower-case names are accepted, stored in upper case, and change nothing", {
@@ -451,16 +460,17 @@ test_that("the reports of fit_solomon_sem() name the software and the estimator"
     # With equal_var = TRUE the four-group model has 3 degrees of freedom,
     # so it is not called saturated (the review of #133). Under both
     # estimators lavaan warns that the robust CFI is NA, as before this
-    # change.
+    # change. The method statement goes on to say what its chi-square tests
+    # (issue #161; see test-sem-output.R).
     fit <- suppressWarnings(fit_solomon_sem(y_post, treat, pretested, equal_var = TRUE,
                                             estimator = est, data = solomon_example))
     expect_identical(as.numeric(lavaan::fitMeasures(fit$fit, "df")), 3, info = est)
     r <- report_solomon(fit)
-    expect_identical(r$method, sprintf(paste(
+    expect_true(startsWith(r$method, sprintf(paste(
       "A four-group mean-structure structural equation model, with the posttest variances",
       "constrained to be equal across the groups, estimated the posttest means of the Solomon",
-      "groups. It was fitted with lavaan (Version %s; Rosseel, 2012) by %s."
-    ), fit$fit@version, estimator_text[[est]]), info = est)
+      "groups. It was fitted with lavaan (Version %s; Rosseel, 2012) by %s. The model's"
+    ), fit$fit@version, estimator_text[[est]])), info = est)
     expect_false(grepl("saturated", r$method, fixed = TRUE), info = est)
   }
 })
@@ -502,7 +512,7 @@ test_that("a fit with any other estimator is refused by the report, not describe
       old <- with_mocked_bindings(
         suppressWarnings(fit_solomon_sem_latent(dk, items_k, dk$treat, dk$pretested,
                                                 estimator = e)),
-        .check_sem_estimator = function(estimator) estimator
+        .check_sem_estimator = function(estimator, fun) estimator
       )
       expect_identical(lavaan::lavInspect(old$fit, "options")$estimator, e, info = info)
       expect_true(.sem_scaled(old$fit), info = info)
@@ -543,30 +553,41 @@ test_that("a fit with any other estimator is refused by the report, not describe
 test_that("results under MLR and ML are those of master (#133)", {
   skip_if_not_installed("lavaan")
   # fixtures/sem-estimator-master.rds holds results computed on master
-  # 2ddbc9f, before the estimators were restricted, with lavaan 0.7-3;
-  # fixtures/sem-estimator-master.R made it and defines the calls. Another
-  # lavaan version can change the estimates in their last digits.
+  # e2a0d24, after #151 (issue #137) and before the estimators were
+  # restricted, with lavaan 0.7-3; fixtures/sem-estimator-master.R made it
+  # and defines the calls.
   stored <- readRDS(test_path("fixtures", "sem-estimator-master.rds"))
+  # The comparison runs only under the lavaan version that made the stored
+  # results (issue #161). It is to show that the package's own code still
+  # gives master's results, and it shows that only when nothing else has
+  # changed. Under another lavaan version a difference could come from
+  # lavaan itself (its optimizer, its defaults, or its fit measures), and
+  # the comparison would test lavaan rather than the package. The other
+  # tests of this file check the package against lavaan's own results under
+  # any version.
   skip_if(!identical(as.character(utils::packageVersion("lavaan")), stored$lavaan),
           paste("the stored results were computed with lavaan", stored$lavaan))
   now <- sem_estimator_results(stored$data)
   expect_named(now, names(stored$results))
-  # PR #151 (issue #137) centers the pretest of the ANCOVA models before
-  # they are fitted. That moves their estimates and fit measures by about
-  # 1e-7 (relative), above the default tolerance of 1.5e-8, and leaves the
-  # prints and the report sentences unchanged. These parts are compared at
-  # 1e-6, so that the test holds whichever of #133 and #137 is merged
-  # first; the others at the default tolerance.
-  centered <- function(key, part) {
-    (startsWith(key, "sem ancova") && part %in% c("effects", "fitmeasures")) ||
-      (startsWith(key, "latent") && part %in% c("effects_pre", "fitmeasures_pre"))
-  }
+  # Every part is compared at testthat's default tolerance (issue #161).
+  # Against the fixture made on 2ddbc9f, before #151 centered the pretest of
+  # the ANCOVA models, the estimates and fit measures of
+  # fit_solomon_sem(ancova = TRUE) differ by 1.1e-7 to 3.4e-7 in testthat's
+  # measure, the mean relative difference (up to 2e-6 in a single element),
+  # above the default tolerance of 1.5e-8. They were therefore compared at
+  # 1e-6 until the fixture was remade from e2a0d24.
   for (key in names(now)) {
     expect_named(now[[key]], names(stored$results[[key]]), info = key)
     for (part in names(now[[key]])) {
-      tolerance <- if (centered(key, part)) 1e-6 else sqrt(.Machine$double.eps)
-      expect_equal(now[[key]][[part]], stored$results[[key]][[part]], tolerance = tolerance,
-                   info = paste(key, part))
+      value <- now[[key]][[part]]
+      # Since issue #161 the prints of fit_solomon_sem() and
+      # fit_solomon_sem_latent() results show the estimator in their second
+      # line; the rest of each print is that of master.
+      if (part == "print" && !startsWith(key, "invariance")) {
+        expect_identical(value[2], paste("Estimator:", sub("^.* ", "", key)), info = key)
+        value <- value[-2]
+      }
+      expect_equal(value, stored$results[[key]][[part]], info = paste(key, part))
     }
   }
 })

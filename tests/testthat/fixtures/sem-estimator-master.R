@@ -1,10 +1,12 @@
-# Results of master (2ddbc9f) under estimator = "MLR" and "ML", for the
-# test in tests/testthat/test-sem-estimator.R (issue #133).
+# Results of master (e2a0d24) under estimator = "MLR" and "ML", for the
+# test in tests/testthat/test-sem-estimator.R (issues #133 and #161).
 #
-# sem-estimator-master.rds was made with the package loaded from the source
-# of master at commit 2ddbc9f, before the estimators were restricted:
+# sem-estimator-master.rds was made with lavaan 0.7-3 and the package loaded
+# from the source of master at commit e2a0d24: after PR #151 (issue #137),
+# which centers the pretest of the ANCOVA models before they are fitted,
+# and PR #149, and before the estimators were restricted (#133):
 #
-#   git archive 2ddbc9f | tar -x -C <folder>
+#   git archive e2a0d24 | tar -x -C <folder>
 #   pkgload::load_all("<folder>")
 #   source("tests/testthat/fixtures/sem-estimator-master.R")
 #   sem_estimator_save("tests/testthat/fixtures/sem-estimator-master.rds")
@@ -13,19 +15,20 @@
 # report sentence of fit_solomon_sem_latent() and invariance_solomon(), and
 # no number, print, or result sentence of fit_solomon_sem(). The method
 # statement of fit_solomon_sem() now names the software and the estimator,
-# so it is not stored. The data sets are stored with the results, so the
-# test does not depend on a random-number generator. lavaan's estimates can
-# change in their last digits from one lavaan version to the next, so the
-# test compares the results only under the version that made them, which is
-# stored as `lavaan`.
+# so it is not stored. Since #161 the prints of fit_solomon_sem() and
+# fit_solomon_sem_latent() results show the estimator in their second line,
+# which the test checks and removes before it compares the prints. The data
+# sets are stored with the results, so the test does not depend on a
+# random-number generator. The test compares the results only under the
+# lavaan version that made them, which is stored as `lavaan`; see the test
+# for the reason.
 #
-# PR #151 (issue #137) centers the pretest of the ANCOVA models before they
-# are fitted, which moves the stored estimates and fit measures of
-# fit_solomon_sem(ancova = TRUE) and of the latent analysis of covariance
-# (`effects_pre`, `fitmeasures_pre`) by about 1e-7 (relative). The test
-# compares those parts at a tolerance of 1e-6, so that it holds whichever of
-# #133 and #137 is merged first. Once both are merged, the fixture can be
-# made again from the new master and that tolerance removed.
+# The fixture was first made on master 2ddbc9f, before #151, and the test
+# compared the parts that the centering moves at a tolerance of 1e-6 instead
+# of the default. Made again from e2a0d24 (issue #161), it is identical() to
+# the results of the code of #161 on the machine that made it (Windows, R
+# 4.6.1), and the test compares every part at testthat's default tolerance,
+# which allows for other platforms' last digits.
 
 # Three or four posttest indicators of a latent posttest, three pretest
 # indicators in the pretested groups, an intercept shift of the last
