@@ -32,12 +32,13 @@
   absolute difference between each group's posttest variance and the
   common variance, relative to the group's variance (0.305 on
   `solomon_example`). It is not bounded by 1, so it keeps its leading
-  zero. It is the sample SRMR, which is biased upward in small samples
-  (Maydeu-Olivares et al., 2018; Shi et al., 2022), and no cutoff is
-  applied: the cutoffs of Hu and Bentler (1999) and Shi et al. (2018)
-  come from studies of factor models. The stored `fitmeasures` are
-  unchanged; their SRMR, lavaan's default, counts the mean residuals
-  and is 0.216 on `solomon_example`. If lavaan cannot compute the SRMR,
+  zero. It is the sample SRMR, which is biased upward, especially in
+  small samples (Maydeu-Olivares et al., 2018; Shi et al., 2022), and no
+  cutoff is applied: the cutoffs of Hu and Bentler (1999) and Shi et al.
+  (2018) come from studies of factor models. The stored `fitmeasures`
+  are unchanged and still ask for lavaan's default SRMR, which counts
+  the mean residuals (0.216 for `solomon_example`). If lavaan cannot
+  compute the SRMR,
   or, with very small groups under MLR, the scaled test, the report and
   the print say so instead of giving `NA`.
 * `?fit_solomon_sem` explains the test and the SRMR. The reference list
@@ -47,8 +48,6 @@
   was centered (#137), at the default tolerance of testthat. It still
   runs only under lavaan 0.7-3, the version that made them.
 * No estimate, standard error, test, or interval changes.
-
-## R 4.2 or later is required
 
 ## A newer version of R is required
 

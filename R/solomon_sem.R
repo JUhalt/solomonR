@@ -195,11 +195,12 @@
 #' with the average \eqn{R^2}{R2} of the indicators, their communality,
 #' which this model, with no factor, does not have.
 #'
-#' `fitmeasures` still holds lavaan's default CFI, RMSEA, and SRMR. Its SRMR
-#' counts the four mean residuals, so it is the SRMR above divided by
-#' \eqn{\sqrt{2}}{sqrt(2)}: 0.216 against 0.305 on [solomon_example]. In
-#' some fits, under either estimator and whatever the chi-square, all three
-#' are `NA`. The model is fitted by full-information maximum likelihood, so
+#' `fitmeasures` still holds lavaan's default CFI, RMSEA, and SRMR. lavaan's
+#' default SRMR counts the four mean residuals, so it is the SRMR above
+#' divided by \eqn{\sqrt{2}}{sqrt(2)}: 0.216 against 0.305 for
+#' [solomon_example]. In some fits, under either estimator and whatever the
+#' chi-square, all three are `NA`; for the same data, this can differ between
+#' platforms. The model is fitted by full-information maximum likelihood, so
 #' lavaan also computes robust versions of the CFI, whose correction for the
 #' baseline model divides by that model's 0 degrees of freedom; when that
 #' computation fails, `fit_solomon_sem()` stores `NA` for the three indices.

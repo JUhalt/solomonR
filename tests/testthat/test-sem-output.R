@@ -321,11 +321,16 @@ test_that("with equal_var = TRUE the SRMR leaves out the mean residuals, and the
     v <- sum(n_g * s2_g) / sum(n_g)
     expect_equal(fm[["srmr_bentler_nomean"]], sum(n_g / sum(n_g) * abs(s2_g - v) / s2_g),
                  tolerance = 1e-5, info = info)
-    # lavaan's default SRMR, which fit_solomon_sem() stores, counts the four
-    # mean residuals, so it is that SRMR divided by sqrt(2).
+    # lavaan's default SRMR counts the four mean residuals, so it is that SRMR
+    # divided by sqrt(2). fit_solomon_sem() stores it where lavaan can compute
+    # the CFI, RMSEA, and SRMR in one call, and otherwise NA for all three;
+    # for one data set, which of the two depends on the platform.
     expect_equal(fm[["srmr"]], fm[["srmr_bentler_nomean"]] / sqrt(2), tolerance = 1e-5, info = info)
-    if (dn == "solomon_example") {
-      expect_equal(fit$fitmeasures[["srmr"]], fm[["srmr"]], info = info)
+    stored <- fit$fitmeasures
+    if (is.na(stored[["srmr"]])) {
+      expect_true(is.na(stored[["cfi"]]) && is.na(stored[["rmsea"]]), info = info)
+    } else {
+      expect_equal(stored[["srmr"]], fm[["srmr"]], info = info)
     }
     # lavaan's Mplus variant standardizes each mean by the sample and by the
     # model standard deviation, so its mean residuals are not 0 and change

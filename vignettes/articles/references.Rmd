@@ -1154,7 +1154,9 @@ Research, 53*(5), 676–694. https://doi.org/10.1080/00273171.2018.1476221
 > Relates the population SRMR to misspecifications of factor analysis
 > models and proposes reference values for close fit, SRMR ≤ .05 times the
 > average R² of the indicators, and for acceptable fit, .10 times that
-> average. Only the abstract was read. *In solomonR:* the SRMR of
+> average, each used together with a limit on the largest absolute
+> standardized residual covariance (.10 and .15). Only the abstract was
+> read. *In solomonR:* the SRMR of
 > `fit_solomon_sem(equal_var = TRUE)`, a model with no factor, is
 > reported without these cutoffs
 > ([#161](https://github.com/JUhalt/solomonR/issues/161)).
