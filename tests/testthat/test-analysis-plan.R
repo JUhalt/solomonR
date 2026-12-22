@@ -124,4 +124,17 @@ test_that("the study template renders", {
   out <- rmarkdown::render(path, quiet = TRUE, envir = new.env())
   html <- paste(readLines(out, warn = FALSE), collapse = "\n")
   expect_match(html, "followed an analysis plan dated")
+
+  # With missing posttests it draws the tipping-point figure, whose alt text it
+  # passes on. A few offsets and imputations are enough here.
+  lines <- readLines(path, encoding = "UTF-8")
+  data <- grep("^d <- solomon_example", lines)
+  call <- grep("groups = plan$settings$tipping_groups, seed = 1", lines, fixed = TRUE)
+  expect_true(length(data) == 1L && length(call) == 1L)
+  lines[data] <- "d <- solomon_example; d$y_post[c(3, 40, 75, 100)] <- NA"
+  lines[call] <- sub("seed = 1", "deltas = c(-5, 5), m = 5, seed = 1", lines[call], fixed = TRUE)
+  writeLines(enc2utf8(lines), path, useBytes = TRUE)
+  out <- rmarkdown::render(path, quiet = TRUE, envir = new.env())
+  html <- paste(readLines(out, warn = FALSE, encoding = "UTF-8"), collapse = " ")
+  expect_match(html, "alt=\"Line plot of the pooled estimate of ATE (avg over pretest)", fixed = TRUE)
 })

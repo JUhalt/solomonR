@@ -19,7 +19,8 @@
 #' that plus and minus the observed statistic are bar edges; otherwise the
 #' bar at zero is split into the part that counts and the part that does
 #' not. The caption gives the numbers behind the p-value: b / M when every
-#' allocation was used, and (b + 1) / (m + 1) otherwise.
+#' allocation was used, and (b + 1) / (m + 1) otherwise. It says so when no
+#' statistic counts and no bar is dark.
 #'
 #' **The p-value** is the object's `p_perm`. An object without it is recounted
 #' from `z_perm` by the rule of [perm_solomon()], with the tie window and the
@@ -253,6 +254,12 @@ plot_perm <- function(perm) {
   }
   why <- if (identical(perm$level, "cluster")) "constant arms" else "an emptied or constant arm, or separation"
   infinite <- sprintf("%d of %d permuted statistics are infinite (%s)", n_inf, m, why)
+  if (!is.finite(z_obs) && b == 0) {
+    return(sprintf(paste0(
+      "The observed statistic is infinite, so no line marks it. No bar is dark: none of the %d permuted ",
+      "statistics is infinite%s."
+    ), m, formula))
+  }
   if (!is.finite(z_obs)) {
     return(c(
       if (n_inf > 0) paste0(infinite, ", drawn off the scale."),
@@ -262,13 +269,22 @@ plot_perm <- function(perm) {
       ), formula)
     ))
   }
+  extreme <- if (b > 0) {
+    sprintf("Dark bars: the %d of %d permuted statistics at least as extreme as the observed one in either direction, ties included%s.",
+            b, m, formula)
+  } else {
+    sprintf("No bar is dark: none of the %d permuted statistics is at least as extreme as the observed one in either direction%s.",
+            m, formula)
+  }
   c(
-    sprintf(paste0(
-      "Dark bars: the %d of %d permuted statistics at least as extreme as the observed one in either ",
-      "direction, ties included%s. Dashed lines: plus and minus the observed statistic."
-    ), b, m, formula),
+    paste(extreme, "Dashed lines: plus and minus the observed statistic."),
     if (n_inf > 0) paste0(infinite, ": counted in p, and drawn off the scale.")
   )
+}
+
+# A p-value within a sentence: "p-value is .023", "p-value is less than .001".
+.p_value_phrase <- function(p) {
+  sub("^p = ", "p-value is ", sub("^p < ", "p-value is less than ", .apa_p(p, md = FALSE)))
 }
 
 # The alternative text of plot_perm(): the numbers of the figure and one
@@ -298,12 +314,16 @@ plot_perm <- function(perm) {
     } else {
       "The observed statistic is infinite, so no line marks it."
     },
-    sprintf("%s%% of the permuted statistics (%d) are at least as extreme and are filled, so the permutation %s.",
-            if (share > 0 && share < 0.1) "Fewer than 0.1" else sub("\\.0$", "", sprintf("%.1f", share)),
-            sum(counted), sub("^p ", "p-value is ", sub("= ", "", .apa_p(p_value, md = FALSE)))),
+    if (any(counted)) {
+      sprintf("%s%% of the permuted statistics (%d) are at least as extreme and are filled, so the permutation %s.",
+              if (share < 0.1) "Fewer than 0.1" else sub("\\.0$", "", sprintf("%.1f", share)),
+              sum(counted), .p_value_phrase(p_value))
+    } else {
+      sprintf("None of the permuted statistics is at least as extreme, so no bar is filled, and the permutation %s.",
+              .p_value_phrase(p_value))
+    },
     if (exact) {
-      sprintf("All possible allocations were used; the smallest attainable %s.",
-              sub("^p ", "p-value is ", sub("= ", "", .apa_p(min_p, md = FALSE))))
+      sprintf("All possible allocations were used; the smallest attainable %s.", .p_value_phrase(min_p))
     },
     if (any(!is.finite(z))) {
       sprintf("%d of the statistics are infinite and form a bar of their own, off the scale.",

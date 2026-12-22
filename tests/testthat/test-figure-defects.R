@@ -460,6 +460,28 @@ test_that("the vignette alt texts describe what their figures draw (W8)", {
                           "participants."), fixed = TRUE)
 })
 
+test_that("getting-started draws the power for sensitization, with the design planned above it (W4)", {
+  path <- testthat::test_path("..", "..", "vignettes", "getting-started.Rmd")
+  testthat::skip_if_not(file.exists(path), "the vignettes are not beside the tests")
+  lines <- readLines(path, encoding = "UTF-8", warn = FALSE)
+  run <- function(label) {
+    start <- grep(paste0("^```\\{r ", label, "[,}]"), lines)
+    expect_length(start, 1L)
+    end <- min(grep("^```$", lines)[grep("^```$", lines) > start])
+    eval(parse(text = lines[(start + 1L):(end - 1L)]), new.env(parent = environment(plan_solomon)))
+  }
+  plan <- run("plan-sensitization")
+  expect_identical(plan$estimand, "Pretest x Treatment")
+  p <- run("power-curves")
+  # A panel of power, not of Type I error rates.
+  expect_true("Pretest x Treatment" %in% levels(p$data$estimand))
+  expect_identical(p$labels$y, "Power")
+  expect_gt(max(p$data$power[p$data$estimand == "Pretest x Treatment"]), 0.80)
+  points <- Filter(function(l) class(l$geom)[1] == "GeomPoint", p$layers)
+  crosses <- points[[length(points)]]$data
+  expect_identical(crosses$n[crosses$estimand == "Pretest x Treatment"], plan$n1)
+})
+
 test_that("the analysis figures of the vignettes use the alt text made from their numbers (U6)", {
   # plot_perm(), plot_tipping_point(), plot_classic_flow(), and
   # plot_power_solomon() write their alternative text from what they draw, so

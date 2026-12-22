@@ -91,7 +91,32 @@ test_that("plot_perm() splits a bar when the observed statistic is close to zero
   tied <- modifyList(obj, list(z_obs = 1, z_perm = c(1 - 5e-11, -1 + 5e-11, 0.5, -0.5, 2)))
   bars <- perm_bars(plot_perm(tied))
   expect_equal(sum((bars$top - bars$bottom)[bars$counted]), 3)
+  expect_true(all(bars$left[bars$counted] >= 1 - 1e-9 | bars$right[bars$counted] <= -1 + 1e-9))
+  expect_identical(sum(bars$counted), 3L)
   expect_equal(range(perm_lines(plot_perm(modifyList(obj, list(z_obs = 0))))), c(0, 0))
+})
+
+test_that("plot_perm() says so when no permuted statistic counts and no bar is dark (P2)", {
+  obj <- structure(list(contrast = "Treatment | pretested", statistic = "studentized", z_obs = 9, exact = FALSE,
+                        z_perm = withr::with_seed(1980010, stats::rnorm(1999)), tie_tolerance = 1e-10, tie_scale = 1),
+                   class = "solomon_perm")
+  p <- plot_perm(obj)
+  expect_false(any(perm_bars(p)$counted))
+  caption <- gsub("\n", " ", p$labels$caption)
+  expect_match(caption, paste(
+    "No bar is dark: none of the 1999 permuted statistics is at least as extreme as the observed one in either",
+    "direction; p = (0 + 1)/(1999 + 1)."), fixed = TRUE)
+  expect_no_match(caption, "Dark bars", fixed = TRUE)
+  alt <- ggplot2::get_alt_text(p)
+  expect_match(alt, paste("None of the permuted statistics is at least as extreme, so no bar is filled, and the",
+                          "permutation p-value is less than .001."), fixed = TRUE)
+  expect_no_match(alt, "is <", fixed = TRUE)
+  # The same for an infinite observed statistic.
+  p <- plot_perm(modifyList(obj, list(z_obs = Inf)))
+  expect_match(gsub("\n", " ", p$labels$caption), paste(
+    "so no line marks it. No bar is dark: none of the 1999 permuted statistics is infinite;",
+    "p = (0 + 1)/(1999 + 1)."), fixed = TRUE)
+  for (z_obs in c(9, Inf)) expect_figure_text_fits(plot_perm(modifyList(obj, list(z_obs = z_obs))), c(7, 4.5))
 })
 
 test_that("plot_perm() gives the smallest attainable p-value of an exact enumeration (P3)", {

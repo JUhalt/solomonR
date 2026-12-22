@@ -32,7 +32,8 @@ the observed statistic is not close to zero, their widths are chosen so
 that plus and minus the observed statistic are bar edges; otherwise the
 bar at zero is split into the part that counts and the part that does
 not. The caption gives the numbers behind the p-value: b / M when every
-allocation was used, and (b + 1) / (m + 1) otherwise.
+allocation was used, and (b + 1) / (m + 1) otherwise. It says so when no
+statistic counts and no bar is dark.
 
 \strong{The p-value} is the object's \code{p_perm}. An object without it is recounted
 from \code{z_perm} by the rule of \code{\link[=perm_solomon]{perm_solomon()}}, with the tie window and the

@@ -6,7 +6,8 @@ The permutation, tipping-point, historical-sequence, and power figures now
 show what the results count and assume (#198). No default analysis changes.
 All four set their text flush left within a figure 7 inches wide, use a true
 minus sign, and carry an alternative text with their numbers
-(`ggplot2::get_alt_text()`), which the vignettes use.
+(`ggplot2::get_alt_text()`), which the vignettes and the R Markdown template
+of a Solomon study use.
 
 * `plot_perm()` marks both plus and minus the observed statistic, because the
   test is two-sided, and fills both tails: the filled bars hold exactly the
@@ -21,9 +22,18 @@ minus sign, and carry an alternative text with their numbers
   0, by linear interpolation between the last offset tried with the conclusion
   under MAR and the first with another. The line stood at the first offset
   tried after the change, up to one step too far from 0. The caption names
-  both offsets, which `tipping_point_solomon()` still reports as before. A
-  second axis gives the offsets in standard deviations, a dotted line marks
-  offset 0 (MAR), and the caption gives the missing posttests of each group.
+  both offsets. A second axis gives the offsets in standard deviations, a
+  dotted line marks offset 0 (MAR), and the caption gives the missing
+  posttests of each group.
+* `tipping_point_solomon()` passed over a reversal (bug fix). When the
+  estimate was significant at one offset tried and significant with the
+  opposite sign at the next, no offset tried was nonsignificant, and
+  `tipping`, the printout, and the report gave no change of the conclusion.
+  Such an offset is now the tipping point; the printout and the report say
+  that the sign is the opposite one, and `plot_tipping_point()` draws a line
+  where each confidence limit reaches 0. Offsets as close as the default ones,
+  0.1 standard deviations apart, do not jump over the nonsignificant range
+  unless the confidence interval is very narrow. Other results are unchanged.
 * `plot_classic_flow()` names what each test estimates in the package's terms
   and gives the statistic, the degrees of freedom, and the p-value of every
   test on the path; under an alpha allocation each box gives the level of its
@@ -45,7 +55,13 @@ minus sign, and carry an alternative text with their numbers
   `plan_solomon(method = "simulation")` with the same `sims` and `seed`. In
   one example (`delta = 0.6`, the average treatment effect, 150 replications)
   the cross moves from 20 to 21 participants per cell. The search takes
-  additional simulations; `target = NULL` skips it.
+  additional simulations; `target = NULL` skips it. `plan_solomon()` starts at
+  the normal-theory design and considers none smaller, so a simulated curve can
+  reach the target where no design is planned; the caption then says so.
+* `plan_solomon()` and `plot_power_solomon()` take a true effect below 1e-8 of
+  `sigma` as 0. Only rounding leaves such an effect, as in
+  `delta = 0.1 + 0.2, sens = -0.3`, for which the note of `plan_solomon()` said
+  that the target was not reached. No planned size changes.
 * `plot_power_solomon()` refuses by name what it drew as an empty panel or
   stopped on with an unrelated error: `rho` of -1 or 1, more than one
   `target`, `alpha`, or `sigma`, sizes that are all the same, and a plan given

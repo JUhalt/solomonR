@@ -76,12 +76,13 @@ equivalence_solomon(fit, bounds = 3) # The plan's equivalence_bound.
 This step runs only when posttests are missing. The groups shifted follow
 the plan.
 
-```{r sensitivity}
+```{r sensitivity, fig.alt = if (anyNA(d$y_post)) ggplot2::get_alt_text(tp_figure)}
 if (anyNA(d$y_post)) {
   tp <- tipping_point_solomon(y_post, treat, pretested, y_pre,
                               groups = plan$settings$tipping_groups, seed = 1, data = d)
   print(tp)
-  plot_tipping_point(tp)
+  tp_figure <- plot_tipping_point(tp)
+  tp_figure
 } else {
   cat("No posttests are missing.\n")
 }
