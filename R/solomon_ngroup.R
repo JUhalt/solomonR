@@ -600,6 +600,27 @@
     rhs <- c(rhs, "offset(log_exposure)")
   }
 
+  # Participants whom only a missing covariate keeps out of the model, and
+  # pretested participants who lack both the pretest and a covariate, as
+  # in the four-group model (issue #193). The groups are named by the
+  # conditions, as in the design statement of report_solomon().
+  missing_covariate <- .missing_covariate_counts(
+    .missing_covariate_rows(df, covariates, missing_pretest), covariates,
+    as.character(df$condition), c(cond$treatments, cond$control), df$pretested
+  )
+  if (.has_missing_covariate(list(n_missing_covariate = missing_covariate$by_group))) {
+    .warn_missing_covariate(missing_covariate)
+  }
+  lacks_both <- .missing_pretest_covariate_rows(df, covariates)
+  if (any(lacks_both)) {
+    .warn_missing_pretest_covariate(
+      which(lacks_both),
+      .missing_covariate_counts(lacks_both, covariates, as.character(df$condition),
+                                c(cond$treatments, cond$control), df$pretested),
+      missing_pretest
+    )
+  }
+
   # Pretested participants with a posttest and no pretest (issue #142), as
   # in the four-group model: with missing_pretest = "indicator" the model
   # gains the indicator that marks them, common to all the conditions, and
@@ -1156,6 +1177,9 @@
     missing_pretest_share = missing$missing_pretest_share,
     missing_pretest_sensitivity = missing$missing_pretest_sensitivity,
     missing_pretest_arm_check = missing$missing_pretest_arm_check,
+    n_missing_covariate = missing_covariate$by_group,
+    missing_covariates = missing_covariate$by_covariate,
+    missing_pretest_covariate_rows = if (!is.null(lacks_both)) which(lacks_both),
     robust = robust,
     hc3_leverage = if (robust == "HC3") if (is.null(hc3)) integer() else hc3$rows,
     family = family,
@@ -1337,6 +1361,8 @@ print.solomon_ngroup <- function(x, digits = 3, ...) {
   .center_output(x, digits)
   # Pretested participants without a pretest (issue #142).
   .missing_pretest_output(x, digits)
+  # Participants left out for a missing covariate (issue #193).
+  .missing_covariate_output(x)
   cat(.ngroup_lifecycle_note(x), sep = "\n")
   invisible(x)
 }

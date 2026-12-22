@@ -77,6 +77,92 @@ smaller fixes from the same record, at the end of the list.
   p = < .001". It now reads "Permutation p < .001", as the package's
   reports and `plot_perm()` give it.
 
+## Participants left out for a missing covariate are named (#193)
+
+* `fit_solomon_glm()` leaves out a participant who lacks a value of a
+  covariate, as `glm()` does, and until now said nothing about it. When
+  such a participant has the posttest and every other variable of the
+  model, the fit now gives a classed warning,
+  `solomonR_missing_covariate_warning`, with their number, the covariates
+  they lack, and their groups, as it does for pretested participants
+  without a pretest. The print, `summary()`, and the design statement of
+  `report_solomon()` give the same numbers, and the new elements
+  `n_missing_covariate` (by group) and `missing_covariates` (by covariate)
+  return them. This holds with one treatment and with several.
+* `?fit_solomon_glm` gains the section "Participants with a missing
+  covariate": leaving them out assumes that whether a covariate is missing
+  does not depend on the posttest, given the other variables of the model;
+  it may depend on the covariate's own value (Groenwold et al., 2012,
+  p. 1266; Carpenter & Smuk, 2021, Table 2). It also says when a covariate
+  correlated with the pretest can bias the contrasts of those who remain.
+* A pretested participant who has the posttest but lacks both the pretest
+  and a covariate gets a classed warning of their own,
+  `solomonR_missing_pretest_covariate_warning`, which names them by their
+  row numbers in the data (the first 10, and how many more), with the
+  covariates they lack and their groups, under either `missing_pretest`;
+  the new element `missing_pretest_covariate_rows` returns those row
+  numbers. Under `missing_pretest = "drop"` the warning on missing pretests
+  counts them, since the covariate alone would not bring them into the
+  model, and neither `n_missing_pretest` nor `n_missing_covariate` does;
+  under `"indicator"`, which would keep them, they are counted
+  in `n_missing_covariate`. No one is counted twice.
+* In a four-group design, the groups are named as in the design statement
+  of `report_solomon()` ("pretested treatment" and so on), whatever the
+  conditions are called; with several treatments, by the conditions, as
+  the design statement names them.
+* No estimate, standard error, test, or interval changes, and a fit with
+  no participant left out for a missing covariate prints and reports as
+  before. No method keeps these participants yet; whether one should, and
+  which, is left to a separate issue.
+
+## Clearer output from the SEM functions (#161)
+
+* **The estimator in the prints.** `print()` of `fit_solomon_sem()` and
+  `fit_solomon_sem_latent()` results now shows the estimator, as the
+  print of `invariance_solomon()` does.
+* **The estimator error.** An estimator other than MLR or ML stops with
+  an error that now says these are the two estimators solomonR plans to
+  validate and points to the help page of the function called, instead
+  of citing issue numbers.
+* **A latent result without its model.** `report_solomon()` of a
+  `fit_solomon_sem_latent()` result whose `fit` was removed now stops
+  with a message that says what the report needs, as it does for a
+  `fit_solomon_sem()` result. It failed inside lavaan before.
+* **The fit of the equal-variance model.** With `equal_var = TRUE`, the
+  four-group model of `fit_solomon_sem()` differs from the saturated
+  model only by the equality of the four posttest variances, so its
+  chi-square is the likelihood ratio test of that constraint. The
+  report and the print now give it as such (scaled under MLR), with the
+  SRMR and without the CFI and RMSEA. With one observed variable,
+  lavaan's baseline model is the saturated model, an improper
+  comparison model (Widaman & Thompson, 2003), and the CFI is 0
+  whenever the chi-square exceeds its degrees of freedom and 1
+  otherwise. With so few degrees of freedom, the RMSEA of a correct
+  model too often indicates poor fit in small samples when the usual
+  cutoff values are used (Kenny et al., 2015).
+* **The SRMR of the equal-variance model.** The SRMR leaves out the
+  four mean residuals, which are 0 because each group's mean is free,
+  as Shi et al. (2022) do for models with free means (a saturated mean
+  structure). It is then the mean, weighted by group size, of the
+  absolute difference between each group's posttest variance and the
+  common variance, relative to the group's variance (0.305 on
+  `solomon_example`). It is not bounded by 1, so it keeps its leading
+  zero. It is the sample SRMR, which is biased upward, especially in
+  small samples (Maydeu-Olivares et al., 2018; Shi et al., 2022), and no
+  cutoff is applied: the cutoffs of Hu and Bentler (1999) and Shi et al.
+  (2018) come from studies of factor models. The stored `fitmeasures`
+  are unchanged and still ask for lavaan's default SRMR, which counts
+  the mean residuals (0.216 for `solomon_example`). If lavaan cannot
+  compute the SRMR, or, with very small groups under MLR, the scaled
+  test, the report and the print say so instead of giving `NA`.
+* `?fit_solomon_sem` explains the test and the SRMR. The reference list
+  gains seven sources, each with a note on what of it was read.
+* **Tests.** The comparison of the SEM results with master's now uses
+  results stored from e2a0d24, after the pretest of the ANCOVA models
+  was centered (#137), at the default tolerance of testthat. It still
+  runs only under lavaan 0.7-3, the version that made them.
+* No estimate, standard error, test, or interval changes.
+
 ## A newer version of R is required
 
 * solomonR now requires R 4.5.0 or later; it required R 4.1.0. R 4.5.0 is

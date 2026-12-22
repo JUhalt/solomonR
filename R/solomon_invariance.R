@@ -355,7 +355,7 @@ invariance_solomon <- function(data, items, treat, pretested, estimator = "MLR",
   pretested <- .solomon_indicator(pretested, "pretested")
   .solomon_check_lengths(data = data, treat = treat, pretested = pretested)
   .check_partial(partial, items)
-  estimator <- .check_sem_estimator(estimator)
+  estimator <- .check_sem_estimator(estimator, "invariance_solomon")
   group <- factor(interaction(pretested, treat, drop = TRUE),
                   levels = c("1.1", "1.0", "0.1", "0.0"), labels = c("P1", "P0", "U1", "U0"))
   out <- .invariance_steps(data, items, group, estimator, partial, alpha)
