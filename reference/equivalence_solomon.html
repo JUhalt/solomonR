@@ -243,6 +243,15 @@ effect of 0.3 gave 0.234 at the default center and 0.174 at the observed
 center in a derivation reported on issue #135), which makes a false
 finding of equivalence more likely at either center. The treatment
 contrasts, Pretest x Treatment among them, do not depend on the center.</p>
+<p>Pretest x Treatment does depend on whether it is adjusted for the pretest
+when the treatment changes who drops out (issue #143; see "Pretest x
+Treatment when posttests are missing" in <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>). The test
+uses the fit's primary contrast, which <code>sensitization_contrast</code> chose,
+and the print names it. Equivalence of Pretest x Treatment then holds only
+under that contrast's assumption: for the adjusted contrast, that the
+unpretested groups' completers are balanced on baseline between the
+arms; for the unadjusted one, that both pretest conditions of each arm
+lost the same kinds of participants.</p>
     </div>
     <div class="section level2">
     <h2 id="inference">Inference<a class="anchor" aria-label="anchor" href="#inference"></a></h2>
@@ -250,7 +259,9 @@ contrasts, Pretest x Treatment among them, do not depend on the center.</p>
 
 <p>Each one-sided test uses the estimate, standard error, and reference
 distribution of the fitted model: t with the model's degrees of freedom for
-<code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code> (Satterthwaite degrees of freedom with CR2); for
+<code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code> (Satterthwaite degrees of freedom with CR2; for
+Pretest x Treatment with <code>sensitization_contrast = "unadjusted"</code>, all three
+are those of the model without the pretest); for
 <code><a href="fit_solomon_ml.html">fit_solomon_ml()</a></code>, t with residual or Welch-Satterthwaite degrees of
 freedom (Satterthwaite, 1946; Welch, 1947) under its default Satterthwaite
 inference, or the normal
@@ -333,7 +344,7 @@ https://doi.org/10.1093/biomet/34.1-2.28</p>
 <span class="r-in"><span><span class="co"># fix the bounds before examining the data.</span></span></span>
 <span class="r-in"><span><span class="fu">equivalence_solomon</span><span class="op">(</span><span class="va">fit</span>, bounds <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Solomon equivalence test (TOST)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Contrast: Pretest x Treatment</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Contrast: Pretest x Treatment, adjusted for the pretest</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Equivalence bounds (outcome units): [-5.000, 5.000]; alpha = 0.05</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: HC3 heteroskedasticity-consistent; t tests (df = 115)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -356,7 +367,7 @@ https://doi.org/10.1093/biomet/34.1-2.28</p>
 <span class="r-in"><span>                        control <span class="op">=</span> <span class="st">"Control"</span>, data <span class="op">=</span> <span class="va">mai2020</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">equivalence_solomon</span><span class="op">(</span><span class="va">fit6</span>, bounds <span class="op">=</span> <span class="fl">0.3</span>, comparison <span class="op">=</span> <span class="st">"RP vs Control"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Solomon equivalence test (TOST)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Contrast: Pretest x Treatment</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Contrast: Pretest x Treatment, adjusted for the pretest</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Comparison: RP vs Control</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Equivalence bounds (outcome units): [-0.300, 0.300]; alpha = 0.05</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Inference: HC3 heteroskedasticity-consistent; t tests (df = 126)</span>

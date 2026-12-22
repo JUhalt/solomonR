@@ -165,13 +165,26 @@ derivation reported on issue \#135), which makes a false finding of
 equivalence more likely at either center. The treatment contrasts,
 Pretest x Treatment among them, do not depend on the center.
 
+Pretest x Treatment does depend on whether it is adjusted for the
+pretest when the treatment changes who drops out (issue \#143; see
+"Pretest x Treatment when posttests are missing" in
+[`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)).
+The test uses the fit's primary contrast, which `sensitization_contrast`
+chose, and the print names it. Equivalence of Pretest x Treatment then
+holds only under that contrast's assumption: for the adjusted contrast,
+that the unpretested groups' completers are balanced on baseline between
+the arms; for the unadjusted one, that both pretest conditions of each
+arm lost the same kinds of participants.
+
 ## Inference
 
 Each one-sided test uses the estimate, standard error, and reference
 distribution of the fitted model: t with the model's degrees of freedom
 for
 [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
-(Satterthwaite degrees of freedom with CR2); for
+(Satterthwaite degrees of freedom with CR2; for Pretest x Treatment with
+`sensitization_contrast = "unadjusted"`, all three are those of the
+model without the pretest); for
 [`fit_solomon_ml()`](https://juhalt.github.io/solomonR/reference/fit_solomon_ml.md),
 t with residual or Welch-Satterthwaite degrees of freedom
 (Satterthwaite, 1946; Welch, 1947) under its default Satterthwaite
@@ -264,7 +277,7 @@ fit <- with(solomon_example, fit_solomon_glm(y_post, treat, pretested, y_pre))
 # fix the bounds before examining the data.
 equivalence_solomon(fit, bounds = 5)
 #> Solomon equivalence test (TOST)
-#> Contrast: Pretest x Treatment
+#> Contrast: Pretest x Treatment, adjusted for the pretest
 #> Equivalence bounds (outcome units): [-5.000, 5.000]; alpha = 0.05
 #> Inference: HC3 heteroskedasticity-consistent; t tests (df = 115)
 #> 
@@ -287,7 +300,7 @@ fit6 <- fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
                         control = "Control", data = mai2020)
 equivalence_solomon(fit6, bounds = 0.3, comparison = "RP vs Control")
 #> Solomon equivalence test (TOST)
-#> Contrast: Pretest x Treatment
+#> Contrast: Pretest x Treatment, adjusted for the pretest
 #> Comparison: RP vs Control
 #> Equivalence bounds (outcome units): [-0.300, 0.300]; alpha = 0.05
 #> Inference: HC3 heteroskedasticity-consistent; t tests (df = 126)

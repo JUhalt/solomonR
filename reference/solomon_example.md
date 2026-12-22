@@ -114,4 +114,8 @@ with(solomon_example, fit_solomon_glm(y_post, treat, pretested, y_pre))
 #> The pretest effects compare pretested and unpretested participants at that
 #> score; their standard errors include the sampling variance of the mean, and
 #> the coefficient of pretested treats it as fixed.
+#> 
+#> Pretest x Treatment unadjusted for the pretest (the 2 x 2 analysis of the
+#>   posttests): -1.90, 95% CI [-8.97, 5.17]; adjusted (primary): -1.94
+#>   [-8.21, 4.33].
 ```

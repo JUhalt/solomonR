@@ -161,6 +161,10 @@ fit
 #> The pretest effects compare pretested and unpretested participants at that
 #> score; their standard errors include the sampling variance of the mean, and
 #> the coefficient of pretested treats it as fixed.
+#> 
+#> Pretest x Treatment unadjusted for the pretest (the 2 x 2 analysis of the
+#>   posttests): -0.54, 95% CI [-1.06, -0.03]; adjusted (primary): -0.61
+#>   [-1.08, -0.15].
 ```
 
 ``` r
@@ -363,7 +367,7 @@ effect of interest fixed in advance (Lakens, 2017; Lakens et al., 2018):
 
 equivalence_solomon(fit, bounds = 0.2)
 #> Solomon equivalence test (TOST)
-#> Contrast: Pretest x Treatment
+#> Contrast: Pretest x Treatment, adjusted for the pretest
 #> Equivalence bounds (outcome units): [-0.200, 0.200]; alpha = 0.05
 #> Inference: HC3 heteroskedasticity-consistent; t tests (df = 75)
 #> 

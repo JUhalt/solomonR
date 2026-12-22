@@ -116,21 +116,41 @@ with(rp, check_solomon_missing(post_behavior, treat, pretested, pre_behavior))
 #> Missing posttests and the pretest effects (see ?fit_solomon_glm)
 #>   Posttests missing: 37.1% overall; pretested 40.0%, unpretested 33.3% (a
 #>   difference of 6.7 points; Fisher's exact test, p = .497); by condition,
-#>   control 42.4% and treatment 30.3% (the largest difference 12.0 points).
+#>   control 42.4% and treatment 30.3% (the largest difference 12.0 points;
+#>   Fisher's exact test of loss by condition, p = .174).
 #>   Equal loss rates do not show that the same kinds of participants were lost.
 #>   Mean pretest of the pretested participants without and with a posttest:
 #>   control 3.13 (23) and 3.12 (27); treatment 3.22 (11) and 3.11 (24).
 #>   Selection shift in each pretested condition, the mean pretest with a posttest
 #>   minus every pretest's: control -0.01 (SE 0.05) and treatment -0.03 (SE 0.04);
 #>   Wald test of equal shifts, chi-square(1) = 0.23, p = .631.
+#>   Selection by arm, the difference of the selection shifts, and the bias it
+#>   implies for the adjusted Pretest x Treatment of a linear model of y_post if
+#>   both pretest conditions lost alike within each arm (see ?fit_solomon_glm):
+#>   treatment vs control, selection -0.03 in pretest units (-0.08 pooled pretest
+#>   SD); adjusted test off by 0.01, 0.03 outcome SD; 95% CI treating b as fixed,
+#>   -0.04 to 0.06; completers' pretest g = -0.02, |g| 0.05 or less. The What
+#>   Works Clearinghouse (2022, p. 40) counts 0.05 SD of attrition bias as high,
+#>   and grades baseline differences by |g| (2022, Table 10, p. 54): 0.05 or less,
+#>   above 0.05 to 0.25, and above 0.25. These are descriptions: no test decides
+#>   what is shown.
 #>   Gap between the centers: b m1 (completers - dropouts) = 0.43 x 0.40 x (3.12 -
 #>   3.16) = -0.008, the pretest effects at the analyzed center minus those at the
 #>   observed center (identity link).
 #>   Unpretested groups, the share without a posttest and the offset the default
 #>   assumes for their dropouts: control 37.1% and 0.02; treatment 29.0% and 0.03;
 #>   the pretested dropouts' pretests predict 0.02 for them.
+#>   Raw comparison (HC3; 95% CI): the raw rows from a fit without the pretest, on
+#>   every participant with a posttest; the rows adjusted for the pretest from a
+#>   fit with it:
+#>     Pretest effect | control                        0.09  [-0.11,  0.30]
+#>     Pretest effect | treated                       -0.20  [-0.44,  0.05]
+#>     Pretest main effect                            -0.05  [-0.21,  0.11]
+#>     Pretest x Treatment, adjusted for the pretest  -0.29  [-0.60,  0.02]
+#>     Pretest x Treatment, raw                       -0.29  [-0.61,  0.03]
 #>   The unpretested groups' losses cannot be checked against baseline (Campbell,
-#>   1957, p. 305).
+#>   1957, p. 305), and neither can their selection by arm, which only covariates
+#>   recorded in all groups reach.
 ```
 
 Two points follow for this study:
@@ -324,6 +344,28 @@ fit
 #>   0.02 (control) and 0.03 (treatment) above its completers, as the pretested
 #>   dropouts' pretests predict for them (0.02); "observed" assumes 0.
 #>   The data cannot tell which center is right. See ?check_solomon_missing.
+#> 
+#> Pretest x Treatment with missing posttests (issue #143)
+#>                            estimate   95% CI (HC3, the fit's covariance)
+#>   Adjusted (primary)          -0.29   [-0.60, 0.02]
+#>   Unadjusted 2 x 2            -0.29   [-0.61, 0.03]
+#>   Posttests missing by group: pretested treated 11 of 35 (31%), pretested
+#>   control 23 of 50 (46%), unpretested treated 9 of 31 (29%), unpretested
+#>   control 13 of 35 (37%); by treatment arm: treated 20 of 66 (30%), control 36
+#>   of 85 (42%); by pretest condition: pretested 34 of 85 (40%), unpretested 22
+#>   of 66 (33%).
+#>   Difference 0.00 = -b x (completers' mean pretest, treated - control)
+#>                   = -0.43 x (-0.01).
+#>   The pretest difference -0.01 is 0.02 from randomization and -0.03 from
+#>   selection by arm (selection shift -0.03 in the treated arm, -0.01 in the
+#>   control arm).
+#>   If both pretest conditions lost alike within each treatment arm, the adjusted
+#>   test is off by 0.01, 0.03 outcome SD (95% CI for this bias, treating b as
+#>   fixed: -0.04 to 0.06); the What Works Clearinghouse (2022, p. 40) counts 0.05
+#>   SD of attrition bias as high.
+#>   The unadjusted test assumes that; the adjusted test assumes the unpretested
+#>   groups' completers are balanced on baseline. The data cannot tell which holds
+#>   (Campbell, 1957, p. 305). See ?check_solomon_missing.
 ```
 
 The interaction test gives nearly the same p as the published ANOVA
@@ -613,6 +655,9 @@ report_solomon(fit, design = list(randomized = c(35, 50, 31, 35),
 #> treated participants, 95% CI [-0.44, 0.04], t(90) = -1.64, p = .105; their
 #> average, the pretest main effect, was -0.05, 95% CI [-0.21, 0.11], t(90) =
 #> -0.65, p = .518.
+#> Unadjusted for the pretest (the 2 x 2 analysis of the posttests), the Pretest
+#> x Treatment interaction was -0.29, 95% CI [-0.61, 0.03], t(91) = -1.82, p =
+#> .072.
 #> The pretest effects were evaluated at the mean pretest score of the 51
 #> pretested participants analyzed (3.12), which assumes that, within each
 #> treatment condition, the pretested and the unpretested groups lost the same

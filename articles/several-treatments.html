@@ -283,6 +283,34 @@ groups and uses HC3 standard errors, as for the four-group design:</p>
 <span><span class="co">#&gt;   pretested dropouts' pretests predict for them (0.04); "observed" assumes 0.</span></span>
 <span><span class="co">#&gt;   The data cannot tell which center is right. See ?check_solomon_missing.</span></span>
 <span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Pretest x Treatment with missing posttests (issue #143)</span></span>
+<span><span class="co">#&gt;                                      estimate   95% CI (HC3, the fit's covariance)</span></span>
+<span><span class="co">#&gt;   RP vs Control, adjusted (primary)     -0.29   [-0.60, 0.02]</span></span>
+<span><span class="co">#&gt;   RP vs Control, unadjusted 2 x 2       -0.29   [-0.61, 0.03]</span></span>
+<span><span class="co">#&gt;   GS vs Control, adjusted (primary)     -0.09   [-0.41, 0.23]</span></span>
+<span><span class="co">#&gt;   GS vs Control, unadjusted 2 x 2       -0.08   [-0.40, 0.25]</span></span>
+<span><span class="co">#&gt;   Posttests missing by group: pretested RP 11 of 35 (31%), pretested GS 10 of</span></span>
+<span><span class="co">#&gt;   33 (30%), pretested Control 23 of 50 (46%), unpretested RP 9 of 31 (29%),</span></span>
+<span><span class="co">#&gt;   unpretested GS 12 of 27 (44%), unpretested Control 13 of 35 (37%); by</span></span>
+<span><span class="co">#&gt;   treatment arm: RP 20 of 66 (30%), GS 22 of 60 (37%), Control 36 of 85 (42%);</span></span>
+<span><span class="co">#&gt;   by pretest condition: pretested 44 of 118 (37%), unpretested 34 of 93 (37%).</span></span>
+<span><span class="co">#&gt;   RP vs Control: difference 0.00 = -b x (completers' mean pretest, RP - Control)</span></span>
+<span><span class="co">#&gt;                                  = -0.45 x (-0.01).</span></span>
+<span><span class="co">#&gt;   The pretest difference -0.01 is 0.02 from randomization and -0.03 from</span></span>
+<span><span class="co">#&gt;   selection by arm (selection shift -0.03 in RP, -0.01 in Control).</span></span>
+<span><span class="co">#&gt;   GS vs Control: difference -0.01 = -b x (completers' mean pretest, GS - Control)</span></span>
+<span><span class="co">#&gt;                                   = -0.45 x 0.03.</span></span>
+<span><span class="co">#&gt;   The pretest difference 0.03 is 0.10 from randomization and -0.07 from</span></span>
+<span><span class="co">#&gt;   selection by arm (selection shift -0.07 in GS, -0.01 in Control).</span></span>
+<span><span class="co">#&gt;   If both pretest conditions lost alike within each condition, the adjusted</span></span>
+<span><span class="co">#&gt;   test is off by 0.01 for RP vs Control (0.03 outcome SD; 95% CI for this bias,</span></span>
+<span><span class="co">#&gt;   treating b as fixed: -0.04 to 0.06) and 0.03 for GS vs Control (0.08 outcome</span></span>
+<span><span class="co">#&gt;   SD; 95% CI for this bias, treating b as fixed: -0.03 to 0.09); the What Works</span></span>
+<span><span class="co">#&gt;   Clearinghouse (2022, p. 40) counts 0.05 SD of attrition bias as high.</span></span>
+<span><span class="co">#&gt;   The unadjusted test assumes that; the adjusted test assumes the unpretested</span></span>
+<span><span class="co">#&gt;   groups' completers are balanced on baseline. The data cannot tell which holds</span></span>
+<span><span class="co">#&gt;   (Campbell, 1957, p. 305). See ?check_solomon_missing.</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Experimental: the package's first simulation study (issue #45) judged the</span></span>
 <span><span class="co">#&gt; omnibus tests that Gaussian fits with the identity link and robust = "HC3"</span></span>
 <span><span class="co">#&gt; gave then, Wald F tests on the HC3 covariance. With three treatments and</span></span>
@@ -292,7 +320,7 @@ groups and uses HC3 standard errors, as for the four-group design:</p>
 <span><span class="co">#&gt; study's rule. Such fits now give small-sample AHT tests (Pustejovsky &amp;</span></span>
 <span><span class="co">#&gt; Tipton, 2018), whose simulation study has not yet run. See</span></span>
 <span><span class="co">#&gt; ?fit_solomon_glm.</span></span></code></pre></div>
-<p>The output has four parts:</p>
+<p>The output has five parts:</p>
 <ul>
 <li>
 <strong>Omnibus tests.</strong> Each asks whether the conditions
@@ -324,6 +352,13 @@ beside them, with the attrition and the delta line. The treatment
 contrasts do not depend on the center. See “The pretest effect when
 posttests are missing” in <code><a href="../reference/fit_solomon_glm.html">?fit_solomon_glm</a></code> and
 <code><a href="../reference/check_solomon_missing.html">check_solomon_missing()</a></code>.</li>
+<li>
+<strong>Pretest x Treatment with missing posttests.</strong> The
+Pretest x Treatment contrast of each comparison, adjusted and unadjusted
+for the pretest, with the posttests missing by group and what explains
+the difference. Each contrast assumes something different about who was
+lost. See “Pretest x Treatment when posttests are missing” in
+<code><a href="../reference/fit_solomon_glm.html">?fit_solomon_glm</a></code>.</li>
 </ul>
 <p><code>contrasts = "pairwise"</code> adds the comparisons between
 treatments:</p>
@@ -387,7 +422,9 @@ differed by group:</p>
 <span><span class="co">#&gt; Missing posttests and the pretest effects (see ?fit_solomon_glm)</span></span>
 <span><span class="co">#&gt;   Posttests missing: 37.0% overall; pretested 37.3%, unpretested 36.6% (a</span></span>
 <span><span class="co">#&gt;   difference of 0.7 points; Fisher's exact test, p = 1.000); by condition,</span></span>
-<span><span class="co">#&gt;   Control 42.4%, RP 30.3%, and GS 36.7% (the largest difference 12.0 points).</span></span>
+<span><span class="co">#&gt;   Control 42.4%, RP 30.3%, and GS 36.7% (the largest difference 12.0 points;</span></span>
+<span><span class="co">#&gt;   Fisher's test of loss by condition, p-value simulated from 10,000 tables, p =</span></span>
+<span><span class="co">#&gt;   .317).</span></span>
 <span><span class="co">#&gt;   Equal loss rates do not show that the same kinds of participants were lost.</span></span>
 <span><span class="co">#&gt;   Mean pretest of the pretested participants without and with a posttest:</span></span>
 <span><span class="co">#&gt;   Control 3.13 (23) and 3.12 (27); RP 3.22 (11) and 3.11 (24); GS 3.39 (10) and</span></span>
@@ -395,14 +432,39 @@ differed by group:</p>
 <span><span class="co">#&gt;   Selection shift in each pretested condition, the mean pretest with a posttest</span></span>
 <span><span class="co">#&gt;   minus every pretest's: Control -0.01 (SE 0.05), RP -0.03 (SE 0.04), and GS</span></span>
 <span><span class="co">#&gt;   -0.07 (SE 0.04); Wald test of equal shifts, chi-square(2) = 1.10, p = .577.</span></span>
+<span><span class="co">#&gt;   Selection by arm, the difference of the selection shifts, and the bias it</span></span>
+<span><span class="co">#&gt;   implies for the adjusted Pretest x Treatment of a linear model of y_post if</span></span>
+<span><span class="co">#&gt;   both pretest conditions lost alike within each arm (see ?fit_solomon_glm): RP</span></span>
+<span><span class="co">#&gt;   vs Control, selection -0.03 in pretest units (-0.08 pooled pretest SD);</span></span>
+<span><span class="co">#&gt;   adjusted test off by 0.01, 0.03 outcome SD; 95% CI treating b as fixed, -0.04</span></span>
+<span><span class="co">#&gt;   to 0.06; completers' pretest g = -0.02, |g| 0.05 or less; GS vs Control,</span></span>
+<span><span class="co">#&gt;   selection -0.07 in pretest units (-0.19 pooled pretest SD); adjusted test off</span></span>
+<span><span class="co">#&gt;   by 0.03, 0.08 outcome SD; 95% CI treating b as fixed, -0.03 to 0.09;</span></span>
+<span><span class="co">#&gt;   completers' pretest g = 0.09, |g| above 0.05 to 0.25. The What Works</span></span>
+<span><span class="co">#&gt;   Clearinghouse (2022, p. 40) counts 0.05 SD of attrition bias as high, and</span></span>
+<span><span class="co">#&gt;   grades baseline differences by |g| (2022, Table 10, p. 54): 0.05 or less,</span></span>
+<span><span class="co">#&gt;   above 0.05 to 0.25, and above 0.25. These are descriptions: no test decides</span></span>
+<span><span class="co">#&gt;   what is shown.</span></span>
 <span><span class="co">#&gt;   Gap between the centers: b m1 (completers - dropouts) = 0.45 x 0.37 x (3.13 -</span></span>
 <span><span class="co">#&gt;   3.21) = -0.014, the pretest effects at the analyzed center minus those at the</span></span>
 <span><span class="co">#&gt;   observed center (identity link).</span></span>
 <span><span class="co">#&gt;   Unpretested groups, the share without a posttest and the offset the default</span></span>
 <span><span class="co">#&gt;   assumes for their dropouts: Control 37.1% and 0.04; RP 29.0% and 0.05; GS</span></span>
 <span><span class="co">#&gt;   44.4% and 0.03; the pretested dropouts' pretests predict 0.04 for them.</span></span>
+<span><span class="co">#&gt;   Raw comparison (HC3; 95% CI): the raw rows from a fit without the pretest, on</span></span>
+<span><span class="co">#&gt;   every participant with a posttest; the rows adjusted for the pretest from a</span></span>
+<span><span class="co">#&gt;   fit with it:</span></span>
+<span><span class="co">#&gt;     Pretest effect | Control                                       0.09  [-0.11,  0.30]</span></span>
+<span><span class="co">#&gt;     Pretest effect | RP                                           -0.20  [-0.44,  0.04]</span></span>
+<span><span class="co">#&gt;     Pretest effect | GS                                            0.02  [-0.24,  0.27]</span></span>
+<span><span class="co">#&gt;     Pretest main effect                                           -0.03  [-0.17,  0.11]</span></span>
+<span><span class="co">#&gt;     Pretest x Treatment, RP vs Control, adjusted for the pretest  -0.29  [-0.60,  0.02]</span></span>
+<span><span class="co">#&gt;     Pretest x Treatment, GS vs Control, adjusted for the pretest  -0.09  [-0.41,  0.23]</span></span>
+<span><span class="co">#&gt;     Pretest x Treatment, RP vs Control, raw                       -0.29  [-0.61,  0.03]</span></span>
+<span><span class="co">#&gt;     Pretest x Treatment, GS vs Control, raw                       -0.08  [-0.40,  0.25]</span></span>
 <span><span class="co">#&gt;   The unpretested groups' losses cannot be checked against baseline (Campbell,</span></span>
-<span><span class="co">#&gt;   1957, p. 305).</span></span></code></pre></div>
+<span><span class="co">#&gt;   1957, p. 305), and neither can their selection by arm, which only covariates</span></span>
+<span><span class="co">#&gt;   recorded in all groups reach.</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="plots">Plots<a class="anchor" aria-label="anchor" href="#plots"></a>
@@ -747,23 +809,27 @@ their references:</p>
 <span><span class="co">#&gt; condition, 95% CI [-0.43, 0.04], t(126) = -1.62, p = .217, Holm-adjusted; and</span></span>
 <span><span class="co">#&gt; 0.01 in the GS condition, 95% CI [-0.24, 0.25], t(126) = 0.04, p = .965,</span></span>
 <span><span class="co">#&gt; Holm-adjusted. Averaged over the conditions, the pretest main effect was</span></span>
-<span><span class="co">#&gt; -0.03, 95% CI [-0.17, 0.11], t(126) = -0.44, p = .661. The pretest effects</span></span>
-<span><span class="co">#&gt; were evaluated at the mean pretest score of the 74 pretested participants</span></span>
-<span><span class="co">#&gt; analyzed (3.13), which assumes that, within each treatment condition, the</span></span>
-<span><span class="co">#&gt; pretested and the unpretested groups lost the same kinds of participants. At</span></span>
-<span><span class="co">#&gt; the mean of every observed pretest score among the pretested participants</span></span>
-<span><span class="co">#&gt; (3.16; 118 participants, 44 of them without a posttest), which assumes that</span></span>
-<span><span class="co">#&gt; the pretested participants' losses depended at most on their pretest score</span></span>
-<span><span class="co">#&gt; and that the unpretested participants' losses were unrelated to baseline and</span></span>
-<span><span class="co">#&gt; to the posttest, the pretest effect was 0.11 in the Control condition, 95% CI</span></span>
-<span><span class="co">#&gt; [-0.09, 0.32], t(126) = 1.07, p = .286; -0.18 in the RP condition, 95% CI</span></span>
-<span><span class="co">#&gt; [-0.41, 0.06], t(126) = -1.50, p = .274, Holm-adjusted; and 0.02 in the GS</span></span>
-<span><span class="co">#&gt; condition, 95% CI [-0.23, 0.26], t(126) = 0.16, p = .873, Holm-adjusted;</span></span>
-<span><span class="co">#&gt; averaged over the conditions, the pretest main effect was -0.02, 95% CI</span></span>
-<span><span class="co">#&gt; [-0.15, 0.12], t(126) = -0.23, p = .815. Each pretest effect was 0.01 smaller</span></span>
-<span><span class="co">#&gt; at the analyzed center than at the observed center. Posttests were missing</span></span>
-<span><span class="co">#&gt; for 37.3% of the pretested and 36.6% of the unpretested participants (29% to</span></span>
-<span><span class="co">#&gt; 46% by group).</span></span>
+<span><span class="co">#&gt; -0.03, 95% CI [-0.17, 0.11], t(126) = -0.44, p = .661. Unadjusted for the</span></span>
+<span><span class="co">#&gt; pretest (the analysis of the posttests by condition and pretest), the Pretest</span></span>
+<span><span class="co">#&gt; x Treatment interaction was -0.29 for RP relative to Control, 95% CI [-0.61,</span></span>
+<span><span class="co">#&gt; 0.03], t(127) = -1.82, p = .071; and -0.08 for GS relative to Control, 95% CI</span></span>
+<span><span class="co">#&gt; [-0.40, 0.25], t(127) = -0.47, p = .637. These p-values are not adjusted for</span></span>
+<span><span class="co">#&gt; multiple comparisons. The pretest effects were evaluated at the mean pretest</span></span>
+<span><span class="co">#&gt; score of the 74 pretested participants analyzed (3.13), which assumes that,</span></span>
+<span><span class="co">#&gt; within each treatment condition, the pretested and the unpretested groups</span></span>
+<span><span class="co">#&gt; lost the same kinds of participants. At the mean of every observed pretest</span></span>
+<span><span class="co">#&gt; score among the pretested participants (3.16; 118 participants, 44 of them</span></span>
+<span><span class="co">#&gt; without a posttest), which assumes that the pretested participants' losses</span></span>
+<span><span class="co">#&gt; depended at most on their pretest score and that the unpretested</span></span>
+<span><span class="co">#&gt; participants' losses were unrelated to baseline and to the posttest, the</span></span>
+<span><span class="co">#&gt; pretest effect was 0.11 in the Control condition, 95% CI [-0.09, 0.32],</span></span>
+<span><span class="co">#&gt; t(126) = 1.07, p = .286; -0.18 in the RP condition, 95% CI [-0.41, 0.06],</span></span>
+<span><span class="co">#&gt; t(126) = -1.50, p = .274, Holm-adjusted; and 0.02 in the GS condition, 95% CI</span></span>
+<span><span class="co">#&gt; [-0.23, 0.26], t(126) = 0.16, p = .873, Holm-adjusted; averaged over the</span></span>
+<span><span class="co">#&gt; conditions, the pretest main effect was -0.02, 95% CI [-0.15, 0.12], t(126) =</span></span>
+<span><span class="co">#&gt; -0.23, p = .815. Each pretest effect was 0.01 smaller at the analyzed center</span></span>
+<span><span class="co">#&gt; than at the observed center. Posttests were missing for 37.3% of the</span></span>
+<span><span class="co">#&gt; pretested and 36.6% of the unpretested participants (29% to 46% by group).</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; References</span></span>
 <span><span class="co">#&gt; </span></span>

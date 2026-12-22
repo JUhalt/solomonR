@@ -153,6 +153,36 @@ An object of class `solomon_mmrm`, a list with:
   design indicators of each participant), which solomonR's own functions
   use.
 
+- `sensitization_check`: with `y_pre`, Pretest x Treatment adjusted and
+  unadjusted for the pretest (issue \#143), a list with `estimates` (at
+  each occasion and their change, in the columns of `effects`, with
+  `analysis` and `primary`), `gap` (at each occasion, the `gap`, the
+  pretest `slope` and `slope_se`, the completers' `pretest_difference`
+  between the pretested arms with its parts `randomization` and
+  `selection` by arm, the `bias` I_t with `bias_se_fixed`,
+  `bias_conf_low_fixed`, `bias_conf_high_fixed`, `bias_se_delta`,
+  `bias_conf_low_delta`, and `bias_conf_high_delta`, `sd_posttest`,
+  `bias_sd`, and the completers' pretest `g` between the pretested arms
+  with `g_conf_low` and `g_conf_high`), `arms` (the selection shift of
+  each pretested arm, with `shift_se`), `groups` (each group's
+  participants, those `analyzed`, and those without any posttest,
+  `posttest_missing`), `tests` (Fisher's test of loss, no posttest at
+  any occasion, by treatment condition, and the Wald test of equal
+  shifts, as descriptions), `missing`, `unpretested_complete` (whether
+  every unpretested participant has a posttest at every occasion),
+  `bias_reason` (`NULL`; `"no_pretested_dropouts"` when no pretested
+  participant lacks every posttest while a posttest is missing at some
+  occasion, so that the dropouts' rows may have been removed; or
+  `"dropouts_without_pretest"` when every pretested participant of an
+  arm without any posttest also lacks a pretest; the shifts,
+  `randomization`, `selection`, and I_t are then `NA`),
+  `comparator_covariance`, `comparator_error`, `df_method`, and
+  `conf_level`. Here "participants" are those whose treatment and
+  pretest condition are known, including the pretested participants
+  without a pretest whom the model leaves out. Outside the stable
+  interface (see
+  [solomon_output](https://juhalt.github.io/solomonR/reference/solomon_output.md)).
+
 The `effects` table, `conf_level`, and
 [`tidy()`](https://juhalt.github.io/solomonR/reference/solomon_output.md),
 which returns the table, are the stable interface of the result; see
@@ -222,6 +252,57 @@ The specification follows the example of Mallinckrodt et al. (2008, p.
   pretested groups lost them by baseline, and the unpretested at random,
   the reverse held (+0.18 at the default). It is a check, not a
   simulation study.
+
+- **Pretest x Treatment adjusted and unadjusted** (issue \#143). With
+  `y_pre`, the fit also fits the model without the pretest, with one
+  covariance for all four groups, as without `y_pre`, on the same
+  participants, and the print gives both Pretest x Treatment contrasts
+  at each occasion and their change, as the reporting guidance asks for
+  an adjusted analysis (Moher et al., 2010, item 18); see "Pretest x
+  Treatment when posttests are missing" in
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md).
+  In a mixed model no exact identity explains their difference. Each
+  pretested arm's selection shift is taken by who the fit excludes: the
+  mean pretest of the pretested participants with at least one posttest
+  minus that of every pretested participant with a pretest, the
+  convention of the pretest center above. If both pretest conditions of
+  each arm lost the same kinds of participants before the first
+  posttest, the adjusted contrast at occasion t is off by I_t = -b_t
+  (s_T
+
+  - s_C), b_t being that occasion's pretest slope (`pretest_slope`); its
+    standard error treats b_t as fixed or adds its variance from the
+    mixed model's covariance, and both intervals are stored. Four things
+    limit this. Later loss that depends on earlier observed posttests is
+    handled under missing at random in both pretest conditions
+    (Fitzmaurice et al., 2011, pp. 497, 505), up to a small error when
+    arms that share a covariance were selected differently before the
+    first posttest: the slope of a later posttest on an earlier one then
+    differs between them. Loss before the first posttest is not handled:
+    participants with no posttest are excluded, and in the unpretested
+    groups their loss stays unseen. "Change in Pretest x Treatment"
+    carries -(b_last - b_first) (s_T - s_C) of that bias, the difference
+    of the slopes times the selection by arm. And with intermittent
+    loss, I_t is approximate: in an unpretested arm a missing first
+    posttest is reached only through the later posttests, and only as
+    far as they are missing at random given them. The print also gives
+    the participants without any posttest by group, by treatment arm,
+    and by pretest condition. When pretested participants without a
+    pretest are excluded, both models leave them out, so the unadjusted
+    contrast also assumes that they would have had the same mean
+    posttests as the others of their pretested group. As in
+    [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md),
+    no shift and no I_t are given, rather than a misleading 0, when no
+    pretested participant without any posttest is in the data while a
+    posttest is missing at some occasion, or when every pretested
+    participant of an arm without any posttest also lacks a pretest. The
+    first case covers long data that hold only the observed posttests,
+    in which a participant without any posttest has no row. The removal
+    of only some dropouts' rows, such as those of one arm's pretested
+    dropouts, cannot be detected: that arm's shift is then 0, and I_t
+    leaves out that arm's selection without a sign of it. Keep a row for
+    every randomized participant at every occasion, with the posttest
+    missing.
 
 - **Covariance.** Unstructured within participant, estimated by
   restricted maximum likelihood (Laird & Ware, 1982). With a pretest, it
@@ -378,6 +459,10 @@ linear mixed model to analyze nonnormal data distributions in
 longitudinal designs. *Behavior Research Methods, 44*(4), 1224–1238.
 https://doi.org/10.3758/s13428-012-0196-y
 
+Campbell, D. T. (1957). Factors relevant to the validity of experiments
+in social settings. *Psychological Bulletin, 54*(4), 297–312.
+https://doi.org/10.1037/h0040950
+
 Entwisle, D. R. (1961). Interactive effects of pretesting. *Educational
 and Psychological Measurement, 21*(3), 607–620.
 https://doi.org/10.1177/001316446102100307
@@ -419,6 +504,12 @@ parameters is not satisfied in the mixed model for repeated measures
 analysis. *Statistics in Medicine, 39*(9), 1264–1274.
 https://doi.org/10.1002/sim.8474
 
+Moher, D., Hopewell, S., Schulz, K. F., Montori, V., Gøtzsche, P. C.,
+Devereaux, P. J., Elbourne, D., Egger, M., & Altman, D. G. (2010).
+CONSORT 2010 explanation and elaboration: Updated guidelines for
+reporting parallel group randomised trials. *BMJ, 340*, Article c869.
+https://doi.org/10.1136/bmj.c869
+
 Sabanes Bove, D., Li, L., Dedic, J., Kelkhoff, D., Kunzmann, K., Lang,
 B. M., Stock, C., Wang, Y., James, D., Sidi, J., Leibovitz, D., Sjoberg,
 D. D., Krieger, N. I., Panagos, A., & Jones, J. (2026). *mmrm: Mixed
@@ -440,6 +531,12 @@ https://doi.org/10.1002/sim.4073
 Welch, B. L. (1947). The generalization of "Student's" problem when
 several different population variances are involved. *Biometrika,
 34*(1–2), 28–35. https://doi.org/10.1093/biomet/34.1-2.28
+
+What Works Clearinghouse. (2022). *What Works Clearinghouse procedures
+and standards handbook, version 5.0* (WWC 2022008REV). U.S. Department
+of Education, Institute of Education Sciences, National Center for
+Education Evaluation and Regional Assistance.
+https://ies.ed.gov/ncee/wwc/Handbooks
 
 ## See also
 
@@ -530,6 +627,29 @@ if (requireNamespace("mmrm", quietly = TRUE) && utils::packageVersion("mmrm") >=
 #> 
 #> Posttests missing at occasion 3: pretested 20.0%, unpretested 28.3% (13% to
 #> 33% by group).
+#> 
+#> Pretest x Treatment with missing posttests (issue #143)
+#>                                      estimate   95% CI (Kenward-Roger)
+#>   Occasion 1, adjusted (primary)        -3.30   [-9.58, 2.98]
+#>   Occasion 1, unadjusted                -3.25   [-10.61, 4.10]
+#>   Occasion 2, adjusted (primary)        -3.61   [-10.46, 3.25]
+#>   Occasion 2, unadjusted                -3.56   [-11.24, 4.11]
+#>   Occasion 3, adjusted (primary)        -0.02   [-7.04, 6.99]
+#>   Occasion 3, unadjusted                 0.16   [-7.46, 7.78]
+#>   3 vs 1 change, adjusted (primary)      3.28   [-1.40, 7.95]
+#>   3 vs 1 change, unadjusted              3.41   [-1.33, 8.16]
+#>   The unadjusted contrasts come from the model without the pretest, on the same
+#>   participants, with one covariance for all four groups; in a mixed model no
+#>   exact identity explains their difference from the adjusted ones.
+#>   No pretested participant without any posttest is in the data, while posttests
+#>   are missing. Such participants' rows may have been removed, as they are when
+#>   the long data hold only the observed posttests, so the selection by arm
+#>   cannot be estimated, and the bias it implies is not given. Keep a row for
+#>   every randomized participant at every occasion, with the posttest missing.
+#>   The unadjusted test assumes that both pretest conditions lost alike within
+#>   each arm; the adjusted test assumes the unpretested groups' completers are
+#>   balanced on baseline. The data cannot tell which holds (Campbell, 1957, p.
+#>   305). See ?check_solomon_missing.
 #> 
 #> Pretest effects: SEs can be too small if dropout depends on earlier scores.
 # }

@@ -87,6 +87,10 @@ more, as pretested minus unpretested:
 
 The two pretest effects differ by the Pretest x Treatment contrast, so
 sensitization is also a pretest effect that depends on the treatment.
+(These definitions hold for the default,
+`sensitization_contrast = "adjusted"`; with `"unadjusted"`, Pretest x
+Treatment comes from the model without the pretest and is not the
+difference of the other rows.)
 
 ## The example data
 
@@ -299,6 +303,10 @@ fit
 #> The pretest effects compare pretested and unpretested participants at that
 #> score; their standard errors include the sampling variance of the mean, and
 #> the coefficient of pretested treats it as fixed.
+#> 
+#> Pretest x Treatment unadjusted for the pretest (the 2 x 2 analysis of the
+#>   posttests): -1.90, 95% CI [-8.97, 5.17]; adjusted (primary): -1.94
+#>   [-8.21, 4.33].
 ```
 
 Read the estimates from the table of key contrasts. The coefficient
@@ -410,7 +418,7 @@ than half a standard deviation, 5 points on this test, would not matter:
 
 equivalence_solomon(fit, bounds = 5)
 #> Solomon equivalence test (TOST)
-#> Contrast: Pretest x Treatment
+#> Contrast: Pretest x Treatment, adjusted for the pretest
 #> Equivalence bounds (outcome units): [-5.000, 5.000]; alpha = 0.05
 #> Inference: HC3 heteroskedasticity-consistent; t tests (df = 115)
 #> 
@@ -683,6 +691,9 @@ report_solomon(fit, design = list(prespecified = TRUE))
 #> treated participants, 95% CI [-3.27, 6.23], t(115) = 0.62, p = .538; their
 #> average, the pretest main effect, was 2.45, 95% CI [-1.09, 5.99], t(115) =
 #> 1.37, p = .174.
+#> Unadjusted for the pretest (the 2 x 2 analysis of the posttests), the Pretest
+#> x Treatment interaction was -1.90, 95% CI [-8.97, 5.17], t(116) = -0.53, p =
+#> .596.
 #> 
 #> References
 #> 

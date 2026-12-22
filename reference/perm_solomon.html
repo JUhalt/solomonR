@@ -138,7 +138,9 @@ fit with a pretest covariate on a noncollapsible link such as the logit,
 (<code>solomonR_link_scale_warning</code>): on that scale the contrast is nonzero
 whenever the pretest predicts the outcome, even without sensitization
 (Daniel et al., 2021), so a rejection need not reflect sensitization;
-see <code><a href="marginal_solomon.html">marginal_solomon()</a></code>.</p></dd>
+see <code><a href="marginal_solomon.html">marginal_solomon()</a></code>. For a fit with <code>sensitization_contrast = "unadjusted"</code> (issue #143), <code>"Pretest x Treatment"</code> is that
+primary contrast: the model without the pretest is permuted, on the
+participants the fit analyzed, and the print says so.</p></dd>
 
 
 <dt id="arg-reps">reps<a class="anchor" aria-label="anchor" href="#arg-reps"></a></dt>
@@ -204,6 +206,9 @@ clustered fits.</p></li>
 permutation in the order drawn (one per allocation when every
 allocation was used): <code>NA</code> for a permutation left out, <code>Inf</code> for an
 infinite statistic.</p></li>
+<li><p><code>sensitization_contrast</code>: for Pretest x Treatment of a fit with a
+pretest, which contrast was tested, <code>"adjusted"</code> or <code>"unadjusted"</code>
+(issue #143); absent otherwise.</p></li>
 </ul><p>The result tests one contrast and gives no interval, so it has no
 effects table; see <a href="solomon_output.html">solomon_output</a>.</p>
     </div>
@@ -422,7 +427,7 @@ within the window.</p></li>
 arise under some permutations and not others, so whether the test stops
 can depend on the seed.</p></li>
 <li><p>The negative binomial's theta is fixed at the fit's estimate in every
-refit. When the fit warned that theta did not converge
+refit (for Pretest x Treatment with <code>sensitization_contrast = "unadjusted"</code>, at that of the model without the pretest). When the fit warned that theta did not converge
 (<code>solomonR_theta_boundary_warning</code>), the test proceeds at that
 estimate; no reference p-value covers that case, at either level.</p></li>
 <li><p>The reference set has gaps, listed on issue #134. It does not include

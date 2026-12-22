@@ -262,6 +262,9 @@ with(d, fit_solomon_glm(y_post, treat, pretested, y_pre))
 #> The pretest effects compare pretested and unpretested participants at that
 #> score; their standard errors include the sampling variance of the mean, and
 #> the coefficient of pretested treats it as fixed.
+#> 
+#> Pretest x Treatment unadjusted for the pretest (the 2 x 2 analysis of the
+#>   posttests): 0.39, 95% CI [-0.24, 1.02]; adjusted (primary): 0.41 [-0.14, 0.97].
 
 # The bundled teaching data.
 ex <- simulate_solomon(n = 30, delta = 5, pretest_effect = 2, rho = 0.6,
@@ -322,6 +325,11 @@ fit_solomon_glm(y_post, treat, pretested, y_pre, control = "Control", data = d6)
 #> Pretest effects: pretested minus unpretested participants in each condition,
 #> at the pretested participants' mean pretest (0.022), with standard errors
 #> that include the sampling variance of that mean.
+#> 
+#> Pretest x Treatment unadjusted for the pretest (the analysis of the posttests
+#>   by condition and pretest), with the adjusted (primary) in parentheses, 95%
+#>   CIs: A vs Control 0.59 [-0.02, 1.20] (0.44 [-0.13, 1.01]); B vs Control 0.35
+#>   [-0.19, 0.90] (0.19 [-0.32, 0.71]).
 #> 
 #> Experimental: the package's first simulation study (issue #45) judged the
 #> omnibus tests that Gaussian fits with the identity link and robust = "HC3"

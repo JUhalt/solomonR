@@ -145,6 +145,10 @@ used. For <code><a href="fit_solomon_ml.html">fit_solomon_ml()</a></code>, that 
 (Satterthwaite, 1946; Welch, 1947) or van Engelenburg's (1999)
 large-sample Wald inference. Contrasts a model does not estimate are
 omitted and named in the caption rather than drawn as zero.</p>
+<p>For a fit with <code>sensitization_contrast = "unadjusted"</code> (issue #143), the
+Pretest x Treatment row comes from the model without the pretest, so it
+is not the difference between the two treatment effects drawn, and the
+caption says so.</p>
     </div>
     <div class="section level2">
     <h2 id="designs-with-several-treatments">Designs with several treatments<a class="anchor" aria-label="anchor" href="#designs-with-several-treatments"></a></h2>

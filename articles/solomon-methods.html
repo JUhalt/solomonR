@@ -446,15 +446,18 @@ indicator retain participants without biasing the treatment effect
 missing-data mechanisms follows Rubin (1976) and Little and Rubin
 (2019).</li>
 <li>
-<strong>Missing posttests:</strong> for the treatment contrasts, if
-posttests are missing at random given group and, in the pretested
-groups, the pretest, the model fitted to the observed posttests is a
-valid main analysis, and multiple imputation under the same assumption
-agrees with it (Carpenter et al., 2023, p. 256). The pretest effects
-depend on <code>pretest_center</code>: the default rests on the
-assumption that, within each treatment condition, the pretested and the
-unpretested groups lose the same kinds of participants, and missingness
-at random for the pretest effects corresponds to
+<strong>Missing posttests:</strong> for the treatment contrasts
+adjusted for the pretest, if posttests are missing at random given group
+and, in the pretested groups, the pretest, the model fitted to the
+observed posttests is a valid main analysis, and multiple imputation
+under the same assumption agrees with it (Carpenter et al., 2023,
+p. 256). The Pretest x Treatment contrast unadjusted for the pretest
+rests on another assumption (see “Pretest x Treatment when posttests are
+missing” in <code><a href="../reference/fit_solomon_glm.html">?fit_solomon_glm</a></code>). The pretest effects depend
+on <code>pretest_center</code>: the default rests on the assumption
+that, within each treatment condition, the pretested and the unpretested
+groups lose the same kinds of participants, and missingness at random
+for the pretest effects corresponds to
 <code>pretest_center = "observed"</code> (see “The pretest effect when
 posttests are missing” in <code><a href="../reference/fit_solomon_glm.html">?fit_solomon_glm</a></code>). Whether the
 conclusion survives departures from that assumption is a sensitivity

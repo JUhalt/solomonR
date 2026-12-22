@@ -650,6 +650,19 @@ longitudinal designs. *Behavior Research Methods, 44*(4), 1224–1238.
 > states for outcomes that are not normal
 > ([\#57](https://github.com/JUhalt/solomonR/issues/57)).
 
+Bell, M. L., Kenward, M. G., Fairclough, D. L., & Horton, N. J. (2013).
+Differential dropout and bias in randomised controlled trials: When it
+matters and when it may not. *BMJ, 346*, Article e8668.
+<https://doi.org/10.1136/bmj.e8668>
+
+> Shows that equal dropout rates do not imply unbiased estimates, and
+> that unequal rates do not imply bias (p. 1). *In solomonR:* the
+> statement that equal loss rates do not show equal selection, in
+> [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
+> and
+> [`check_solomon_missing()`](https://juhalt.github.io/solomonR/reference/check_solomon_missing.md)
+> ([\#143](https://github.com/JUhalt/solomonR/issues/143)).
+
 Bell, R. M., & McCaffrey, D. F. (2002). Bias reduction in standard
 errors for linear regression with multi-stage samples. *Survey
 Methodology, 28*(2), 169–181.
@@ -722,6 +735,17 @@ DiCiccio, C. J., & Romano, J. P. (2017). Robust permutation tests for
 correlation and regression coefficients. *Journal of the American
 Statistical Association, 112*(519), 1211–1220.
 <https://doi.org/10.1080/01621459.2016.1202117>
+
+European Medicines Agency. (2015). *Guideline on adjustment for baseline
+covariates in clinical trials* (EMA/CHMP/295050/2013).
+<https://www.ema.europa.eu/en/documents/scientific-guideline/guideline-adjustment-baseline-covariates-clinical-trials_en.pdf>
+
+> Asks that adjusted and unadjusted estimates be compared in linear
+> models and that strong discrepancies be discussed (sec. 7.5, p. 11).
+> *In solomonR:* the unadjusted Pretest x Treatment printed beside the
+> adjusted one, and the gap between them, in
+> [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
+> ([\#143](https://github.com/JUhalt/solomonR/issues/143)).
 
 Fitzmaurice, G. M., Laird, N. M., & Ware, J. H. (2011). *Applied
 longitudinal analysis* (2nd ed.). Wiley.
@@ -884,6 +908,17 @@ Journal, 6*(1), 1–55. <https://doi.org/10.1080/10705519909540118>
 Imbens, G. W., & Kolesár, M. (2016). Robust standard errors in small
 samples: Some practical advice. *The Review of Economics and Statistics,
 98*(4), 701–712. <https://doi.org/10.1162/REST_a_00552>
+
+International Conference on Harmonisation of Technical Requirements for
+Registration of Pharmaceuticals for Human Use. (1998). *ICH harmonised
+tripartite guideline: Statistical principles for clinical trials E9*.
+<https://database.ich.org/sites/default/files/E9_Guideline.pdf>
+
+> Advises nominating the unadjusted analysis for primary attention when
+> the value of an adjustment is in doubt (sec. 5.7, p. 26). *In
+> solomonR:* the plan template’s advice on `sensitization_contrast` in
+> [`analysis_plan_solomon()`](https://juhalt.github.io/solomonR/reference/analysis_plan_solomon.md)
+> ([\#143](https://github.com/JUhalt/solomonR/issues/143)).
 
 Kayembe, M. T., Jolani, S., Tan, F. E. S., & van Breukelen, G. J. P.
 (2020). Imputation of missing covariate in randomized controlled trials

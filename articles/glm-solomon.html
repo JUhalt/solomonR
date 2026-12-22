@@ -289,7 +289,11 @@ the default, is a sound starting point for continuous outcomes.</p>
 <span><span class="co">## pre_obs: the pretest, centered at the pretested participants' mean (49.600).</span></span>
 <span><span class="co">## The pretest effects compare pretested and unpretested participants at that</span></span>
 <span><span class="co">## score; their standard errors include the sampling variance of the mean, and</span></span>
-<span><span class="co">## the coefficient of pretested treats it as fixed.</span></span></code></pre>
+<span><span class="co">## the coefficient of pretested treats it as fixed.</span></span>
+<span><span class="co">## </span></span>
+<span><span class="co">## Pretest x Treatment unadjusted for the pretest (the 2 x 2 analysis of the</span></span>
+<span><span class="co">##   posttests): -1.90, 95% CI [-8.97, 5.17]; adjusted (primary): -1.94</span></span>
+<span><span class="co">##   [-8.21, 4.33].</span></span></code></pre>
 <p>The output contains model coefficients followed by the four principal
 Solomon contrasts and the three pretest effects: pretested minus
 unpretested participants among controls, among treated participants, and
@@ -564,7 +568,7 @@ points) would be negligible.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/equivalence_solomon.html">equivalence_solomon</a></span><span class="op">(</span><span class="va">fit</span>, bounds <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## Solomon equivalence test (TOST)</span></span>
-<span><span class="co">## Contrast: Pretest x Treatment</span></span>
+<span><span class="co">## Contrast: Pretest x Treatment, adjusted for the pretest</span></span>
 <span><span class="co">## Equivalence bounds (outcome units): [-5.000, 5.000]; alpha = 0.05</span></span>
 <span><span class="co">## Inference: HC3 heteroskedasticity-consistent; t tests (df = 115)</span></span>
 <span><span class="co">## </span></span>

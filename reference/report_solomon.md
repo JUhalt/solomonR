@@ -25,15 +25,22 @@ report_solomon(fit, design = NULL, digits = 2, format = c("text", "markdown"))
   `plan`, the
   [`analysis_plan_solomon()`](https://juhalt.github.io/solomonR/reference/analysis_plan_solomon.md)
   result the study registered, which sets `prespecified` from the plan's
-  confirmatory contrasts; `measurement`, one description of the
-  measurement procedure or one per group; and `assignment`, `"random"`
-  or `"nonrandom"`. For a design with k treatments, `randomized` (and
-  `measurement`, when given per group) has one entry for each of the
-  2(k + 1) groups, in this order: the pretested treatments (in the order
-  of the levels of `treat`), the pretested control, the unpretested
-  treatments, and the unpretested control. For `mai2020`, that is
-  pretested RP, pretested GS, pretested Control, unpretested RP,
-  unpretested GS, and unpretested Control.
+  confirmatory contrasts (the report of a fit of
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md),
+  or of a test of its Pretest x Treatment by
+  [`perm_solomon()`](https://juhalt.github.io/solomonR/reference/perm_solomon.md)
+  or
+  [`equivalence_solomon()`](https://juhalt.github.io/solomonR/reference/equivalence_solomon.md),
+  stops when the plan's `sensitization_contrast` is not that of the
+  fit); `measurement`, one description of the measurement procedure or
+  one per group; and `assignment`, `"random"` or `"nonrandom"`. For a
+  design with k treatments, `randomized` (and `measurement`, when given
+  per group) has one entry for each of the 2(k + 1) groups, in this
+  order: the pretested treatments (in the order of the levels of
+  `treat`), the pretested control, the unpretested treatments, and the
+  unpretested control. For `mai2020`, that is pretested RP, pretested
+  GS, pretested Control, unpretested RP, unpretested GS, and unpretested
+  Control.
 
 - digits:
 
@@ -51,7 +58,9 @@ An object of class `solomon_report`, a list with:
 - `method`, `results`, and `design`: character vectors of sentences.
 
 - `table`: a data frame of the values that the sentences report. For
-  most fits it is the `effects` table of the fit, and for
+  most fits it is the `effects` table of the fit, with, for a fit with a
+  pretest, a row for each contrast that the report gives beside it, such
+  as `Pretest x Treatment, unadjusted` (issue \#143), and for
   [`fit_solomon_classic()`](https://juhalt.github.io/solomonR/reference/fit_solomon_classic.md)
   it is the rows of that table for the tests on the path. For the other
   results, such as
@@ -222,7 +231,14 @@ design
 ([`fit_solomon_1949()`](https://juhalt.github.io/solomonR/reference/fit_solomon_1949.md))
 has one unpretested group and so no such comparison; its report says
 instead that the pretest mean inferred for Control Group II assumes an
-equivalence of the groups that cannot be checked.
+equivalence of the groups that cannot be checked. When a posttest is
+missing and the Pretest x Treatment adjusted and unadjusted for the
+pretest disagree (see "Which test is right" in
+[`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)),
+the report says that the data cannot tell which test's assumption holds,
+even when every unpretested participant has a posttest: a comparison of
+groups without a pretest is open to selection bias and remains suspect
+without random assignment (Campbell, 1957, p. 305).
 
 The report of a
 [`baseline_solomon()`](https://juhalt.github.io/solomonR/reference/baseline_solomon.md)
@@ -245,6 +261,10 @@ Rao, S. M. (2018). Journal article reporting standards for quantitative
 research in psychology: The APA Publications and Communications Board
 task force report. *American Psychologist, 73*(1), 3–25.
 https://doi.org/10.1037/amp0000191
+
+Campbell, D. T. (1957). Factors relevant to the validity of experiments
+in social settings. *Psychological Bulletin, 54*(4), 297–312.
+https://doi.org/10.1037/h0040950
 
 Campbell, D. T., & Stanley, J. C. (1966). *Experimental and
 quasi-experimental designs for research*. Rand McNally. (Original work
@@ -304,6 +324,9 @@ report_solomon(fit, design = list(prespecified = TRUE))
 #> treated participants, 95% CI [-3.27, 6.23], t(115) = 0.62, p = .538; their
 #> average, the pretest main effect, was 2.45, 95% CI [-1.09, 5.99], t(115) =
 #> 1.37, p = .174.
+#> Unadjusted for the pretest (the 2 x 2 analysis of the posttests), the Pretest
+#> x Treatment interaction was -1.90, 95% CI [-8.97, 5.17], t(116) = -0.53, p =
+#> .596.
 #> 
 #> References
 #> 
@@ -385,23 +408,27 @@ report_solomon(fit6)
 #> condition, 95% CI [-0.43, 0.04], t(126) = -1.62, p = .217, Holm-adjusted; and
 #> 0.01 in the GS condition, 95% CI [-0.24, 0.25], t(126) = 0.04, p = .965,
 #> Holm-adjusted. Averaged over the conditions, the pretest main effect was
-#> -0.03, 95% CI [-0.17, 0.11], t(126) = -0.44, p = .661. The pretest effects
-#> were evaluated at the mean pretest score of the 74 pretested participants
-#> analyzed (3.13), which assumes that, within each treatment condition, the
-#> pretested and the unpretested groups lost the same kinds of participants. At
-#> the mean of every observed pretest score among the pretested participants
-#> (3.16; 118 participants, 44 of them without a posttest), which assumes that
-#> the pretested participants' losses depended at most on their pretest score
-#> and that the unpretested participants' losses were unrelated to baseline and
-#> to the posttest, the pretest effect was 0.11 in the Control condition, 95% CI
-#> [-0.09, 0.32], t(126) = 1.07, p = .286; -0.18 in the RP condition, 95% CI
-#> [-0.41, 0.06], t(126) = -1.50, p = .274, Holm-adjusted; and 0.02 in the GS
-#> condition, 95% CI [-0.23, 0.26], t(126) = 0.16, p = .873, Holm-adjusted;
-#> averaged over the conditions, the pretest main effect was -0.02, 95% CI
-#> [-0.15, 0.12], t(126) = -0.23, p = .815. Each pretest effect was 0.01 smaller
-#> at the analyzed center than at the observed center. Posttests were missing
-#> for 37.3% of the pretested and 36.6% of the unpretested participants (29% to
-#> 46% by group).
+#> -0.03, 95% CI [-0.17, 0.11], t(126) = -0.44, p = .661. Unadjusted for the
+#> pretest (the analysis of the posttests by condition and pretest), the Pretest
+#> x Treatment interaction was -0.29 for RP relative to Control, 95% CI [-0.61,
+#> 0.03], t(127) = -1.82, p = .071; and -0.08 for GS relative to Control, 95% CI
+#> [-0.40, 0.25], t(127) = -0.47, p = .637. These p-values are not adjusted for
+#> multiple comparisons. The pretest effects were evaluated at the mean pretest
+#> score of the 74 pretested participants analyzed (3.13), which assumes that,
+#> within each treatment condition, the pretested and the unpretested groups
+#> lost the same kinds of participants. At the mean of every observed pretest
+#> score among the pretested participants (3.16; 118 participants, 44 of them
+#> without a posttest), which assumes that the pretested participants' losses
+#> depended at most on their pretest score and that the unpretested
+#> participants' losses were unrelated to baseline and to the posttest, the
+#> pretest effect was 0.11 in the Control condition, 95% CI [-0.09, 0.32],
+#> t(126) = 1.07, p = .286; -0.18 in the RP condition, 95% CI [-0.41, 0.06],
+#> t(126) = -1.50, p = .274, Holm-adjusted; and 0.02 in the GS condition, 95% CI
+#> [-0.23, 0.26], t(126) = 0.16, p = .873, Holm-adjusted; averaged over the
+#> conditions, the pretest main effect was -0.02, 95% CI [-0.15, 0.12], t(126) =
+#> -0.23, p = .815. Each pretest effect was 0.01 smaller at the analyzed center
+#> than at the observed center. Posttests were missing for 37.3% of the
+#> pretested and 36.6% of the unpretested participants (29% to 46% by group).
 #> 
 #> References
 #> 

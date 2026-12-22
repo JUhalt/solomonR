@@ -212,16 +212,21 @@ g corrects the small-sample bias of the standardized mean difference
   Thompson, 2005; Groenwold et al., 2012).
 - **Missing outcomes:** the classification of missing-data mechanisms
   follows Rubin (1976) and Little and Rubin (2019).
-- **Missing posttests:** for the treatment contrasts, if posttests are
-  missing at random given group and, in the pretested groups, the
-  pretest, the model fitted to the observed posttests is a valid main
-  analysis, and multiple imputation under the same assumption agrees
-  with it (Carpenter et al., 2023, p. 256). The pretest effects depend
-  on `pretest_center`: the default rests on the assumption that, within
-  each treatment condition, the pretested and the unpretested groups
-  lose the same kinds of participants, and missingness at random for the
-  pretest effects corresponds to `pretest_center = "observed"` (see “The
-  pretest effect when posttests are missing” in
+- **Missing posttests:** for the treatment contrasts adjusted for the
+  pretest, if posttests are missing at random given group and, in the
+  pretested groups, the pretest, the model fitted to the observed
+  posttests is a valid main analysis, and multiple imputation under the
+  same assumption agrees with it (Carpenter et al., 2023, p. 256). The
+  Pretest x Treatment contrast unadjusted for the pretest rests on
+  another assumption (see “Pretest x Treatment when posttests are
+  missing” in
+  [`?fit_solomon_glm`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)).
+  The pretest effects depend on `pretest_center`: the default rests on
+  the assumption that, within each treatment condition, the pretested
+  and the unpretested groups lose the same kinds of participants, and
+  missingness at random for the pretest effects corresponds to
+  `pretest_center = "observed"` (see “The pretest effect when posttests
+  are missing” in
   [`?fit_solomon_glm`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)).
   Whether the conclusion survives departures from that assumption is a
   sensitivity analysis.

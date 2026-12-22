@@ -75,6 +75,9 @@ report_solomon(fit, design = list(
 #> treated participants, 95% CI [-3.27, 6.23], t(115) = 0.62, p = .538; their
 #> average, the pretest main effect, was 2.45, 95% CI [-1.09, 5.99], t(115) =
 #> 1.37, p = .174.
+#> Unadjusted for the pretest (the 2 x 2 analysis of the posttests), the Pretest
+#> x Treatment interaction was -1.90, 95% CI [-8.97, 5.17], t(116) = -0.53, p =
+#> .596.
 #> 
 #> References
 #> 
@@ -122,6 +125,7 @@ report_solomon(fit, format = "markdown")$results
 #> [3] "The treatment effect among pretested participants was 1.69, 95% CI [-2.76, 6.15], *t*(115) = 0.75, *p* = .453."                                                                                                                                                                                                                                                                                                
 #> [4] "The treatment effect among unpretested participants was 3.63, 95% CI [-0.78, 8.05], *t*(115) = 1.63, *p* = .106."                                                                                                                                                                                                                                                                                              
 #> [5] "The pretest effect (pretested minus unpretested participants, at the pretested participants' mean pretest score of 49.60) was 3.42 among control participants, 95% CI [-1.30, 8.14], *t*(115) = 1.44, *p* = .154, and 1.48 among treated participants, 95% CI [-3.27, 6.23], *t*(115) = 0.62, *p* = .538; their average, the pretest main effect, was 2.45, 95% CI [-1.09, 5.99], *t*(115) = 1.37, *p* = .174."
+#> [6] "Unadjusted for the pretest (the 2 x 2 analysis of the posttests), the Pretest x Treatment interaction was -1.90, 95% CI [-8.97, 5.17], *t*(116) = -0.53, *p* = .596."
 ```
 
 ## What the helper does not do

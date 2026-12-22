@@ -170,6 +170,20 @@ An object of class `solomon_marginal`, a list with:
   (`shared_outcome`). The resamples that failed are counted in
   `failures`.
 
+- `sensitization_check`: for a fit with a pretest covariate (see
+  "Standardized and unadjusted contrasts"), a list with `estimates`
+  (Pretest x Treatment and Treatment \| pretested on each `scale`,
+  `"standardized"` and `"unadjusted"` in `analysis`, in the columns of
+  an effects table), `missing` (whether an outcome is missing), `arms`
+  and `tests` (the selection diagnostic of the fit's
+  `sensitization_check`), `unpretested_complete`, `covariates`,
+  `exposure`, `family`, and `contrast` (those of the fit's
+  `sensitization_check`), `method` (`"delta"`, that of the unadjusted
+  rows), and `failed` (whether the fit without the pretest failed, in
+  which case those rows are `NA`); absent otherwise, and for fits made
+  before it existed. Outside the stable interface (see
+  [solomon_output](https://juhalt.github.io/solomonR/reference/solomon_output.md)).
+
 The `effects` table, `conf_level`, and
 [`tidy()`](https://juhalt.github.io/solomonR/reference/solomon_output.md),
 which returns the table, are the stable interface of the result; see
@@ -264,6 +278,43 @@ every contrast under both: with full inference for the other set under
 the delta method, and estimates only under the bootstrap, so that the
 resamples are those of the set used. No delta line is given on these
 scales, because no verified source gives one there.
+
+**Standardized and unadjusted contrasts** (issue \#143). For a fit with
+a pretest covariate, the result also gives Pretest x Treatment and
+Treatment \| pretested from the observed proportions (or rates) of the
+four groups among the participants analyzed: the unadjusted 2 x 2
+contrasts, with delta-method standard errors from the fit without the
+pretest and the covariates, beside the standardized ones, whatever
+`method` is. For a fit with covariates, the unadjusted Pretest x
+Treatment of
+[`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
+is another contrast, because its model keeps them. So it is for a
+negative-binomial fit with an exposure: the rates that model estimates
+need not equal the observed ones, because it weights participants with
+different exposures otherwise. (The rates of a Poisson or quasi-Poisson
+fit without covariates equal them.) For a fit with
+`sensitization_contrast = "unadjusted"`, the unadjusted contrast is the
+one named as primary, and `effects` still gives the standardized one;
+the print and
+[`report_solomon()`](https://juhalt.github.io/solomonR/reference/report_solomon.md)
+say so. The reporting guidance asks for unadjusted and adjusted
+estimates side by side (Moher et al., 2010, item 18). Treatment \|
+pretested is standardized over the pretested participants, while
+Treatment \| unpretested has no pretest to standardize over, so when
+treatment changes who drops out the standardized Pretest x Treatment
+carries the unpretested contrast's selection, and the unadjusted one is
+protected when both pretest conditions of each arm lose the same kinds
+of participants; see "Pretest x Treatment when posttests are missing" in
+[`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md).
+When the fit dropped participants without a pretest, the unadjusted
+contrasts also assume that these would have had the same mean outcome as
+the others of their pretested group. Both contrasts are marginal, so
+they compare like with like on every scale (Daniel et al., 2021). When
+outcomes are missing, the print adds what each compares and the
+selection shifts of the pretested arms. No bias of the standardized
+contrasts is given on these scales, because no linear identity or
+verified source supplies one. Fits made before this element existed give
+it neither.
 
 Sensitization depends on the scale: an effect can be modified on the
 risk-difference scale and not on the ratio scale, or the reverse. Report
@@ -404,10 +455,13 @@ Count outcomes: for a fit with `family = poisson()` or
 `family = "negative_binomial"`, rates per unit of exposure are
 standardized in the same way and compared as rate differences or rate
 ratios. Log-link rate ratios are collapsible (Daniel et al., 2021), so
-the treatment contrasts' rate ratios agree with the fitted model's
-coefficients when there are no other covariates; rate differences depend
-on the covariate distribution. The pretest effects' rate ratios do not
-agree with the model's pretest effects when the pretest is a covariate,
+without other covariates the rate ratios of Treatment \| pretested, of
+Treatment \| unpretested, and of the Pretest x Treatment adjusted for
+the pretest agree with the fitted model's coefficients. That of the
+average treatment effect need not, because it compares averaged rates,
+and the model averages log rates. Rate differences depend on the
+covariate distribution. The pretest effects' rate ratios do not agree
+with the model's pretest effects when the pretest is a covariate,
 because the model compares a rate at the mean pretest with a marginal
 rate. For counts, intervals use the delta method with the fit's (by
 default robust HC3) covariance, which Cameron and Trivedi (2013)
@@ -486,6 +540,10 @@ Cameron, A. C., & Trivedi, P. K. (2013). *Regression analysis of count
 data* (2nd ed.). Cambridge University Press.
 https://doi.org/10.1017/CBO9781139013567
 
+Campbell, D. T. (1957). Factors relevant to the validity of experiments
+in social settings. *Psychological Bulletin, 54*(4), 297–312.
+https://doi.org/10.1037/h0040950
+
 Daniel, R., Zhang, J., & Farewell, D. (2021). Making apples from
 oranges: Comparing noncollapsible effect estimators and their standard
 errors after adjustment for different covariate sets. *Biometrical
@@ -515,6 +573,12 @@ multivariable logistic regression. *Journal of Clinical Epidemiology,
 Marschner, I. C. (2011). glm2: Fitting generalized linear models with
 convergence problems. *The R Journal, 3*(2), 12–15.
 https://doi.org/10.32614/RJ-2011-012
+
+Moher, D., Hopewell, S., Schulz, K. F., Montori, V., Gøtzsche, P. C.,
+Devereaux, P. J., Elbourne, D., Egger, M., & Altman, D. G. (2010).
+CONSORT 2010 explanation and elaboration: Updated guidelines for
+reporting parallel group randomised trials. *BMJ, 340*, Article c869.
+https://doi.org/10.1136/bmj.c869
 
 Pustejovsky, J. E., & Tipton, E. (2018). Small-sample methods for
 cluster-robust variance estimation and hypothesis testing in fixed
@@ -596,6 +660,29 @@ marginal_solomon(fit, method = "delta")
 #>  Pretest effect | treated    1.018    0.377     2.745    0.97
 #>       Pretest main effect    1.506    0.722     3.138    0.27
 #> 
+#> Pretest x Treatment and Treatment | pretested, standardized and unadjusted
+#>   Risk difference:
+#>                                          estimate   95% CI
+#>     Pretest x Treatment, standardized       -0.19   [-0.52, 0.13]
+#>     Pretest x Treatment, unadjusted         -0.20   [-0.56, 0.16]
+#>     Treatment | pretested, standardized      0.04   [-0.17, 0.25]
+#>     Treatment | pretested, unadjusted        0.03   [-0.23, 0.29]
+#>   Risk ratio:
+#>                                          estimate   95% CI
+#>     Pretest x Treatment, standardized        0.61   [0.28, 1.32]
+#>     Pretest x Treatment, unadjusted          0.60   [0.26, 1.38]
+#>     Treatment | pretested, standardized      1.08   [0.72, 1.62]
+#>     Treatment | pretested, unadjusted        1.07   [0.64, 1.77]
+#>   Odds ratio:
+#>                                          estimate   95% CI
+#>     Pretest x Treatment, standardized        0.44   [0.11, 1.75]
+#>     Pretest x Treatment, unadjusted          0.43   [0.09, 1.95]
+#>     Treatment | pretested, standardized      1.17   [0.50, 2.71]
+#>     Treatment | pretested, unadjusted        1.14   [0.40, 3.26]
+#>   The unadjusted contrasts compare the observed proportions of the four groups
+#>   among the participants analyzed, with delta-method standard errors from the
+#>   fit without the pretest.
+#> 
 #> Sensitization depends on the scale; report the scale with every result.
 # \donttest{
 marginal_solomon(fit, R = 499, seed = 1)
@@ -640,6 +727,29 @@ marginal_solomon(fit, R = 499, seed = 1)
 #>  Pretest effect | treated    1.018    0.397     2.753   0.973
 #>       Pretest main effect    1.506    0.800     3.234   0.267
 #> 
+#> Pretest x Treatment and Treatment | pretested, standardized and unadjusted
+#>   Risk difference:
+#>                                          estimate   95% CI
+#>     Pretest x Treatment, standardized       -0.19   [-0.51, 0.12]
+#>     Pretest x Treatment, unadjusted         -0.20   [-0.56, 0.16]
+#>     Treatment | pretested, standardized      0.04   [-0.15, 0.23]
+#>     Treatment | pretested, unadjusted        0.03   [-0.23, 0.29]
+#>   Risk ratio:
+#>                                          estimate   95% CI
+#>     Pretest x Treatment, standardized        0.61   [0.26, 1.23]
+#>     Pretest x Treatment, unadjusted          0.60   [0.26, 1.38]
+#>     Treatment | pretested, standardized      1.08   [0.75, 1.58]
+#>     Treatment | pretested, unadjusted        1.07   [0.64, 1.77]
+#>   Odds ratio:
+#>                                          estimate   95% CI
+#>     Pretest x Treatment, standardized        0.44   [0.10, 1.58]
+#>     Pretest x Treatment, unadjusted          0.43   [0.09, 1.95]
+#>     Treatment | pretested, standardized      1.17   [0.52, 2.59]
+#>     Treatment | pretested, unadjusted        1.14   [0.40, 3.26]
+#>   The unadjusted contrasts compare the observed proportions of the four groups
+#>   among the participants analyzed, with delta-method standard errors from the
+#>   fit without the pretest.
+#> 
 #> Sensitization depends on the scale; report the scale with every result.
 # }
 
@@ -681,6 +791,23 @@ marginal_solomon(counts)
 #>  Pretest effect | control    0.830    0.595     1.158   0.272
 #>  Pretest effect | treated    1.028    0.748     1.413   0.866
 #>       Pretest main effect    0.934    0.744     1.173   0.556
+#> 
+#> Pretest x Treatment and Treatment | pretested, standardized and unadjusted
+#>   Rate difference:
+#>                                          estimate   95% CI
+#>     Pretest x Treatment, standardized        0.05   [-0.07, 0.17]
+#>     Pretest x Treatment, unadjusted          0.05   [-0.07, 0.17]
+#>     Treatment | pretested, standardized      0.08   [0.00, 0.16]
+#>     Treatment | pretested, unadjusted        0.08   [0.00, 0.16]
+#>   Rate ratio:
+#>                                          estimate   95% CI
+#>     Pretest x Treatment, standardized        1.24   [0.78, 1.97]
+#>     Pretest x Treatment, unadjusted          1.24   [0.78, 1.95]
+#>     Treatment | pretested, standardized      1.37   [0.99, 1.90]
+#>     Treatment | pretested, unadjusted        1.37   [1.00, 1.88]
+#>   The unadjusted contrasts compare the observed rates of the four groups among
+#>   the participants analyzed, with delta-method standard errors from the fit
+#>   without the pretest.
 #> 
 #> Sensitization depends on the scale; report the scale with every result.
 ```

@@ -30,7 +30,8 @@ analysis_plan_solomon(
   title = "Analysis plan for a Solomon four-group study",
   file = NULL,
   pretest_center = c("analyzed", "observed"),
-  missing_pretest = NULL
+  missing_pretest = NULL,
+  sensitization_contrast = c("adjusted", "unadjusted")
 )
 ```
 
@@ -127,6 +128,23 @@ analysis_plan_solomon(
   [`fit_solomon_mmrm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mmrm.md)
   excludes them, whatever this says.
 
+- sensitization_contrast:
+
+  Which Pretest x Treatment contrast is primary (issue \#143):
+  `"adjusted"` for the pretest (the default) or `"unadjusted"`, from the
+  same model without the pretest (without covariates, the 2 x 2 analysis
+  of the posttests), as in
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md);
+  see "Pretest x Treatment when posttests are missing" there. The plan
+  writes the fit's call with it and states the item described under
+  "Which Pretest x Treatment is primary".
+  [`report_solomon()`](https://juhalt.github.io/solomonR/reference/report_solomon.md)
+  stops when the plan and the fit, or the fit whose Pretest x Treatment
+  [`perm_solomon()`](https://juhalt.github.io/solomonR/reference/perm_solomon.md)
+  or
+  [`equivalence_solomon()`](https://juhalt.github.io/solomonR/reference/equivalence_solomon.md)
+  tested, name different contrasts.
+
 ## Value
 
 An object of class `solomon_analysis_plan`, a list with:
@@ -163,7 +181,10 @@ Printing it shows the Markdown.
   2011), and the checks run before the model. The population and the
   missing-data assumption are stated for the treatment contrasts, and
   those of the pretest effects, which depend on `pretest_center`,
-  separately.
+  separately. The assumption stated for the treatment contrasts,
+  missingness at random, is not that of an unadjusted Pretest x
+  Treatment, which the plan states apart (see "Which Pretest x Treatment
+  is primary").
 
 - **Deviations** (item 25). A section for recording departures from the
   plan, which are to be reported with the results (Nosek et al.,
@@ -180,6 +201,42 @@ a control, each with and without a pretest. Plans for designs with
 several treatments are not yet supported; see
 [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
 for their analysis.
+
+**Which Pretest x Treatment is primary** (issue \#143). The plan has an
+item with four parts:
+
+- which Pretest x Treatment contrast is primary, and the value of
+  `sensitization_contrast`, with the other reported beside it (Moher et
+  al., 2010, item 18);
+
+- its assumption: for the adjusted contrast, that the unpretested
+  groups' completers are balanced on baseline between the treatment
+  arms; for the unadjusted contrast, that within each arm both pretest
+  conditions lose the same kinds of participants;
+
+- a sentence recommending the unadjusted contrast when the treatment may
+  change who stays in the study. That recommendation is the package's
+  own: it carries over the What Works Clearinghouse's (2022, p. 41)
+  criterion for its cautious attrition boundary, an intervention that
+  may influence retention, and the advice of the International
+  Conference on Harmonisation of Technical Requirements for Registration
+  of Pharmaceuticals for Human Use (ICH, 1998, sec. 5.7, p. 26) to
+  nominate the unadjusted analysis when the value of an adjustment is in
+  doubt, given there for the choice of covariates;
+
+- for an adjusted primary contrast with one posttest occasion, a
+  sensitivity analysis for selection by arm in the unpretested groups,
+  `tipping_point_solomon(..., contrast = "Pretest x Treatment", groups = 4)`
+  (experimental), beside the sensitization-specific one that shifts the
+  pretested treatment group alone (`groups = 1`); the two address
+  different departures, and both are reported.
+  [`tipping_point_solomon()`](https://juhalt.github.io/solomonR/reference/tipping_point_solomon.md)
+  imputes with the pretest, so its analyses are of the adjusted
+  contrast: with an unadjusted primary contrast the plan says so, and
+  leaves a place for an analysis of that contrast's own assumption.
+
+The choice is made before the data are seen, and no test of the data
+changes it.
 
 **The round trip.** The returned object records the confirmatory
 contrasts. Passing it to
@@ -212,6 +269,11 @@ Locock, L., Sutton, S., McCambridge, J., & MERIT Collaborative Group.
 MERIT study including developmental work and expert workshop. *Health
 Technology Assessment, 25*(55), 1–72. https://doi.org/10.3310/hta25550
 
+International Conference on Harmonisation of Technical Requirements for
+Registration of Pharmaceuticals for Human Use. (1998). *ICH harmonised
+tripartite guideline: Statistical principles for clinical trials E9*.
+https://database.ich.org/sites/default/files/E9_Guideline.pdf
+
 Lakens, D. (2017). Equivalence tests: A practical primer for t tests,
 correlations, and meta-analyses. *Social Psychological and Personality
 Science, 8*(4), 355–362. https://doi.org/10.1177/1948550617697177
@@ -221,6 +283,12 @@ P. (2008). Recommendations for the primary analysis of continuous
 endpoints in longitudinal clinical trials. *Drug Information Journal,
 42*(4), 303–319. https://doi.org/10.1177/009286150804200402
 
+Moher, D., Hopewell, S., Schulz, K. F., Montori, V., Gøtzsche, P. C.,
+Devereaux, P. J., Elbourne, D., Egger, M., & Altman, D. G. (2010).
+CONSORT 2010 explanation and elaboration: Updated guidelines for
+reporting parallel group randomised trials. *BMJ, 340*, Article c869.
+https://doi.org/10.1136/bmj.c869
+
 Nosek, B. A., Ebersole, C. R., DeHaven, A. C., & Mellor, D. T. (2018).
 The preregistration revolution. *Proceedings of the National Academy of
 Sciences, 115*(11), 2600–2606. https://doi.org/10.1073/pnas.1708274114
@@ -229,6 +297,12 @@ van 't Veer, A. E., & Giner-Sorolla, R. (2016). Pre-registration in
 social psychology—A discussion and suggested template. *Journal of
 Experimental Social Psychology, 67*, 2–12.
 https://doi.org/10.1016/j.jesp.2016.03.004
+
+What Works Clearinghouse. (2022). *What Works Clearinghouse procedures
+and standards handbook, version 5.0* (WWC 2022008REV). U.S. Department
+of Education, Institute of Education Sciences, National Center for
+Education Evaluation and Regional Assistance.
+https://ies.ed.gov/ncee/wwc/Handbooks
 
 White, I. R., Horton, N. J., Carpenter, J., & Pocock, S. J. (2011).
 Strategy for intention to treat analysis in randomised trials with
@@ -299,6 +373,7 @@ analysis_plan_solomon(
 #> - **Confirmatory contrasts:** ATE (avg over pretest) and Pretest x Treatment.
 #> - H1 is tested with the average treatment effect at alpha = .05: [two-sided, or one-sided in the predicted direction].
 #> - H2 is tested with two one-sided tests of the Pretest x Treatment contrast against -3 and 3, each at alpha = .05: `equivalence_solomon(fit, bounds = 3)` (Schuirmann, 1987; Lakens, 2017). Sensitization is called negligible only if both one-sided tests reject.
+#> - **Which Pretest x Treatment is primary.** The Pretest x Treatment contrast adjusted for the pretest is primary (`sensitization_contrast = "adjusted"`, the default) and the unadjusted 2 x 2 contrast of the posttests is reported beside it (Moher et al., 2010, item 18). The adjusted contrast assumes that the unpretested groups' completers are balanced on baseline between the treatment arms; the unadjusted one assumes instead that, within each arm, the pretested and unpretested groups lose the same kinds of participants. [When the treatment may change who stays in the study, name the unadjusted contrast as primary: this template recommends it, carrying over the What Works Clearinghouse's (2022, p. 41) caution for an intervention that may influence retention and the advice of the International Conference on Harmonisation of Technical Requirements for Registration of Pharmaceuticals for Human Use (ICH, 1998, sec. 5.7) to nominate the unadjusted analysis when the value of an adjustment is in doubt.] The choice is made before the data are seen, and no test of the data changes it.
 #> - **Multiple testing.** [How the confirmatory tests control the error rate, or why no correction is needed.]
 #> - **Other contrasts.** The treatment effect within each pretest condition is reported as a secondary result.
 #> 
@@ -312,10 +387,11 @@ analysis_plan_solomon(
 #> ### Missing data and the analysis population (SPIRIT 20c)
 #> 
 #> - **Population.** For the treatment contrasts, all randomized participants, analyzed in the groups to which they were assigned.
-#> - **Main assumption.** For the treatment contrasts, missing posttests are missing at random given group and, in the pretested groups, the pretest. Under that assumption the model above, fitted to the observed posttests, is the main analysis; multiple imputation under the same assumption agrees with it (Carpenter et al., 2023, p. 256). Missing pretests among pretested participants are not imputed: those who have a posttest are left out of the model (`missing_pretest = "drop"`). For the pretest effects, that assumes that, in each pretested group, they would have had the same mean posttest as those with a pretest. The pretest effects with them kept by the missing-indicator method (`missing_pretest = "indicator"`; Groenwold et al., 2012) are reported beside them.
+#> - **Main assumption.** For the treatment contrasts, missing posttests are missing at random given group and, in the pretested groups, the pretest. Under that assumption the model above, fitted to the observed posttests, is the main analysis; multiple imputation under the same assumption agrees with it (Carpenter et al., 2023, p. 256).  Missing pretests among pretested participants are not imputed: those who have a posttest are left out of the model (`missing_pretest = "drop"`). For the pretest effects, that assumes that, in each pretested group, they would have had the same mean posttest as those with a pretest. The pretest effects with them kept by the missing-indicator method (`missing_pretest = "indicator"`; Groenwold et al., 2012) are reported beside them.
 #> - **Pretest effects.** The pretest effects compare the pretested groups, at the mean pretest of the pretested participants analyzed (`pretest_center = "analyzed"`, the default), with the unpretested groups in the same treatment condition. Their population is the participants who would be analyzed in either pretest condition, and they assume that, within each treatment condition, the pretested and unpretested groups lose the same kinds of participants. The pretest effects at the mean of every observed pretest (`pretest_center = "observed"`), which assume instead that the pretested groups' losses depend at most on the pretest and that the unpretested groups' losses are unrelated to baseline and to the posttest, are reported beside them as a sensitivity analysis, with the attrition of each group. [A plan that assumes missingness at random for the pretest effects chooses `pretest_center = "observed"`.]
 #> - **Sensitivity analysis.** `tipping_point_solomon(..., groups = "treatment")` shifts the imputed posttests of the treatment groups from -1 to 1 standard deviation and reports the offset at which each confirmatory conclusion changes (White et al., 2011; Carpenter et al., 2023).
 #> - **Sensitization-specific sensitivity analysis.** `tipping_point_solomon(..., contrast = "Pretest x Treatment", groups = 1)` shifts the imputed posttests of the pretested treatment group alone, the departure from missing at random that bears on the sensitization contrast.
+#> - **Sensitivity analysis for selection by arm in the unpretested groups.** `tipping_point_solomon(..., contrast = "Pretest x Treatment", groups = 4)` (experimental) shifts the imputed posttests of the unpretested control group alone, and `groups = 3` those of the unpretested treatment group: the departure that the adjusted contrast's assumption rules out. It addresses a different departure from the sensitization-specific analysis above, and both are reported.
 #> 
 #> ## 4. Deviations from this plan (SPIRIT 25)
 #> 
@@ -337,6 +413,8 @@ analysis_plan_solomon(
 #> 
 #> Groenwold, R. H. H., White, I. R., Donders, A. R. T., Carpenter, J. R., Altman, D. G., & Moons, K. G. M. (2012). Missing covariate data in clinical research: When and when not to use the missing-indicator method for analysis. *Canadian Medical Association Journal, 184*(11), 1265–1269. https://doi.org/10.1503/cmaj.110977
 #> 
+#> International Conference on Harmonisation of Technical Requirements for Registration of Pharmaceuticals for Human Use. (1998). *ICH harmonised tripartite guideline: Statistical principles for clinical trials E9*. https://database.ich.org/sites/default/files/E9_Guideline.pdf
+#> 
 #> Lakens, D. (2017). Equivalence tests: A practical primer for t tests, correlations, and meta-analyses. *Social Psychological and Personality Science, 8*(4), 355–362. https://doi.org/10.1177/1948550617697177
 #> 
 #> Lin, W. (2013). Agnostic notes on regression adjustments to experimental data: Reexamining Freedman's critique. *The Annals of Applied Statistics, 7*(1), 295–318. https://doi.org/10.1214/12-AOAS583
@@ -344,6 +422,8 @@ analysis_plan_solomon(
 #> Long, J. S., & Ervin, L. H. (2000). Using heteroscedasticity consistent standard errors in the linear regression model. *The American Statistician, 54*(3), 217–224. https://doi.org/10.1080/00031305.2000.10474549
 #> 
 #> MacKinnon, J. G., & White, H. (1985). Some heteroskedasticity-consistent covariance matrix estimators with improved finite sample properties. *Journal of Econometrics, 29*(3), 305–325. https://doi.org/10.1016/0304-4076(85)90158-7
+#> 
+#> Moher, D., Hopewell, S., Schulz, K. F., Montori, V., Gøtzsche, P. C., Devereaux, P. J., Elbourne, D., Egger, M., & Altman, D. G. (2010). CONSORT 2010 explanation and elaboration: Updated guidelines for reporting parallel group randomised trials. *BMJ, 340*, Article c869. https://doi.org/10.1136/bmj.c869
 #> 
 #> Newman, I., Benz, C., & Williams, J. D. (1990). Alternatives in analyzing the Solomon four group design. *Multiple Linear Regression Viewpoints, 17*(2), 91–103. https://ojs.lib.ua.edu/glmj/article/view/125
 #> 
@@ -354,6 +434,8 @@ analysis_plan_solomon(
 #> Solomon, R. L. (1949). An extension of control group design. *Psychological Bulletin, 46*(2), 137–150. https://doi.org/10.1037/h0062958
 #> 
 #> van 't Veer, A. E., & Giner-Sorolla, R. (2016). Pre-registration in social psychology—A discussion and suggested template. *Journal of Experimental Social Psychology, 67*, 2–12. https://doi.org/10.1016/j.jesp.2016.03.004
+#> 
+#> What Works Clearinghouse. (2022). *What Works Clearinghouse procedures and standards handbook, version 5.0* (WWC 2022008REV). U.S. Department of Education, Institute of Education Sciences, National Center for Education Evaluation and Regional Assistance. https://ies.ed.gov/ncee/wwc/Handbooks
 #> 
 #> White, I. R., Horton, N. J., Carpenter, J., & Pocock, S. J. (2011). Strategy for intention to treat analysis in randomised trials with missing outcome data. *BMJ, 342*, Article d40. https://doi.org/10.1136/bmj.d40
 #> 

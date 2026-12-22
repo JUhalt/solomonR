@@ -774,7 +774,8 @@ drops, without saying so, a covariate given as a vector or a matrix —
 
 [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
 leaves out a participant with a missing covariate without saying so —
-[\#193](https://github.com/JUhalt/solomonR/issues/193)
+[\#193](https://github.com/JUhalt/solomonR/issues/193); merged in [PR
+\#200](https://github.com/JUhalt/solomonR/pull/200)
 
 [`marginal_solomon()`](https://juhalt.github.io/solomonR/reference/marginal_solomon.md)
 and
@@ -849,7 +850,8 @@ Satterthwaite inference by default in
 [`baseline_solomon()`](https://juhalt.github.io/solomonR/reference/baseline_solomon.md)
 without a significance test of the baseline difference after random
 assignment (`assignment =`) —
-[\#192](https://github.com/JUhalt/solomonR/issues/192)
+[\#192](https://github.com/JUhalt/solomonR/issues/192); merged in [PR
+\#204](https://github.com/JUhalt/solomonR/pull/204)
 
 Permutations tied with the observed statistic counted exactly in
 [`perm_solomon()`](https://juhalt.github.io/solomonR/reference/perm_solomon.md)

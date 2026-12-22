@@ -229,7 +229,11 @@ treatment contrasts compare treated with control participants:
 
 - `Pretest x Treatment`: the treatment effect among pretested
   participants minus that among unpretested participants (pretest
-  sensitization);
+  sensitization). In a fit of
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
+  with `sensitization_contrast = "unadjusted"`, the row comes from the
+  model without the pretest, so it is not the difference of the two rows
+  below, which come from the model with it;
 
 - `Treatment | pretested`: the treatment effect among pretested
   participants;
@@ -431,8 +435,17 @@ package news:
   [`tipping_point_solomon()`](https://juhalt.github.io/solomonR/reference/tipping_point_solomon.md);
   and, for
   [`fit_solomon_classic()`](https://juhalt.github.io/solomonR/reference/fit_solomon_classic.md),
-  the rows of `effects` for the tests on the path. For the other results
-  it is a table of another kind: `anova` for a four-group
+  the rows of `effects` for the tests on the path. For a fit with a
+  pretest of
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
+  or
+  [`fit_solomon_mmrm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mmrm.md),
+  or a
+  [`marginal_solomon()`](https://juhalt.github.io/solomonR/reference/marginal_solomon.md)
+  result, the table has added rows: those of the contrasts adjusted and
+  unadjusted for the pretest that `effects` does not give (issue \#143),
+  labeled, for example, `Pretest x Treatment, unadjusted`. For the other
+  results it is a table of another kind: `anova` for a four-group
   [`solomon_from_summary()`](https://juhalt.github.io/solomonR/reference/solomon_from_summary.md)
   result; `contrast`, `estimate`, and the randomization p-value, named
   `p.value`, for

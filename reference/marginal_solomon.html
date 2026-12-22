@@ -241,6 +241,19 @@ drew no participant kept without a pretest (<code>none_kept</code>), and the
 number whose kept participants all had the same outcome
 (<code>shared_outcome</code>). The resamples that failed are counted in
 <code>failures</code>.</p></li>
+<li><p><code>sensitization_check</code>: for a fit with a pretest covariate (see
+"Standardized and unadjusted contrasts"), a list with <code>estimates</code>
+(Pretest x Treatment and Treatment | pretested on each <code>scale</code>,
+<code>"standardized"</code> and <code>"unadjusted"</code> in <code>analysis</code>, in the columns of
+an effects table), <code>missing</code> (whether an outcome is missing), <code>arms</code>
+and <code>tests</code> (the selection diagnostic of the fit's
+<code>sensitization_check</code>), <code>unpretested_complete</code>, <code>covariates</code>,
+<code>exposure</code>, <code>family</code>, and <code>contrast</code> (those of the fit's
+<code>sensitization_check</code>), <code>method</code> (<code>"delta"</code>, that of the unadjusted
+rows), and <code>failed</code> (whether the fit without the pretest failed, in
+which case those rows are <code>NA</code>); absent otherwise, and for fits made
+before it existed. Outside the stable interface (see
+<a href="solomon_output.html">solomon_output</a>).</p></li>
 </ul><p>The <code>effects</code> table, <code>conf_level</code>, and <code><a href="solomon_output.html">tidy()</a></code>,
 which returns the table, are the stable interface of the result; see
 <a href="solomon_output.html">solomon_output</a>.</p>
@@ -316,6 +329,37 @@ returns every contrast under both: with full inference for the other set
 under the delta method, and estimates only under the bootstrap, so that
 the resamples are those of the set used. No delta line is given on these
 scales, because no verified source gives one there.</p>
+<p><strong>Standardized and unadjusted contrasts</strong> (issue #143). For a fit with a
+pretest covariate, the result also gives Pretest x Treatment and
+Treatment | pretested from the observed proportions (or rates) of the
+four groups among the participants analyzed: the unadjusted 2 x 2
+contrasts, with delta-method standard errors from the fit without the
+pretest and the covariates, beside the standardized ones, whatever
+<code>method</code> is. For a fit with covariates, the unadjusted Pretest x Treatment
+of <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code> is another contrast, because its model keeps them.
+So it is for a negative-binomial fit with an exposure: the rates that
+model estimates need not equal the observed ones, because it weights
+participants with different exposures otherwise. (The rates of a Poisson
+or quasi-Poisson fit without covariates equal them.)
+For a fit with <code>sensitization_contrast = "unadjusted"</code>, the unadjusted
+contrast is the one named as primary, and <code>effects</code> still gives the
+standardized one; the print and <code><a href="report_solomon.html">report_solomon()</a></code> say so. The reporting guidance asks for unadjusted and adjusted
+estimates side by side (Moher et al., 2010, item 18). Treatment |
+pretested is standardized over the pretested participants, while
+Treatment | unpretested has no pretest to standardize over, so when
+treatment changes who drops out the standardized Pretest x Treatment
+carries the unpretested contrast's selection, and the unadjusted one is
+protected when both pretest conditions of each arm lose the same kinds
+of participants; see "Pretest x Treatment when posttests are missing"
+in <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>. When the fit dropped participants without a
+pretest, the unadjusted contrasts also assume that these would have had
+the same mean outcome as the others of their pretested group. Both
+contrasts are marginal, so they compare
+like with like on every scale (Daniel et al., 2021). When outcomes are
+missing, the print adds what each compares and the selection shifts of
+the pretested arms. No bias of the standardized contrasts is given on
+these scales, because no linear identity or verified source supplies
+one. Fits made before this element existed give it neither.</p>
 <p>Sensitization depends on the scale: an effect can be modified on the
 risk-difference scale and not on the ratio scale, or the reverse. Report
 the scale with every result.</p>
@@ -438,9 +482,12 @@ the fit (see "HC3 at leverage 1" in <code><a href="fit_solomon_glm.html">fit_sol
 <code>family = "negative_binomial"</code>, rates per unit of
 exposure are standardized in the same way and compared as rate differences
 or rate ratios. Log-link rate ratios are collapsible (Daniel et al., 2021),
-so the treatment contrasts' rate ratios agree with the fitted model's
-coefficients when there are no other covariates; rate differences depend on
-the covariate distribution. The pretest effects' rate ratios do not agree
+so without other covariates the rate ratios of Treatment | pretested, of
+Treatment | unpretested, and of the Pretest x Treatment adjusted for the
+pretest agree with the fitted model's coefficients. That of the average
+treatment effect need not, because it compares averaged rates, and the
+model averages log rates. Rate differences depend on the covariate
+distribution. The pretest effects' rate ratios do not agree
 with the model's pretest effects when the pretest is a covariate, because
 the model compares a rate at the mean pretest with a marginal rate. For
 counts, intervals use the delta method with the fit's (by default robust
@@ -508,6 +555,9 @@ for linear regression with multi-stage samples. <em>Survey Methodology, 28</em>(
 <p>Cameron, A. C., &amp; Trivedi, P. K. (2013). <em>Regression analysis of count data</em>
 (2nd ed.). Cambridge University Press.
 https://doi.org/10.1017/CBO9781139013567</p>
+<p>Campbell, D. T. (1957). Factors relevant to the validity of experiments in
+social settings. <em>Psychological Bulletin, 54</em>(4), 297–312.
+https://doi.org/10.1037/h0040950</p>
 <p>Daniel, R., Zhang, J., &amp; Farewell, D. (2021). Making apples from oranges:
 Comparing noncollapsible effect estimators and their standard errors after
 adjustment for different covariate sets. <em>Biometrical Journal, 63</em>(3),
@@ -531,6 +581,11 @@ https://doi.org/10.1016/j.jclinepi.2006.12.001</p>
 <p>Marschner, I. C. (2011). glm2: Fitting generalized linear models with
 convergence problems. <em>The R Journal, 3</em>(2), 12–15.
 https://doi.org/10.32614/RJ-2011-012</p>
+<p>Moher, D., Hopewell, S., Schulz, K. F., Montori, V., Gøtzsche, P. C.,
+Devereaux, P. J., Elbourne, D., Egger, M., &amp; Altman, D. G. (2010). CONSORT
+2010 explanation and elaboration: Updated guidelines for reporting parallel
+group randomised trials. <em>BMJ, 340</em>, Article c869.
+https://doi.org/10.1136/bmj.c869</p>
 <p>Pustejovsky, J. E., &amp; Tipton, E. (2018). Small-sample methods for
 cluster-robust variance estimation and hypothesis testing in fixed effects
 models. <em>Journal of Business &amp; Economic Statistics, 36</em>(4), 672–683.
@@ -604,6 +659,29 @@ https://doi.org/10.1093/biomet/34.1-2.28</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Pretest effect | treated    1.018    0.377     2.745    0.97</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       Pretest main effect    1.506    0.722     3.138    0.27</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Pretest x Treatment and Treatment | pretested, standardized and unadjusted</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Risk difference:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                          estimate   95% CI</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Pretest x Treatment, standardized       -0.19   [-0.52, 0.13]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Pretest x Treatment, unadjusted         -0.20   [-0.56, 0.16]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Treatment | pretested, standardized      0.04   [-0.17, 0.25]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Treatment | pretested, unadjusted        0.03   [-0.23, 0.29]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Risk ratio:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                          estimate   95% CI</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Pretest x Treatment, standardized        0.61   [0.28, 1.32]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Pretest x Treatment, unadjusted          0.60   [0.26, 1.38]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Treatment | pretested, standardized      1.08   [0.72, 1.62]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Treatment | pretested, unadjusted        1.07   [0.64, 1.77]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Odds ratio:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                          estimate   95% CI</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Pretest x Treatment, standardized        0.44   [0.11, 1.75]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Pretest x Treatment, unadjusted          0.43   [0.09, 1.95]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Treatment | pretested, standardized      1.17   [0.50, 2.71]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Treatment | pretested, unadjusted        1.14   [0.40, 3.26]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   The unadjusted contrasts compare the observed proportions of the four groups</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   among the participants analyzed, with delta-method standard errors from the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   fit without the pretest.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sensitization depends on the scale; report the scale with every result.</span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu">marginal_solomon</span><span class="op">(</span><span class="va">fit</span>, R <span class="op">=</span> <span class="fl">499</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
@@ -648,6 +726,29 @@ https://doi.org/10.1093/biomet/34.1-2.28</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Pretest effect | treated    1.018    0.397     2.753   0.973</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       Pretest main effect    1.506    0.800     3.234   0.267</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Pretest x Treatment and Treatment | pretested, standardized and unadjusted</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Risk difference:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                          estimate   95% CI</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Pretest x Treatment, standardized       -0.19   [-0.51, 0.12]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Pretest x Treatment, unadjusted         -0.20   [-0.56, 0.16]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Treatment | pretested, standardized      0.04   [-0.15, 0.23]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Treatment | pretested, unadjusted        0.03   [-0.23, 0.29]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Risk ratio:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                          estimate   95% CI</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Pretest x Treatment, standardized        0.61   [0.26, 1.23]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Pretest x Treatment, unadjusted          0.60   [0.26, 1.38]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Treatment | pretested, standardized      1.08   [0.75, 1.58]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Treatment | pretested, unadjusted        1.07   [0.64, 1.77]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Odds ratio:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                          estimate   95% CI</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Pretest x Treatment, standardized        0.44   [0.10, 1.58]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Pretest x Treatment, unadjusted          0.43   [0.09, 1.95]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Treatment | pretested, standardized      1.17   [0.52, 2.59]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Treatment | pretested, unadjusted        1.14   [0.40, 3.26]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   The unadjusted contrasts compare the observed proportions of the four groups</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   among the participants analyzed, with delta-method standard errors from the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   fit without the pretest.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sensitization depends on the scale; report the scale with every result.</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
@@ -689,6 +790,23 @@ https://doi.org/10.1093/biomet/34.1-2.28</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Pretest effect | control    0.830    0.595     1.158   0.272</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Pretest effect | treated    1.028    0.748     1.413   0.866</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       Pretest main effect    0.934    0.744     1.173   0.556</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Pretest x Treatment and Treatment | pretested, standardized and unadjusted</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Rate difference:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                          estimate   95% CI</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Pretest x Treatment, standardized        0.05   [-0.07, 0.17]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Pretest x Treatment, unadjusted          0.05   [-0.07, 0.17]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Treatment | pretested, standardized      0.08   [0.00, 0.16]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Treatment | pretested, unadjusted        0.08   [0.00, 0.16]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Rate ratio:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                          estimate   95% CI</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Pretest x Treatment, standardized        1.24   [0.78, 1.97]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Pretest x Treatment, unadjusted          1.24   [0.78, 1.95]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Treatment | pretested, standardized      1.37   [0.99, 1.90]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     Treatment | pretested, unadjusted        1.37   [1.00, 1.88]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   The unadjusted contrasts compare the observed rates of the four groups among</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   the participants analyzed, with delta-method standard errors from the fit</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   without the pretest.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sensitization depends on the scale; report the scale with every result.</span>
 <span class="r-in"><span></span></span>

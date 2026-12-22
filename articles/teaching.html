@@ -265,7 +265,11 @@ p. 145) found:</p>
 <span><span class="co">#&gt; pre_obs: the pretest, centered at the pretested participants' mean (0.032).</span></span>
 <span><span class="co">#&gt; The pretest effects compare pretested and unpretested participants at that</span></span>
 <span><span class="co">#&gt; score; their standard errors include the sampling variance of the mean, and</span></span>
-<span><span class="co">#&gt; the coefficient of pretested treats it as fixed.</span></span></code></pre></div>
+<span><span class="co">#&gt; the coefficient of pretested treats it as fixed.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Pretest x Treatment unadjusted for the pretest (the 2 x 2 analysis of the</span></span>
+<span><span class="co">#&gt;   posttests): -0.54, 95% CI [-1.06, -0.03]; adjusted (primary): -0.61</span></span>
+<span><span class="co">#&gt;   [-1.08, -0.15].</span></span></code></pre></div>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_sensitization.html">plot_sensitization</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 <p><img src="teaching_files/figure-html/lesson2-plot-1.png" class="r-plt" alt="Model-adjusted posttest means of the control and treatment groups, one line for pretested and one for unpretested participants, with 95% intervals and the observed means as hollow points. The lines are not parallel: the subtitle gives the Pretest x Treatment estimate, −0.61 (95% CI −1.08 to −0.15), the treatment effect among pretested participants minus the treatment effect among unpretested participants." width="700"></p>
@@ -437,7 +441,7 @@ effect of interest fixed in advance (Lakens, 2017; Lakens et al.,
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/equivalence_solomon.html">equivalence_solomon</a></span><span class="op">(</span><span class="va">fit</span>, bounds <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Solomon equivalence test (TOST)</span></span>
-<span><span class="co">#&gt; Contrast: Pretest x Treatment</span></span>
+<span><span class="co">#&gt; Contrast: Pretest x Treatment, adjusted for the pretest</span></span>
 <span><span class="co">#&gt; Equivalence bounds (outcome units): [-0.200, 0.200]; alpha = 0.05</span></span>
 <span><span class="co">#&gt; Inference: HC3 heteroskedasticity-consistent; t tests (df = 75)</span></span>
 <span><span class="co">#&gt; </span></span>

@@ -55,16 +55,16 @@ A ggplot object.
 ## Details
 
 The treatment effect among pretested participants is adjusted for the
-pretest, so the sensitization contrast reported by
-[`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
-or
+pretest, so the sensitization contrast that
+[`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md),
+by default, or
 [`fit_solomon_ml()`](https://juhalt.github.io/solomonR/reference/fit_solomon_ml.md)
-is not the difference of differences among raw cell means. The figure
-therefore draws model-adjusted means: pretested groups are evaluated at
-the mean pretest score among pretested participants (the usual ANCOVA
-adjusted mean), unpretested groups without a pretest, and any covariates
-at their sample means. With missing posttests that mean is the fit's
-pretest center, chosen by `pretest_center` in
+reports is not the difference of differences among raw cell means. The
+figure therefore draws model-adjusted means: pretested groups are
+evaluated at the mean pretest score among pretested participants (the
+usual ANCOVA adjusted mean), unpretested groups without a pretest, and
+any covariates at their sample means. With missing posttests that mean
+is the fit's pretest center, chosen by `pretest_center` in
 [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md);
 when the two centers differ, the caption names the center used and gives
 the other (issue \#135). For a fit with `missing_pretest = "indicator"`
@@ -90,8 +90,19 @@ They are the means of the participants the model analyzed, so that they
 leave out those the fit left out, such as pretested participants without
 a pretest under `missing_pretest = "drop"`.
 
-Intervals for the adjusted means use the fit's own covariance matrix and
-reference distribution:
+For a fit with `sensitization_contrast = "unadjusted"` (issue \#143),
+whose primary Pretest x Treatment is unadjusted for the pretest, the
+figure draws instead the cell means of the model without the pretest, on
+the participants the fit analyzed. Their difference of differences is
+that contrast, and the caption says so. That model has no pretest and no
+indicator, so what is said above of the pretest center and of
+participants without a pretest does not apply to this figure, and
+without covariates or an exposure its means are the observed means of
+the participants analyzed. The hollow points are also those
+participants' means.
+
+Intervals for the adjusted means use the covariance matrix and reference
+distribution of the model whose means are drawn:
 
 - for
   [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md),

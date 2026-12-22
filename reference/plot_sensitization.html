@@ -146,8 +146,8 @@ cell means of the participants the model analyzed as hollow points.</p></dd>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The treatment effect among pretested participants is adjusted for the
-pretest, so the sensitization contrast reported by <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code> or
-<code><a href="fit_solomon_ml.html">fit_solomon_ml()</a></code> is not the difference of differences among raw cell
+pretest, so the sensitization contrast that <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>, by
+default, or <code><a href="fit_solomon_ml.html">fit_solomon_ml()</a></code> reports is not the difference of differences among raw cell
 means. The figure therefore draws model-adjusted means: pretested groups
 are evaluated at the mean pretest score among pretested participants (the
 usual ANCOVA adjusted mean), unpretested groups without a pretest, and any
@@ -173,8 +173,17 @@ Observed cell means are shown as hollow points for comparison. They are
 the means of the participants the model analyzed, so that they leave
 out those the fit left out, such as pretested participants without a
 pretest under <code>missing_pretest = "drop"</code>.</p>
-<p>Intervals for the adjusted means use the fit's own covariance matrix and
-reference distribution:</p><ul><li><p>for <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>, t with residual degrees of freedom, Satterthwaite
+<p>For a fit with <code>sensitization_contrast = "unadjusted"</code> (issue #143), whose
+primary Pretest x Treatment is unadjusted for the pretest, the figure
+draws instead the cell means of the model without the pretest, on the
+participants the fit analyzed. Their difference of differences is that
+contrast, and the caption says so. That model has no pretest and no
+indicator, so what is said above of the pretest center and of
+participants without a pretest does not apply to this figure, and
+without covariates or an exposure its means are the observed means of the
+participants analyzed. The hollow points are also those participants' means.</p>
+<p>Intervals for the adjusted means use the covariance matrix and reference
+distribution of the model whose means are drawn:</p><ul><li><p>for <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>, t with residual degrees of freedom, Satterthwaite
 t for CR2, or the normal distribution for binomial and Poisson models.
 The means of a model whose link is not the identity, such as a binomial
 model with the logit link, a Poisson model, or a Gaussian model with a

@@ -118,7 +118,10 @@ control, unpretested treatment, unpretested control); <code>prespecified</code>,
 <code>TRUE</code> or <code>FALSE</code> for whether the sensitization analysis was
 pre-specified; <code>plan</code>, the <code><a href="analysis_plan_solomon.html">analysis_plan_solomon()</a></code> result the study
 registered, which sets <code>prespecified</code> from the plan's confirmatory
-contrasts; <code>measurement</code>, one description of the measurement
+contrasts (the report of a fit of <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>, or of a test of
+its Pretest x Treatment by <code><a href="perm_solomon.html">perm_solomon()</a></code> or <code><a href="equivalence_solomon.html">equivalence_solomon()</a></code>,
+stops when the plan's <code>sensitization_contrast</code> is not that of the
+fit); <code>measurement</code>, one description of the measurement
 procedure or one per group; and <code>assignment</code>, <code>"random"</code> or
 <code>"nonrandom"</code>. For a design with k treatments, <code>randomized</code> (and
 <code>measurement</code>, when given per group) has one entry for each of the
@@ -142,7 +145,9 @@ statistical symbols.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>solomon_report</code>, a list with:</p><ul><li><p><code>method</code>, <code>results</code>, and <code>design</code>: character vectors of sentences.</p></li>
 <li><p><code>table</code>: a data frame of the values that the sentences report. For
-most fits it is the <code>effects</code> table of the fit, and for
+most fits it is the <code>effects</code> table of the fit, with, for a fit with
+a pretest, a row for each contrast that the report gives beside it,
+such as <code>Pretest x Treatment, unadjusted</code> (issue #143), and for
 <code><a href="fit_solomon_classic.html">fit_solomon_classic()</a></code> it is the rows of that table for the tests on
 the path. For the other results, such as <code><a href="perm_solomon.html">perm_solomon()</a></code>,
 <code><a href="equivalence_solomon.html">equivalence_solomon()</a></code>, and a four-group <code><a href="solomon_from_summary.html">solomon_from_summary()</a></code>
@@ -257,7 +262,13 @@ shown to have been equivalent (Campbell &amp; Stanley, 1963/1966, pp. 12,
 25). Solomon's three-group design (<code><a href="fit_solomon_1949.html">fit_solomon_1949()</a></code>) has one
 unpretested group and so no such comparison; its report says instead
 that the pretest mean inferred for Control Group II assumes an
-equivalence of the groups that cannot be checked.</p>
+equivalence of the groups that cannot be checked. When a posttest is
+missing and the Pretest x Treatment adjusted and unadjusted for the
+pretest disagree (see "Which test is right" in <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>), the
+report says that the data cannot tell which test's assumption holds, even
+when every unpretested participant has a posttest: a comparison of groups
+without a pretest is open to selection bias and remains suspect without
+random assignment (Campbell, 1957, p. 305).</p>
 <p>The report of a <code><a href="baseline_solomon.html">baseline_solomon()</a></code> comparison gives the t test of the
 pretest difference only when the comparison was made with <code>assignment = "nonrandom"</code>; that help page gives the reason. If <code>design$assignment</code> is
 given too, it must be the same, or the report stops with an error. A
@@ -275,6 +286,9 @@ Rao, S. M. (2018). Journal article reporting standards for quantitative
 research in psychology: The APA Publications and Communications Board task
 force report. <em>American Psychologist, 73</em>(1), 3–25.
 https://doi.org/10.1037/amp0000191</p>
+<p>Campbell, D. T. (1957). Factors relevant to the validity of experiments in
+social settings. <em>Psychological Bulletin, 54</em>(4), 297–312.
+https://doi.org/10.1037/h0040950</p>
 <p>Campbell, D. T., &amp; Stanley, J. C. (1966). <em>Experimental and
 quasi-experimental designs for research</em>. Rand McNally. (Original work
 published 1963)</p>
@@ -327,6 +341,9 @@ Journal—Annual Review, 3</em>(1), 383–394. https://doi.org/10.18848/1833-187
 <span class="r-out co"><span class="r-pr">#&gt;</span> treated participants, 95% CI [-3.27, 6.23], t(115) = 0.62, p = .538; their</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> average, the pretest main effect, was 2.45, 95% CI [-1.09, 5.99], t(115) =</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1.37, p = .174.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Unadjusted for the pretest (the 2 x 2 analysis of the posttests), the Pretest</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x Treatment interaction was -1.90, 95% CI [-8.97, 5.17], t(116) = -0.53, p =</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> .596.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> References</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -408,23 +425,27 @@ Journal—Annual Review, 3</em>(1), 383–394. https://doi.org/10.18848/1833-187
 <span class="r-out co"><span class="r-pr">#&gt;</span> condition, 95% CI [-0.43, 0.04], t(126) = -1.62, p = .217, Holm-adjusted; and</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 0.01 in the GS condition, 95% CI [-0.24, 0.25], t(126) = 0.04, p = .965,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Holm-adjusted. Averaged over the conditions, the pretest main effect was</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> -0.03, 95% CI [-0.17, 0.11], t(126) = -0.44, p = .661. The pretest effects</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> were evaluated at the mean pretest score of the 74 pretested participants</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> analyzed (3.13), which assumes that, within each treatment condition, the</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> pretested and the unpretested groups lost the same kinds of participants. At</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> the mean of every observed pretest score among the pretested participants</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (3.16; 118 participants, 44 of them without a posttest), which assumes that</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> the pretested participants' losses depended at most on their pretest score</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> and that the unpretested participants' losses were unrelated to baseline and</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> to the posttest, the pretest effect was 0.11 in the Control condition, 95% CI</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [-0.09, 0.32], t(126) = 1.07, p = .286; -0.18 in the RP condition, 95% CI</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [-0.41, 0.06], t(126) = -1.50, p = .274, Holm-adjusted; and 0.02 in the GS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> condition, 95% CI [-0.23, 0.26], t(126) = 0.16, p = .873, Holm-adjusted;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> averaged over the conditions, the pretest main effect was -0.02, 95% CI</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [-0.15, 0.12], t(126) = -0.23, p = .815. Each pretest effect was 0.01 smaller</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> at the analyzed center than at the observed center. Posttests were missing</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> for 37.3% of the pretested and 36.6% of the unpretested participants (29% to</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 46% by group).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> -0.03, 95% CI [-0.17, 0.11], t(126) = -0.44, p = .661. Unadjusted for the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> pretest (the analysis of the posttests by condition and pretest), the Pretest</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> x Treatment interaction was -0.29 for RP relative to Control, 95% CI [-0.61,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.03], t(127) = -1.82, p = .071; and -0.08 for GS relative to Control, 95% CI</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [-0.40, 0.25], t(127) = -0.47, p = .637. These p-values are not adjusted for</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> multiple comparisons. The pretest effects were evaluated at the mean pretest</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> score of the 74 pretested participants analyzed (3.13), which assumes that,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> within each treatment condition, the pretested and the unpretested groups</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> lost the same kinds of participants. At the mean of every observed pretest</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> score among the pretested participants (3.16; 118 participants, 44 of them</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> without a posttest), which assumes that the pretested participants' losses</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> depended at most on their pretest score and that the unpretested</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> participants' losses were unrelated to baseline and to the posttest, the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> pretest effect was 0.11 in the Control condition, 95% CI [-0.09, 0.32],</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> t(126) = 1.07, p = .286; -0.18 in the RP condition, 95% CI [-0.41, 0.06],</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> t(126) = -1.50, p = .274, Holm-adjusted; and 0.02 in the GS condition, 95% CI</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [-0.23, 0.26], t(126) = 0.16, p = .873, Holm-adjusted; averaged over the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> conditions, the pretest main effect was -0.02, 95% CI [-0.15, 0.12], t(126) =</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> -0.23, p = .815. Each pretest effect was 0.01 smaller at the analyzed center</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> than at the observed center. Posttests were missing for 37.3% of the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> pretested and 36.6% of the unpretested participants (29% to 46% by group).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> References</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

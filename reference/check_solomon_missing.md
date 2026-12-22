@@ -113,7 +113,10 @@ being `NULL` without a numeric `y_pre`:
   `pretest_difference`, the first minus the second; `by_condition`, the
   share missing in each condition; `condition_difference`, the largest
   difference between conditions; `p.value`, Fisher's exact test of loss
-  by pretest condition; and `differ`, whether it is below .05.
+  by pretest condition; `differ`, whether it is below .05;
+  `condition_p.value`, Fisher's test of loss by condition, pooled over
+  the pretest conditions; and `condition_test`, `"exact"` or
+  `"simulated"`.
 
 - `pretest_scores`: for each pretested condition, `n` participants with
   a pretest and their mean pretest `mean_all`; `n_with` and `mean_with`
@@ -124,6 +127,22 @@ being `NULL` without a numeric `y_pre`:
 - `selection_test`: the Wald test of equal shifts, its `statistic`
   (chi-square), `df`, and `p.value`; and `selection_differ`, whether the
   p-value is below .05.
+
+- `selection_by_arm`: for each comparison of a treatment with the
+  control (item 3), the `selection` by arm and `selection_sd`, in pooled
+  pretest SD units; the pretest `slope` b and its `slope_se`; the bias
+  of the adjusted Pretest x Treatment of a linear model, `bias`, with
+  `bias_se_fixed`, `bias_conf_low_fixed`, and `bias_conf_high_fixed`
+  (the pretest slope treated as fixed) and `bias_se_delta`,
+  `bias_conf_low_delta`, and `bias_conf_high_delta` (its variance
+  added); `sd_posttest` and `bias_sd`, the bias in its units; and the
+  completers' pretest `g`, `g_conf_low`, `g_conf_high`, and `g_band`.
+  `NULL` when the fit fails. `selection_bias_reason` is `NULL`,
+  `"no_pretested_dropouts"`, or `"dropouts_without_pretest"` (see
+  `bias_reason` of `sensitization_check` in
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md))
+  when the selection and the bias are not estimable for some comparison
+  (and `NA` in the table).
 
 - `gap`: `slope`, `m1`, the mean pretest of the pretested participants
   `analyzed` and `not_analyzed`, the `gap` between the centers, and
@@ -168,8 +187,18 @@ being `NULL` without a numeric `y_pre`:
   otherwise `NULL`.
 
 - `raw_pretest_effects`: the pretest effects of a fit without the
-  pretest, in the columns of an effects table, when the selection
-  differs or a pretested participant lacks a pretest; otherwise `NULL`.
+  pretest, in the columns of an effects table, when a posttest is
+  missing or a pretested participant lacks a pretest; otherwise `NULL`.
+
+- `raw_sensitization`: with `raw_pretest_effects`, the Pretest x
+  Treatment of each comparison, `"adjusted"` for the pretest and `"raw"`
+  (`analysis`), in the columns of an effects table.
+
+- `covariates_by_condition`: for each covariate (item 6), by pretest
+  condition and treatment condition among those with a posttest: `n`,
+  `mean`, `sd`, and Hedges' `g` against the control with `g_conf_low`
+  and `g_conf_high`; or, for a covariate with levels, `analyzed_share`
+  at each `level`. `NULL` without `covariates`.
 
 - `unverifiable`: whether any unpretested posttest is missing.
 
@@ -242,8 +271,10 @@ or over every observed pretest (`pretest_center = "observed"`); see "The
 pretest effect when posttests are missing" in
 [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md).
 The data cannot tell which is right. The result gives the checks of the
-decision record on issue \#135 (section 5), and the print method
-summarizes them:
+decision record on issue \#135 (section 5), with the additions of the
+decision record on issue \#143 (section 5), and the print method
+summarizes them. No test decides what is shown: the tests below are
+descriptions.
 
 1.  **Posttests missing by group**: the overall rate, and the
     differential attrition between the pretest conditions and between
@@ -253,7 +284,14 @@ summarizes them:
     by pretest condition gives p \< .05, the print says that the loss
     rates differ, which suggests that taking the pretest changed
     attrition, so that neither center is assured. That rule is the
-    package's: no source fixes one for the pretest conditions.
+    package's: no source fixes one for the pretest conditions. Fisher's
+    test of loss by treatment condition, pooled over the pretest
+    conditions, is given as a description, as Steyn (2009, step 7) tests
+    the rates by treatment: an exact test with two conditions, and with
+    more a p-value simulated from 10,000 tables, as for the covariates
+    (item 6). The low and high attrition classes of the What Works
+    Clearinghouse are not given: they rest on rates, and equal rates can
+    hide different selection.
 
 2.  **Pretest scores of those lost**: for each pretested group, the mean
     pretest of the participants with and without a posttest (Campbell,
@@ -272,16 +310,56 @@ summarizes them:
     arms, alike in both pretest conditions) the default misstated both,
     although not their average when the pretested groups kept equal
     numbers, and the observed center misstated one of them and their
-    average. Pretest x Treatment is biased at every center (issue
-    \#143). The pretest effects of a fit without the pretest, the raw
-    comparison of posttest means in each condition, are then given. The
-    test does not depend on the units of the pretest. When every group
-    loses by the same rule it rejects at about its nominal rate: in a
-    check on issue \#135 (1,000 data sets for each setting; part 8 of
+    average. The adjusted Pretest x Treatment is then biased at every
+    center (issue \#143; see the selection by arm below). The test does
+    not depend on the units of the pretest. When every group loses by
+    the same rule it rejects at about its nominal rate: in a check on
+    issue \#135 (1,000 data sets for each setting; part 8 of
     `tools/pretest-center-check.R` in the package's source), in 5.7% of
     data sets with 200 participants per group and 4.4% with 50 when loss
     depended on baseline, and in 5.8% and 4.5% when it was completely at
     random.
+
+    For each comparison of a treatment with the control, the **selection
+    by arm**, the difference of the two arms' selection shifts, in
+    pretest units and in units of the pooled SD of every observed
+    pretest in the two arms; the **bias** it implies for the adjusted
+    Pretest x Treatment of a linear model of `y_post`, I = -b (s_T -
+    s_C), if both pretest conditions lost the same kinds of participants
+    within each arm, in outcome units and in units of the pooled
+    within-cell SD of the posttest, with its 95% interval, beside the
+    0.05 SD of attrition bias that the What Works Clearinghouse
+    (2022, p. 40) counts as high; and the completers' pretest difference
+    between the arms as Hedges' g (What Works Clearinghouse, 2022,
+    Equations E.1–E.3, p. 162), with the bands of What Works
+    Clearinghouse (2022, Table 10, p. 54), 0.05 or less, above 0.05 to
+    0.25, and above 0.25, as descriptions: the second baseline table of
+    Groenwold et al. (2014, p. 1157) for the pretested arms. They come
+    from a fit on the identity link with the pretest and without
+    `covariates`, under HC3, because this function takes no family and
+    the bias is derived for a model without covariates; see "Pretest x
+    Treatment when posttests are missing" in
+    [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md),
+    which gives both intervals for I and how the printed one is chosen.
+    When no pretested participant without a posttest is in the data
+    while posttests are missing in the unpretested groups, the dropouts'
+    rows may have been removed: the selection by arm is then not
+    estimable, and the print says so rather than give 0. So it is for a
+    comparison with an arm in which every pretested participant without
+    a posttest also lacks a pretest.
+
+    Whenever a posttest is missing, the **raw comparison** follows: the
+    pretest effects of a fit without the pretest (the raw comparison of
+    posttest means in each condition), and the raw Pretest x Treatment
+    of each comparison beside the one adjusted for the pretest. Earlier
+    versions gave the raw comparison only when the Wald test of equal
+    shifts gave p \< .05; that test no longer decides what is shown. The
+    raw rows keep the pretested participants with a posttest but no
+    pretest, and the adjusted rows, from a fit with the pretest, leave
+    them out, as does the unadjusted contrast that
+    [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
+    prints with `missing_pretest = "drop"`, the default (`"indicator"`
+    keeps them); the print says so when there are such participants.
 
 4.  **The gap between the centers**: the pretest effects at the analyzed
     center minus those at the observed center, b m1 (completers' minus
@@ -315,7 +393,13 @@ summarizes them:
     (1995, p. 413) compared the course grades of the students lost in
     this way. A covariate that predicts the posttest belongs in the
     model; that it weakens both centers' assumptions is the record's
-    inference, not a checked result.
+    inference, not a checked result. The covariate's distribution among
+    the participants with a posttest is also given in each treatment
+    condition within each pretest condition, with Hedges' g of each
+    treatment against the control for a covariate with more than two
+    values (Groenwold et al., 2014, p. 1157; What Works Clearinghouse,
+    2022, Table 10, p. 54). In the unpretested groups this is the only
+    check on selection by arm.
 
 7.  **Pretested participants without a pretest** (issue \#142), for each
     pretested condition:
@@ -357,13 +441,14 @@ summarizes them:
     (`raw_pretest_effects`).
 
 8.  **What cannot be checked**: the unpretested groups' losses cannot be
-    checked against baseline (Campbell, 1957, p. 305). When only those
-    groups lost posttests, the two centers coincide, but neither is
-    protected; only the delta line reaches that case. If an unpretested
-    group's dropouts would have scored Delta above its completers, the
-    pretest effect in its condition is m0 Delta lower, m0 being that
-    group's share without a posttest (see "The pretest effect when
-    posttests are missing" in
+    checked against baseline (Campbell, 1957, p. 305), and neither can
+    their selection by arm; only covariates recorded in all groups reach
+    it (item 6). When only those groups lost posttests, the two centers
+    coincide, but neither is protected; only the delta line reaches that
+    case. If an unpretested group's dropouts would have scored Delta
+    above its completers, the pretest effect in its condition is m0
+    Delta lower, m0 being that group's share without a posttest (see
+    "The pretest effect when posttests are missing" in
     [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)).
 
 The checks on the pretest (items 2 to 5 and 7) need numeric pretest
@@ -574,8 +659,14 @@ with(d, check_solomon_missing(y_post, treat, pretested, y_pre))
 #> Missing posttests and the pretest effects (see ?fit_solomon_glm)
 #>   Posttests missing: 0.8% overall; pretested 0.0%, unpretested 1.7% (a
 #>   difference of -1.7 points; Fisher's exact test, p = 1.000); by condition,
-#>   control 0.0% and treatment 1.7% (the largest difference 1.7 points).
+#>   control 0.0% and treatment 1.7% (the largest difference 1.7 points; Fisher's
+#>   exact test of loss by condition, p = 1.000).
 #>   Equal loss rates do not show that the same kinds of participants were lost.
+#>   Selection by arm: no pretested participant without a posttest is in the data,
+#>   while posttests are missing in the unpretested groups. The pretested
+#>   dropouts' rows may have been removed, so the selection by arm cannot be
+#>   estimated, and neither it nor the bias it implies is given. Keep a row for
+#>   every randomized participant, with the posttest missing.
 #>   Pretested participants without a pretest (see ?fit_solomon_glm)
 #>     Pretested participants with both scores, a posttest only, a pretest only,
 #>     and neither: control 30, 0, 0, and 0; treatment 29, 1, 0, and 0.
@@ -600,16 +691,26 @@ with(d, check_solomon_missing(y_post, treat, pretested, y_pre))
 #>     the kept analysis (Kayembe et al., 2020, sec. 5); a difference in the rates
 #>     alone does not. No statement follows from these tests until the validation
 #>     study of issue #142 has run.
-#>   Raw comparison (a fit without the pretest, HC3; 95% CI):
-#>     Pretest effect | control   3.40  [-1.36,  8.16]
-#>     Pretest effect | treated   0.99  [-4.19,  6.17]
-#>     Pretest main effect        2.20  [-1.32,  5.71]
+#>   Raw comparison (HC3; 95% CI): the raw rows from a fit without the pretest, on
+#>   every participant with a posttest; the rows adjusted for the pretest from a
+#>   fit with it:
+#>     Pretest effect | control                        3.40  [-1.36,  8.16]
+#>     Pretest effect | treated                        0.99  [-4.19,  6.17]
+#>     Pretest main effect                             2.20  [-1.32,  5.71]
+#>     Pretest x Treatment, adjusted for the pretest  -2.47  [-8.76,  3.83]
+#>     Pretest x Treatment, raw                       -2.41  [-9.44,  4.62]
+#>     The fit with the pretest leaves out the 1 pretested participant with a
+#>     posttest but no pretest, whom the raw rows keep. So does the unadjusted
+#>     contrast that fit_solomon_glm() prints with missing_pretest = "drop", the
+#>     default, which can therefore differ from the raw row here; missing_pretest
+#>     = "indicator" keeps them.
 #>   The unpretested groups' losses cannot be checked against baseline (Campbell,
-#>   1957, p. 305); with only those groups losing posttests, the two centers
-#>   coincide, but neither is protected. Only the delta line reaches that case: if
-#>   an unpretested group's dropouts would have scored Delta above its completers,
-#>   the pretest effect in its condition is m0 x Delta lower, m0 being that
-#>   group's share without a posttest (see ?fit_solomon_glm).
+#>   1957, p. 305), and neither can their selection by arm, which only covariates
+#>   recorded in all groups reach; with only those groups losing posttests, the
+#>   two centers coincide, but neither is protected. Only the delta line reaches
+#>   that case: if an unpretested group's dropouts would have scored Delta above
+#>   its completers, the pretest effect in its condition is m0 x Delta lower, m0
+#>   being that group's share without a posttest (see ?fit_solomon_glm).
 
 # A six-group design: two treatments and a control (Mai et al., 2020),
 # with loss by gender in each pretest condition.
@@ -660,7 +761,9 @@ check_solomon_missing(post_behavior, condition, pretested, pre_behavior,
 #> Missing posttests and the pretest effects (see ?fit_solomon_glm)
 #>   Posttests missing: 37.0% overall; pretested 37.3%, unpretested 36.6% (a
 #>   difference of 0.7 points; Fisher's exact test, p = 1.000); by condition,
-#>   Control 42.4%, RP 30.3%, and GS 36.7% (the largest difference 12.0 points).
+#>   Control 42.4%, RP 30.3%, and GS 36.7% (the largest difference 12.0 points;
+#>   Fisher's test of loss by condition, p-value simulated from 10,000 tables, p =
+#>   .317).
 #>   Equal loss rates do not show that the same kinds of participants were lost.
 #>   Mean pretest of the pretested participants without and with a posttest:
 #>   Control 3.13 (23) and 3.12 (27); RP 3.22 (11) and 3.11 (24); GS 3.39 (10) and
@@ -668,6 +771,19 @@ check_solomon_missing(post_behavior, condition, pretested, pre_behavior,
 #>   Selection shift in each pretested condition, the mean pretest with a posttest
 #>   minus every pretest's: Control -0.01 (SE 0.05), RP -0.03 (SE 0.04), and GS
 #>   -0.07 (SE 0.04); Wald test of equal shifts, chi-square(2) = 1.10, p = .577.
+#>   Selection by arm, the difference of the selection shifts, and the bias it
+#>   implies for the adjusted Pretest x Treatment of a linear model of y_post if
+#>   both pretest conditions lost alike within each arm (see ?fit_solomon_glm): RP
+#>   vs Control, selection -0.03 in pretest units (-0.08 pooled pretest SD);
+#>   adjusted test off by 0.01, 0.03 outcome SD; 95% CI treating b as fixed, -0.04
+#>   to 0.06; completers' pretest g = -0.02, |g| 0.05 or less; GS vs Control,
+#>   selection -0.07 in pretest units (-0.19 pooled pretest SD); adjusted test off
+#>   by 0.03, 0.08 outcome SD; 95% CI treating b as fixed, -0.03 to 0.09;
+#>   completers' pretest g = 0.09, |g| above 0.05 to 0.25. The What Works
+#>   Clearinghouse (2022, p. 40) counts 0.05 SD of attrition bias as high, and
+#>   grades baseline differences by |g| (2022, Table 10, p. 54): 0.05 or less,
+#>   above 0.05 to 0.25, and above 0.25. These are descriptions: no test decides
+#>   what is shown.
 #>   Gap between the centers: b m1 (completers - dropouts) = 0.45 x 0.37 x (3.13 -
 #>   3.21) = -0.014, the pretest effects at the analyzed center minus those at the
 #>   observed center (identity link, with the covariates).
@@ -678,6 +794,22 @@ check_solomon_missing(post_behavior, condition, pretested, pre_behavior,
 #>   Female and 57% Male (Fisher's exact test, p = .048); unpretested 32% Female
 #>   and 64% Male (Fisher's exact test, p = .033). Among those with a posttest:
 #>   pretested 88% Female and 12% Male; unpretested 92% Female and 8% Male.
+#>   Among those with a posttest, by condition: pretested: Control 89% Female and
+#>   11% Male, RP 92% Female and 8% Male, GS 83% Female and 17% Male; unpretested:
+#>   Control 86% Female and 14% Male, RP 91% Female and 9% Male, GS 100% Female
+#>   and 0% Male.
+#>   Raw comparison (HC3; 95% CI): the raw rows from a fit without the pretest, on
+#>   every participant with a posttest; the rows adjusted for the pretest from a
+#>   fit with it:
+#>     Pretest effect | Control                                       0.09  [-0.11,  0.30]
+#>     Pretest effect | RP                                           -0.20  [-0.44,  0.04]
+#>     Pretest effect | GS                                            0.02  [-0.24,  0.27]
+#>     Pretest main effect                                           -0.03  [-0.17,  0.11]
+#>     Pretest x Treatment, RP vs Control, adjusted for the pretest  -0.29  [-0.60,  0.02]
+#>     Pretest x Treatment, GS vs Control, adjusted for the pretest  -0.09  [-0.41,  0.23]
+#>     Pretest x Treatment, RP vs Control, raw                       -0.29  [-0.61,  0.03]
+#>     Pretest x Treatment, GS vs Control, raw                       -0.08  [-0.40,  0.25]
 #>   The unpretested groups' losses cannot be checked against baseline (Campbell,
-#>   1957, p. 305).
+#>   1957, p. 305), and neither can their selection by arm, which only covariates
+#>   recorded in all groups reach (the covariates above).
 ```

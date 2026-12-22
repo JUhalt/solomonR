@@ -56,6 +56,11 @@ that is its default Satterthwaite inference (Satterthwaite, 1946; Welch,
 a model does not estimate are omitted and named in the caption rather
 than drawn as zero.
 
+For a fit with `sensitization_contrast = "unadjusted"` (issue \#143),
+the Pretest x Treatment row comes from the model without the pretest, so
+it is not the difference between the two treatment effects drawn, and
+the caption says so.
+
 ## Designs with several treatments
 
 For a fit from

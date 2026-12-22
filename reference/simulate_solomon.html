@@ -328,6 +328,9 @@ Research Journal, 19</em>(2), 249–258. https://doi.org/10.3102/000283120190022
 <span class="r-out co"><span class="r-pr">#&gt;</span> The pretest effects compare pretested and unpretested participants at that</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> score; their standard errors include the sampling variance of the mean, and</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> the coefficient of pretested treats it as fixed.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Pretest x Treatment unadjusted for the pretest (the 2 x 2 analysis of the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   posttests): 0.39, 95% CI [-0.24, 1.02]; adjusted (primary): 0.41 [-0.14, 0.97].</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The bundled teaching data.</span></span></span>
 <span class="r-in"><span><span class="va">ex</span> <span class="op">&lt;-</span> <span class="fu">simulate_solomon</span><span class="op">(</span>n <span class="op">=</span> <span class="fl">30</span>, delta <span class="op">=</span> <span class="fl">5</span>, pretest_effect <span class="op">=</span> <span class="fl">2</span>, rho <span class="op">=</span> <span class="fl">0.6</span>,</span></span>
@@ -388,6 +391,11 @@ Research Journal, 19</em>(2), 249–258. https://doi.org/10.3102/000283120190022
 <span class="r-out co"><span class="r-pr">#&gt;</span> Pretest effects: pretested minus unpretested participants in each condition,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> at the pretested participants' mean pretest (0.022), with standard errors</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> that include the sampling variance of that mean.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Pretest x Treatment unadjusted for the pretest (the analysis of the posttests</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   by condition and pretest), with the adjusted (primary) in parentheses, 95%</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   CIs: A vs Control 0.59 [-0.02, 1.20] (0.44 [-0.13, 1.01]); B vs Control 0.35</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   [-0.19, 0.90] (0.19 [-0.32, 0.71]).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Experimental: the package's first simulation study (issue #45) judged the</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> omnibus tests that Gaussian fits with the identity link and robust = "HC3"</span>

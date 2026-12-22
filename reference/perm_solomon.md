@@ -43,6 +43,10 @@ perm_solomon(
   without sensitization (Daniel et al., 2021), so a rejection need not
   reflect sensitization; see
   [`marginal_solomon()`](https://juhalt.github.io/solomonR/reference/marginal_solomon.md).
+  For a fit with `sensitization_contrast = "unadjusted"` (issue \#143),
+  `"Pretest x Treatment"` is that primary contrast: the model without
+  the pretest is permuted, on the participants the fit analyzed, and the
+  print says so.
 
 - reps:
 
@@ -123,6 +127,10 @@ An object of class `solomon_perm`, a list with:
   permutation in the order drawn (one per allocation when every
   allocation was used): `NA` for a permutation left out, `Inf` for an
   infinite statistic.
+
+- `sensitization_contrast`: for Pretest x Treatment of a fit with a
+  pretest, which contrast was tested, `"adjusted"` or `"unadjusted"`
+  (issue \#143); absent otherwise.
 
 The result tests one contrast and gives no interval, so it has no
 effects table; see
@@ -392,7 +400,9 @@ remains:
   stops can depend on the seed.
 
 - The negative binomial's theta is fixed at the fit's estimate in every
-  refit. When the fit warned that theta did not converge
+  refit (for Pretest x Treatment with
+  `sensitization_contrast = "unadjusted"`, at that of the model without
+  the pretest). When the fit warned that theta did not converge
   (`solomonR_theta_boundary_warning`), the test proceeds at that
   estimate; no reference p-value covers that case, at either level.
 

@@ -274,6 +274,28 @@ package's <code>data-raw</code> folder on GitHub. See also <code>inst/COPYRIGHTS
 <span class="r-out co"><span class="r-pr">#&gt;</span>   0.02 (control) and 0.03 (treatment) above its completers, as the pretested</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   dropouts' pretests predict for them (0.02); "observed" assumes 0.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   The data cannot tell which center is right. See ?check_solomon_missing.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Pretest x Treatment with missing posttests (issue #143)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                            estimate   95% CI (HC3, the fit's covariance)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Adjusted (primary)          -0.29   [-0.60, 0.02]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Unadjusted 2 x 2            -0.29   [-0.61, 0.03]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Posttests missing by group: pretested treated 11 of 35 (31%), pretested</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   control 23 of 50 (46%), unpretested treated 9 of 31 (29%), unpretested</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   control 13 of 35 (37%); by treatment arm: treated 20 of 66 (30%), control 36</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   of 85 (42%); by pretest condition: pretested 34 of 85 (40%), unpretested 22</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   of 66 (33%).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Difference 0.00 = -b x (completers' mean pretest, treated - control)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                   = -0.43 x (-0.01).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   The pretest difference -0.01 is 0.02 from randomization and -0.03 from</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   selection by arm (selection shift -0.03 in the treated arm, -0.01 in the</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   control arm).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   If both pretest conditions lost alike within each treatment arm, the adjusted</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   test is off by 0.01, 0.03 outcome SD (95% CI for this bias, treating b as</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   fixed: -0.04 to 0.06); the What Works Clearinghouse (2022, p. 40) counts 0.05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   SD of attrition bias as high.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   The unadjusted test assumes that; the adjusted test assumes the unpretested</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   groups' completers are balanced on baseline. The data cannot tell which holds</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   (Campbell, 1957, p. 305). See ?check_solomon_missing.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># One model for all six groups.</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="fit_solomon_glm.html">fit_solomon_glm</a></span><span class="op">(</span><span class="va">post_behavior</span>, <span class="va">condition</span>, <span class="va">pretested</span>, <span class="va">pre_behavior</span>,</span></span>
@@ -327,6 +349,34 @@ package's <code>data-raw</code> folder on GitHub. See also <code>inst/COPYRIGHTS
 <span class="r-out co"><span class="r-pr">#&gt;</span>   0.04 (Control), 0.05 (RP), and 0.03 (GS) above its completers, as the</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   pretested dropouts' pretests predict for them (0.04); "observed" assumes 0.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   The data cannot tell which center is right. See ?check_solomon_missing.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Pretest x Treatment with missing posttests (issue #143)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                      estimate   95% CI (HC3, the fit's covariance)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   RP vs Control, adjusted (primary)     -0.29   [-0.60, 0.02]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   RP vs Control, unadjusted 2 x 2       -0.29   [-0.61, 0.03]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   GS vs Control, adjusted (primary)     -0.09   [-0.41, 0.23]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   GS vs Control, unadjusted 2 x 2       -0.08   [-0.40, 0.25]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Posttests missing by group: pretested RP 11 of 35 (31%), pretested GS 10 of</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   33 (30%), pretested Control 23 of 50 (46%), unpretested RP 9 of 31 (29%),</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   unpretested GS 12 of 27 (44%), unpretested Control 13 of 35 (37%); by</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   treatment arm: RP 20 of 66 (30%), GS 22 of 60 (37%), Control 36 of 85 (42%);</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   by pretest condition: pretested 44 of 118 (37%), unpretested 34 of 93 (37%).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   RP vs Control: difference 0.00 = -b x (completers' mean pretest, RP - Control)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                  = -0.45 x (-0.01).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   The pretest difference -0.01 is 0.02 from randomization and -0.03 from</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   selection by arm (selection shift -0.03 in RP, -0.01 in Control).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   GS vs Control: difference -0.01 = -b x (completers' mean pretest, GS - Control)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                   = -0.45 x 0.03.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   The pretest difference 0.03 is 0.10 from randomization and -0.07 from</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   selection by arm (selection shift -0.07 in GS, -0.01 in Control).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   If both pretest conditions lost alike within each condition, the adjusted</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   test is off by 0.01 for RP vs Control (0.03 outcome SD; 95% CI for this bias,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   treating b as fixed: -0.04 to 0.06) and 0.03 for GS vs Control (0.08 outcome</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   SD; 95% CI for this bias, treating b as fixed: -0.03 to 0.09); the What Works</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Clearinghouse (2022, p. 40) counts 0.05 SD of attrition bias as high.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   The unadjusted test assumes that; the adjusted test assumes the unpretested</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   groups' completers are balanced on baseline. The data cannot tell which holds</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   (Campbell, 1957, p. 305). See ?check_solomon_missing.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Experimental: the package's first simulation study (issue #45) judged the</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> omnibus tests that Gaussian fits with the identity link and robust = "HC3"</span>

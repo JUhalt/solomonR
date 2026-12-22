@@ -276,8 +276,11 @@ three more, as pretested minus unpretested:</p>
 </tbody>
 </table>
 <p>The two pretest effects differ by the Pretest x Treatment contrast,
-so sensitization is also a pretest effect that depends on the
-treatment.</p>
+so sensitization is also a pretest effect that depends on the treatment.
+(These definitions hold for the default,
+<code>sensitization_contrast = "adjusted"</code>; with
+<code>"unadjusted"</code>, Pretest x Treatment comes from the model
+without the pretest and is not the difference of the other rows.)</p>
 </div>
 <div class="section level2">
 <h2 id="the-example-data">The example data<a class="anchor" aria-label="anchor" href="#the-example-data"></a>
@@ -470,7 +473,11 @@ degrees of freedom.</p>
 <span><span class="co">#&gt; pre_obs: the pretest, centered at the pretested participants' mean (49.600).</span></span>
 <span><span class="co">#&gt; The pretest effects compare pretested and unpretested participants at that</span></span>
 <span><span class="co">#&gt; score; their standard errors include the sampling variance of the mean, and</span></span>
-<span><span class="co">#&gt; the coefficient of pretested treats it as fixed.</span></span></code></pre></div>
+<span><span class="co">#&gt; the coefficient of pretested treats it as fixed.</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Pretest x Treatment unadjusted for the pretest (the 2 x 2 analysis of the</span></span>
+<span><span class="co">#&gt;   posttests): -1.90, 95% CI [-8.97, 5.17]; adjusted (primary): -1.94</span></span>
+<span><span class="co">#&gt;   [-8.21, 4.33].</span></span></code></pre></div>
 <p>Read the estimates from the table of key contrasts. The coefficient
 table above it describes the model: the pretest enters as
 <code>pre_obs</code>, centered at the pretested participants’ mean
@@ -557,7 +564,7 @@ matter:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/equivalence_solomon.html">equivalence_solomon</a></span><span class="op">(</span><span class="va">fit</span>, bounds <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Solomon equivalence test (TOST)</span></span>
-<span><span class="co">#&gt; Contrast: Pretest x Treatment</span></span>
+<span><span class="co">#&gt; Contrast: Pretest x Treatment, adjusted for the pretest</span></span>
 <span><span class="co">#&gt; Equivalence bounds (outcome units): [-5.000, 5.000]; alpha = 0.05</span></span>
 <span><span class="co">#&gt; Inference: HC3 heteroskedasticity-consistent; t tests (df = 115)</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -797,6 +804,9 @@ interpretation remains yours:</p>
 <span><span class="co">#&gt; treated participants, 95% CI [-3.27, 6.23], t(115) = 0.62, p = .538; their</span></span>
 <span><span class="co">#&gt; average, the pretest main effect, was 2.45, 95% CI [-1.09, 5.99], t(115) =</span></span>
 <span><span class="co">#&gt; 1.37, p = .174.</span></span>
+<span><span class="co">#&gt; Unadjusted for the pretest (the 2 x 2 analysis of the posttests), the Pretest</span></span>
+<span><span class="co">#&gt; x Treatment interaction was -1.90, 95% CI [-8.97, 5.17], t(116) = -0.53, p =</span></span>
+<span><span class="co">#&gt; .596.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; References</span></span>
 <span><span class="co">#&gt; </span></span>
