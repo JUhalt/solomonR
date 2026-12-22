@@ -495,9 +495,11 @@ quasi-experimental Solomon designs (p. 94).</p>
 <ul>
 <li>
 <strong>Baseline in the pretested arms.</strong>
-<code><a href="../reference/baseline_solomon.html">baseline_solomon()</a></code> compares the pretested groups’ pretests.
-In El Karkri et al. (2025a, p. 10), the pretested classes already
-differed at baseline, 9.61 against 7.86.</li>
+<code>baseline_solomon(assignment = "nonrandom")</code> compares the
+pretested groups’ pretests and tests the difference. Its default,
+<code>"random"</code>, gives no test, as Hopewell et al. (2025, item 25)
+advise for randomized trials. In El Karkri et al. (2025a, p. 10), the
+pretested classes already differed at baseline, 9.61 against 7.86.</li>
 <li>
 <strong>No baseline in the unpretested arms.</strong> The
 unpretested arms form the posttest-only control group design, which
@@ -985,6 +987,13 @@ effect size and related estimators. <em>Journal of Educational
 Statistics, 6</em>(2), 107–128. <a href="https://doi.org/10.3102/10769986006002107" class="external-link uri">https://doi.org/10.3102/10769986006002107</a></p>
 <p>Holm, S. (1979). A simple sequentially rejective multiple test
 procedure. <em>Scandinavian Journal of Statistics, 6</em>(2), 65–70. <a href="https://www.jstor.org/stable/4615733" class="external-link uri">https://www.jstor.org/stable/4615733</a></p>
+<p>Hopewell, S., Chan, A.-W., Collins, G. S., Hróbjartsson, A., Moher,
+D., Schulz, K. F., Tunn, R., Aggarwal, R., Berkwits, M., Berlin, J. A.,
+Bhandari, N., Butcher, N. J., Campbell, M. K., Chidebe, R. C. W.,
+Elbourne, D., Farmer, A., Fergusson, D. A., Golub, R. M., Goodman, S.
+N., . . . Boutron, I. (2025). CONSORT 2025 explanation and elaboration:
+Updated guideline for reporting randomised trials. <em>BMJ, 389</em>,
+Article e081124. <a href="https://doi.org/10.1136/bmj-2024-081124" class="external-link uri">https://doi.org/10.1136/bmj-2024-081124</a></p>
 <p>Huck, S. W., &amp; Sandler, H. M. (1973). A note on the Solomon
 4-group design: Appropriate statistical analyses. <em>The Journal of
 Experimental Education, 42</em>(2), 54–55. <a href="https://doi.org/10.1080/00220973.1973.11011460" class="external-link uri">https://doi.org/10.1080/00220973.1973.11011460</a></p>

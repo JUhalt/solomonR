@@ -517,7 +517,8 @@ Solution
 <span><span class="co">#&gt;   Test D: ATE (avg over pretest)            1.365 [0.322, 2.408], t(84) = 2.60, p = 0.011</span></span>
 <span><span class="co">#&gt;   Pretest main effect                       0.225 [-0.818, 1.268], t(84) = 0.43, p = 0.669</span></span>
 <span><span class="va">pre</span> <span class="op">&lt;-</span> <span class="va">elkarkri2025a</span><span class="op">[</span><span class="va">elkarkri2025a</span><span class="op">$</span><span class="va">pretested</span> <span class="op">==</span> <span class="fl">1</span>, <span class="op">]</span></span>
-<span><span class="fu"><a href="../reference/baseline_solomon.html">baseline_solomon</a></span><span class="op">(</span>n <span class="op">=</span> <span class="va">pre</span><span class="op">$</span><span class="va">n</span>, mean <span class="op">=</span> <span class="va">pre</span><span class="op">$</span><span class="va">pre_mean</span>, sd <span class="op">=</span> <span class="va">pre</span><span class="op">$</span><span class="va">pre_sd</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/baseline_solomon.html">baseline_solomon</a></span><span class="op">(</span>n <span class="op">=</span> <span class="va">pre</span><span class="op">$</span><span class="va">n</span>, mean <span class="op">=</span> <span class="va">pre</span><span class="op">$</span><span class="va">pre_mean</span>, sd <span class="op">=</span> <span class="va">pre</span><span class="op">$</span><span class="va">pre_sd</span>,</span>
+<span>                 assignment <span class="op">=</span> <span class="st">"nonrandom"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Baseline comparison of the pretested arms</span></span>
 <span><span class="co">#&gt; -----------------------------------------</span></span>
 <span><span class="co">#&gt;   Pretested, treatment   n = 9, M = 9.61, SD = 2.67</span></span>

@@ -266,7 +266,7 @@ at baseline:</li>
 <span><span class="co">#&gt;   Pretested, treatment   n = 35, M = 3.15, SD = 0.35</span></span>
 <span><span class="co">#&gt;   Pretested, control     n = 50, M = 3.13, SD = 0.34</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Difference: 0.02, 95% CI [-0.13, 0.17], t(83) = 0.26, p = .797</span></span>
+<span><span class="co">#&gt; Difference: 0.02, 95% CI [-0.13, 0.17]</span></span>
 <span><span class="co">#&gt; Hedges's g: 0.06, 95% CI [-0.38, 0.49] (noncentral t)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; The unpretested arms have no pretest, so their baseline cannot be checked</span></span>
@@ -281,7 +281,11 @@ compared all three pretested groups with a one-way ANOVA, F = 0.78, p =
 <span><span class="co">#&gt; Residuals   115 14.149 0.12303</span></span></code></pre></div>
 <p>The article prints F(2, 117). The data give 115 error degrees of
 freedom, which matches the 118 pretested participants of its Table 3
-(p. 8).</p>
+(p. 8). The test is repeated here only to reproduce the published
+result. After random assignment, as in this study, tests of baseline
+differences are not recommended (Hopewell et al., 2025, item 25), so
+<code><a href="../reference/baseline_solomon.html">baseline_solomon()</a></code> gives the difference and its confidence
+interval without one.</p>
 </div>
 <div class="section level2">
 <h2 id="reproduce-the-published-analysis">Reproduce the published analysis<a class="anchor" aria-label="anchor" href="#reproduce-the-published-analysis"></a>
@@ -774,6 +778,13 @@ work published 1963)</p>
 <p>Carpenter, J. R., Bartlett, J. W., Morris, T. P., Wood, A. M.,
 Quartagno, M., &amp; Kenward, M. G. (2023). <em>Multiple imputation and
 its application</em> (2nd ed.). Wiley. <a href="https://doi.org/10.1002/9781119756118" class="external-link uri">https://doi.org/10.1002/9781119756118</a></p>
+<p>Hopewell, S., Chan, A.-W., Collins, G. S., Hróbjartsson, A., Moher,
+D., Schulz, K. F., Tunn, R., Aggarwal, R., Berkwits, M., Berlin, J. A.,
+Bhandari, N., Butcher, N. J., Campbell, M. K., Chidebe, R. C. W.,
+Elbourne, D., Farmer, A., Fergusson, D. A., Golub, R. M., Goodman, S.
+N., . . . Boutron, I. (2025). CONSORT 2025 explanation and elaboration:
+Updated guideline for reporting randomised trials. <em>BMJ, 389</em>,
+Article e081124. <a href="https://doi.org/10.1136/bmj-2024-081124" class="external-link uri">https://doi.org/10.1136/bmj-2024-081124</a></p>
 <p>Lin, W. (2013). Agnostic notes on regression adjustments to
 experimental data: Reexamining Freedman’s critique. <em>The Annals of
 Applied Statistics, 7</em>(1), 295–318. <a href="https://doi.org/10.1214/12-AOAS583" class="external-link uri">https://doi.org/10.1214/12-AOAS583</a></p>

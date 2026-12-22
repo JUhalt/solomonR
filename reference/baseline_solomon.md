@@ -18,7 +18,8 @@ baseline_solomon(
   sd = NULL,
   conf_level = 0.95,
   control = NULL,
-  data = NULL
+  data = NULL,
+  assignment = c("random", "nonrandom")
 )
 ```
 
@@ -56,6 +57,15 @@ baseline_solomon(
   looked up in it first, as bare column names (`y_pre = pre`) or as
   strings (`y_pre = "pre"`).
 
+- assignment:
+
+  Whether the treatment was assigned at random: `"random"` (default) or
+  `"nonrandom"`, as when existing classes are compared without
+  randomizing them. It decides only whether the print and
+  [`report_solomon()`](https://juhalt.github.io/solomonR/reference/report_solomon.md)
+  show the t test of the difference (see Details); the values returned
+  are the same.
+
 ## Value
 
 An object of class `solomon_baseline`, a list with:
@@ -73,6 +83,8 @@ An object of class `solomon_baseline`, a list with:
 
 - `source`: `"individual data"` or `"summary statistics"`.
 
+- `assignment`: `"random"` or `"nonrandom"`, as given.
+
 For a design with several treatments, a list with:
 
 - `groups`: the pretest statistics of every pretested group.
@@ -83,7 +95,7 @@ For a design with several treatments, a list with:
 
 - `conditions`: the control and the treatments (`condition` and `role`).
 
-- `conf_level` and `source`, as above.
+- `conf_level`, `source`, and `assignment`, as above.
 
 The comparison is of pretests, not of the Solomon contrasts, so the
 result has no effects table; see
@@ -103,8 +115,34 @@ vector of conditions and name the control with `control`, or give `n`,
 Each treatment is then compared with the control, and each comparison
 uses only the two groups it compares: their pooled SD, t test, and
 Hedges's g are the same as in a four-group analysis of that treatment
-and the control. The p-values are not adjusted for the number of
-comparisons.
+and the control. Neither the confidence intervals nor the p-values are
+adjusted for the number of comparisons.
+
+**Why the test is left out after random assignment.** `assignment` says
+how the groups were formed.
+
+- With `"random"`, the default, the print and
+  [`report_solomon()`](https://juhalt.github.io/solomonR/reference/report_solomon.md)
+  give the difference, its confidence interval, and Hedges's g, without
+  the t test and its p-value. When the randomization was carried out
+  properly, any difference between the groups at pretest is due to
+  chance, so testing whether it could be due to chance is superfluous
+  and can mislead: Hopewell et al. (2025, item 25) advise that such
+  tests not be reported for a randomized trial. They advise judging a
+  baseline difference by its size and by how strongly the variable
+  predicts the outcome. Checking whether the confidence interval
+  contains zero is the same test, so read the interval for the size of
+  the difference.
+
+- With `"nonrandom"`, they give the t test as well. A difference can
+  then come from the way the groups were formed, and the test is a check
+  of the pretested groups' equivalence.
+
+The returned object holds the test under either value. An object saved
+by an earlier version, which did not record the assignment, is printed
+and reported as with `"random"`;
+[`report_solomon()`](https://juhalt.github.io/solomonR/reference/report_solomon.md)
+follows `design$assignment` for it when that is given.
 
 **What the design cannot check.** The unpretested arms form the
 posttest-only control group design, which relies on randomization rather
@@ -134,6 +172,14 @@ Edmonds, W. A., & Kennedy, T. D. (2017). *An applied guide to research
 designs: Quantitative, qualitative, and mixed methods* (2nd ed.). SAGE
 Publications. https://doi.org/10.4135/9781071802779
 
+Hopewell, S., Chan, A.-W., Collins, G. S., Hróbjartsson, A., Moher, D.,
+Schulz, K. F., Tunn, R., Aggarwal, R., Berkwits, M., Berlin, J. A.,
+Bhandari, N., Butcher, N. J., Campbell, M. K., Chidebe, R. C. W.,
+Elbourne, D., Farmer, A., Fergusson, D. A., Golub, R. M., Goodman, S.
+N., . . . Boutron, I. (2025). CONSORT 2025 explanation and elaboration:
+Updated guideline for reporting randomised trials. *BMJ, 389*, Article
+e081124. https://doi.org/10.1136/bmj-2024-081124
+
 Kelley, K. (2007). Confidence intervals for standardized effect sizes:
 Theory, application, and implementation. *Journal of Statistical
 Software, 20*(8), 1–24. https://doi.org/10.18637/jss.v020.i08
@@ -144,15 +190,18 @@ Sciences, 10*(4), Article 92. https://doi.org/10.3390/educsci10040092
 
 ## See also
 
-[`report_solomon()`](https://juhalt.github.io/solomonR/reference/report_solomon.md)
-with `design = list(assignment = "nonrandom")`.
+[`report_solomon()`](https://juhalt.github.io/solomonR/reference/report_solomon.md),
+whose `design = list(assignment = "nonrandom")` words the report of a
+nonrandomized design.
 
 ## Examples
 
 ``` r
-# El Karkri et al. (2025a), Table 7: intact classes, one per condition.
+# El Karkri et al. (2025a), Table 7: a quasi-experiment with one intact
+# class per condition, so the t test is shown.
 pre <- elkarkri2025a[elkarkri2025a$pretested == 1, ]
-baseline_solomon(n = pre$n, mean = pre$pre_mean, sd = pre$pre_sd)
+baseline_solomon(n = pre$n, mean = pre$pre_mean, sd = pre$pre_sd,
+                 assignment = "nonrandom")
 #> Baseline comparison of the pretested arms
 #> -----------------------------------------
 #>   Pretested, treatment   n = 9, M = 9.61, SD = 2.67
@@ -164,7 +213,8 @@ baseline_solomon(n = pre$n, mean = pre$pre_mean, sd = pre$pre_sd)
 #> The unpretested arms have no pretest, so their baseline cannot be checked
 #> or adjusted for with the study's own data.
 
-# Mai et al. (2020): two treatments, each compared with the control.
+# Mai et al. (2020): two treatments, assigned at random, each compared
+# with the control.
 baseline_solomon(pre_behavior, condition, pretested, control = "Control",
                  data = mai2020)
 #> Baseline comparison of the pretested arms
@@ -176,15 +226,15 @@ baseline_solomon(pre_behavior, condition, pretested, control = "Control",
 #>   Pretested, Control     n = 50, M = 3.13, SD = 0.34
 #> 
 #> RP vs Control
-#>   Difference: 0.02, 95% CI [-0.13, 0.17], t(83) = 0.26, p = .797
+#>   Difference: 0.02, 95% CI [-0.13, 0.17]
 #>   Hedges's g: 0.06, 95% CI [-0.38, 0.49] (noncentral t)
 #> 
 #> GS vs Control
-#>   Difference: 0.10, 95% CI [-0.06, 0.25], t(81) = 1.22, p = .225
+#>   Difference: 0.10, 95% CI [-0.06, 0.25]
 #>   Hedges's g: 0.27, 95% CI [-0.17, 0.72] (noncentral t)
 #> 
-#> Each comparison uses the two groups it compares; the p-values are not
-#> adjusted for the number of comparisons.
+#> Each comparison uses the two groups it compares; the confidence intervals
+#> are not adjusted for the number of comparisons.
 #> 
 #> The unpretested arms have no pretest, so their baseline cannot be checked
 #> or adjusted for with the study's own data.

@@ -87,6 +87,19 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="solomonr-development-version">solomonR (development version)<a class="anchor" aria-label="anchor" href="#solomonr-development-version"></a></h2>
 <div class="section level3">
+<h3 id="no-significance-test-of-a-baseline-difference-after-random-assignment-development-version">No significance test of a baseline difference after random assignment (<a href="https://github.com/JUhalt/solomonR/issues/192" class="external-link">#192</a>)<a class="anchor" aria-label="anchor" href="#no-significance-test-of-a-baseline-difference-after-random-assignment-development-version"></a></h3>
+<ul><li>
+<strong>The default print of a stable function changes.</strong> By default, the print of <code><a href="../reference/baseline_solomon.html">baseline_solomon()</a></code> and its <code><a href="../reference/report_solomon.html">report_solomon()</a></code> text no longer give the t test of the pretest difference: no t statistic, degrees of freedom, or p value, with one treatment or with several. They give the difference, its confidence interval, and Hedges’s g. For the former output, use the new argument: <code>baseline_solomon(..., assignment = "nonrandom")</code>.</li>
+<li>
+<strong>Why.</strong> When the randomization was carried out properly, any baseline difference is due to chance, and Hopewell et al. (2025, item 25) advise that significance tests of baseline differences not be reported for a randomized trial. The analysis plan of <code><a href="../reference/analysis_plan_solomon.html">analysis_plan_solomon()</a></code> already said that the difference is “reported, not tested for significance”. When the treatment was not assigned at random, the test is a check of the pretested groups’ equivalence, and <code>assignment = "nonrandom"</code> keeps it.</li>
+<li>With several treatments, the default print and report now say that the confidence intervals, not the p values, are unadjusted for the number of comparisons, and the <code>table</code> of the report has no <code>statistic</code>, <code>df</code>, or <code>p.value</code> column.</li>
+<li>
+<code><a href="../reference/report_solomon.html">report_solomon()</a></code> stops with an error when <code>design$assignment</code> differs from the <code>assignment</code> of the baseline comparison it reports. For a nonrandomized design, give <code>"nonrandom"</code> to both.</li>
+<li>
+<code><a href="../reference/report_solomon.html">report_solomon()</a></code> now follows a <code>design$assignment</code> that has a name or is a factor, such as <code>c(assignment = "nonrandom")</code>. It used to accept such a value and ignore it, for every analysis, so the report of a nonrandomized design did not say that the groups were not formed by random assignment.</li>
+<li>No stored result changes: the object keeps <code>statistic</code>, <code>df</code>, <code>p.value</code>, and the columns of <code>comparisons</code> under either value, and gains <code>assignment</code>. An object saved by an earlier version, which has no <code>assignment</code>, is printed as with the default.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="figures-that-showed-something-false-bug-fixes-development-version">Figures that showed something false (bug fixes)<a class="anchor" aria-label="anchor" href="#figures-that-showed-something-false-bug-fixes-development-version"></a></h3>
 <p>These are the defects W1 to W8 of the figures record (<a href="https://github.com/JUhalt/solomonR/issues/198" class="external-link">#198</a>), which showed something false whatever is decided about the figures’ design, and four smaller fixes from the same record, at the end of the list.</p>
 <ul><li>

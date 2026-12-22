@@ -153,7 +153,7 @@ with(rp, baseline_solomon(pre_behavior, treat, pretested))
 #>   Pretested, treatment   n = 35, M = 3.15, SD = 0.35
 #>   Pretested, control     n = 50, M = 3.13, SD = 0.34
 #> 
-#> Difference: 0.02, 95% CI [-0.13, 0.17], t(83) = 0.26, p = .797
+#> Difference: 0.02, 95% CI [-0.13, 0.17]
 #> Hedges's g: 0.06, 95% CI [-0.38, 0.49] (noncentral t)
 #> 
 #> The unpretested arms have no pretest, so their baseline cannot be checked
@@ -174,7 +174,11 @@ summary(aov(pre_behavior ~ condition, data = subset(mai2020, pretested == 1)))
 
 The article prints F(2, 117). The data give 115 error degrees of
 freedom, which matches the 118 pretested participants of its Table 3
-(p. 8).
+(p. 8). The test is repeated here only to reproduce the published
+result. After random assignment, as in this study, tests of baseline
+differences are not recommended (Hopewell et al., 2025, item 25), so
+[`baseline_solomon()`](https://juhalt.github.io/solomonR/reference/baseline_solomon.md)
+gives the difference and its confidence interval without one.
 
 ## Reproduce the published analysis
 
@@ -710,6 +714,14 @@ published 1963)
 Carpenter, J. R., Bartlett, J. W., Morris, T. P., Wood, A. M.,
 Quartagno, M., & Kenward, M. G. (2023). *Multiple imputation and its
 application* (2nd ed.). Wiley. <https://doi.org/10.1002/9781119756118>
+
+Hopewell, S., Chan, A.-W., Collins, G. S., Hróbjartsson, A., Moher, D.,
+Schulz, K. F., Tunn, R., Aggarwal, R., Berkwits, M., Berlin, J. A.,
+Bhandari, N., Butcher, N. J., Campbell, M. K., Chidebe, R. C. W.,
+Elbourne, D., Farmer, A., Fergusson, D. A., Golub, R. M., Goodman, S.
+N., . . . Boutron, I. (2025). CONSORT 2025 explanation and elaboration:
+Updated guideline for reporting randomised trials. *BMJ, 389*, Article
+e081124. <https://doi.org/10.1136/bmj-2024-081124>
 
 Lin, W. (2013). Agnostic notes on regression adjustments to experimental
 data: Reexamining Freedman’s critique. *The Annals of Applied

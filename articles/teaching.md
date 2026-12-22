@@ -445,7 +445,8 @@ with(elkarkri2025a, solomon_from_summary(n, mean, sd))
 #>   Test D: ATE (avg over pretest)            1.365 [0.322, 2.408], t(84) = 2.60, p = 0.011
 #>   Pretest main effect                       0.225 [-0.818, 1.268], t(84) = 0.43, p = 0.669
 pre <- elkarkri2025a[elkarkri2025a$pretested == 1, ]
-baseline_solomon(n = pre$n, mean = pre$pre_mean, sd = pre$pre_sd)
+baseline_solomon(n = pre$n, mean = pre$pre_mean, sd = pre$pre_sd,
+                 assignment = "nonrandom")
 #> Baseline comparison of the pretested arms
 #> -----------------------------------------
 #>   Pretested, treatment   n = 9, M = 9.61, SD = 2.67

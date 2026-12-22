@@ -396,7 +396,10 @@ a four-group <code><a href="solomon_from_summary.html">solomon_from_summary()</a
 and the randomization p-value, named <code>p.value</code>, for <code><a href="perm_solomon.html">perm_solomon()</a></code>;
 and <code>contrast</code>, <code>estimate</code>, <code>p_equivalence</code>, and <code>outcome</code> for
 <code><a href="equivalence_solomon.html">equivalence_solomon()</a></code>, after <code>comparison</code> for a design with several
-treatments.</p></li>
+treatments. For <code><a href="baseline_solomon.html">baseline_solomon()</a></code> it is <code>groups</code> or, for a design
+with several treatments, <code>comparisons</code>, without the columns of the
+t test (<code>statistic</code>, <code>df</code>, and <code>p.value</code>) unless the report gives the
+test, that is, for <code>assignment = "nonrandom"</code> (see <code><a href="report_solomon.html">report_solomon()</a></code>).</p></li>
 </ul><p><strong>Results for one contrast.</strong> <code><a href="equivalence_solomon.html">equivalence_solomon()</a></code> tests one contrast
 against two bounds, with two one-sided tests, a test against zero, and
 two intervals, so it has no effects table and no <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> method. It

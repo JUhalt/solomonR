@@ -258,6 +258,11 @@ shown to have been equivalent (Campbell &amp; Stanley, 1963/1966, pp. 12,
 unpretested group and so no such comparison; its report says instead
 that the pretest mean inferred for Control Group II assumes an
 equivalence of the groups that cannot be checked.</p>
+<p>The report of a <code><a href="baseline_solomon.html">baseline_solomon()</a></code> comparison gives the t test of the
+pretest difference only when the comparison was made with <code>assignment = "nonrandom"</code>; that help page gives the reason. If <code>design$assignment</code> is
+given too, it must be the same, or the report stops with an error. A
+comparison saved by an earlier version, which did not record the
+assignment, gets the test only when <code>design$assignment</code> is <code>"nonrandom"</code>.</p>
 <p><strong>What the report does not decide.</strong> It states results; it does not
 interpret them. Whether the analysis was pre-specified must be supplied,
 never inferred, and the choice of analysis, the reading of the results,

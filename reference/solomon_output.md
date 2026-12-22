@@ -439,7 +439,13 @@ package news:
   [`perm_solomon()`](https://juhalt.github.io/solomonR/reference/perm_solomon.md);
   and `contrast`, `estimate`, `p_equivalence`, and `outcome` for
   [`equivalence_solomon()`](https://juhalt.github.io/solomonR/reference/equivalence_solomon.md),
-  after `comparison` for a design with several treatments.
+  after `comparison` for a design with several treatments. For
+  [`baseline_solomon()`](https://juhalt.github.io/solomonR/reference/baseline_solomon.md)
+  it is `groups` or, for a design with several treatments,
+  `comparisons`, without the columns of the t test (`statistic`, `df`,
+  and `p.value`) unless the report gives the test, that is, for
+  `assignment = "nonrandom"` (see
+  [`report_solomon()`](https://juhalt.github.io/solomonR/reference/report_solomon.md)).
 
 **Results for one contrast.**
 [`equivalence_solomon()`](https://juhalt.github.io/solomonR/reference/equivalence_solomon.md)

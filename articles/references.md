@@ -859,6 +859,16 @@ N., . . . Boutron, I. (2025). CONSORT 2025 explanation and elaboration:
 Updated guideline for reporting randomised trials. *BMJ, 389*, Article
 e081124. <https://doi.org/10.1136/bmj-2024-081124>
 
+> Advises against significance tests of baseline differences in a
+> randomized trial (item 25), and asks for the number of participants
+> analyzed in each group (item 26). *In solomonR:*
+> [`baseline_solomon()`](https://juhalt.github.io/solomonR/reference/baseline_solomon.md),
+> whose default, `assignment = "random"`, prints and reports no test
+> ([\#192](https://github.com/JUhalt/solomonR/issues/192)); the counts
+> of
+> [`check_solomon_missing()`](https://juhalt.github.io/solomonR/reference/check_solomon_missing.md),
+> item 7a.
+
 Hu, L.-t., & Bentler, P. M. (1999). Cutoff criteria for fit indexes in
 covariance structure analysis: Conventional criteria versus new
 alternatives. *Structural Equation Modeling: A Multidisciplinary

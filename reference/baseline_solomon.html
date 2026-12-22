@@ -115,7 +115,8 @@ pretested control group.</p>
 <span>  sd <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  control <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  data <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  assignment <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"random"</span>, <span class="st">"nonrandom"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -154,6 +155,14 @@ control group in <code>n</code>, <code>mean</code>, and <code>sd</code>.</p></dd
 are looked up in it first, as bare column names (<code>y_pre = pre</code>) or as
 strings (<code>y_pre = "pre"</code>).</p></dd>
 
+
+<dt id="arg-assignment">assignment<a class="anchor" aria-label="anchor" href="#arg-assignment"></a></dt>
+<dd><p>Whether the treatment was assigned at random:
+<code>"random"</code> (default) or <code>"nonrandom"</code>, as when existing classes are
+compared without randomizing them. It decides only whether the print
+and <code><a href="report_solomon.html">report_solomon()</a></code> show the t test of the difference (see
+Details); the values returned are the same.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -165,13 +174,14 @@ its standard error, t test, and confidence interval.</p></li>
 <li><p><code>g</code>, <code>g.low</code>, and <code>g.high</code>: Hedges's g and its interval.</p></li>
 <li><p><code>conf_level</code>: the confidence level of the intervals.</p></li>
 <li><p><code>source</code>: <code>"individual data"</code> or <code>"summary statistics"</code>.</p></li>
+<li><p><code>assignment</code>: <code>"random"</code> or <code>"nonrandom"</code>, as given.</p></li>
 </ul><p>For a design with several treatments, a list with:</p><ul><li><p><code>groups</code>: the pretest statistics of every pretested group.</p></li>
 <li><p><code>comparisons</code>: one row for each treatment against the control, in
 the columns <code>comparison</code>, <code>difference</code>, <code>std.error</code>, <code>statistic</code>,
 <code>df</code>, <code>p.value</code>, <code>conf.low</code>, <code>conf.high</code>, <code>g</code>, <code>g.low</code>, and <code>g.high</code>.</p></li>
 <li><p><code>conditions</code>: the control and the treatments (<code>condition</code> and
 <code>role</code>).</p></li>
-<li><p><code>conf_level</code> and <code>source</code>, as above.</p></li>
+<li><p><code>conf_level</code>, <code>source</code>, and <code>assignment</code>, as above.</p></li>
 </ul><p>The comparison is of pretests, not of the Solomon contrasts, so the
 result has no effects table; see <a href="solomon_output.html">solomon_output</a>.</p>
     </div>
@@ -188,8 +198,26 @@ vector of conditions and name the control with <code>control</code>, or give <co
 Each treatment is then compared with the control, and each comparison
 uses only the two groups it compares: their pooled SD, t test, and
 Hedges's g are the same as in a four-group analysis of that treatment
-and the control. The p-values are not adjusted for the number of
-comparisons.</p>
+and the control. Neither the confidence intervals nor the p-values are
+adjusted for the number of comparisons.</p>
+<p><strong>Why the test is left out after random assignment.</strong> <code>assignment</code> says
+how the groups were formed.</p><ul><li><p>With <code>"random"</code>, the default, the print and <code><a href="report_solomon.html">report_solomon()</a></code> give the
+difference, its confidence interval, and Hedges's g, without the t test
+and its p-value. When the randomization was carried out properly, any
+difference between the groups at pretest is due to chance, so testing
+whether it could be due to chance is superfluous and can mislead:
+Hopewell et al. (2025, item 25) advise that such tests not be reported
+for a randomized trial. They advise judging a baseline difference by
+its size and by how strongly the variable predicts the outcome.
+Checking whether the confidence interval contains zero is the same
+test, so read the interval for the size of the difference.</p></li>
+<li><p>With <code>"nonrandom"</code>, they give the t test as well. A difference can then
+come from the way the groups were formed, and the test is a check of
+the pretested groups' equivalence.</p></li>
+</ul><p>The returned object holds the test under either value. An object saved by
+an earlier version, which did not record the assignment, is printed and
+reported as with <code>"random"</code>; <code><a href="report_solomon.html">report_solomon()</a></code> follows
+<code>design$assignment</code> for it when that is given.</p>
 <p><strong>What the design cannot check.</strong> The unpretested arms form the
 posttest-only control group design, which relies on randomization rather
 than a pretest for the equivalence of its groups (Campbell &amp; Stanley,
@@ -215,6 +243,13 @@ https://doi.org/10.1177/00131640121971374</p>
 <p>Edmonds, W. A., &amp; Kennedy, T. D. (2017). <em>An applied guide to research
 designs: Quantitative, qualitative, and mixed methods</em> (2nd ed.). SAGE
 Publications. https://doi.org/10.4135/9781071802779</p>
+<p>Hopewell, S., Chan, A.-W., Collins, G. S., Hróbjartsson, A., Moher, D.,
+Schulz, K. F., Tunn, R., Aggarwal, R., Berkwits, M., Berlin, J. A.,
+Bhandari, N., Butcher, N. J., Campbell, M. K., Chidebe, R. C. W.,
+Elbourne, D., Farmer, A., Fergusson, D. A., Golub, R. M., Goodman, S. N.,
+. . . Boutron, I. (2025). CONSORT 2025 explanation and elaboration:
+Updated guideline for reporting randomised trials. <em>BMJ, 389</em>, Article
+e081124. https://doi.org/10.1136/bmj-2024-081124</p>
 <p>Kelley, K. (2007). Confidence intervals for standardized effect sizes:
 Theory, application, and implementation. <em>Journal of Statistical Software,
 20</em>(8), 1–24. https://doi.org/10.18637/jss.v020.i08</p>
@@ -224,14 +259,16 @@ Sciences, 10</em>(4), Article 92. https://doi.org/10.3390/educsci10040092</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="report_solomon.html">report_solomon()</a></code> with <code>design = list(assignment = "nonrandom")</code>.</p></div>
+    <div class="dont-index"><p><code><a href="report_solomon.html">report_solomon()</a></code>, whose <code>design = list(assignment = "nonrandom")</code> words the report of a nonrandomized design.</p></div>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># El Karkri et al. (2025a), Table 7: intact classes, one per condition.</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># El Karkri et al. (2025a), Table 7: a quasi-experiment with one intact</span></span></span>
+<span class="r-in"><span><span class="co"># class per condition, so the t test is shown.</span></span></span>
 <span class="r-in"><span><span class="va">pre</span> <span class="op">&lt;-</span> <span class="va">elkarkri2025a</span><span class="op">[</span><span class="va">elkarkri2025a</span><span class="op">$</span><span class="va">pretested</span> <span class="op">==</span> <span class="fl">1</span>, <span class="op">]</span></span></span>
-<span class="r-in"><span><span class="fu">baseline_solomon</span><span class="op">(</span>n <span class="op">=</span> <span class="va">pre</span><span class="op">$</span><span class="va">n</span>, mean <span class="op">=</span> <span class="va">pre</span><span class="op">$</span><span class="va">pre_mean</span>, sd <span class="op">=</span> <span class="va">pre</span><span class="op">$</span><span class="va">pre_sd</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">baseline_solomon</span><span class="op">(</span>n <span class="op">=</span> <span class="va">pre</span><span class="op">$</span><span class="va">n</span>, mean <span class="op">=</span> <span class="va">pre</span><span class="op">$</span><span class="va">pre_mean</span>, sd <span class="op">=</span> <span class="va">pre</span><span class="op">$</span><span class="va">pre_sd</span>,</span></span>
+<span class="r-in"><span>                 assignment <span class="op">=</span> <span class="st">"nonrandom"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Baseline comparison of the pretested arms</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -----------------------------------------</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Pretested, treatment   n = 9, M = 9.61, SD = 2.67</span>
@@ -243,7 +280,8 @@ Sciences, 10</em>(4), Article 92. https://doi.org/10.3390/educsci10040092</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> The unpretested arms have no pretest, so their baseline cannot be checked</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> or adjusted for with the study's own data.</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Mai et al. (2020): two treatments, each compared with the control.</span></span></span>
+<span class="r-in"><span><span class="co"># Mai et al. (2020): two treatments, assigned at random, each compared</span></span></span>
+<span class="r-in"><span><span class="co"># with the control.</span></span></span>
 <span class="r-in"><span><span class="fu">baseline_solomon</span><span class="op">(</span><span class="va">pre_behavior</span>, <span class="va">condition</span>, <span class="va">pretested</span>, control <span class="op">=</span> <span class="st">"Control"</span>,</span></span>
 <span class="r-in"><span>                 data <span class="op">=</span> <span class="va">mai2020</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Baseline comparison of the pretested arms</span>
@@ -255,15 +293,15 @@ Sciences, 10</em>(4), Article 92. https://doi.org/10.3390/educsci10040092</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Pretested, Control     n = 50, M = 3.13, SD = 0.34</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> RP vs Control</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Difference: 0.02, 95% CI [-0.13, 0.17], t(83) = 0.26, p = .797</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Difference: 0.02, 95% CI [-0.13, 0.17]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Hedges's g: 0.06, 95% CI [-0.38, 0.49] (noncentral t)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> GS vs Control</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Difference: 0.10, 95% CI [-0.06, 0.25], t(81) = 1.22, p = .225</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Difference: 0.10, 95% CI [-0.06, 0.25]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Hedges's g: 0.27, 95% CI [-0.17, 0.72] (noncentral t)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Each comparison uses the two groups it compares; the p-values are not</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> adjusted for the number of comparisons.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Each comparison uses the two groups it compares; the confidence intervals</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> are not adjusted for the number of comparisons.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> The unpretested arms have no pretest, so their baseline cannot be checked</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> or adjusted for with the study's own data.</span>

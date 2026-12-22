@@ -323,7 +323,7 @@ summarizes them:
     - 7a, the counts: the participants with both scores, a posttest
       only, a pretest only, and neither, the numbers analyzed that
       CONSORT asks for (Moher et al., 2010, item 16; Hopewell et al.,
-      2025, item 21c).
+      2025, item 26).
       [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
       leaves out those with a posttest only under
       `missing_pretest = "drop"` and keeps them under `"indicator"`.
