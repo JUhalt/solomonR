@@ -2940,6 +2940,9 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
 #'   - `statistic`: the statistic permuted, `"studentized"` or
 #'     `"difference"`.
 #'   - `level`: the level permuted, `"participant"` or `"cluster"`.
+#'   - `scale`: the scale of the estimate, such as `"outcome units"` or
+#'     `"log odds ratio"`. Clustered fits compare cluster-level residuals,
+#'     which are in outcome units for every model.
 #'   - `estimate`: the estimated contrast.
 #'   - `z_obs`: the observed statistic (the contrast itself when
 #'     `statistic = "difference"`); `Inf` when the observed labels give an
@@ -3365,6 +3368,7 @@ perm_solomon <- function(
     contrast = contrast,
     statistic = statistic,
     level = "participant",
+    scale = .contrast_scale(fam),
     estimate = estimate,
     z_obs = z_obs,
     p_perm = p_perm,
