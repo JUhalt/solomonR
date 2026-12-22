@@ -261,6 +261,10 @@ row numbers in the data of the pretested participants who have a
 posttest and every other variable of the model but lack both the
 pretest and a covariate (empty when there are none); \code{NULL} without
 \code{covariates} or without \code{y_pre}.
+\item \code{condition_names}: when \code{control} named the control, the names of the
+two conditions, the control first; otherwise \code{NULL}. The figures of
+the data, such as \code{\link[=plot_solomon_means]{plot_solomon_means()}}, use them. Outside the
+stable interface.
 \item \code{robust}, \code{family}, \code{cluster} (the cluster of each participant), and
 \code{n_clusters}: the settings used. The last two are \code{NULL} without
 \code{cluster}.
@@ -268,10 +272,6 @@ pretest and a covariate (empty when there are none); \code{NULL} without
 the participants whose leverage is 1 (see "HC3 at leverage 1"), and
 an empty vector when there are none; \code{NULL} with the other
 covariances.
-\item \code{condition_names}: when \code{control} named the control, the names of the
-two conditions, the control first; otherwise \code{NULL}. The figures of
-the data, such as \code{\link[=plot_solomon_means]{plot_solomon_means()}}, use them. Outside the
-stable interface.
 \item \code{call}, and \code{data} (the data the model was fitted to), which
 solomonR's own functions use. In a fit that keeps a pretested
 participant without a pretest, \code{data} holds the column \code{pre_missing},

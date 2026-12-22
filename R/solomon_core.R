@@ -1778,6 +1778,10 @@ stouffer_solomon <- function(p) {
 #'     posttest and every other variable of the model but lack both the
 #'     pretest and a covariate (empty when there are none); `NULL` without
 #'     `covariates` or without `y_pre`.
+#'   - `condition_names`: when `control` named the control, the names of the
+#'     two conditions, the control first; otherwise `NULL`. The figures of
+#'     the data, such as [plot_solomon_means()], use them. Outside the
+#'     stable interface.
 #'   - `robust`, `family`, `cluster` (the cluster of each participant), and
 #'     `n_clusters`: the settings used. The last two are `NULL` without
 #'     `cluster`.
@@ -1785,10 +1789,6 @@ stouffer_solomon <- function(p) {
 #'     the participants whose leverage is 1 (see "HC3 at leverage 1"), and
 #'     an empty vector when there are none; `NULL` with the other
 #'     covariances.
-#'   - `condition_names`: when `control` named the control, the names of the
-#'     two conditions, the control first; otherwise `NULL`. The figures of
-#'     the data, such as [plot_solomon_means()], use them. Outside the
-#'     stable interface.
 #'   - `call`, and `data` (the data the model was fitted to), which
 #'     solomonR's own functions use. In a fit that keeps a pretested
 #'     participant without a pretest, `data` holds the column `pre_missing`,
@@ -2628,6 +2628,11 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
     n_missing_covariate = missing_covariate$by_group,
     missing_covariates = missing_covariate$by_covariate,
     missing_pretest_covariate_rows = if (!is.null(lacks_both)) which(lacks_both),
+    # `treat` in `data` is 0/1; the figures of the data read the names
+    # (issue #198).
+    condition_names = if (!is.null(conditions$control)) {
+      c(conditions$control, conditions$treatments)
+    },
     robust = robust,
     hc3_leverage = if (robust == "HC3") if (is.null(hc3)) integer() else hc3$rows,
     family = family,
@@ -2636,11 +2641,6 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
     conf_level = conf_level,
     call = match.call()
   )
-  # The names of the two conditions when `control` named them; `treat` in
-  # `data` is 0/1. The figures of the data read them (issue #198).
-  if (!is.null(conditions$control)) {
-    out$condition_names <- c(conditions$control, conditions$treatments)
-  }
 
   class(out) <- "solomon_glm"
 
