@@ -85,3 +85,200 @@ test_that("invalid inputs are refused", {
   expect_error(plot_power_solomon(n = c(10, 20), target = 1), "target")
   expect_error(plot_power_solomon(n = c(10, 20), allocation = c(1, 0, 1, 1)), "allocation")
 })
+
+
+# ---- Issue #198 --------------------------------------------------------------
+
+strips_of <- function(p) {
+  g <- ggplot2::ggplot_build(p)$layout
+  unlist(p$facet$params$labeller(g$layout["estimand"])[[1]], use.names = FALSE)
+}
+
+caption_of <- function(p) gsub("\n", " ", p$labels$caption)
+
+test_that("a panel whose true effect is 0 is labelled a Type I error rate (W1)", {
+
+  p <- plot_power_solomon(n = c(10, 40), delta = 0.3)
+  expect_identical(strips_of(p), c(
+    "ATE (avg over pretest)", "Pretest x Treatment\nType I error rate (true effect 0)",
+    "Treatment | pretested", "Treatment | unpretested"
+  ))
+  # It is the level of the test at every size.
+  zero <- p$data[p$data$estimand == "Pretest x Treatment", ]
+  expect_equal(zero$power, c(0.05, 0.05), tolerance = 1e-6)
+  expect_identical(p$labels$y, "Power, or Type I error rate")
+  expect_match(caption_of(p), "No design is planned for a true effect of 0.", fixed = TRUE)
+
+  # The average effect is 0 when sensitization cancels it, for that curve only.
+  p <- plot_power_solomon(n = c(10, 40), delta = 0.3, sens = c(-0.6, 0.2), estimand = c("ate", "pretested"))
+  expect_identical(strips_of(p), c("ATE (avg over pretest)\nType I error rate at sens = \u22120.6 (effect 0)",
+                                   "Treatment | pretested"))
+  p <- plot_power_solomon(n = c(10, 40), delta = 0.3, sens = 0.2)
+  expect_identical(strips_of(p), levels(p$data$estimand))
+  expect_identical(p$labels$y, "Power")
+  expect_no_match(p$labels$caption, "true effect", fixed = TRUE)
+})
+
+
+# A stand-in for the simulations of power_solomon(), which take seconds each:
+# the normal-theory power of a design with two participants fewer per cell.
+# It keeps the arguments it is called with in `calls`.
+fake_power <- function(calls) {
+  function(n, delta, rho, sens, sigma, sims, stouffer, alpha, seed) {
+    calls$sims <- c(calls$sims, sims)
+    calls$seed <- c(calls$seed, seed)
+    a <- .solomon_power_analytic(n = n - 2L, delta = delta, rho = rho, sens = sens, sigma = sigma, alpha = alpha)
+    data.frame(test = "GLM (HC3, t)", estimand = a$estimand, power = a$power,
+               mcse = sqrt(a$power * (1 - a$power) / sims))
+  }
+}
+
+test_that("the planned designs use the method of the curves (W3)", {
+
+  crosses <- function(method, ...) {
+    p <- plot_power_solomon(n = c(10, 40), delta = 0.6, estimand = c("ate", "pretested"), method = method, ...)
+    utils::tail(geom_layers(p, "GeomPoint"), 1)[[1]]$data$n
+  }
+  analytic <- plan_solomon(delta = 0.6, estimand = c("ate", "pretested"))$n1
+  expect_identical(crosses("analytic"), analytic)
+  # A simulation that finds less power gives larger designs, and the crosses
+  # are those: two more per cell with the stand-in. Every simulation has the
+  # `sims` and the `seed` of the call.
+  calls <- new.env()
+  local_mocked_bindings(power_solomon = fake_power(calls))
+  expect_identical(crosses("simulation", sims = 150, seed = 1980019), analytic + 2L)
+  expect_gt(length(calls$sims), 2L)
+  expect_true(all(calls$sims == 150) && all(calls$seed == 1980019))
+  # Without a target, only the curves are simulated.
+  calls <- new.env()
+  local_mocked_bindings(power_solomon = fake_power(calls))
+  plot_power_solomon(n = c(10, 40), delta = 0.6, method = "simulation", sims = 150, target = NULL)
+  expect_length(calls$sims, 2L)
+})
+
+
+test_that("the subtitle gives sigma and the effects in standard deviations (W3)", {
+
+  subtitle <- function(...) gsub("\n", "; ", plot_power_solomon(n = c(10, 20), ...)$labels$subtitle)
+  expect_identical(subtitle(delta = 5, sens = -2, rho = 0.6, sigma = 10),
+                   "delta = 5 (0.5 SD); sens = \u22122 (\u22120.2 SD); rho = 0.6; sigma = 10")
+  expect_identical(subtitle(delta = c(6, 3), sigma = 12),
+                   "delta = 3, 6 (0.25, 0.5 SD); sens = 0; rho = 0.5; sigma = 12")
+})
+
+
+test_that("the caption says which targets are not reached (W3)", {
+
+  p <- plot_power_solomon(n = c(10, 20), delta = 0.1, target = 0.9)
+  expect_match(caption_of(p), paste(
+    "Target of .90 not reached with up to 20 in the smallest cell: ATE (avg over pretest);",
+    "Treatment | pretested; Treatment | unpretested."), fixed = TRUE)
+  expect_no_match(p$labels$caption, "Crosses", fixed = TRUE)
+  expect_length(geom_layers(p, "GeomPoint"), 1L)
+
+  p <- plot_power_solomon(n = c(10, 60), delta = 0.6, rho = c(0, 0.9), estimand = c("ate", "pretested"))
+  plan <- lapply(c(0, 0.9), function(rho) {
+    plan_solomon(delta = 0.6, rho = rho, estimand = c("ate", "pretested"), max_n = 60)
+  })
+  expect_true(all(!is.na(plan[[1]]$n1)))
+  expect_no_match(p$labels$caption, "not reached", fixed = TRUE)
+  p <- plot_power_solomon(n = c(10, 40), delta = 0.6, rho = c(0, 0.9), estimand = c("ate", "pretested"))
+  expect_match(caption_of(p), "not reached with up to 40 in the smallest cell: Treatment | pretested (rho = 0).",
+               fixed = TRUE)
+  expect_match(caption_of(p), "Crosses: smallest designs reaching the target of .80, from plan_solomon().",
+               fixed = TRUE)
+})
+
+
+test_that("the curves are drawn on a fine grid, with points at the sizes asked for (W3)", {
+
+  p <- plot_power_solomon(n = c(10, 60, 400), delta = 0.4, sens = 0.2)
+  expect_identical(sort(unique(p$data$n)), c(10L, 60L, 400L))
+  line <- geom_layers(p, "GeomLine")[[1]]$data
+  sizes <- sort(unique(line$n))
+  expect_true(all(c(10, 60, 400) %in% sizes) && length(sizes) >= 200)
+  one <- line[line$estimand == "Pretest x Treatment", ]
+  for (i in c(2, 50, 150)) {
+    a <- .solomon_power_analytic(n = one$n[i], delta = 0.4, rho = 0.5, sens = 0.2)
+    expect_equal(one$power[i], a$power[a$estimand == "Pretest x Treatment"])
+  }
+  # Every whole number in a short range.
+  p <- plot_power_solomon(n = c(10, 60), delta = 0.4)
+  expect_setequal(geom_layers(p, "GeomLine")[[1]]$data$n, 10:60)
+  # A cross lies on its curve: the power there reaches the target, and at one
+  # participant fewer it does not.
+  cross <- utils::tail(geom_layers(plot_power_solomon(n = c(10, 60), delta = 0.6, estimand = "ate"), "GeomPoint"), 1)[[1]]$data
+  power_at <- function(k) .solomon_power_analytic(n = k, delta = 0.6, rho = 0.5, sens = 0)$power[1]
+  expect_true(power_at(cross$n) >= 0.80 && power_at(cross$n - 1) < 0.80)
+})
+
+
+test_that("inputs that would draw nothing or a base R error are refused by name (W3)", {
+
+  expect_error(plot_power_solomon(n = c(10, 10)), "not all the same")
+  expect_error(plot_power_solomon(plan_solomon(delta = 0.4)), "`n` must be a vector of cell sizes")
+  expect_error(plot_power_solomon(n = c(10, 20), rho = 1), "strictly between -1 and 1")
+  expect_error(plot_power_solomon(n = c(10, 20), rho = c(0, -1), target = NULL), "strictly between -1 and 1")
+  expect_error(plot_power_solomon(n = c(10, 20), target = c(0.8, 0.9)), "target must be a single number")
+  expect_error(plot_power_solomon(n = c(10, 20), alpha = c(0.05, 0.01)), "alpha must be a single number")
+  expect_error(plot_power_solomon(n = c(10, 20), sigma = 0), "sigma must be a single positive number")
+  expect_error(plot_power_solomon(n = c(10, 20), delta = "large"), "delta must be one or more finite numbers")
+  expect_error(plot_power_solomon(n = c(10, 20), delta = NA_real_), "delta must be one or more finite numbers")
+  expect_error(plot_power_solomon(n = c(10, 20), method = "simulation", sims = 0), "sims must be a single positive")
+  # Replications play no part in the analytic curves.
+  expect_no_error(plot_power_solomon(n = c(10, 20), sims = 0))
+  # A repeated value is one curve, not two.
+  expect_identical(unique(plot_power_solomon(n = c(10, 20), delta = c(0.3, 0.3))$data$series), "all")
+})
+
+
+test_that("the curves of a varying parameter differ in line type and shape, not only in colour (U2)", {
+
+  p <- plot_power_solomon(n = c(10, 40), delta = c(-0.4, 0.2, 10), estimand = "ate")
+  built <- ggplot2::ggplot_build(p)$data
+  drawn <- function(geom) built[[which(vapply(p$layers, function(l) class(l$geom)[1], character(1)) == geom)[1]]]
+  expect_length(unique(drawn("GeomLine")$linetype), 3L)
+  expect_length(unique(drawn("GeomPoint")$shape), 3L)
+  expect_length(unique(drawn("GeomLine")$colour), 3L)
+  # In the order of the values, with a true minus sign.
+  local_figure_device(7, 5)
+  keys <- drawn_text(ggplot2::ggplotGrob(p))$label
+  expect_identical(intersect(keys, c("\u22120.4", "0.2", "10.0")), c("\u22120.4", "0.2", "10.0"))
+  expect_identical(p$labels$shape, "delta")
+})
+
+
+test_that("the text of the power figure fits, and its alt text gives the numbers (U3, U6)", {
+
+  local_mocked_bindings(power_solomon = fake_power(new.env()))
+  figures <- list(
+    plot_power_solomon(),
+    plot_power_solomon(n = c(10, 20), delta = 0.1, target = 0.9, allocation = c(1, 1, 2.5, 2.5)),
+    plot_power_solomon(n = seq(10, 40, 10), delta = c(0.2, 0.35, 0.5, 0.8)),
+    plot_power_solomon(n = c(10, 30), delta = 0.3, sens = c(-0.6, 0, 0.6), sigma = 12.5),
+    plot_power_solomon(n = c(10, 20), delta = 0.6, method = "simulation", sims = 20, seed = 1980018)
+  )
+  for (p in figures) {
+    expect_figure_text_fits(p, c(7, 4.5))
+    # The title of each panel fits its panel.
+    local({
+      local_figure_device(7, 4.5)
+      panels <- if (nlevels(p$data$estimand) > 1L) 2 else 1
+      wide <- text_extent(strips_of(p), 0.8 * 12)[1, ] * font_allowance
+      room <- figure_geometry(ggplot2::ggplotGrob(p), 7, 4.5)$panel_width / panels
+      expect_lt(max(wide), room)
+    })
+    alt <- ggplot2::get_alt_text(p)
+    d <- p$data[p$data$n %in% range(p$data$n), ]
+    for (x in unique(d$power)) expect_match(alt, .power_rate(x), fixed = TRUE)
+    points <- geom_layers(p, "GeomPoint")
+    if (length(points) > 1L) {
+      for (k in points[[2]]$data$n) expect_match(alt, sprintf("reaches .80 at %d", k), fixed = TRUE)
+    }
+    for (label in levels(p$data$estimand)) expect_match(alt, paste0(label, ": "), fixed = TRUE)
+  }
+  expect_figure_text_fits(figures[[3]], pkgdown_size)
+  expect_match(ggplot2::get_alt_text(figures[[1]]),
+               "Pretest x Treatment: the true effect is 0 and the Type I error rate is .05", fixed = TRUE)
+  expect_match(ggplot2::get_alt_text(figures[[2]]), "without reaching .90", fixed = TRUE)
+})

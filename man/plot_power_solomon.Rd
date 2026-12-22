@@ -20,13 +20,15 @@ plot_power_solomon(
 )
 }
 \arguments{
-\item{n}{Sizes of the smallest cell to plot. Other cells follow
-\code{allocation}.}
+\item{n}{Sizes of the smallest cell to plot, at least two whole numbers.
+Other cells follow \code{allocation}.}
 
 \item{delta, sens, rho}{Treatment effect among unpretested participants,
 sensitization, and pretest-posttest correlation, as in \code{\link[=power_solomon]{power_solomon()}}.
 At most one of them may have more than one value; that one is shown by
-color.}
+color, line type, and the shape of the points. \code{rho} must be strictly
+between -1 and 1: at either limit the pretest predicts the posttest
+exactly, and the power for the pretested groups is not defined.}
 
 \item{sigma}{Posttest residual standard deviation in all cells.}
 
@@ -41,7 +43,8 @@ color.}
 \item{target}{Target power marked on the figure. Default is 0.80. Use
 \code{NULL} to omit the target line and the planned designs.}
 
-\item{method}{\code{"analytic"} (default) or \code{"simulation"}.}
+\item{method}{\code{"analytic"} (default) or \code{"simulation"}, for the curves and
+the planned designs.}
 
 \item{sims}{Replications per point when \code{method = "simulation"}.}
 
@@ -60,14 +63,35 @@ line marks the target power, and each curve is annotated with the design
 }
 \details{
 Curves use the normal-theory power calculations validated for
-\code{\link[=power_solomon]{power_solomon()}} by default. With \code{method = "simulation"}, each point is
-the rejection rate of the package's own GLM test from \code{\link[=power_solomon]{power_solomon()}},
-shown with a band of two Monte Carlo standard errors.
+\code{\link[=power_solomon]{power_solomon()}} by default, and are drawn through every whole number of
+participants (or 200 of them, for a wider range), with points at the sizes
+in \code{n}. With \code{method = "simulation"}, each point is the rejection rate of
+the package's own GLM test from \code{\link[=power_solomon]{power_solomon()}}, shown with a band of two
+Monte Carlo standard errors, and the lines join the points.
+
+The crosses come from \code{\link[=plan_solomon]{plan_solomon()}} with the same method as the curves,
+and for simulated curves with the same \code{sims} and \code{seed}. No design larger
+than the largest size in \code{n} is considered; the caption names the
+estimands whose target is not reached by then. A cross on a simulated curve
+stands at the smallest size \code{\link[=plan_solomon]{plan_solomon()}} found, which can lie a little
+off the straight line between two points.
 
 Power differs sharply between estimands: the sensitization contrast has
 four times the sampling variance of the average treatment effect, so its
 curve rises far more slowly. The figure is faceted by estimand to keep that
 difference visible.
+
+\strong{True effects of 0.} When the true effect of an estimand is 0, as that of
+the sensitization contrast is with the default \code{sens = 0}, the rate of
+significant results is not power but the Type I error rate of the test,
+whatever the sample size. The panel says so, and no design is planned for
+it. To see the power for sensitization, give \code{sens} the smallest value that
+would matter.
+
+The subtitle gives the planning values, with \code{delta} and \code{sens} also in
+posttest standard deviations (divided by \code{sigma}). The alternative text of
+the figure (\code{ggplot2::get_alt_text()}) gives the power at the smallest and
+the largest size, and the planned size, for every curve.
 }
 \examples{
 plot_power_solomon(n = seq(10, 200, by = 10), delta = 0.4, sens = 0.2)
