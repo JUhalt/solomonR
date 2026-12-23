@@ -78,11 +78,13 @@
 }
 
 # Two-sided power of a t test with the given effect, standard error, and df.
+# The two tails can add up to a hair more than 1 (at most 3e-11 more in review 2
+# of the analysis figures, issue #198), which no probability is.
 .power_noncentral_t <- function(effect, se, df, alpha) {
   if (!is.finite(se) || se <= 0 || !is.finite(df) || df < 1) return(NA_real_)
   ncp <- effect / se
   crit <- stats::qt(1 - alpha / 2, df)
-  stats::pt(-crit, df, ncp) + stats::pt(crit, df, ncp, lower.tail = FALSE)
+  min(1, stats::pt(-crit, df, ncp) + stats::pt(crit, df, ncp, lower.tail = FALSE))
 }
 
 # Normal-theory power for the four Solomon contrasts. The pretested contrast is

@@ -112,6 +112,34 @@ test_that("each reason is counted on its own", {
 })
 
 
+test_that("who lacks an exposure or a covariate is counted as the fit counts them (#206)", {
+  d <- solomon_example
+  d$age <- withr::with_seed(1980302, stats::rnorm(nrow(d), 40, 8))
+  d$minutes <- 10
+  # In rows 1 to 30, the pretested treatment: 1 to 3 lack both the exposure
+  # and a covariate, 4 the exposure, 5 and 6 a covariate, 7 the pretest and
+  # the exposure, and 8 the posttest and the exposure. Row 61: both.
+  d$minutes[c(1:4, 7, 8, 61)] <- NA
+  d$age[c(1:3, 5, 6, 61)] <- NA
+  d$y_pre[7] <- NA
+  d$y_post[8] <- NA
+  for (handling in c("drop", "indicator")) {
+    fit <- suppressWarnings(fit_solomon_glm(
+      round(y_post), treat, pretested, y_pre, covariates = age, data = d,
+      family = stats::poisson(), exposure = minutes, missing_pretest = handling
+    ))
+    cells <- .solomon_cell_table(fit)
+    expect_identical(cells$no_posttest, c(1L, 0L, 0L, 0L))
+    expect_identical(cells$no_pretest, c(if (handling == "drop") 1L else 0L, 0L, 0L, 0L))
+    expect_identical(cells$no_exposure, c(if (handling == "drop") 4L else 5L, 0L, 1L, 0L))
+    expect_identical(cells$no_covariate, c(2L, 0L, 0L, 0L))
+    expect_identical(as.integer(fit$n_missing_exposure), cells$no_exposure)
+    expect_identical(as.integer(fit$n_missing_covariate), cells$no_covariate)
+    expect_adds_up(cells)
+  }
+})
+
+
 test_that("the analyzed counts equal report_solomon()'s for each class of result", {
 
   d <- gappy_example()

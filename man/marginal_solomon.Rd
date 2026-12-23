@@ -116,7 +116,10 @@ neither applies); \code{NULL} without a pretest covariate and with
 \item \code{missing_pretest}, \code{n_missing_pretest}, \code{missing_pretest_share}, and
 \code{missing_pretest_arm_check}: as in the fit (see "Pretested
 participants without a pretest" there); absent for fits made before
-they existed.
+they existed. \code{missing_pretest_covariate_rows} and
+\code{missing_pretest_exposure_rows}, the second with
+\code{missing_pretest_exposure_covariate}, also as in the fit, are here
+only when they are not empty.
 \item \code{missing_pretest_sensitivity}: when a pretested participant analyzed
 lacks a pretest, a list with \code{effects} (each pretest effect on each
 \code{scale}, \code{kept} and \code{dropped}, and their \code{difference}) and the fit's
@@ -137,8 +140,10 @@ and \code{tests} (the selection diagnostic of the fit's
 \code{sensitization_check}), \code{unpretested_complete}, \code{covariates},
 \code{exposure}, \code{family}, and \code{contrast} (those of the fit's
 \code{sensitization_check}), \code{method} (\code{"delta"}, that of the unadjusted
-rows), and \code{failed} (whether the fit without the pretest failed, in
-which case those rows are \code{NA}); absent otherwise, and for fits made
+rows), \code{failed} (whether the fit without the pretest failed, in
+which case those rows are \code{NA}), and, only when the fit left out a
+participant for a missing exposure, \code{missing_exposure}, \code{TRUE};
+absent otherwise, and for fits made
 before it existed. Outside the stable interface (see
 \link{solomon_output}).
 }

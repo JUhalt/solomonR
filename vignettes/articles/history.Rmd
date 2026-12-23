@@ -464,10 +464,13 @@ Later work turned from the test sequence to the design's purpose:
 | Sequence of tests for designs with one or several treatments | Steyn (2009); post hoc tests as in Steyn (2005) | `fit_solomon_steyn()`, data `steyn2005` | historical |
 | One model for all the groups, with the pretest as a covariate where it was given; robust standard errors; for several treatments, omnibus tests and Holm-adjusted comparisons | Newman et al. (1990); the inference and the extension to several treatments from contemporary practice (see the methods guide) | `fit_solomon_glm()` | recommended |
 
-`plot_classic_flow()` draws each version of the sequence:
+`plot_classic_flow()` draws each version of the sequence, with the tests
+after which it stops when they are significant, and gives its
+experiment-wise Type I error rate in the package's replication:
 
-```{r flows, fig.height = 5, fig.alt = "The historical Tests A-I decision sequence in its 1995 version, without Test D."}
-plot_classic_flow(flow = "1995")
+```{r flows, fig.height = 5, fig.alt = ggplot2::get_alt_text(flow_1995)}
+flow_1995 <- plot_classic_flow(flow = "1995")
+flow_1995
 ```
 
 All works cited in solomonR are listed, with notes on how the package uses

@@ -390,7 +390,7 @@
 #'   if one-tailed, a reading that differs from Walton Braver and Braver's
 #'   (1988, p. 152) definition.
 #' - **The alpha allocations**, with Test I as defined here, gave
-#'   experiment-wise error rates of .059, .079, .056, and .081 for
+#'   experiment-wise error rates of .058, .079, .056, and .081 for
 #'   `"method1_conservative"`, `"method1_liberal"`, `"method2_conservative"`,
 #'   and `"method2_liberal"`, against Sawilowsky's .054, .072, .057, and .076.
 #'   All four exceed their limits of .055 and .075.

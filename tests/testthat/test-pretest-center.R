@@ -390,8 +390,9 @@ test_that("the two centers are the means over the participants they name", {
   counts$visits <- withr::with_seed(147, stats::rpois(nrow(d), 2))
   counts$visits[is.na(d$y_post)] <- NA
   counts$days[pre[20]] <- NA
-  cf <- fit_solomon_glm(visits, treat, pretested, y_pre, family = stats::poisson(),
-                        exposure = days, data = counts)
+  expect_warning(cf <- fit_solomon_glm(visits, treat, pretested, y_pre, family = stats::poisson(),
+                                       exposure = days, data = counts),
+                 class = "solomonR_missing_exposure_warning")
   expect_identical(cf$pretest_n[["observed"]] - cf$pretest_n[["analyzed"]], 5L)
   expect_identical(cf$pretest_n[["no_posttest"]], 3L)
   expect_equal(cf$pretest_mean_observed, every, tolerance = 1e-12)
@@ -1609,8 +1610,12 @@ test_that("marginal_solomon() standardizes rates without an offset, and reads ol
   no_days <- which(in_center & !is.na(d$visits))[1:2]
   d$days[no_days] <- NA
   in_model <- !is.na(d$visits) & !is.na(d$days)
-  fit_o <- fit_solomon_glm(visits, treat, pretested, y_pre, family = stats::poisson(),
-                           exposure = days, data = d, pretest_center = "observed")
+  # Each fit says that it leaves the two out (issue #206).
+  expect_warning(
+    fit_o <- fit_solomon_glm(visits, treat, pretested, y_pre, family = stats::poisson(),
+                             exposure = days, data = d, pretest_center = "observed"),
+    class = "solomonR_missing_exposure_warning"
+  )
   res <- marginal_solomon(fit_o)
   expect_identical(res$standardized,
                    c(analyzed = sum(in_center & in_model), observed = sum(in_center),
@@ -1626,8 +1631,11 @@ test_that("marginal_solomon() standardizes rates without an offset, and reads ol
 
   # The default standardizes over the pretested participants in the model,
   # and gives the other set's estimates and inference in pretest_sensitivity.
-  fit <- fit_solomon_glm(visits, treat, pretested, y_pre, family = stats::poisson(),
-                         exposure = days, data = d)
+  expect_warning(
+    fit <- fit_solomon_glm(visits, treat, pretested, y_pre, family = stats::poisson(),
+                           exposure = days, data = d),
+    class = "solomonR_missing_exposure_warning"
+  )
   default <- marginal_solomon(fit)
   expect_equal(default$rates$rate[1:2], rates(fit, in_center & in_model), tolerance = 1e-10)
   s <- default$pretest_sensitivity

@@ -41,6 +41,14 @@
   )
 }
 
+# Whether a true effect is 0 but for rounding, as delta + sens is for 0.1 + 0.2
+# and -0.3: less than 1e-8 posttest standard deviations. The power of a
+# two-sided test at a noncentrality of l exceeds its level by a term in l^2,
+# and for such an effect l^2 is of the order of 1e-16 times the number of
+# participants, so no design that can be planned tells it from 0 (the excess is
+# about 1e-11 with 1,000,000 participants per cell).
+.plan_zero_effect <- function(effect, sigma) abs(effect) < 1e-8 * sigma
+
 # Smallest k in [k_min, k_max] with power_at(k) >= target, for a power
 # function that does not decrease with k. NA if k_max does not reach it.
 .smallest_k <- function(power_at, target, k_min, k_max) {
@@ -140,8 +148,9 @@
 #'     level.
 #'   - `note`: an explanation, where one is needed.
 #'
-#'   Estimands whose true effect is zero, or whose target is not reached by
-#'   `max_n`, return `NA` sizes with an explanatory note. The planning values
+#'   Estimands whose true effect is zero (less than 1e-8 of `sigma`, which only
+#'   rounding leaves), or whose target is not reached by `max_n`, return `NA`
+#'   sizes with an explanatory note. The planning values
 #'   are kept in the attribute `settings`, which [analysis_plan_solomon()]
 #'   reads. The table describes a planned study, with true effects and no
 #'   estimates, so its column of contrasts is `estimand` and it is not an
@@ -231,7 +240,7 @@ plan_solomon <- function(power = 0.80,
       stringsAsFactors = FALSE
     )
 
-    if (effect == 0) {
+    if (.plan_zero_effect(effect, sigma)) {
       out$note <- "True effect is zero; no sample size gives power against it."
       return(out)
     }

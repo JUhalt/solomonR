@@ -68,17 +68,24 @@
 # in `levels`.
 .missing_covariate_counts <- function(rows, covariates, condition, levels, pretested) {
   if (is.null(rows)) return(list(by_group = NULL, by_covariate = NULL))
+  by_group <- .left_out_by_group(rows, condition, levels, pretested)
+  by_covariate <- vapply(seq_along(covariates), function(j) {
+    sum(rows & !stats::complete.cases(covariates[j]))
+  }, integer(1))
+  names(by_covariate) <- names(covariates)
+  list(by_group = by_group, by_covariate = by_covariate[by_covariate > 0L])
+}
+
+# The number of the participants `rows` in each group, as `by_group` above
+# describes it. Shared with the counts of a missing exposure (issue #206).
+.left_out_by_group <- function(rows, condition, levels, pretested) {
   cells <- expand.grid(condition = levels, pretested = c(1L, 0L), stringsAsFactors = FALSE)
   by_group <- vapply(seq_len(nrow(cells)), function(i) {
     sum(rows & condition %in% cells$condition[i] & pretested %in% cells$pretested[i])
   }, integer(1))
   names(by_group) <- paste(ifelse(cells$pretested == 1L, "pretested", "unpretested"),
                            cells$condition)
-  by_covariate <- vapply(seq_along(covariates), function(j) {
-    sum(rows & !stats::complete.cases(covariates[j]))
-  }, integer(1))
-  names(by_covariate) <- names(covariates)
-  list(by_group = by_group, by_covariate = by_covariate[by_covariate > 0L])
+  by_group
 }
 
 # The covariates that those participants lack, as words: the name alone
@@ -115,16 +122,23 @@
 
 # How many of the participants left out for a missing covariate lack the
 # pretest as well: `missing_pretest = "indicator"` counts those among them
-# (`rows`, .missing_pretest_covariate_rows()), and "drop" does not.
+# (`rows`, .missing_pretest_covariate_rows(); NULL without a pretest), and
+# "drop" does not.
 .n_lacks_both <- function(rows, handling) {
   if (identical(handling, "indicator")) length(rows) else 0L
 }
 
 # "every other variable of the model", with those who also lack the pretest
-# (`n`) excepted.
-.every_other_variable <- function(n) {
-  paste0("every other variable of the model",
-         if (n > 0L) sprintf(" (but, for %d of them, the pretest)", n) else "")
+# (`n` of the `k` participants) excepted: "but the pretest" when there is
+# only one participant.
+.every_other_variable <- function(n, k) {
+  paste0("every other variable of the model", if (n == 0L) {
+    ""
+  } else if (k == 1L) {
+    " but the pretest"
+  } else {
+    sprintf(" (but, for %d of them, the pretest)", n)
+  })
 }
 
 # The classed warning, from the counts of .missing_covariate_counts();
@@ -132,7 +146,7 @@
 .warn_missing_covariate <- function(counts, unadjusted = FALSE, lacks_both = 0L) {
   k <- sum(counts$by_group)
   text <- paste0(
-    k, " participant(s) who have a posttest and ", .every_other_variable(lacks_both),
+    k, " participant(s) who have a posttest and ", .every_other_variable(lacks_both, k),
     " are left ",
     "out because a covariate is missing (", .missing_covariate_names(counts$by_covariate),
     "): ", .missing_covariate_groups(counts$by_group), ". ", .missing_covariate_assumes,
@@ -223,7 +237,7 @@
     "because a covariate was missing (%s): %s. %s%s See \"Participants with a missing",
     "covariate\" in ?fit_solomon_glm."
   ), k, if (k == 1L) "" else "s",
-  .every_other_variable(.n_lacks_both(x$missing_pretest_covariate_rows, x$missing_pretest)),
+  .every_other_variable(.n_lacks_both(x$missing_pretest_covariate_rows, x$missing_pretest), k),
   if (k == 1L) "was" else "were", .missing_covariate_names(x$missing_covariates),
   .missing_covariate_groups(x$n_missing_covariate), .missing_covariate_assumes,
   .missing_covariate_unadjusted(.unadjusted_primary(x))),
@@ -241,13 +255,18 @@
 # The sentences of the design statement of report_solomon() on those
 # participants, after the numbers analyzed; NULL when there is none. The
 # pretested participants who lacked both the pretest and a covariate are in
-# neither count under missing_pretest = "drop", so they are named apart.
+# neither count under missing_pretest = "drop", so they are named apart. Those
+# who lacked the exposure as well are named in .missing_exposure_sentence(),
+# so when there are any, the sentence says that the ones here had one (issue
+# #206).
 .missing_covariate_sentence <- function(x) {
   both <- if (identical(x$missing_pretest, "drop")) length(x$missing_pretest_covariate_rows) else 0L
   apart <- if (both > 0L) {
-    sprintf(paste("In addition, %d pretested participant%s who had a posttest but lacked both the",
+    sprintf(paste("In addition, %d pretested participant%s who had a posttest%s but lacked both the",
                   "pretest and a covariate %s not analyzed."),
-            both, if (both == 1L) "" else "s", if (both == 1L) "was" else "were")
+            both, if (both == 1L) "" else "s",
+            if (.n_lacks_all_three(x) > 0L) " and an exposure" else "",
+            if (both == 1L) "was" else "were")
   }
   if (!.has_missing_covariate(x)) return(apart)
   k <- sum(x$n_missing_covariate)

@@ -1411,7 +1411,10 @@
 #'   - `missing_pretest`, `n_missing_pretest`, `missing_pretest_share`, and
 #'     `missing_pretest_arm_check`: as in the fit (see "Pretested
 #'     participants without a pretest" there); absent for fits made before
-#'     they existed.
+#'     they existed. `missing_pretest_covariate_rows` and
+#'     `missing_pretest_exposure_rows`, the second with
+#'     `missing_pretest_exposure_covariate`, also as in the fit, are here
+#'     only when they are not empty.
 #'   - `missing_pretest_sensitivity`: when a pretested participant analyzed
 #'     lacks a pretest, a list with `effects` (each pretest effect on each
 #'     `scale`, `kept` and `dropped`, and their `difference`) and the fit's
@@ -1432,8 +1435,10 @@
 #'     `sensitization_check`), `unpretested_complete`, `covariates`,
 #'     `exposure`, `family`, and `contrast` (those of the fit's
 #'     `sensitization_check`), `method` (`"delta"`, that of the unadjusted
-#'     rows), and `failed` (whether the fit without the pretest failed, in
-#'     which case those rows are `NA`); absent otherwise, and for fits made
+#'     rows), `failed` (whether the fit without the pretest failed, in
+#'     which case those rows are `NA`), and, only when the fit left out a
+#'     participant for a missing exposure, `missing_exposure`, `TRUE`;
+#'     absent otherwise, and for fits made
 #'     before it existed. Outside the stable interface (see
 #'     [solomon_output]).
 #'
@@ -2441,7 +2446,7 @@ print.solomon_fisher <- function(x, digits = 3, ...) {
   both <- rbind(standardized, unadjusted)
   both <- both[order(match(both$scale, unique(both$scale)), match(both$contrast, rows),
                      both$analysis != "standardized"), , drop = FALSE]
-  list(
+  out <- list(
     estimates = .effects_table(both, keys = c("scale", "analysis")),
     missing = isTRUE(sc$missing),
     unpretested_complete = sc$unpretested_complete,
@@ -2454,6 +2459,11 @@ print.solomon_fisher <- function(x, digits = 3, ...) {
     method = "delta",
     failed = is.null(cmp)
   )
+  # With a participant left out for a missing exposure (issue #206), not
+  # everyone with an outcome was analyzed, and the block words the shifts
+  # accordingly.
+  if (.has_missing_exposure(fit)) out$missing_exposure <- TRUE
+  out
 }
 
 # The unadjusted rows `rows` (in the columns of an effects table, keyed by
@@ -2570,13 +2580,14 @@ print.solomon_fisher <- function(x, digits = 3, ...) {
     lines <- c(lines, wrap(sprintf(paste(
       "With missing outcomes the two can differ: the standardized contrasts adjust the",
       "pretested cells for the pretest, and no pretest exists to adjust the unpretested",
-      "cells. Selection shift of the pretested arms (completers' mean pretest minus every",
+      "cells. Selection shift of the pretested arms (%s mean pretest minus every",
       "observed pretest's): %s%s. No bias of the adjusted contrasts is given on these",
       "scales, because no linear identity or verified source supplies one. The",
       "standardized contrasts assume that the unpretested groups' completers are balanced",
       "on baseline, and the unadjusted ones that both pretest conditions lost alike within",
       "each arm%s%s See ?marginal_solomon."
-    ), shifts, unknown, .dropped_assumption(.n_dropped_for_pretest(x), "outcome"),
+    ), if (isTRUE(sc$missing_exposure)) "the analyzed participants'" else "completers'",
+    shifts, unknown, .dropped_assumption(.n_dropped_for_pretest(x), "outcome"),
     .which_holds(sc, lead = "; the", lost = "an outcome", also = "they also assume",
                  tests = c("standardized contrasts", "unadjusted ones"),
                  unadjusted_given = FALSE))))

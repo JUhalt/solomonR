@@ -109,6 +109,18 @@ test_that("zero effects and unreachable targets are reported rather than guessed
   expect_match(sensitization$note, "True effect is zero")
   expect_true(all(!is.na(plan$total_n[plan$estimand != "Pretest x Treatment"])))
 
+  # An effect that is 0 but for rounding: 0.1 + 0.2 - 0.3 is 5.6e-17. The
+  # power against one of 1e-8 standard deviations, the largest that counts as
+  # 0, is the level of the test at any size.
+  rounding <- plan_solomon(power = 0.80, delta = 0.1 + 0.2, sens = -0.3, estimand = "pretested")
+  expect_false(rounding$true_effect == 0)
+  expect_match(rounding$note, "True effect is zero")
+  a <- .solomon_power_analytic(n = 1e6, delta = 1e-8, rho = 0.5, sens = 0)
+  expect_lt(max(abs(a$power - 0.05)), 1e-10)
+  # In units of sigma: the same number is an effect when sigma is as small.
+  small <- plan_solomon(power = 0.80, delta = 4e-9, sigma = 1e-8, estimand = "ate")
+  expect_identical(small$total_n, plan_solomon(power = 0.80, delta = 0.4, estimand = "ate")$total_n)
+
   tiny <- plan_solomon(power = 0.80, delta = 0.05, estimand = "unpretested", max_n = 50)
   expect_true(is.na(tiny$total_n))
   expect_match(tiny$note, "not reached with up to 50")

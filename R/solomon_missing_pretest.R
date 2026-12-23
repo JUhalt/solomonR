@@ -590,6 +590,12 @@
   if (length(fit$missing_pretest_covariate_rows)) {
     out$missing_pretest_covariate_rows <- fit$missing_pretest_covariate_rows
   }
+  # And those who lack the exposure as well (issue #206), with how many of
+  # them lack a covariate too.
+  if (length(fit$missing_pretest_exposure_rows)) {
+    out$missing_pretest_exposure_rows <- fit$missing_pretest_exposure_rows
+    out$missing_pretest_exposure_covariate <- fit$missing_pretest_exposure_covariate
+  }
   if (!isTRUE(sum(fit$n_missing_pretest) > 0L) || !other_handling) return(out)
   used <- effects[effects$contrast %in% .solomon_pretest_order, c("scale", "contrast", "estimate")]
   other <- rep(NA_real_, nrow(used))

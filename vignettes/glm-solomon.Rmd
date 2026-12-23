@@ -451,10 +451,14 @@ statistic: it is used, and it counts as at least as extreme as any
 other. The help page, `?perm_solomon`, gives the rules for ties and
 for such permutations.
 
-The null distribution can be visualized with:
+The null distribution can be visualized with `plot_perm()`. The test is
+two-sided, so dashed lines mark plus and minus the observed statistic, and
+the filled bars beyond them hold the \(B_{\mathrm{extreme}}\) statistics
+that the p-value counts:
 
-```{r perm-plot, fig.width = 7, fig.height = 4.5, fig.alt = "Histogram of the permutation distribution of the test statistic, with the observed value marked."}
-plot_perm(perm)
+```{r perm-plot, fig.width = 7, fig.height = 4.5, fig.alt = ggplot2::get_alt_text(perm_figure)}
+perm_figure <- plot_perm(perm)
+perm_figure
 ```
 
 Randomization inference is justified by the assignment mechanism, not

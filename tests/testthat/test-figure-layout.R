@@ -71,16 +71,22 @@ test_that("the plot_classic_flow() title, subtitle, and caption fit the figure",
                fixed = TRUE)
   expect_equal(strsplit(p$labels$subtitle, "\n", fixed = TRUE)[[1]],
                c("Path taken (1995 flow): A -> E -> H -> I",
-                 "(alpha allocation: method2_conservative (Sawilowsky, 1996))"))
+                 "(alpha allocation: Method 2, conservative limit; Sawilowsky, 1996, Table 4)"))
 })
 
 
-test_that("plot_classic_flow() sets its labels beside the arrows, off the nodes", {
+test_that("plot_classic_flow() keeps its boxes, labels, and arrows apart", {
 
   fit <- classic_fit()
-  # The fitted 1990 flow has the longest caption, six lines, and so the
-  # shortest panel.
+  # The fitted 1990 flow has the longest caption, and an allocation the
+  # longest names of the tests.
   fit_1990 <- plot_classic_flow(classic_fit(flow = "1990"))
+  allocated <- plot_classic_flow(classic_fit(flow = "1995", alpha_allocation = "method1_liberal"))
+  # The longest statistics in the narrowest boxes, those of Tests B and C.
+  large <- plot_classic_flow(with(
+    simulate_solomon(n = 300, delta = 0.7, sens = 0.4, seed = 1980017),
+    fit_solomon_classic(y_post, treat, pretested, y_pre)
+  ))
   cases <- list(
     list(plot_classic_flow(fit), c(7, 5.5)),
     list(plot_classic_flow(flow = "1995"), c(8, 5)),
@@ -89,62 +95,78 @@ test_that("plot_classic_flow() sets its labels beside the arrows, off the nodes"
     list(plot_classic_flow(flow = "1990"), pkgdown_size),
     list(plot_classic_flow(flow = "1995"), pkgdown_size),
     list(plot_classic_flow(significant_classic_fit()), pkgdown_size),
+    list(large, c(7, 4.5)),
+    list(allocated, pkgdown_size),
+    list(allocated, c(7, 4.5)),
     list(fit_1990, pkgdown_size),
     list(fit_1990, c(7, 4.5)),
     list(fit_1990, c(7, 5.5))
   )
   for (case in cases) {
     layout <- classic_flow_layout(case[[1]], case[[2]])
+    nodes <- layout$nodes
 
-    # No edge label covers a node, and no two nodes overlap.
-    expect_false(any(boxes_overlap(layout$edges, layout$nodes)))
-    node_pairs <- boxes_overlap(layout$nodes, layout$nodes)
+    # The text fits its box, no edge label covers a box, and no two boxes
+    # overlap.
+    expect_true(all(layout$text$width < nodes$right - nodes$left))
+    expect_true(all(layout$text$height < nodes$top - nodes$bottom))
+    expect_false(any(boxes_overlap(layout$edges, nodes)))
+    node_pairs <- boxes_overlap(nodes, nodes)
     expect_false(any(node_pairs[upper.tri(node_pairs)]))
 
-    # Nodes and labels stay inside the figure.
-    sides <- rbind(layout$nodes[, c("left", "right")], layout$edges[, c("left", "right")])
-    expect_true(all(sides$left >= -layout$panel_left))
-    expect_true(all(sides$right <= layout$width - layout$panel_left))
+    # Boxes and labels stay inside the panel.
+    expect_true(all(nodes$left >= 0 & nodes$right <= layout$panel_width))
+    expect_true(all(nodes$bottom >= 0 & nodes$top <= layout$panel_height))
+    expect_true(all(layout$edges$left >= 0 & layout$edges$right <= layout$panel_width))
 
-    # Each arrow runs from the bottom of one node to the top of the next. Its
-    # head is not hidden under the node it points to, nor far from it.
-    ends <- merge(layout$arrows, layout$nodes[, c("node", "top")], by.x = "to", by.y = "node")
-    ends <- merge(ends, layout$nodes[, c("node", "bottom")], by.x = "from", by.y = "node")
-    expect_true(all(ends$start > ends$end))
-    expect_true(all(ends$end - ends$top > -0.02))
-    expect_true(all(ends$end - ends$top < 0.2))
-    expect_true(all(ends$bottom - ends$start > -0.02))
+    # Every arrow leaves the edge of one box and ends on the edge of the
+    # next, for at least 0.15 inches so that its head can be seen, and runs
+    # through no box and no label on the way.
+    for (edge in split(layout$arrows, paste(layout$arrows$from, layout$arrows$to))) {
+      on_edge <- function(point, node) {
+        b <- nodes[nodes$node == node, ]
+        inside <- point$x >= b$left - 1e-6 & point$x <= b$right + 1e-6 &
+          point$y >= b$bottom - 1e-6 & point$y <= b$top + 1e-6
+        border <- min(abs(c(point$x - b$left, point$x - b$right, point$y - b$bottom, point$y - b$top)))
+        inside && border < 1e-6
+      }
+      n <- nrow(edge)
+      expect_true(on_edge(edge[1, ], edge$from[1]))
+      expect_true(on_edge(edge[n, ], edge$to[1]))
+      steps <- data.frame(x0 = edge$x[-n], x1 = edge$x[-1], y0 = edge$y[-n], y1 = edge$y[-1])
+      expect_gt(abs(steps$x1 - steps$x0)[n - 1] + abs(steps$y1 - steps$y0)[n - 1], 0.15)
+      # Every stretch is straight across or straight down.
+      expect_true(all(abs(steps$x1 - steps$x0) < 1e-6 | abs(steps$y1 - steps$y0) < 1e-6))
+      thin <- data.frame(left = pmin(steps$x0, steps$x1) + 1e-6, right = pmax(steps$x0, steps$x1) - 1e-6,
+                         bottom = pmin(steps$y0, steps$y1) + 1e-6, top = pmax(steps$y0, steps$y1) - 1e-6)
+      thin$right <- pmax(thin$left, thin$right)
+      thin$top <- pmax(thin$bottom, thin$top)
+      expect_false(any(boxes_overlap(thin, nodes)))
+      expect_false(any(boxes_overlap(thin, layout$edges)))
+    }
   }
 })
 
 
-test_that("plot_classic_flow() fits its arrows to the panel its caption leaves", {
+test_that("plot_classic_flow() lays its boxes out on the panel its caption leaves", {
 
   # At 4.5 inches high, the height the figure is laid out for, the estimate
   # of the panel height follows the lines of the subtitle and the caption,
-  # and every arrow stops 0.01 inch short of the nodes it joins.
+  # so that a unit of the layout is an inch.
   figures <- list(
     plot_classic_flow(), plot_classic_flow(flow = "1995"), plot_classic_flow(classic_fit()),
     plot_classic_flow(classic_fit(flow = "1990")),
     plot_classic_flow(classic_fit(flow = "1995", alpha_allocation = "method2_conservative"))
   )
   count_lines <- function(text) length(strsplit(text, "\n", fixed = TRUE)[[1]])
-  panel_height <- function(p, size) {
-    local_figure_device(size[1], size[2])
-    figure_geometry(ggplot2::ggplotGrob(p), size[1], size[2])$panel_height
-  }
   captions <- vapply(figures, function(p) count_lines(p$labels$caption), integer(1))
-  expect_equal(range(captions), c(2L, 6L))
+  expect_equal(range(captions), c(3L, 7L))
   for (p in figures) {
     estimate <- .classic_flow_panel_height(count_lines(p$labels$subtitle),
                                            count_lines(p$labels$caption))
-    expect_lt(abs(estimate - panel_height(p, c(7, 4.5))), 0.01)
-
     layout <- classic_flow_layout(p, c(7, 4.5))
-    ends <- merge(layout$arrows, layout$nodes[, c("node", "top")], by.x = "to", by.y = "node")
-    ends <- merge(ends, layout$nodes[, c("node", "bottom")], by.x = "from", by.y = "node")
-    expect_true(all(abs(ends$end - ends$top - 0.01) < 0.005))
-    expect_true(all(abs(ends$bottom - ends$start - 0.01) < 0.005))
+    expect_lt(abs(estimate - layout$panel_height), 0.01)
+    expect_lt(abs(.classic_flow_panel_width - layout$panel_width), 0.01)
   }
 })
 

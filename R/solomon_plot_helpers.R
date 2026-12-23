@@ -19,16 +19,19 @@
 # Why a participant in the data was not analyzed. Each is counted once,
 # under the first reason that applies, in this order: the outcome comes
 # first because no analysis can use a participant without it, whatever else
-# is missing (the order is a judgment of the record). The first four are the
-# record's. The exposure of a count model is the only other variable whose
-# missing value keeps a participant out of the model; with it, the analyzed
-# and those not analyzed always add up to the participants in the data.
+# is missing (the order is a judgment of the record). All but the exposure
+# are the record's. The exposure of a count model is the only other variable
+# whose missing value keeps a participant out of the model; with it, the
+# analyzed and those not analyzed always add up to the participants in the
+# data. It comes before the covariate because the warnings, the print, and
+# the report of a fit count a participant who lacks both with the missing
+# exposures (issue #206).
 .not_analyzed_reasons <- c(
   posttest = "without a posttest",
   pretest = "pretested without a pretest",
+  exposure = "without an exposure",
   covariate = "without a covariate",
-  cluster = "without a cluster ID",
-  exposure = "without an exposure"
+  cluster = "without a cluster ID"
 )
 
 # The groups of a design, one row each, in the order of the design
@@ -79,10 +82,10 @@
 }
 
 # `used` is NULL for data. `model` gives, for a fit, the rows that lack a
-# pretest the model needs, a covariate, a cluster ID, or an exposure.
+# pretest the model needs, an exposure, a covariate, or a cluster ID.
 .new_participants <- function(conditions, coded, treat, pretested, y, y_pre, cluster,
-                              used = NULL, no_pretest = NULL, no_covariate = NULL,
-                              no_cluster = NULL, fit = NULL) {
+                              used = NULL, no_pretest = NULL, no_exposure = NULL,
+                              no_covariate = NULL, no_cluster = NULL, fit = NULL) {
   cells <- .figure_cells(conditions, coded)
   in_cell <- match(paste(treat, pretested), paste(cells$treat, cells$pretested))
   in_cell[is.na(treat) | is.na(pretested)] <- NA_integer_
@@ -91,9 +94,9 @@
   given <- function(x) if (is.null(x)) none else x %in% TRUE
 
   lacks <- list(posttest = is.na(y), pretest = given(no_pretest),
-                covariate = given(no_covariate), cluster = given(no_cluster))
+                exposure = given(no_exposure), covariate = given(no_covariate),
+                cluster = given(no_cluster))
   analyzed <- if (is.null(used)) !Reduce(`|`, lacks) else used
-  lacks$exposure <- rep(TRUE, n)
   reason <- rep(NA_character_, n)
   for (r in rev(names(lacks))) reason[!analyzed & lacks[[r]]] <- r
   analyzed <- analyzed & !is.na(in_cell)
@@ -151,6 +154,7 @@
   .new_participants(
     .fit_conditions(fit), !ngroup, if (ngroup) as.character(d$condition) else d$treat,
     d$pretested, y, y_pre, fit$cluster, used = used, no_pretest = no_pretest,
+    no_exposure = if (!is.null(d$log_exposure)) is.na(d$log_exposure),
     no_covariate = if (length(covariates)) !stats::complete.cases(d[covariates]),
     no_cluster = if (!is.null(fit$cluster)) {
       .missing_cluster_ids(fit$cluster) | .empty_cluster_ids(fit$cluster)
@@ -202,7 +206,7 @@
 #   mean         observed mean posttest of those analyzed
 #   adjusted     the adjusted mean plot_sensitization() draws, on the scale
 #                of the link (attribute "adjusted_scale")
-#   no_posttest, no_pretest, no_covariate, no_cluster, no_exposure
+#   no_posttest, no_pretest, no_exposure, no_covariate, no_cluster
 #                those not analyzed, by the first reason that applies
 #
 # `x` is a fit or what .solomon_participants() returns. The results that

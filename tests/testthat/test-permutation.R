@@ -1328,7 +1328,7 @@ test_that("z_perm has one entry per draw, and plot_perm() and print() read it (#
   expect_true(any(startsWith(out, "Permutation distribution retained (1 draws)")))
   expect_identical(subtitle(without_p(p)), subtitle(p))
   expect_match(subtitle(p), "permutation p = 1.000 (1 permutations)", fixed = TRUE)
-  expect_null(plot_perm(p)$labels$caption)
+  expect_no_match(plot_perm(p)$labels$caption, "infinite", fixed = TRUE)
 
   # Infinite statistics are kept in draw order: the draws that put all 4
   # unpretested successes in one arm, as the observed labels do (the issue's
@@ -1349,12 +1349,15 @@ test_that("z_perm has one entry per draw, and plot_perm() and print() read it (#
     pl <- plot_perm(p)
     expect_identical(subtitle(without_p(p)), pl$labels$subtitle)
     expect_match(pl$labels$subtitle, sprintf("permutation %s (199 permutations)", .apa_p(p$p_perm, md = FALSE)), fixed = TRUE)
-    expect_identical(pl$labels$caption, sprintf(paste0(
-      "%d of 199 permuted statistics are infinite (an emptied or constant arm, or separation) and ",
-      "are counted, not drawn; the observed statistic is infinite."), sum(emptied)))
-    # Only the finite statistics are drawn, and no line marks the observed one.
+    expect_identical(gsub("\n", " ", pl$labels$caption), sprintf(paste0(
+      "%1$d of 199 permuted statistics are infinite (an emptied or constant arm, or separation), ",
+      "drawn off the scale. The observed statistic is infinite, so no line marks it, and only ",
+      "infinite statistics are at least as extreme (dark bar); p = (%1$d + 1)/(199 + 1)."),
+      sum(emptied)))
+    # The bars and the label of the infinite ones; no line marks the
+    # observed statistic.
     expect_identical(pl$data$z, p$z_perm[!emptied])
-    expect_length(pl$layers, 1)
+    expect_length(pl$layers, 2)
     expect_no_error(ggplot2::ggplot_build(pl))
   }
 
@@ -1365,10 +1368,10 @@ test_that("z_perm has one entry per draw, and plot_perm() and print() read it (#
                         exact = FALSE, z_perm = c(Inf, NA, 0.1 - 5e-11, 0.05),
                         tie_tolerance = 1e-10, tie_scale = 1), class = "solomon_perm")
   expect_match(subtitle(obj), "permutation p = .750 (3 permutations)", fixed = TRUE)
-  expect_identical(plot_perm(obj)$labels$caption, paste0(
-    "1 of 3 permuted statistics are infinite (an emptied or constant arm, or separation) and are ",
-    "counted, not drawn."))
-  expect_length(plot_perm(obj)$layers, 2)
+  expect_match(gsub("\n", " ", plot_perm(obj)$labels$caption), paste0(
+    "1 of 3 permuted statistics are infinite (an emptied or constant arm, or separation): counted ",
+    "in p, and drawn off the scale."), fixed = TRUE)
+  expect_length(plot_perm(obj)$layers, 3)
   # A window of 1e-12, or the unit floor 0 (the unit is then 0.1), leaves the
   # near value out.
   expect_match(subtitle(modifyList(obj, list(tie_tolerance = 1e-12))), "p = .500", fixed = TRUE)
@@ -1432,9 +1435,9 @@ test_that("z_perm has one entry per draw, and plot_perm() and print() read it (#
   # On the cluster path only constant arms give an infinite statistic, and
   # the caption names only them.
   cl$z_perm <- c(Inf, rep(0.5, 18), Inf)
-  expect_identical(plot_perm(cl)$labels$caption, paste0(
-    "2 of 20 permuted statistics are infinite (constant arms) and are counted, not drawn; the ",
-    "observed statistic is infinite."))
+  expect_match(gsub("\n", " ", plot_perm(cl)$labels$caption), paste0(
+    "2 of 20 permuted statistics are infinite (constant arms), drawn off the scale. The observed ",
+    "statistic is infinite, "), fixed = TRUE)
   # An object saved before #134 prints none of the new lines.
   old <- structure(list(contrast = tu, statistic = "difference", level = "participant", estimate = 0.25,
                         z_obs = 0.25, p_perm = 0.3, reps = 9L, valid_reps = 9L, exact = FALSE),

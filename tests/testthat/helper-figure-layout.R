@@ -76,11 +76,9 @@ text_extent <- function(label, fontsize, lineheight = 1.2) {
   }, numeric(2), USE.NAMES = FALSE)
 }
 
-# Boxes, in inches from the bottom left of the panel, of the nodes and the
-# edge labels of plot_classic_flow(), and the ends of its arrows, when the
-# figure is drawn at `size`. Node boxes follow geom_label(): the text and a
-# padding of 0.25 lines on each side, with room for the descent of the last
-# line.
+# The layout of plot_classic_flow() drawn at `size`, in inches from the bottom
+# left of the panel: the boxes; the text set in them, with its extent for a
+# wider font; the edge labels; and the points of the arrows.
 classic_flow_layout <- function(p, size) {
   local_figure_device(size[1], size[2])
   g <- ggplot2::ggplotGrob(p)
@@ -89,43 +87,37 @@ classic_flow_layout <- function(p, size) {
   to_x <- function(x) (x - params$x.range[1]) / diff(params$x.range) * geometry$panel_width
   to_y <- function(y) (y - params$y.range[1]) / diff(params$y.range) * geometry$panel_height
 
-  layer_data <- function(geom) {
-    i <- which(vapply(p$layers, function(l) class(l$geom)[1], character(1)) == geom)[1]
-    p$layers[[i]]$data
-  }
-  nodes <- layer_data("GeomLabel")
-  edges <- layer_data("GeomText")
-  segments <- layer_data("GeomSegment")
+  geoms <- vapply(p$layers, function(l) class(l$geom)[1], character(1))
+  nodes <- p$layers[[which(geoms == "GeomRect")]]$data
+  arrows <- p$layers[[which(geoms == "GeomPath")]]$data
+  edges <- p$layers[[which(geoms == "GeomText")[1]]]$data
 
-  node_pt <- .classic_flow_node_size * ggplot2::.pt
-  pad <- 0.25 * node_pt / 72
-  node_extent <- text_extent(nodes$label, node_pt, lineheight = 1)
-  node_w <- node_extent[1, ] * font_allowance + 2 * pad
-  node_h <- node_extent[2, ] + 2 * pad + 0.25 * node_pt / 72
   node_boxes <- data.frame(
     node = nodes$node,
-    left = to_x(nodes$x) - node_w / 2, right = to_x(nodes$x) + node_w / 2,
-    bottom = to_y(nodes$y) - node_h / 2, top = to_y(nodes$y) + node_h / 2
+    left = to_x(nodes$left), right = to_x(nodes$right),
+    bottom = to_y(nodes$bottom), top = to_y(nodes$top)
   )
+  node_pt <- .classic_flow_node_size * ggplot2::.pt
+  extent <- text_extent(nodes$label, node_pt, lineheight = .classic_flow_lineheight)
+  # The height with the descent of the last line.
+  node_text <- data.frame(node = nodes$node, width = extent[1, ] * font_allowance,
+                          height = extent[2, ] + 0.25 * node_pt / 72)
 
   edge_extent <- text_extent(edges$label, .classic_flow_edge_size * ggplot2::.pt)
   edge_w <- edge_extent[1, ] * font_allowance
   edge_h <- edge_extent[2, ]
-  edge_x <- to_x(edges$x_label)
-  edge_y <- to_y(edges$y_label)
+  edge_x <- to_x(edges$x)
+  edge_y <- to_y(edges$y)
   edge_boxes <- data.frame(
     edge = paste(edges$from, edges$to),
     left = edge_x - edges$hjust * edge_w, right = edge_x + (1 - edges$hjust) * edge_w,
     bottom = edge_y - edges$vjust * edge_h, top = edge_y + (1 - edges$vjust) * edge_h
   )
 
-  arrows <- data.frame(
-    from = segments$from, to = segments$to,
-    start = to_y(segments$y_start), end = to_y(segments$y_end)
-  )
-  list(nodes = node_boxes, edges = edge_boxes, arrows = arrows,
+  list(nodes = node_boxes, text = node_text, edges = edge_boxes,
+       arrows = data.frame(from = arrows$from, to = arrows$to, x = to_x(arrows$x), y = to_y(arrows$y)),
        panel_left = geometry$panel_left, panel_width = geometry$panel_width,
-       width = size[1])
+       panel_height = geometry$panel_height, width = size[1])
 }
 
 # The rows of text of a faceted figure drawn at `size` whose neighbours could
@@ -345,8 +337,25 @@ drawn_lines <- function(grob) {
   sum(vapply(children, drawn_lines, integer(1)))
 }
 
-# Width, in inches, of the legends of a plot, and of the figure inside its
-# margins.
+# Height, in inches, of one panel of `p` drawn at `size`, and the distance
+# between neighbouring labels of its y axis as a share of the line height of
+# their text (1.2 times its size, 0.8 of the base size). Below 1 the labels
+# touch or lie on top of each other, which a check of the width of the text
+# does not see (review 2 of the analysis figures, issue #198).
+panel_room <- function(p, size) {
+  local_figure_device(size[1], size[2])
+  g <- ggplot2::ggplotGrob(p)
+  geometry <- figure_geometry(g, size[1], size[2])
+  height <- geometry$heights[min(g$layout$t[grepl("^panel", g$layout$name)])]
+  y <- ggplot2::ggplot_build(p)$layout$panel_params[[1]]$y
+  breaks <- sort(y$get_breaks()[!is.na(y$get_breaks())])
+  c(height = height, labels = min(diff(breaks)) / diff(y$continuous_range) * height / (1.2 * 0.8 * 12 / 72))
+}
+
+# Width, in inches, of the legends of a plot, and the width they can have
+# inside the margins of the figure. A legend below the panels is centered on the
+# cells it is set in, by default those of the panels, so that it reaches one
+# edge of the figure before it is as wide as the figure.
 legend_room <- function(p, size) {
   local_figure_device(size[1], size[2])
   g <- ggplot2::ggplotGrob(p)
@@ -356,7 +365,13 @@ legend_room <- function(p, size) {
     grid::convertWidth(grid::grobWidth(g$grobs[[i]]), "in", valueOnly = TRUE)
   }, numeric(1))
   margins <- geometry$widths[c(1L, length(geometry$widths))]
-  c(legend = max(widths), room = size[1] - sum(margins))
+  room <- size[1] - sum(margins)
+  below <- g$layout[g$layout$name == "guide-box-bottom", ]
+  if (nrow(below) == 1L && max(widths) > 0) {
+    center <- sum(geometry$widths[seq_len(below$l - 1L)]) + sum(geometry$widths[below$l:below$r]) / 2
+    room <- 2 * min(center - margins[1], size[1] - margins[2] - center)
+  }
+  c(legend = max(widths), room = room)
 }
 
 # Whether two sets of boxes, given as data frames with left, right, bottom,

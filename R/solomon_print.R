@@ -165,6 +165,8 @@ print.solomon_glm <- function(x, digits = 3, ...) {
   .missing_pretest_output(x, digits)
   # Participants left out for a missing covariate (issue #193).
   .missing_covariate_output(x)
+  # Participants left out for a missing exposure (issue #206).
+  .missing_exposure_output(x)
   invisible(x)
 }
 

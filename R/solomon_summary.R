@@ -49,6 +49,13 @@ summary.solomon_glm <- function(object, digits = 3, ...) {
     res$missing_covariates <- object$missing_covariates
     res$missing_pretest_covariate_rows <- object$missing_pretest_covariate_rows
   }
+  # Those left out for a missing exposure (issue #206), in the same way.
+  if (!is.null(object$n_missing_exposure)) {
+    res$n_missing_exposure <- object$n_missing_exposure
+    res$missing_exposure_also <- object$missing_exposure_also
+    res$missing_pretest_exposure_rows <- object$missing_pretest_exposure_rows
+    res$missing_pretest_exposure_covariate <- object$missing_pretest_exposure_covariate
+  }
   class(res) <- "summary.solomon_glm"
   res
 }
@@ -66,6 +73,7 @@ print.summary.solomon_glm <- function(x, digits = 3, ...) {
   .sensitization_output(x, digits)
   .missing_pretest_output(x, digits)
   .missing_covariate_output(x)
+  .missing_exposure_output(x)
   invisible(x)
 }
 

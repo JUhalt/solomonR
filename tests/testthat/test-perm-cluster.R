@@ -421,7 +421,7 @@ test_that("a zero variance gives an infinite or zero cluster statistic, and Stag
   q <- res
   q$p_perm <- NULL
   expect_identical(plot_perm(q)$labels$subtitle, plot_perm(res)$labels$subtitle)
-  expect_match(plot_perm(res)$labels$caption, "; the observed statistic is infinite.", fixed = TRUE)
+  expect_match(plot_perm(res)$labels$caption, "The observed statistic is infinite, ", fixed = TRUE)
   expect_true("  The observed statistic is infinite: the cluster scores are constant within each" %in%
                 capture.output(print(res)))
   expect_match(report_solomon(res)$results, paste0(

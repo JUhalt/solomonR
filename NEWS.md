@@ -35,8 +35,8 @@ of the figures record.
 * **One count of the participants.** The figures of the data and
   `report_solomon()` now count from one table: the participants in the data,
   those analyzed, and those not analyzed by the first reason that applies (no
-  posttest; pretested without a pretest; no covariate; no cluster ID; no
-  exposure). The caption also gives the number of participants whose
+  posttest; pretested without a pretest; no exposure; no covariate; no
+  cluster ID). The caption also gives the number of participants whose
   treatment or pretest assignment is missing, who belong to no group.
 * **A fit in every figure.** `plot_solomon_means()` and
   `plot_solomon_change()` take `fit`, as `plot_solomon_design()` does, from
@@ -116,6 +116,81 @@ of the figures record.
   `fit_solomon_mmrm()` result, participants with no posttest at any occasion
   among those analyzed in its design statement. It now leaves them out, as
   the model does. The result's `data` has a new column, `analyzed`.
+
+## Figures of the analyses
+
+The permutation, tipping-point, historical-sequence, and power figures now
+show what the results count and assume (#198). No default analysis changes.
+All four set their text flush left within a figure 7 inches wide, use a true
+minus sign, and carry an alternative text with their numbers
+(`ggplot2::get_alt_text()`), which the vignettes and the R Markdown template
+of a Solomon study use.
+
+* `plot_perm()` marks both plus and minus the observed statistic, because the
+  test is two-sided, and fills both tails: the filled bars hold exactly the
+  statistics the p-value counts, and the caption gives the count behind it.
+  For an exact enumeration the subtitle gives the smallest p-value the design
+  can reach. Infinite statistics, which were only named in the caption, are
+  drawn as a labeled bar off the scale, and the x axis names the statistic
+  and its scale.
+  When the fit made Pretest x Treatment unadjusted for the pretest the
+  primary contrast (#143), the caption and the alternative text say so.
+* The result of `perm_solomon()` has a new element, `scale`: the scale of the
+  estimate, such as `"outcome units"` or `"log odds ratio"`.
+* `plot_tipping_point()` puts its dashed line where a confidence limit reaches
+  0, by linear interpolation between the last offset tried with the conclusion
+  under MAR and the first with another. The line stood at the first offset
+  tried after the change, up to one step too far from 0. The caption names
+  both offsets. A second axis gives the offsets in standard deviations, a
+  dotted line marks offset 0 (missing at random, MAR), and the caption gives
+  the missing posttests of each group.
+* `tipping_point_solomon()` passed over a reversal (bug fix). When the
+  estimate was significant at one offset tried and significant with the
+  opposite sign at the next, no offset tried was nonsignificant, and
+  `tipping`, the printout, and the report gave no change of the conclusion.
+  Such an offset is now the tipping point; the printout and the report say
+  that the sign is the opposite one, and `plot_tipping_point()` draws a line
+  where each confidence limit reaches 0. Offsets as close as the default ones,
+  0.1 standard deviations apart, do not jump over the nonsignificant range
+  unless the confidence interval is very narrow. Other results are unchanged.
+* `plot_classic_flow()` names what each test estimates in the package's terms
+  and gives the statistic, the degrees of freedom, and the p-value of every
+  test on the path; under an alpha allocation each box gives the level of its
+  test. "Stop: effect detected" shows where each version of the sequence ends
+  when a test is significant, Tests B and C stand side by side, and the
+  caption gives the experiment-wise Type I error rate of the sequence in the
+  package's replication: .137 for the 1988 and 1990 versions and .135 for the
+  1995 revision, against a level of .05.
+* `plot_power_solomon()` labels a panel whose true effect is 0, such as that
+  of the sensitization contrast under the default `sens = 0`, "Type I error
+  rate (true effect 0)" instead of power. The caption names the estimands
+  whose target is not reached within the sizes plotted or, with several curves
+  in each panel, says what a curve without a cross means. The subtitle gives
+  `sigma` and the effects in standard deviations. Analytic curves are drawn
+  through every size instead of joining the points, and several curves differ
+  in line type and shape as well as in color, with a note where some of them
+  coincide. The help page gives the size to draw the figure at.
+* `plot_power_solomon()` could lose a point, and with it a stretch of the
+  curve, where the power is 1 but for rounding: the normal-theory power
+  could be computed a hair above 1, outside the axis. It is now at most 1.
+* `plot_power_solomon(method = "simulation")` marked the designs of the
+  normal-theory plan on simulated curves. Its crosses now come from
+  `plan_solomon(method = "simulation")` with the same `sims` and `seed`. In
+  one example (`delta = 0.6`, the average treatment effect, 150 replications)
+  the cross moves from 20 to 21 participants per cell. The search takes
+  additional simulations; `target = NULL` skips it. `plan_solomon()` starts at
+  the normal-theory design and considers none smaller, so a simulated curve can
+  reach the target where no design is planned; the caption then says so.
+* `plan_solomon()` and `plot_power_solomon()` take a true effect below 1e-8 of
+  `sigma` as 0. Only rounding leaves such an effect, as in
+  `delta = 0.1 + 0.2, sens = -0.3`, for which the note of `plan_solomon()` said
+  that the target was not reached. No planned size changes.
+* `plot_power_solomon()` refuses by name what it drew as an empty panel or
+  stopped on with an unrelated error: `rho` of -1 or 1, more than one
+  `target`, `alpha`, or `sigma`, sizes that are all the same, and a plan given
+  as `n`. `sims` is checked only for simulated curves.
+* The help page of `fit_solomon_classic()` gave .059 for the replicated error
+  rate of the conservative first allocation. It is .058 (.05845).
 
 ## Pretest x Treatment adjusted and unadjusted for the pretest (#143)
 
@@ -209,9 +284,9 @@ of the figures record.
   covariates and exposure) accounts for whatever else the pretested
   groups' completers differed in on baseline; and that the unadjusted test
   assumes that, within each arm, the completers of both pretest conditions
-  are alike on baseline. Both allow for the covariates of the model, and
-  for a mixed model it adds that losses depending only on the observed
-  posttests are accounted for.
+  are alike on baseline. Both assumptions allow for the covariates of the
+  model, and for a mixed model it adds that losses depending only on the
+  observed posttests are accounted for.
 * **`analysis_plan_solomon()`** gains `sensitization_contrast` and an
   item that names the primary contrast and its assumption, recommends
   the unadjusted contrast when the treatment may change who stays (the
@@ -380,6 +455,55 @@ smaller fixes from the same record, at the end of the list.
   p = < .001". It now reads "Permutation p < .001", as the package's
   reports and `plot_perm()` give it.
 
+## Participants left out for a missing exposure are named (#206)
+
+* `fit_solomon_glm()` leaves out a participant whose `exposure` is missing,
+  as `glm()` does, and until now said nothing about it. When such a
+  participant has a posttest and their condition and pretesting are
+  recorded, the fit now gives a classed warning,
+  `solomonR_missing_exposure_warning`, with their number and their groups,
+  as it does for a missing covariate (#193). The print, `summary()`, and
+  the design statement of `report_solomon()` give the same numbers, and the
+  new element `n_missing_exposure` returns them by group. This holds with
+  one treatment and with several. No exposure is filled in.
+* Each participant left out who has a posttest, and whose condition and
+  pretesting are recorded, is counted once. One who lacks a covariate as
+  well is counted with the missing exposures, and `missing_exposure_also`
+  gives how many do. A pretested participant who
+  also lacks the pretest is counted with the missing pretests under
+  `missing_pretest = "drop"`, and with the missing exposures under
+  `"indicator"`. They get a classed warning of their own,
+  `solomonR_missing_pretest_exposure_warning`, which names them by their row
+  numbers in the data (the first 10, and how many more);
+  `missing_pretest_exposure_rows` returns all of them. When some of these
+  participants lack a covariate too, the warnings, the print, and the report
+  say how many, and `missing_pretest_exposure_covariate` returns the number.
+* The counts of pretested participants dropped for a missing pretest, in the
+  print of a fit and of a `marginal_solomon()` result and in the reports,
+  left out those who also lacked the exposure, although the warning on
+  missing pretests counted them. They are now included and named, and so
+  they are in what the unadjusted Pretest x Treatment is said to assume. One
+  report still leaves them out: that of a `marginal_solomon()` result when no
+  one lacks only the pretest. The report of the fit names them.
+* Under `missing_pretest = "indicator"`, the printed number of pretested
+  participants with a posttest but no pretest is that of those kept. When
+  others lacked a covariate (#193) or the exposure as well, the print now
+  adds how many were left out.
+* With missing outcomes, the print of `marginal_solomon()` gave the
+  selection shift of the pretested arms as that of the completers. When a
+  participant is left out for a missing exposure, it now says that the shift
+  is that of the participants analyzed.
+* `?fit_solomon_glm` gains the section "Participants with a missing
+  exposure": what leaving them out assumes, and when that can bias the
+  contrasts.
+* When the only participant left out for a missing covariate (#193) lacks
+  the pretest as well, under `"indicator"`, the warning and the print now
+  say "every other variable of the model but the pretest", not "(but, for 1
+  of them, the pretest)". The texts on a missing exposure do the same.
+* No estimate, standard error, test, or interval changes. Except for the
+  added sentence and this wording, both under `"indicator"`, a fit without a
+  missing exposure prints and reports as before.
+
 ## Participants left out for a missing covariate are named (#193)
 
 * `fit_solomon_glm()` leaves out a participant who lacks a value of a
@@ -413,6 +537,9 @@ smaller fixes from the same record, at the end of the list.
   of `report_solomon()` ("pretested treatment" and so on), whatever the
   conditions are called; with several treatments, by the conditions, as
   the design statement names them.
+* Without `y_pre`, `missing_pretest = "indicator"` warns of a missing
+  covariate as `"drop"` does. Development versions stopped there with
+  "argument to 'which' is not logical"; 0.8.2 has no `missing_pretest`.
 * No estimate, standard error, test, or interval changes, and a fit with
   no participant left out for a missing covariate prints and reports as
   before. No method keeps these participants yet; whether one should, and

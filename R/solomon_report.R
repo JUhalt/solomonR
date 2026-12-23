@@ -572,8 +572,9 @@
     refs = c(p$refs, .missing_pretest_refs(fit), .missing_covariate_refs(fit),
              .report_sensitization_refs(sc, sensitization)),
     cells = .cell_counts(fit$data$treat[used], fit$data$pretested[used]),
-    # The participants left out for a missing covariate (issue #193).
-    left_out = .missing_covariate_sentence(fit)
+    # The participants left out for a missing covariate (issue #193) or a
+    # missing exposure (issue #206).
+    left_out = c(.missing_covariate_sentence(fit), .missing_exposure_sentence(fit))
   )
 }
 
@@ -804,8 +805,9 @@
     cells = .cell_counts(fit$data$condition[used], fit$data$pretested[used], conditions),
     groups = design$groups,
     design_text = design$design_text,
-    # The participants left out for a missing covariate (issue #193).
-    left_out = .missing_covariate_sentence(fit)
+    # The participants left out for a missing covariate (issue #193) or a
+    # missing exposure (issue #206).
+    left_out = c(.missing_covariate_sentence(fit), .missing_exposure_sentence(fit))
   )
 }
 
@@ -2261,8 +2263,13 @@
               sub("^0", "", format(fit$alpha)), side)
     } else {
       row <- r[r$delta == tp, ]
-      sprintf("Its statistical significance at alpha = %s changed at an offset of %s (%s SD), where the estimate was %s, %s.",
-              sub("^0", "", format(fit$alpha)), .apa_num(tp, digits),
+      # Significant at both offsets: the estimate has the opposite sign.
+      change <- if (base$significant && row$significant) {
+        "It was statistically significant at alpha = %s with the opposite sign at an offset of %s (%s SD), where the estimate was %s, %s."
+      } else {
+        "Its statistical significance at alpha = %s changed at an offset of %s (%s SD), where the estimate was %s, %s."
+      }
+      sprintf(change, sub("^0", "", format(fit$alpha)), .apa_num(tp, digits),
               .apa_num(fit$tipping_sd[[side]], 2), .apa_num(row$estimate, digits),
               .apa_p(row$p.value, md))
     })
@@ -2456,7 +2463,8 @@
 #                whose unpretested arms form a static-group comparison;
 #   left_out     optional character: sentences that follow the numbers
 #                analyzed, on participants left out for a missing
-#                covariate (issue #193); NULL for none.
+#                covariate (issue #193) or a missing exposure (issue
+#                #206); NULL for none.
 # The solomon_steyn handler is .report_steyn() in R/solomon_steyn.R; it is
 # called through a wrapper because that file is collated after this one.
 .report_handlers <- list(
