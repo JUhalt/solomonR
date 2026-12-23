@@ -129,10 +129,16 @@
 }
 
 # "every other variable of the model", with those who also lack the pretest
-# (`n`) excepted.
-.every_other_variable <- function(n) {
-  paste0("every other variable of the model",
-         if (n > 0L) sprintf(" (but, for %d of them, the pretest)", n) else "")
+# (`n` of the `k` participants) excepted: "but the pretest" when there is
+# only one participant.
+.every_other_variable <- function(n, k) {
+  paste0("every other variable of the model", if (n == 0L) {
+    ""
+  } else if (k == 1L) {
+    " but the pretest"
+  } else {
+    sprintf(" (but, for %d of them, the pretest)", n)
+  })
 }
 
 # The classed warning, from the counts of .missing_covariate_counts();
@@ -140,7 +146,7 @@
 .warn_missing_covariate <- function(counts, unadjusted = FALSE, lacks_both = 0L) {
   k <- sum(counts$by_group)
   text <- paste0(
-    k, " participant(s) who have a posttest and ", .every_other_variable(lacks_both),
+    k, " participant(s) who have a posttest and ", .every_other_variable(lacks_both, k),
     " are left ",
     "out because a covariate is missing (", .missing_covariate_names(counts$by_covariate),
     "): ", .missing_covariate_groups(counts$by_group), ". ", .missing_covariate_assumes,
@@ -231,7 +237,7 @@
     "because a covariate was missing (%s): %s. %s%s See \"Participants with a missing",
     "covariate\" in ?fit_solomon_glm."
   ), k, if (k == 1L) "" else "s",
-  .every_other_variable(.n_lacks_both(x$missing_pretest_covariate_rows, x$missing_pretest)),
+  .every_other_variable(.n_lacks_both(x$missing_pretest_covariate_rows, x$missing_pretest), k),
   if (k == 1L) "was" else "were", .missing_covariate_names(x$missing_covariates),
   .missing_covariate_groups(x$n_missing_covariate), .missing_covariate_assumes,
   .missing_covariate_unadjusted(.unadjusted_primary(x))),

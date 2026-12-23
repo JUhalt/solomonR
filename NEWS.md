@@ -304,9 +304,13 @@ smaller fixes from the same record, at the end of the list.
 * `?fit_solomon_glm` gains the section "Participants with a missing
   exposure": what leaving them out assumes, and when that can bias the
   contrasts.
+* When the only participant left out for a missing covariate (#193) lacks
+  the pretest as well, under `"indicator"`, the warning and the print now
+  say "every other variable of the model but the pretest", not "(but, for 1
+  of them, the pretest)". The texts on a missing exposure do the same.
 * No estimate, standard error, test, or interval changes. Except for the
-  added sentence under `"indicator"`, a fit without a missing exposure prints
-  and reports as before.
+  added sentence and this wording, both under `"indicator"`, a fit without a
+  missing exposure prints and reports as before.
 
 ## Participants left out for a missing covariate are named (#193)
 

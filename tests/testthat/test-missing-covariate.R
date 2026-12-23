@@ -329,6 +329,29 @@ test_that("a pretested participant lacking both the pretest and a covariate is n
   }
 })
 
+test_that("the texts read well when the only one left out lacks the pretest as well", {
+  # Participants 9 and 12 lack the pretest only, 5 the pretest and the
+  # covariate, and then 6 too.
+  said <- function(rows) {
+    d <- mc_data()
+    d$y_pre <- mc_na(d$y_pre, c(9, 12, rows))
+    d$z <- mc_na(d$z, rows)
+    r <- mc_capture(mc_fit(d, covariates = "z", missing_pretest = "indicator"))
+    list(warning = r$messages[r$classes == mc_class], print = gsub("\\s+", " ", paste(
+      trimws(utils::capture.output(print(r$value))), collapse = " ")))
+  }
+  one <- said(5)
+  expect_match(one$warning, paste(
+    "^1 participant\\(s\\) who have a posttest and every other variable of the model but the",
+    "pretest are left out because a covariate is missing \\(z\\): 1 in the"))
+  expect_match(one$print, paste(
+    "1 participant who had a posttest and every other variable of the model but the pretest was",
+    "left out because a covariate was missing (z): 1 in the"), fixed = TRUE)
+  two <- said(5:6)
+  expect_match(two$warning, "of the model (but, for 2 of them, the pretest) are left out", fixed = TRUE)
+  expect_match(two$print, "of the model (but, for 2 of them, the pretest) were left out", fixed = TRUE)
+})
+
 test_that("no participant left out with a posttest is counted twice, or not at all", {
   # Participant 10 lacks the posttest, the pretest, and the covariate;
   # 9 and 22 lack the pretest only; 20 (pretested) and 70 (unpretested)

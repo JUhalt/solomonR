@@ -509,6 +509,32 @@ test_that("the print, the summary, and the report give the numbers", {
   expect_match(rep$design[3], "^In addition, 1 participant who had a posttest was not analyzed because the exposure was missing: 1 in")
 })
 
+test_that("the texts read well when only one participant is left out for the exposure", {
+  # 5 lacks the exposure, and the pretest, a covariate, or both.
+  other <- list(c(pretest = "the pretest"), c(covariate = "a covariate"),
+                c(pretest = "the pretest", covariate = "a covariate"))
+  for (what in other) {
+    d <- me_data()
+    d$days <- me_na(d$days, 5)
+    if ("pretest" %in% names(what)) d$y_pre <- me_na(d$y_pre, 5)
+    if ("covariate" %in% names(what)) d$z <- me_na(d$z, 5)
+    words <- paste(what, collapse = " and ")
+    r <- me_capture(me_fit(d, covariates = "z", missing_pretest = "indicator"))
+    expect_identical(names(r$value$missing_exposure_also), names(what))
+    expect_match(r$messages[[me_class]], sprintf(paste(
+      "^1 participant\\(s\\) who have a posttest and every other variable of the model but %s are",
+      "left out because the exposure is missing: 1 in the"), words))
+    for (out in list(me_print(r$value), me_print(summary(r$value)))) {
+      expect_match(out, sprintf(paste(
+        "1 participant who had a posttest and every other variable of the model but %s was left",
+        "out because the exposure was missing: 1 in the"), words), fixed = TRUE)
+    }
+    expect_match(me_design(r$value), sprintf(paste(
+      "In addition, 1 participant who had a posttest was not analyzed because the exposure was",
+      "missing, and %s as well: 1 in the pretested treatment group. Leaving"), words), fixed = TRUE)
+  }
+})
+
 test_that("those the pretest and the exposure keep out are in the counts of missing pretests", {
   # 9 lacks the pretest only, 5 and 40 the pretest and the exposure, and 41
   # the pretest and a covariate. 2 lacks the posttest.
