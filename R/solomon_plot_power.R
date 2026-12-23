@@ -396,7 +396,7 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
 # for each estimand from panels that are low already (review 2 of the analysis
 # figures, issue #198), and the crosses show which curves have none.
 .power_caption <- function(method, sims, alpha, allocation, target, planned, series, max_n, hidden) {
-  fill <- function(...) .fill_figure_text(c(...), .figure_caption_size, split = TRUE)
+  fill <- function(...) .fill_figure_text(c(...), .figure_caption_size)
   basis <- if (method == "analytic") {
     "Normal-theory power;"
   } else {
@@ -434,8 +434,8 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
           }, goal)),
           if (length(why)) fill(sprintf("No cross: %s.", paste(why, collapse = ", or "))),
           if (nrow(above)) {
-            fill(sprintf("Such a curve can reach %s at sizes below the normal-theory design, where the search starts.",
-                         goal))
+            fill(sprintf("Such a curve can reach %s at sizes below the normal-theory design,", goal),
+                 "where the search starts.")
           }
         )
       } else {
