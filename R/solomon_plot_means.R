@@ -168,14 +168,13 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
                                show_individuals = TRUE) {
   fun <- "plot_solomon_means()"
   outcome <- .outcome_name(substitute(y_post), data)
-  taken <- names(which(c(treat = !missing(treat), pretested = !missing(pretested),
-                         control = !is.null(control), cluster = !missing(cluster),
-                         id = !missing(id), data = !is.null(data))))
   .solomon_data_args(
     data, c("y_post", "treat", "pretested", "cluster", "id"),
     environment(), parent.frame()
   )
-  fit <- .figure_fit(y_post, fit, fun, taken)
+  fit <- .figure_fit(y_post, fit, fun, .given_args(
+    c("treat", "pretested", "control", "cluster", "id", "data"), environment()
+  ))
   if (!is.null(fit)) {
     people <- .fit_participants(fit)
     if (missing(conf_level) && !is.null(fit$conf_level)) conf_level <- fit$conf_level
@@ -244,14 +243,11 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
   p <- ggplot2::ggplot(agg, ggplot2::aes(x = arm, y = mean))
   if (!is.null(points)) {
     look <- .point_look(max(agg$n_data))
-    point_layer <- function(d, fill) {
-      ggplot2::geom_point(
-        data = d, ggplot2::aes(x = x, y = y, colour = arm, shape = arm, fill = fill),
-        size = look$size, alpha = look$alpha, stroke = look$stroke, inherit.aes = FALSE
-      )
-    }
-    points$fill <- ifelse(points$analyzed, as.character(points$arm), .open_fill(conditions))
-    p <- p + point_layer(points)
+    p <- p + .point_layers(
+      points[points$analyzed, , drop = FALSE], points[!points$analyzed, , drop = FALSE],
+      ggplot2::aes(x = x, y = y, colour = arm, shape = arm),
+      size = look$size, alpha = look$alpha, stroke = look$stroke, inherit.aes = FALSE
+    )
   }
   p <- p +
     ggplot2::geom_errorbar(ggplot2::aes(ymin = lo, ymax = hi), width = 0.1,
@@ -264,12 +260,11 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
       limits = conditions, labels = function(x) .wrap_labels(x, layout$name_chars)
     ) +
     .figure_y_scale(drawn, drawn[1] - below, binary, low = stacked) +
-    ggplot2::scale_colour_manual(values = .solomon_palette(conditions), guide = "none",
-                                 drop = FALSE) +
-    ggplot2::scale_fill_manual(values = .solomon_fills(conditions), guide = "none",
-                               drop = FALSE) +
-    ggplot2::scale_shape_manual(values = .solomon_shapes(conditions), guide = "none",
-                                drop = FALSE) +
+    ggplot2::scale_colour_manual(values = .solomon_palette(conditions), drop = FALSE) +
+    ggplot2::scale_shape_manual(values = .solomon_shapes(conditions), drop = FALSE) +
+    # Set for the plot, not in the scales, so that a scale added to it brings
+    # no legend: the conditions are named on the axis.
+    ggplot2::guides(colour = "none", shape = "none") +
     ggplot2::labs(
       x = NULL, y = layout$y_title,
       title = if (binary) "Posttest proportions" else "Posttest means",
@@ -430,9 +425,15 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
 
 # Alternative text: every mean with its interval and n, and one sentence on
 # the pattern (row U6; Lundgard & Satyanarayan, 2022). The pattern compares
-# the drawn means and claims no effect.
+# the drawn means and claims no effect. It is made from the means themselves,
+# not from their rounded text.
 .means_alt <- function(people, agg, points, binary, conf_level, outcome) {
-  value <- if (binary) .prop else .num
+  number <- if (binary) .prop else .num
+  digits <- .estimate_digits(agg$mean, agg$lo, agg$hi)
+  value <- function(x) number(x, digits)
+  between <- function(i, j) {
+    .text_differences(agg$mean[i] - agg$mean[j], c(agg$mean, agg$lo, agg$hi))
+  }
   each <- function(panel) {
     a <- agg[agg$condition == panel, ]
     paste0(panel, " groups: ",
@@ -442,10 +443,9 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
   }
   what <- if (binary) "proportion" else "mean"
   pattern <- if (length(people$conditions) == 2L) {
-    d <- agg$mean[c(2, 4)] - agg$mean[c(1, 3)]
+    d <- between(c(2, 4), c(1, 3))
     one <- function(x) {
-      if (identical(value(abs(x)), value(0))) "equal to" else
-        paste(value(abs(x)), if (x > 0) "above" else "below")
+      if (x == 0) "equal to" else paste(.text_size(x, number), if (x > 0) "above" else "below")
     }
     sprintf("The %s %s is %s the %s %s with a pretest and %s it without one.",
             people$conditions[2], what, one(d[1]), people$conditions[1], what, one(d[2]))
@@ -453,8 +453,9 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
     top <- which.max(agg$mean)
     low <- which.min(agg$mean)
     name <- function(i) paste(tolower(agg$condition[i]), agg$arm[i])
-    sprintf("The highest %s is that of %s (%s), and the lowest that of %s (%s).",
-            what, name(top), value(agg$mean[top]), name(low), value(agg$mean[low]))
+    if (between(top, low) == 0) sprintf("All the %ss are equal.", what) else
+      sprintf("The highest %s is that of %s (%s), and the lowest that of %s (%s).",
+              what, name(top), value(agg$mean[top]), name(low), value(agg$mean[low]))
   }
   paste0(
     "Posttest ", what, "s", if (!is.null(outcome)) paste0(" of ", outcome),

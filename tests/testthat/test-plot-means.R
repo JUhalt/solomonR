@@ -35,11 +35,6 @@ means_clusters <- function() {
 layers_of <- function(p, geom) {
   Filter(function(l) inherits(l$geom, geom), p$layers)
 }
-# The points of the participants: the point layer that maps `fill`.
-participants_of <- function(p) {
-  found <- Filter(function(l) "fill" %in% names(l$mapping), layers_of(p, "GeomPoint"))
-  if (length(found)) found[[1]]$data
-}
 one_line <- function(text) gsub("\\s+", " ", text)
 
 
@@ -66,19 +61,17 @@ test_that("a fit gives the means of the participants it analyzed (row N1)", {
                      as.integer(.report_handlers$solomon_glm(fit, 2L, FALSE)$cells))
 
     # A participant with a posttest whom the model left out is an open point.
-    points <- participants_of(p)
+    points <- drawn_points(p)
     expect_identical(nrow(points), sum(!is.na(d$y_post)))
     expect_identical(sum(!points$analyzed), sum(!is.na(d$y_post) & !used))
-    expect_identical(points$fill == "open", !points$analyzed)
-    drawn <- ggplot2::ggplot_build(p)$data[[1]]
-    expect_identical(drawn$fill == "white", !points$analyzed)
+    expect_identical(points$fill, ifelse(points$analyzed, points$colour, "white"))
     expect_match(one_line(p$labels$caption), paste(
       "^Points: participants with a posttest \\(filled: analyzed; open: not analyzed\\).",
       "Diamonds: means of the filled points."
     ))
     # Filled points average to the drawn mean.
-    expect_equal(as.numeric(tapply(drawn$y[points$analyzed],
-                                   paste(drawn$PANEL, points$arm)[points$analyzed], mean)),
+    filled <- points[points$fill != "white", ]
+    expect_equal(as.numeric(tapply(filled$drawn_y, paste(filled$drawn_panel, filled$arm), mean)),
                  s$mean)
 
     # The caption counts who was left out, by reason.
@@ -145,7 +138,7 @@ test_that("the participants are drawn by default, by a fixed spread (row N2)", {
 
   expect_true(formals(plot_solomon_means)$show_individuals)
   p <- means_plot()
-  points <- participants_of(p)
+  points <- drawn_points(p)
   expect_identical(nrow(points), nrow(solomon_example))
   # Each at its own score, beside the mean of its own condition: the mean is
   # on the tick, and the points are to the left of its interval.
@@ -161,7 +154,7 @@ test_that("the participants are drawn by default, by a fixed spread (row N2)", {
   # The same figure each time, and no random number drawn.
   withr::local_seed(1980322)
   before <- .Random.seed
-  expect_identical(participants_of(means_plot()), points)
+  expect_identical(drawn_points(means_plot()), points)
   expect_identical(.Random.seed, before)
 
   # The n under each group, and "n analyzed of n" with missing posttests.
@@ -174,7 +167,7 @@ test_that("the participants are drawn by default, by a fixed spread (row N2)", {
 
   # The former figure: the means and intervals alone, the same numbers.
   alone <- means_plot(show_individuals = FALSE)
-  expect_null(participants_of(alone))
+  expect_null(drawn_points(alone))
   expect_equal(alone$data, p$data)
   expect_identical(alone$labels$y, "Posttest mean")
   expect_identical(p$labels$y, "Posttest score")
@@ -270,7 +263,7 @@ test_that("a group without an interval is named with the true reason (row N4)", 
   expect_true(all((s$hi - s$lo)[-1] > 0.1))
   expect_match(one_line(p$labels$caption),
                "No interval: pretested Control (cluster means all equal).", fixed = TRUE)
-  expect_match(ggplot2::get_alt_text(p), "Control .50 (no interval), n = 20", fixed = TRUE)
+  expect_match(ggplot2::get_alt_text(p), "Control .500 (no interval), n = 20", fixed = TRUE)
   fit <- suppressWarnings(fit_solomon_glm(pass, treat, pretested, family = stats::binomial(),
                                           robust = "CR2", cluster = class, data = d))
   expect_equal(plot_solomon_means(fit)$data[c("lo", "hi", "no_interval")],
@@ -337,27 +330,22 @@ test_that("empty groups and long data are refused (row N4)", {
 
 test_that("an open point is open whatever the conditions are called (rows N1 and C2)", {
 
-  # "open" was also the fill value of the points left out of a mean, so with a
-  # condition of that name they were filled, and the caption said open.
+  # With a condition called "open", the points left out of a mean were once
+  # filled, and the caption said open.
   d <- solomon_example
   d$arm <- ifelse(d$treat == 1, "open", "closed")
   d$y_pre[1:4] <- NA
-  fills <- function(p) {
-    k <- which(vapply(p$layers, function(l) "fill" %in% names(l$mapping), NA))
-    ggplot2::layer_data(p, k)$fill
-  }
   for (names in list(c("closed", "open"), c("open", "closed"))) {
     fit <- suppressWarnings(fit_solomon_glm(y_post, arm, pretested, y_pre, control = names[1],
                                             data = d))
-    p <- plot_solomon_means(fit)
-    expect_identical(sum(fills(p) == "white"), 4L)
-    expect_identical(fills(p) == "white", !participants_of(p)$analyzed)
-    p <- plot_solomon_change(fit)
-    expect_identical(sum(fills(p) == "white"), 4L)
+    points <- drawn_points(plot_solomon_means(fit))
+    expect_identical(sum(points$fill == "white"), 4L)
+    expect_identical(points$fill == "white", !points$analyzed)
+    expect_identical(sum(drawn_points(plot_solomon_change(fit))$fill == "white"), 4L)
     # The means alone: an open point for each unpretested group, both.
-    p <- plot_solomon_change(fit, show_individuals = FALSE)
-    expect_identical(fills(p) == "white", p$data$design == "unpretested")
-    expect_identical(sum(fills(p) == "white"), 2L)
+    points <- drawn_points(plot_solomon_change(fit, show_individuals = FALSE))
+    expect_identical(points$fill == "white", points$design == "unpretested")
+    expect_identical(sum(points$fill == "white"), 2L)
   }
 })
 
@@ -473,9 +461,11 @@ test_that("the numbers of the axes have minus signs (row U7)", {
 test_that("each condition has its colour and shape (row U2)", {
 
   look <- function(p) {
-    b <- ggplot2::ggplot_build(p)$data[[1]]
-    arm <- as.character(participants_of(p)$arm)
-    unique(data.frame(arm = arm, colour = b$colour, shape = b$shape))
+    points <- drawn_points(p)
+    points$arm <- as.character(points$arm)
+    out <- unique(points[c("arm", "colour", "shape")])
+    rownames(out) <- NULL
+    out
   }
   six <- look(plot_solomon_means(post_behavior, condition, pretested, control = "Control",
                                  data = mai2020))
@@ -487,9 +477,68 @@ test_that("each condition has its colour and shape (row U2)", {
   withr::local_options(ggplot2.discrete.colour = c("#000000", "#E69F00", "#56B4E9"))
   expect_identical(look(plot_solomon_means(post_behavior, condition, pretested,
                                            control = "Control", data = mai2020)), six)
-  # A scale added to the plot does.
-  p <- suppressMessages(means_plot() + ggplot2::scale_colour_manual(values = c("red", "blue")))
-  expect_setequal(ggplot2::ggplot_build(p)$data[[1]]$colour, c("red", "blue"))
+})
+
+
+test_that("a colour scale added to a figure changes its points whole (row U2)", {
+
+  # The scale changed the outline alone: blue points with a black edge, open
+  # keys, and, in the means figure, a legend with the title "arm".
+  d <- means_gaps()
+  d$group <- ifelse(d$treat == 1, "Program", "Waitlist")
+  fit <- suppressWarnings(fit_solomon_glm(y_post, group, pretested, y_pre, control = "Waitlist",
+                                          data = d))
+  own <- c(Waitlist = "#000000", Program = "#FF0000")
+  # The legends as the figure has them: none, or one of filled points.
+  figures <- list(
+    list(plot_solomon_means(fit), 0L), list(plot_solomon_change(fit), 0L),
+    list(plot_solomon_change(fit, show_individuals = FALSE), 1L)
+  )
+  local_figure_device(7, 4.5)
+  for (figure in figures) {
+    for (added in list(NULL, ggplot2::scale_colour_manual(values = own))) {
+      p <- suppressMessages(figure[[1]] + added)
+      colours <- if (is.null(added)) .solomon_palette(names(own)) else own
+      points <- drawn_points(p)
+      condition <- as.character(if (is.null(points$arm)) points$condition else points$arm)
+      expect_identical(points$colour, unname(colours[condition]))
+      open <- points$fill == "white"
+      expect_true(any(open) && !all(open))
+      expect_identical(points$fill[!open], points$colour[!open])
+      # The same points are open.
+      expect_identical(open, drawn_points(figure[[1]])$fill == "white")
+      legends <- legend_points(p)
+      expect_length(legends, figure[[2]])
+      for (keys in legends) {
+        expect_identical(keys$colour, unname(colours))
+        expect_identical(keys$fill, keys$colour)
+        expect_equal(keys$shape, c(21, 24))
+      }
+    }
+  }
+  # The legend keeps its rows: three conditions in each.
+  many <- withr::with_seed(1980302, {
+    expand.grid(i = 1:4, arm = c("Waitlist", "Role play", "Leaflet", "Goal setting"),
+                pretested = 1:0, stringsAsFactors = FALSE) |>
+      transform(y = stats::rnorm(32, 50, 10), x = stats::rnorm(32, 50, 10))
+  })
+  many$x[many$pretested == 0] <- NA
+  p <- plot_solomon_change(y, arm, pretested, x, control = "Waitlist", data = many,
+                           show_individuals = FALSE)
+  added <- suppressMessages(p + ggplot2::scale_colour_manual(values = c("red", "blue", "tan", "grey")))
+  expect_length(legend_points(added), 1L)
+  expect_equal(legend_room(added, c(7, 4.5)), legend_room(p, c(7, 4.5)))
+  # Names on several lines: one legend with the labels of the figure's own, as
+  # the help page says.
+  many$arm[many$arm == "Role play"] <- "Role play with a trained partner"
+  p <- plot_solomon_change(y, arm, pretested, x, control = "Waitlist", data = many,
+                           show_individuals = FALSE)
+  labels <- ggplot2::get_guide_data(p, "colour")$.label
+  expect_true(any(grepl("\n", labels, fixed = TRUE)))
+  added <- suppressMessages(p + ggplot2::scale_colour_manual(
+    values = c("red", "blue", "tan", "grey"), labels = labels
+  ))
+  expect_length(legend_points(added), 1L)
 })
 
 
@@ -503,7 +552,8 @@ test_that("the alternative text gives every estimate (row U6)", {
   for (p in figures) {
     alt <- ggplot2::get_alt_text(p)
     s <- p$data
-    number <- if (max(s$mean) < 1) function(x) sub("^0", "", sprintf("%.2f", x)) else
+    # Three decimals for proportions of .1 to .9: three significant digits.
+    number <- if (max(s$mean) < 1) function(x) sub("^0", "", sprintf("%.3f", x)) else
       function(x) sprintf("%.2f", x)
     for (i in seq_len(nrow(s))) {
       expect_match(alt, sprintf("%s %s [%s, %s], n = %d", s$arm[i], number(s$mean[i]),
@@ -523,6 +573,75 @@ test_that("the alternative text gives every estimate (row U6)", {
   expect_match(ggplot2::get_alt_text(figures[[3]]),
                "The highest mean is that of pretested GS (3.17), and the lowest that of pretested RP (2.93).",
                fixed = TRUE)
+})
+
+
+test_that("the alternative text calls means equal only when they are (row U6)", {
+
+  # Scores whose groups have the means `m`: the pretested control and
+  # treatment, then the unpretested ones.
+  with_means <- function(m, sd = 1) {
+    d <- solomon_example
+    cell <- ifelse(d$pretested == 1, 1, 3) + d$treat
+    d$y_post <- sd * (d$y_post - stats::ave(d$y_post, cell)) + m[cell]
+    d
+  }
+  means_text <- function(d) ggplot2::get_alt_text(means_plot(d))
+  change_text <- function(d) {
+    ggplot2::get_alt_text(plot_solomon_change(y_post, treat, pretested, y_pre, data = d))
+  }
+
+  # Such means were "0.75" and "0.76", and "equal".
+  alt <- means_text(with_means(c(.7546, .7584, .75, .75), 0.001))
+  expect_match(alt, "Control 0.755 [0.751, 0.758], n = 30; Treatment 0.758 [0.754, 0.763], n = 30",
+               fixed = TRUE)
+  expect_match(alt, paste("The Treatment mean is 0.00380 above the Control mean with a pretest",
+                          "and equal to it without one."), fixed = TRUE)
+  # Scores in thousandths, whose means were all "0.01".
+  alt <- means_text(with_means(c(.0054, .0056, .0051, .0055), 1e-4))
+  expect_match(alt, "Control 0.00540 [", fixed = TRUE)
+  expect_match(alt, "is 0.000200 above the Control mean with a pretest and 0.000400 above it",
+               fixed = TRUE)
+  # Means that two decimals do not tell apart.
+  alt <- means_text(with_means(c(50.121, 50.123, 50.124, 50.121)))
+  expect_match(alt, "Control 50.121 [", fixed = TRUE)
+  expect_match(alt, "is 0.00200 above the Control mean with a pretest and 0.00300 below it",
+               fixed = TRUE)
+  # Equal means whose sums differ by rounding error.
+  d <- solomon_example
+  d$y_post <- ifelse(d$treat == 1, 0.1 + 0.2, 0.3) + rep(c(-0.01, 0.01), 60)
+  group_means <- means_plot(d)$data$mean
+  expect_true(all(group_means[c(2, 4)] != group_means[c(1, 3)]))
+  expect_match(means_text(d), "is equal to the Control mean with a pretest and equal to it without",
+               fixed = TRUE)
+  # Proportions: 200 of 1000 and 202 of 1000 were both .20.
+  many <- expand.grid(i = 1:1000, treat = 0:1, pretested = 1:0)
+  many$pass <- as.integer(many$i <= ifelse(many$treat == 1 & many$pretested == 1, 202, 200))
+  expect_match(ggplot2::get_alt_text(plot_solomon_means(pass, treat, pretested, data = many)),
+               "is .00200 above the Control proportion with a pretest and equal to it without one.",
+               fixed = TRUE)
+
+  # Several treatments: the highest and the lowest are told apart, or equal.
+  six <- expand.grid(i = 1:4, arm = c("Control", "A", "B"), pretested = 1:0,
+                     stringsAsFactors = FALSE)
+  six$y <- 50 + c(-1, 1, -2, 2) + ifelse(six$arm == "A" & six$pretested == 1, 0.002, 0)
+  text <- function(d) {
+    ggplot2::get_alt_text(plot_solomon_means(y, arm, pretested, control = "Control", data = d))
+  }
+  expect_match(text(six), "of pretested A (50.002), and the lowest that of pretested Control (50.000).",
+               fixed = TRUE)
+  six$y <- 50 + c(-1, 1, -2, 2)
+  expect_match(text(six), "All the means are equal.", fixed = TRUE)
+
+  # The change: it was "rises by 0.00".
+  d <- with_means(c(50, 50, 50, 50))
+  d$y_pre <- ifelse(d$pretested == 1, d$y_post - ifelse(d$treat == 1, 0.0049, 0), NA)
+  expect_match(change_text(d), paste("rises by 0.00490 in the pretested treatment group and does",
+                                     "not change in the pretested control group."), fixed = TRUE)
+  expect_match(change_text(d), "Pretested treatment: pretest 49.995 [", fixed = TRUE)
+  # The group's line of the design figure, which its text repeats.
+  p <- plot_solomon_design(y_post, treat, pretested, data = with_means(rep(.0054, 4), 1e-4))
+  expect_match(ggplot2::get_alt_text(p), "n = 30; posttest mean 0.00540.", fixed = TRUE)
 })
 
 
@@ -559,7 +678,7 @@ test_that("the figures of posttest means have room for their text at 7 inches (r
   text <- layers_of(p, "GeomText")
   expect_length(text, 1L)
   label_y <- ggplot2::layer_data(p, which(vapply(p$layers, identical, NA, text[[1]])))$y
-  expect_true(all(label_y < min(p$data$lo, participants_of(p)$y)))
+  expect_true(all(label_y < min(p$data$lo, drawn_points(p)$y)))
   # The title and the subtitle start at the left edge of the figure.
   for (q in list(p, means_plot(show_individuals = FALSE))) {
     expect_identical(q$theme$plot.title.position, "plot")

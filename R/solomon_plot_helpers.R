@@ -372,10 +372,22 @@
 
 # ---- What a figure is given ----------------------------------------------------
 
+# The names, of the arguments `args` of a figure whose frame is `frame`, that
+# were given. NULL is the default of each, so an argument that is NULL was
+# not given: a wrapper can pass its own NULL defaults on. An expression that
+# fails, such as the name of a column without `data`, was given.
+.given_args <- function(args, frame) {
+  given <- vapply(args, function(a) {
+    tryCatch(!is.null(get(a, envir = frame, inherits = FALSE)), error = function(e) TRUE)
+  }, NA)
+  args[given]
+}
+
 # The fit a figure is given, as `fit` or by position as its first argument,
-# or NULL for data. `taken` names the other arguments that were given and
-# that a fit already holds. An object of another class given by position, such
-# as an lm() fit, is refused as one given as `fit` is.
+# or NULL for data. `taken` names the other arguments that were given
+# (.given_args()) and that a fit already holds; it is evaluated only when
+# there is a fit. An object of another class given by position, such as an
+# lm() fit, is refused as one given as `fit` is.
 .figure_fit <- function(y_post, fit, fun, taken = character()) {
   is_result <- function(x) {
     is.object(x) && !is.data.frame(x) && (is.list(x) || (isS4(x) && !is.numeric(x)))
@@ -687,16 +699,21 @@
   stats::setNames(rep_len(c(21L, 24L, 22L, 23L, 25L), length(conditions)), conditions)
 }
 
-# The fills of the points, for a manual scale: the colour of each condition,
-# named by it, and white for a point that is not in a mean, whose fill value
-# is .open_fill(). The value is "open", or "open.1" where a condition is
-# called "open": the name would otherwise stand twice in the scale, and the
-# open points would take the colour of that condition.
-.solomon_fills <- function(conditions) {
-  c(.solomon_palette(conditions), stats::setNames("white", .open_fill(conditions)))
-}
-.open_fill <- function(conditions) {
-  utils::tail(make.unique(c(as.character(conditions), "open")), 1L)
+# The points of the rows `filled`, filled with their own colour, and, above
+# them, those of the rows `open`, white inside. The fill is taken from the
+# colour after the scales, so a colour scale added to the plot changes both,
+# and an open point stays open whatever the conditions are called. `mapping`
+# has the colour and the shape, or inherits them. The keys of a legend are
+# those of the filled points.
+.point_layers <- function(filled, open, mapping, ...) {
+  own <- mapping
+  own$fill <- ggplot2::aes(fill = ggplot2::after_scale(colour))$fill
+  list(
+    ggplot2::geom_point(data = filled, own, ...),
+    if (nrow(open)) {
+      ggplot2::geom_point(data = open, mapping, ..., fill = "white", show.legend = FALSE)
+    }
+  )
 }
 
 # Offsets that spread points of the scores `y` over plus and minus `width`,
@@ -879,6 +896,35 @@
 
 # Point size of the subtitle that says what the intervals are.
 .figure_note_size <- 10.5
+
+# The decimals of the numbers `x` in alternative text: enough for three
+# significant digits of the largest one, and at least two. Two alone would
+# give every mean below .005 as 0.00.
+.text_digits <- function(x, significant = 3L) {
+  largest <- max(abs(x[is.finite(x)]), 0)
+  if (largest == 0) return(2L)
+  max(2L, as.integer(significant - 1L - floor(log10(largest))))
+}
+
+# The differences `d` between means, with those that are only rounding error
+# set to 0, so that a text calls two means equal when they are, and only then.
+# `x` holds the means and their limits.
+.text_differences <- function(d, x) {
+  ifelse(abs(d) <= 1e-12 * max(abs(x), na.rm = TRUE), 0, d)
+}
+
+# The decimals of the means `mean` and their limits: those of .text_digits(),
+# or as many as tell the highest mean from the lowest.
+.estimate_digits <- function(mean, lo, hi) {
+  x <- c(mean, lo, hi)
+  max(.text_digits(x), .text_digits(.text_differences(diff(range(mean)), x), 1L))
+}
+
+# The size of each difference, with decimals of its own, so that none that is
+# not 0 is given as 0.00. `format` is .num() or .prop().
+.text_size <- function(d, format) {
+  vapply(abs(d), function(x) format(x, .text_digits(x)), "")
+}
 
 # "54.50 [50.90, 58.10]" for alternative text.
 .estimate_text <- function(mean, lo, hi, format = .num) {

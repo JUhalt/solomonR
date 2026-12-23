@@ -462,15 +462,22 @@ test_that("each condition has its own colour and shape, the control first (row U
 })
 
 
-test_that("the fill of an open point is no condition's name (rows N1 and C2)", {
+test_that("the decimals of an alternative text follow its numbers (row U6)", {
 
-  expect_identical(.open_fill(c("Control", "Treatment")), "open")
-  for (conditions in list(c("Control", "A"), c("open", "closed"), c("open.1", "open", "A"))) {
-    fills <- .solomon_fills(conditions)
-    expect_identical(anyDuplicated(names(fills)), 0L)
-    expect_identical(fills[conditions], .solomon_palette(conditions))
-    expect_identical(fills[[.open_fill(conditions)]], "white")
-  }
+  # Three significant digits of the largest number, and at least two decimals.
+  expect_identical(.text_digits(c(54.5, 0.001)), 2L)
+  expect_identical(.text_digits(c(0.7545, NA)), 3L)
+  expect_identical(.text_digits(-0.00545), 5L)
+  expect_identical(.text_digits(c(0, NA)), 2L)
+  # As many as tell the highest mean from the lowest.
+  expect_identical(.estimate_digits(c(50, 51), c(45, 46), c(55, 56)), 2L)
+  expect_identical(.estimate_digits(c(50.121, 50.123), c(45, NA), c(55, NA)), 3L)
+  expect_identical(.estimate_digits(c(0.3, 0.1 + 0.2), NA, NA), 3L)
+  expect_identical(.text_differences(c(0.1 + 0.2 - 0.3, 1e-6), 0.3), c(0, 1e-6))
+  minus <- intToUtf8(0x2212)
+  expect_identical(.text_size(c(1.728, -0.0039, 0), .num), c("1.73", "0.00390", "0.00"))
+  expect_identical(.text_size(-0.2, .prop), ".200")
+  expect_false(any(grepl(minus, .text_size(-5, .num))))
 })
 
 

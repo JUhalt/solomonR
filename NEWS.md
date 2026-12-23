@@ -22,7 +22,10 @@ in the figures do, as the next section says.
   shape of its own. The colors are set by condition, so those of
   `plot_solomon_change()` no longer follow
   `options(ggplot2.discrete.colour)`; a color scale added to the plot
-  still changes them.
+  still changes them, the outline and the fill of the points alike. With
+  `show_individuals = FALSE` and condition names long enough to stand on
+  several lines of the legend, such a scale needs the same `labels`, or the
+  shapes get a legend of their own.
 
 ## Clearer figures of the data (#198)
 
@@ -84,8 +87,9 @@ of the figures record.
   that fit, and titles write "10-group" for ten groups or more.
 * **Alternative text.** The figures carry alternative text made from their
   numbers, with every mean and interval, which
-  `fig.alt = ggplot2::get_alt_text(p)` gives to a document. The vignettes
-  use it.
+  `fig.alt = ggplot2::get_alt_text(p)` gives to a document. The numbers
+  have at least two decimals, and more where the scores are small or the
+  means close together. The vignettes use it.
 * **Refusals.** `plot_solomon_means()` stops when a group has nobody in its
   mean, with the reason, such as no posttest or no cluster ID (class
   `solomonR_empty_group_error`); before, it left the group's place empty
@@ -95,6 +99,11 @@ of the figures record.
   (`solomonR_long_data_error`), and results that do not hold the
   participants, such as fits from summary statistics or `fit_solomon_mmrm()`
   (`solomonR_figure_fit_error`), with the reason.
+* **A fit, or the data.** `plot_solomon_design()` stops when a fit is given
+  together with `y_post`, `treat`, `pretested`, or `data`, as it did before
+  for `control`; the other two figures do the same. Before, it drew the fit
+  and ignored them without a word. An argument that is `NULL` counts as not
+  given.
 * New arguments come after the existing ones, so calls by position work as
   before: `fit`, `cluster`, `id`, and `show_individuals` in
   `plot_solomon_means()`; `fit` and `id` in `plot_solomon_change()`; and

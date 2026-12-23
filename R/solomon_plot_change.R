@@ -45,7 +45,11 @@
 #' With `show_individuals = FALSE` the figure shows the means alone, on one
 #' pair of axes, as it was drawn by default before solomonR 0.9.0: color and
 #' shape mark the condition, and an open point an unpretested group. The
-#' caption gives the n of the means and says whose scores they leave out.
+#' caption gives the n of the means and says whose scores they leave out. The
+#' legend sets long names on several lines. A color scale added to such a
+#' figure `p` needs the same `labels`, which are
+#' `ggplot2::get_guide_data(p, "colour")$.label`; otherwise the shapes get a
+#' legend of their own.
 #'
 #' Both occasions share one scale. When one of them is scored 0/1 and the
 #' other is not, as for a pretest score and a posttest passed or failed, the
@@ -185,14 +189,13 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
                                 conf_level = 0.95, control = NULL, data = NULL,
                                 fit = NULL, id = NULL) {
   fun <- "plot_solomon_change()"
-  taken <- names(which(c(treat = !missing(treat), pretested = !missing(pretested),
-                         y_pre = !missing(y_pre), control = !is.null(control),
-                         id = !missing(id), data = !is.null(data))))
   .solomon_data_args(
     data, c("y_post", "treat", "pretested", "y_pre", "id"),
     environment(), parent.frame()
   )
-  fit <- .figure_fit(y_post, fit, fun, taken)
+  fit <- .figure_fit(y_post, fit, fun, .given_args(
+    c("treat", "pretested", "y_pre", "control", "id", "data"), environment()
+  ))
   if (!is.null(fit)) {
     people <- .fit_participants(fit)
     if (is.null(people$rows$y_pre)) {
@@ -346,8 +349,6 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
     scores$x[k] <- scores$x[k] + .spread(seq_len(sum(k)), 0.14)
   }
   observed <- scores[seen, , drop = FALSE]
-  observed$fill <- ifelse(observed$used, as.character(observed$condition),
-                          .open_fill(conditions))
   both <- observed$person %in% observed$person[duplicated(observed$person)]
   lines <- observed[both, , drop = FALSE]
   absent <- scores[!seen, , drop = FALSE]
@@ -417,9 +418,9 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
       data = lines, ggplot2::aes(x = x, y = score, group = person, colour = condition),
       alpha = max(0.12, look$alpha * 0.4), linewidth = 0.3, inherit.aes = FALSE
     ) +
-    ggplot2::geom_point(
-      data = observed,
-      ggplot2::aes(x = x, y = score, colour = condition, shape = condition, fill = fill),
+    .point_layers(
+      observed[observed$used, , drop = FALSE], observed[!observed$used, , drop = FALSE],
+      ggplot2::aes(x = x, y = score, colour = condition, shape = condition),
       size = look$size, alpha = look$alpha, stroke = look$stroke, inherit.aes = FALSE
     )
   if (nrow(absent)) {
@@ -453,11 +454,10 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
     # In a figure lower than the help page asks for, the n labels can reach
     # just below their panel; they are not cut there.
     ggplot2::coord_cartesian(clip = "off", default = TRUE) +
-    ggplot2::scale_colour_manual(values = colours, guide = "none", drop = FALSE) +
-    ggplot2::scale_fill_manual(values = .solomon_fills(conditions), guide = "none",
-                               drop = FALSE) +
-    ggplot2::scale_shape_manual(values = .solomon_shapes(conditions), guide = "none",
-                                drop = FALSE) +
+    ggplot2::scale_colour_manual(values = colours, drop = FALSE) +
+    ggplot2::scale_shape_manual(values = .solomon_shapes(conditions), drop = FALSE) +
+    # For the plot, so that a scale added to it brings no legend.
+    ggplot2::guides(colour = "none", shape = "none") +
     .figure_theme() +
     ggplot2::theme(panel.grid.major.x = ggplot2::element_blank(),
                    panel.grid.minor = ggplot2::element_blank(),
@@ -492,9 +492,13 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
 # has no line.
 .change_overlay <- function(people, summaries) {
   conditions <- people$conditions
-  colours <- .solomon_palette(conditions)
-  summaries$fill <- ifelse(summaries$design == "pretested", as.character(summaries$condition),
-                           .open_fill(conditions))
+  # Both layers of points get every group, those of the other layer without a
+  # mean, so that they are dodged as the lines are.
+  means_of <- function(design) {
+    s <- summaries
+    s$mean[s$design != design] <- NA
+    s
+  }
   dodge <- ggplot2::position_dodge(width = if (length(conditions) > 2L) 0.3 else 0.2)
   # The lines get every group, so that they are dodged as the points are and
   # each line ends at its group's points; a group drawn at posttest only has
@@ -508,6 +512,7 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
   # set on lines, so that it fits a figure 7 inches wide.
   columns <- min(3L, length(present))
   legend <- .wrap_labels(present, .label_chars(6 / columns - 0.5))
+  keys <- function(...) ggplot2::guide_legend(ncol = columns, byrow = TRUE, ...)
   ggplot2::ggplot(
     summaries, ggplot2::aes(x = time, y = mean, colour = condition, group = group)
   ) +
@@ -515,20 +520,19 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
     ggplot2::geom_errorbar(ggplot2::aes(ymin = lo, ymax = hi),
                            width = if (length(conditions) > 2L) 0.04 else 0.08,
                            position = dodge, na.rm = TRUE) +
-    ggplot2::geom_point(ggplot2::aes(shape = condition, fill = fill), size = 2.8,
-                        position = dodge) +
+    .point_layers(means_of("pretested"), means_of("unpretested"),
+                  ggplot2::aes(shape = condition), size = 2.8, position = dodge,
+                  na.rm = TRUE) +
     ggplot2::scale_x_discrete(limits = levels(summaries$time)) +
     ggplot2::scale_y_continuous(labels = .figure_break_labels) +
-    ggplot2::scale_colour_manual(
-      values = colours, limits = conditions, breaks = present, labels = legend,
-      guide = ggplot2::guide_legend(
-        ncol = columns, byrow = TRUE,
-        override.aes = list(fill = unname(colours[present]), linetype = 0)
-      )
-    ) +
+    ggplot2::scale_colour_manual(values = .solomon_palette(conditions), limits = conditions,
+                                 breaks = present, labels = legend) +
     ggplot2::scale_shape_manual(values = .solomon_shapes(conditions), limits = conditions,
                                 breaks = present, labels = legend) +
-    ggplot2::scale_fill_manual(values = .solomon_fills(conditions), guide = "none") +
+    # For the plot, not in the scales, so that the legend stays as it is when a
+    # colour scale is added: points alone, in the same rows. ggplot2 joins the
+    # colours and the shapes when their labels are the same.
+    ggplot2::guides(colour = keys(override.aes = list(linetype = 0)), shape = keys()) +
     .figure_theme() +
     ggplot2::theme(legend.position = "bottom")
 }
@@ -692,7 +696,9 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
 # Alternative text: every mean with its interval, and one sentence on the
 # direction of change in the pretested groups (row U6).
 .change_alt <- function(people, summaries, level, show_individuals) {
-  value <- if (all(attr(summaries, "binary"))) .prop else .num
+  number <- if (all(attr(summaries, "binary"))) .prop else .num
+  digits <- .estimate_digits(summaries$mean, summaries$lo, summaries$hi)
+  value <- function(x) number(x, digits)
   exposure <- .exposure_note(people$fit)
   n <- .change_group_n(summaries)
   groups <- names(n)
@@ -710,14 +716,17 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
     if (!nrow(at(g, "Pretest"))) return(NA_real_)
     at(g, "Posttest")$mean - at(g, "Pretest")$mean
   }, numeric(1))
-  change <- change[!is.na(change)]
+  change <- .text_differences(change[!is.na(change)],
+                              c(summaries$mean, summaries$lo, summaries$hi))
   pattern <- if (length(change) && .change_scales_differ(summaries)) {
     paste(" The pretest and the posttest are on different scales, as one of them is scored 0/1,",
           "so the figure does not show an amount of change.")
   } else if (length(change)) {
     paste0(" From pretest to posttest, the mean ", .series_and(sprintf(
-      "%s by %s in the %s group", ifelse(change >= 0, "rises", "falls"),
-      value(abs(change)), .uncapitalized(shown[names(change)])
+      "%s in the %s group",
+      ifelse(change == 0, "does not change",
+             paste(ifelse(change > 0, "rises", "falls"), "by", .text_size(change, number))),
+      .uncapitalized(shown[names(change)])
     )), ".", if (.fit_of_counts(people$fit)) {
       paste(" The posttest is a count, so this is an amount of change only if the pretest is a",
             "count of the same kind.")

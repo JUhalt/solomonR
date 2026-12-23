@@ -709,9 +709,9 @@ test_that("change is drawn for 2(k + 1) groups, coloured by condition", {
   expect_equal(mapped(means$mapping$group), "group")
   built <- ggplot2::ggplot_build(means)
   line <- built$data[[which(layer_geoms(means) == "GeomLine")[1]]]
-  points <- built$data[[which(layer_geoms(means) == "GeomPoint")]]
+  points <- drawn_points(means)
   expect_equal(sort(paste(line$group, line$x)),
-               sort(paste(points$group, points$x)[points$group %in% line$group]))
+               sort(paste(points$drawn_group, points$drawn_x)[points$drawn_group %in% line$group]))
 })
 
 
@@ -724,7 +724,7 @@ test_that("one treatment keeps the four-group change figure, 0/1 or labelled", {
     labelled <- plot_solomon_change(y_post, arm, pretested, y_pre, control = "Waitlist", data = d,
                                     show_individuals = show)
     # The same figure and numbers; the condition keeps its own name.
-    numbers <- setdiff(names(coded$data), c("condition", "fill"))
+    numbers <- setdiff(names(coded$data), "condition")
     expect_equal(labelled$data[numbers], coded$data[numbers])
     expect_equal(levels(labelled$data$condition), c("Waitlist", "Program"))
     expect_true(all(c("group", "time", "mean", "lo", "hi", "n", "design") %in% names(coded$data)))

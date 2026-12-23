@@ -98,7 +98,9 @@ assignment is missing belong to no group; the caption gives their number.
 
 With \code{cluster}, or a fit made with \code{cluster}, the label gives the number of
 clusters too, "6 clusters, n = 60", as reports of cluster randomized trials
-should (Campbell et al., 2012). R (clusters) marks a design in which each
+should (Campbell et al., 2012). These are the clusters of all the
+participants in the group, while \code{\link[=plot_solomon_means]{plot_solomon_means()}} counts those with a
+participant in the mean. R (clusters) marks a design in which each
 cluster is in one group only. The function takes this to mean that whole
 clusters were assigned to the groups; the data cannot show it, because
 clusters formed after the participants were assigned, such as therapy

@@ -151,7 +151,9 @@
 #'
 #' With `cluster`, or a fit made with `cluster`, the label gives the number of
 #' clusters too, "6 clusters, n = 60", as reports of cluster randomized trials
-#' should (Campbell et al., 2012). R (clusters) marks a design in which each
+#' should (Campbell et al., 2012). These are the clusters of all the
+#' participants in the group, while [plot_solomon_means()] counts those with a
+#' participant in the mean. R (clusters) marks a design in which each
 #' cluster is in one group only. The function takes this to mean that whole
 #' clusters were assigned to the groups; the data cannot show it, because
 #' clusters formed after the participants were assigned, such as therapy
@@ -275,9 +277,6 @@ plot_solomon_design <- function(y_post = NULL, treat = NULL, pretested = NULL,
                                 data = NULL, x = deprecated(), cluster = NULL,
                                 id = NULL) {
   fun <- "plot_solomon_design()"
-  taken <- names(which(c(treat = !missing(treat), pretested = !missing(pretested),
-                         control = !is.null(control), cluster = !missing(cluster),
-                         id = !missing(id), data = !is.null(data))))
   .solomon_data_args(
     data, c("y_post", "treat", "pretested", "cluster", "id"),
     environment(), parent.frame()
@@ -288,7 +287,9 @@ plot_solomon_design <- function(y_post = NULL, treat = NULL, pretested = NULL,
     y_post <- x
   }
   # A fit passed by position, as plot_solomon_design(fit), arrives as y_post.
-  fit <- .figure_fit(y_post, fit, fun, if (is.null(treatments)) taken)
+  fit <- .figure_fit(y_post, fit, fun, if (is.null(treatments)) .given_args(
+    c("treat", "pretested", "control", "cluster", "id", "data"), environment()
+  ))
   if (!is.null(fit)) y_post <- NULL
 
   if (!is.null(treatments) && (!is.null(fit) || !is.null(y_post))) {
@@ -505,7 +506,8 @@ plot_solomon_design <- function(y_post = NULL, treat = NULL, pretested = NULL,
     paste0(ifelse(of_mean, sprintf("mean of %d: ", counts$n_analyzed),
                   paste0(ifelse(counted, paste0(used, ", "), ""),
                          ifelse(long, "posttest mean ", "mean "))),
-           .num(counts$mean))
+           # Two decimals, or more for means below 1, as in small units.
+           .num(counts$mean, .text_digits(counts$mean)))
   }
   status <- ifelse(counts$n_analyzed < 2L, "few", "ok")
   status[.posttests_observed(counts) < 2L] <- "sparse"

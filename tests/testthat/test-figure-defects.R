@@ -325,10 +325,8 @@ test_that("plot_solomon_change() refuses a table of group means (W7)", {
 # The colour a built figure gives each condition that its participants' points
 # show, by name.
 drawn_colours <- function(p) {
-  k <- which(vapply(p$layers, function(l) "fill" %in% names(l$mapping), NA))[1]
-  drawn <- data.frame(condition = as.character(p$layers[[k]]$data$condition),
-                      colour = ggplot2::layer_data(p, k)$colour)
-  drawn <- unique(drawn)
+  drawn <- drawn_points(p)
+  drawn <- unique(data.frame(condition = as.character(drawn$condition), colour = drawn$colour))
   stats::setNames(drawn$colour, drawn$condition)[unique(sort(drawn$condition))]
 }
 
@@ -366,8 +364,7 @@ test_that("plot_solomon_change() keeps a pretested group with no pretests, in it
   expect_identical(drawn_colours(p), drawn_colours(full)["Treatment"])
   p <- plot_solomon_change(y_post, treat, pretested, y_pre, data = absent,
                            show_individuals = FALSE)
-  k <- which(vapply(p$layers, function(l) inherits(l$geom, "GeomPoint"), NA))
-  expect_identical(unique(ggplot2::layer_data(p, k)$colour), "#D55E00")
+  expect_identical(unique(drawn_points(p)$colour), "#D55E00")
   scale <- ggplot2::ggplot_build(p)$plot$scales$get_scales("colour")
   expect_identical(as.character(scale$get_breaks()), "Treatment")
   # The colours are set by condition, so options(ggplot2.discrete.colour),

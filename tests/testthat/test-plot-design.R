@@ -246,6 +246,30 @@ test_that("each group's n and the n of its mean are given (row D1)", {
 })
 
 
+test_that("designs of eight groups or more give the pretested in the caption (row D1)", {
+
+  # In the first group 3 of 12 have no pretest and 2 others no posttest; in
+  # the last pretested one, the control, 1 has no pretest.
+  d <- withr::with_seed(1980301, {
+    d <- expand.grid(i = 1:12, arm = c("A", "B", "C", "Control"), pretested = 1:0,
+                     stringsAsFactors = FALSE)
+    d$y <- stats::rnorm(nrow(d), 50, 10)
+    d$x <- ifelse(d$pretested == 1, stats::rnorm(nrow(d), 50, 10), NA)
+    d
+  })
+  pretested <- d$pretested == 1
+  d$x[d$arm == "A" & pretested & d$i <= 3] <- NA
+  d$y[d$arm == "A" & pretested & d$i > 10] <- NA
+  d$x[d$arm == "Control" & pretested & d$i == 1] <- NA
+  fit <- suppressWarnings(fit_solomon_glm(y, arm, pretested, x, control = "Control", data = d))
+  p <- plot_solomon_design(fit)
+  expect_identical(unique(p$data$note), "")
+  expect_identical(summary_layer(p)$n_observed[c(1, 4)], c(7L, 11L))
+  expect_match(one_line(p$labels$caption),
+               "With a pretest score: 9 of 12 in Group 1 and 11 of 12 in Group 4.", fixed = TRUE)
+})
+
+
 test_that("the figures of the data show the same counts and means (row U1)", {
 
   d <- mai2020
@@ -303,6 +327,16 @@ test_that("clusters are counted, and R says when they were assigned (row D2)", {
   d$score[1:3] <- NA
   s <- summary_layer(plot_solomon_design(score, treat, pretested, data = d, cluster = class))
   expect_match(s$text[2], "^4 clusters, n = 32\n29 posttests, mean [0-9.]+$")
+
+  # A cluster without a posttest was assigned too, and is counted here;
+  # plot_solomon_means() counts the clusters in the mean.
+  lost <- design_clusters()
+  first <- which(lost$treat == 1 & lost$pretested == 1)
+  lost$score[lost$class == lost$class[first[1]]] <- NA
+  s <- summary_layer(plot_solomon_design(score, treat, pretested, data = lost, cluster = class))
+  expect_match(s$text[1], "^4 clusters, n = 32\n24 posttests, mean ")
+  means <- plot_solomon_means(score, treat, pretested, data = lost, cluster = class)$data
+  expect_identical(means$clusters[means$treat == 1 & means$pretested == 1], 3L)
 
   # A participant with a posttest but no cluster ID is not in the mean, so the
   # n of the mean is not the number of posttests: 27 were called posttests
@@ -451,6 +485,45 @@ test_that("a 0/1 outcome is given as a proportion with its counts (row D3)", {
   text <- summary_layer(p)$text
   expect_match(text[grepl("; ", text)],
                sprintf("proportion %s (%d/%d)", .prop(events / n), events, n), fixed = TRUE)
+})
+
+
+test_that("what a fit holds is refused beside it, and NULL is not given (rows N1, C5, and D3)", {
+
+  d <- solomon_example
+  d$class <- rep(1:12, 10)
+  d$id <- seq_len(nrow(d))
+  fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, data = d)
+  holds <- c(treat = "holds the groups", pretested = "holds the groups",
+             y_pre = "holds the pretest", cluster = "holds the clusters",
+             id = "holds one row for each participant", data = "holds the data",
+             control = "names the control")
+  given <- list(treat = d$treat, pretested = d$pretested, y_pre = d$y_pre, cluster = d$class,
+                id = d$id, data = d, control = "Control")
+  for (draw in list(plot_solomon_design, plot_solomon_means, plot_solomon_change)) {
+    drawn <- draw(fit)$data
+    takes <- intersect(names(holds), names(formals(draw)))
+    expect_gte(length(takes), 6L)
+    for (a in takes) {
+      # By position and as `fit`. NULL is the default, so it is not given:
+      # `treat = NULL` was refused, and so was a wrapper that passes its own
+      # defaults on.
+      for (fitted in list(list(fit), list(fit = fit))) {
+        expect_error(do.call(draw, c(fitted, given[a])),
+                     paste0("The fit already ", holds[[a]], "; leave `", a, "` unset."), fixed = TRUE)
+        expect_equal(do.call(draw, c(fitted, stats::setNames(list(NULL), a)))$data, drawn)
+      }
+    }
+    wrapper <- function(y = NULL, g = NULL, p = NULL, fit = NULL, id = NULL, data = NULL) {
+      draw(y, g, p, fit = fit, id = id, data = data)
+    }
+    expect_equal(wrapper(fit = fit)$data, drawn)
+    # Names of columns, with and without `data`.
+    expect_error(draw(fit, treat, pretested, data = d), "leave `treat` unset", fixed = TRUE)
+    expect_error(draw(fit, no_such_column, pretested), "leave `treat` unset", fixed = TRUE)
+  }
+  # `fit` is the fourth argument of the design figure.
+  expect_equal(plot_solomon_design(NULL, NULL, NULL, fit)$data, plot_solomon_design(fit)$data)
 })
 
 

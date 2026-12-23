@@ -267,6 +267,53 @@ design_summary_spacing <- function(p, size) {
        within = lineheight * 1.2 * fontsize / 72 - line)
 }
 
+# The points of the participants in plot_solomon_means() and
+# plot_solomon_change(), or, in the latter without the participants, those of
+# the means: the data of the layers, whose shape is mapped, with the colour,
+# the fill, the shape, and the place drawn. NULL when there are none. The
+# filled and the open points are two layers.
+drawn_points <- function(p) {
+  k <- which(vapply(p$layers, function(l) {
+    inherits(l$geom, "GeomPoint") && is.null(l$aes_params$shape)
+  }, NA))
+  do.call(rbind, lapply(k, function(i) {
+    drawn <- ggplot2::layer_data(p, i)
+    all <- cbind(p$layers[[i]]$data, drawn[c("colour", "fill", "shape")],
+                 drawn_group = as.integer(drawn$group), drawn_panel = as.integer(drawn$PANEL),
+                 drawn_x = as.numeric(drawn$x), drawn_y = drawn$y)
+    all[!is.na(all$drawn_y), , drop = FALSE]
+  }))
+}
+
+# The panels of plot_solomon_change() in the order drawn, by the name over
+# each: "Pretested control".
+strip_names <- function(p) {
+  g <- ggplot2::ggplotGrob(p)
+  strips <- which(grepl("^strip-t", g$layout$name))
+  strips <- strips[order(g$layout$t[strips], g$layout$l[strips])]
+  text <- vapply(strips, function(i) {
+    paste(drawn_text(g$grobs[[i]])$label, collapse = " ")
+  }, "")
+  gsub("\\s+", " ", text[nzchar(text)])
+}
+
+# The keys of the legends of a figure that are points: the outline and the
+# fill of each, as "#0072B2", in one data frame for each legend.
+legend_points <- function(p) {
+  hex <- function(col) grDevices::rgb(t(grDevices::col2rgb(col)), maxColorValue = 255)
+  points <- function(grob) {
+    if (inherits(grob, "points")) {
+      return(data.frame(colour = hex(grob$gp$col), fill = hex(grob$gp$fill), shape = grob$pch))
+    }
+    children <- if (inherits(grob, "gtable")) grob$grobs else if (inherits(grob, "gTree")) grob$children
+    do.call(rbind, lapply(children, points))
+  }
+  g <- ggplot2::ggplotGrob(p)
+  boxes <- g$grobs[grepl("^guide-box", g$layout$name)]
+  legends <- unlist(lapply(boxes, function(b) b$grobs[b$layout$name == "guides"]), recursive = FALSE)
+  lapply(legends, points)
+}
+
 # Labels and colours of the text a gtable draws, from every text grob in it.
 # A colour set on an enclosing grob is passed down to the grobs inside it.
 drawn_text <- function(grob, col = "black") {

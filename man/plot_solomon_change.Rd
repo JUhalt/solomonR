@@ -96,7 +96,11 @@ drawn.
 With \code{show_individuals = FALSE} the figure shows the means alone, on one
 pair of axes, as it was drawn by default before solomonR 0.9.0: color and
 shape mark the condition, and an open point an unpretested group. The
-caption gives the n of the means and says whose scores they leave out.
+caption gives the n of the means and says whose scores they leave out. The
+legend sets long names on several lines. A color scale added to such a
+figure \code{p} needs the same \code{labels}, which are
+\code{ggplot2::get_guide_data(p, "colour")$.label}; otherwise the shapes get a
+legend of their own.
 
 Both occasions share one scale. When one of them is scored 0/1 and the
 other is not, as for a pretest score and a posttest passed or failed, the

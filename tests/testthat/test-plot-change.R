@@ -21,10 +21,6 @@ one_line <- function(text) gsub("\\s+", " ", text)
 
 # The data of the layers of a figure, found by what they draw.
 geoms_of <- function(p) vapply(p$layers, function(l) class(l$geom)[1], "")
-observed_of <- function(p) {
-  k <- which(vapply(p$layers, function(l) "fill" %in% names(l$mapping), NA))[1]
-  p$layers[[k]]$data
-}
 crosses_of <- function(p) {
   k <- which(vapply(p$layers, function(l) identical(l$aes_params$shape, 4), NA))
   if (length(k)) p$layers[[k]]$data
@@ -87,7 +83,7 @@ test_that("the participants' scores are drawn by default, joined within a partic
 
   expect_true(formals(plot_solomon_change)$show_individuals)
   p <- change_plot()
-  points <- observed_of(p)
+  points <- drawn_points(p)
   expect_identical(nrow(points), sum(!is.na(solomon_example$y_pre)) +
                      sum(!is.na(solomon_example$y_post)))
   # Every line joins the two scores of one participant.
@@ -118,7 +114,7 @@ test_that("the participants' scores are drawn by default, joined within a partic
   # No random number is drawn.
   withr::local_seed(1980331)
   before <- .Random.seed
-  expect_identical(observed_of(change_plot()), points)
+  expect_identical(drawn_points(change_plot()), points)
   expect_identical(.Random.seed, before)
 
   expect_match(one_line(p$labels$caption),
@@ -131,17 +127,18 @@ test_that("the means alone are drawn on one pair of axes, as before (row C3)", {
 
   plain <- change_plot(show_individuals = FALSE)
   detailed <- change_plot()
-  expect_equal(plain$data[names(plain$data) != "fill"],
+  expect_equal(plain$data[names(plain$data)],
                detailed$data[!names(detailed$data) %in% c("panel", "x")])
   expect_identical(nrow(ggplot2::ggplot_build(plain)$layout$layout), 1L)
   expect_null(crosses_of(change_plot(change_gaps(), show_individuals = FALSE)))
   # Colour and shape mark the condition, and an open point an unpretested
   # group.
-  drawn <- ggplot2::layer_data(plain, which(geoms_of(plain) == "GeomPoint"))
-  s <- plain$data
-  expect_identical(drawn$colour == "#0072B2", as.character(s$condition) == "Control")
-  expect_identical(drawn$shape == 21, as.character(s$condition) == "Control")
-  expect_identical(drawn$fill == "white", s$design == "unpretested")
+  drawn <- drawn_points(plain)
+  expect_equal(drawn[order(drawn$drawn_x), "mean"],
+               plain$data$mean[order(plain$data$time, plain$data$group)])
+  expect_identical(drawn$colour == "#0072B2", as.character(drawn$condition) == "Control")
+  expect_identical(drawn$shape == 21, as.character(drawn$condition) == "Control")
+  expect_identical(drawn$fill == "white", drawn$design == "unpretested")
   caption <- one_line(plain$labels$caption)
   expect_match(caption, "not for the change")
   expect_match(caption,
@@ -218,7 +215,7 @@ test_that("missing scores are drawn and counted (row C2)", {
   crosses <- crosses_of(p)
   expect_identical(nrow(crosses), 78L)
   expect_true(all(crosses$time == "Posttest"))
-  points <- observed_of(p)
+  points <- drawn_points(p)
   band <- p$layers[[which(geoms_of(p) == "GeomRect")]]$aes_params
   expect_lt(band$ymax, min(points$score, p$data$lo))
   expect_true(all(crosses$score > band$ymin & crosses$score < band$ymax))
@@ -234,20 +231,20 @@ test_that("missing scores are drawn and counted (row C2)", {
   expect_match(one_line(p$labels$caption), paste(
     "Filled points are in the means; open points are not: pretests of participants without a",
     "posttest."), fixed = TRUE)
-  k <- which(vapply(p$layers, function(l) "fill" %in% names(l$mapping), NA))
-  expect_identical(ggplot2::layer_data(p, k)$fill == "white", !points$used)
+  points$open <- points$fill == "white"
+  expect_identical(points$open, !points$used)
   # Their pretests are open and the others filled.
   pretests <- points[points$time == "Pretest", ]
   dropout <- is.na(mai2020$post_behavior)[mai2020$pretested == 1]
-  expect_identical(sum(pretests$fill == "open"), sum(dropout))
-  expect_equal(sort(pretests$score[pretests$fill == "open"]),
+  expect_identical(sum(pretests$open), sum(dropout))
+  expect_equal(sort(pretests$score[pretests$open]),
                sort(mai2020$pre_behavior[mai2020$pretested == 1][dropout]))
-  expect_true(all(points$fill[points$time == "Posttest"] != "open"))
+  expect_false(any(points$open[points$time == "Posttest"]))
 
   # Each mean is that of its filled points.
   for (i in seq_len(nrow(p$data))) {
     s <- p$data[i, ]
-    filled <- points$score[points$panel == s$group & points$time == s$time & points$fill != "open"]
+    filled <- points$score[points$panel == s$group & points$time == s$time & !points$open]
     expect_equal(mean(filled), s$mean)
     expect_identical(length(filled), as.integer(s$n))
   }
@@ -279,6 +276,53 @@ test_that("missing scores are drawn and counted (row C2)", {
   expect_null(crosses_of(full))
   expect_false("GeomRect" %in% geoms_of(full))
   expect_no_match(full$labels$caption, "cross|no posttest")
+})
+
+
+test_that("every panel has the name, the scores, and the crosses of its group (rows C2 and C5)", {
+
+  # Four groups, six, and eight, whose panels stand in two rows. The numbers of
+  # missing scores differ, so that no group can be taken for another.
+  arms <- list(c("Control", "Treatment"), c("Control", "A", "B"), c("Control", "A", "B", "C"))
+  colours <- c("#0072B2", "#D55E00", "#009E73", "#CC79A7")
+  local_figure_device(7, 6)
+  for (arm in arms) {
+    d <- withr::with_seed(1980300, {
+      d <- expand.grid(i = 1:20, arm = arm, pretested = 1:0, stringsAsFactors = FALSE)
+      d$y <- stats::rnorm(nrow(d), 50, 10)
+      d$x <- ifelse(d$pretested == 1, stats::rnorm(nrow(d), 50, 10), NA)
+      d
+    })
+    cell <- match(paste(d$arm, d$pretested), unique(paste(d$arm, d$pretested)))
+    d$y[d$i <= cell] <- NA
+    d$x[d$i > 20 - cell - 2] <- NA
+    if (length(arm) == 2L) d$arm <- as.integer(d$arm == "Treatment")
+    p <- if (length(arm) == 2L) {
+      plot_solomon_change(y, arm, pretested, x, data = d)
+    } else {
+      plot_solomon_change(y, arm, pretested, x, control = "Control", data = d)
+    }
+    if (length(arm) == 2L) d$arm <- arm[d$arm + 1L]
+    points <- drawn_points(p)
+    k <- which(vapply(p$layers, function(l) identical(l$aes_params$shape, 4), NA))
+    crosses <- ggplot2::layer_data(p, k)
+    names <- strip_names(p)
+    expect_length(names, 2L * length(arm))
+    for (j in seq_along(names)) {
+      pretested <- startsWith(names[j], "Pretested ")
+      condition <- arm[match(sub("^\\w+ ", "", tolower(names[j])), tolower(arm))]
+      group <- d[d$arm == condition & d$pretested == pretested, ]
+      expect_identical(nrow(group), 20L)
+      seen <- points[points$drawn_panel == j, ]
+      post <- seen$drawn_x > 1.5
+      expect_equal(sort(seen$drawn_y[post]), sort(group$y))
+      expect_equal(sort(seen$drawn_y[!post]), sort(group$x))
+      absent <- crosses[as.integer(crosses$PANEL) == j, ]
+      expect_identical(sum(absent$x > 1.5), sum(is.na(group$y)))
+      expect_identical(sum(absent$x < 1.5), if (pretested) sum(is.na(group$x)) else 0L)
+      expect_identical(unique(c(seen$colour, absent$colour)), colours[match(condition, arm)])
+    }
+  }
 })
 
 
@@ -407,10 +451,9 @@ test_that("the text of the means alone has the names of its legend (rows C3 and 
 test_that("each condition has its colour and shape in the panels too (row U2)", {
 
   look <- function(p) {
-    k <- which(vapply(p$layers, function(l) "fill" %in% names(l$mapping), NA))
-    drawn <- ggplot2::layer_data(p, k)
-    unique(data.frame(condition = as.character(p$layers[[k]]$data$condition),
-                      colour = drawn$colour, shape = drawn$shape))
+    drawn <- drawn_points(p)
+    drawn$condition <- as.character(drawn$condition)
+    unique(drawn[c("condition", "colour", "shape")])
   }
   four <- look(change_plot())
   expect_identical(nrow(four), 2L)
@@ -421,9 +464,9 @@ test_that("each condition has its colour and shape in the panels too (row U2)", 
   expect_identical(six$colour[at], c("#0072B2", "#D55E00", "#009E73"))
   expect_identical(six$shape[at], c(21L, 24L, 22L))
   # The same as in the figure of the means alone.
-  alone <- mai_change(show_individuals = FALSE)
-  drawn <- ggplot2::layer_data(alone, which(geoms_of(alone) == "GeomPoint"))
-  k <- match(as.character(alone$data$condition), six$condition)
+  drawn <- drawn_points(mai_change(show_individuals = FALSE))
+  expect_identical(nrow(drawn), 9L)
+  k <- match(as.character(drawn$condition), six$condition)
   expect_identical(drawn$shape, six$shape[k])
   expect_identical(drawn$colour, six$colour[k])
 })
@@ -477,7 +520,7 @@ test_that("the intervals follow the scores and the clusters (row U5)", {
     expect_match(one_line(q$labels$caption), "The two occasions are on different scales",
                  fixed = TRUE)
   }
-  expect_match(ggplot2::get_alt_text(p), "From pretest to posttest, the mean rises by .20",
+  expect_match(ggplot2::get_alt_text(p), "From pretest to posttest, the mean rises by .200",
                fixed = TRUE)
   expect_no_match(one_line(p$labels$caption), "different scales")
 
@@ -548,11 +591,11 @@ test_that("each line ends at its group's points (row C1 of #198)", {
   # "group x y".
   drawn <- function(p) {
     built <- ggplot2::ggplot_build(p)
-    at <- function(geom) {
-      layer <- built$data[[which(geoms_of(p) == geom)]]
-      paste(layer$group, format(round(layer$x, 8)), format(round(layer$y, 8)))
-    }
-    list(line = at("GeomLine"), point = at("GeomPoint"))
+    at <- function(group, x, y) paste(group, format(round(x, 8)), format(round(y, 8)))
+    line <- built$data[[which(geoms_of(p) == "GeomLine")]]
+    point <- drawn_points(p)
+    list(line = at(line$group, line$x, line$y),
+         point = at(point$drawn_group, point$drawn_x, point$drawn_y))
   }
   means <- function(d = solomon_example) change_plot(d, show_individuals = FALSE)
 
@@ -622,7 +665,8 @@ test_that("the alternative text gives every estimate (row U6)", {
     }
   }
   expect_match(ggplot2::get_alt_text(mai_change()),
-               "falls by 0.18 in the pretested RP group", fixed = TRUE)
+               paste("falls by 0.185 in the pretested RP group, rises by 0.0159 in the pretested GS",
+                     "group, and falls by 0.00988 in the pretested Control group."), fixed = TRUE)
   expect_match(ggplot2::get_alt_text(change_plot()), "rises by 6.60 in the pretested treatment group",
                fixed = TRUE)
 })
