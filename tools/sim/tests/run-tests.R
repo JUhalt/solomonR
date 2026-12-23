@@ -2025,15 +2025,16 @@ if ("fullsize" %in% groups) local({
                identical(item(x$kv, "summary_stopped_in"), "reading and binding the task files") &&
                identical(item(x$kv, "heap_at_summarize_mb"), "NA")),
          paste(item(x$kv, "summary_stopped_in"), last_line(x$r$out)))
-  # The results are held once. Half as many, 60.4 Mb bound, fit under the
-  # limit of 102.4 Mb once but not twice: the summary finishes only if no
-  # task's rows are kept beside the bound results. Under a limit, R
-  # collects its garbage before it gives up, so this shows the memory in
-  # use and not what R would have collected. (The verdict is another
-  # matter: the resident memory holds R itself, some tens of Mb.)
-  x <- run_tool("--limit-gb", "0.1", reps = "24", set = big("20000"))
-  record("fullsize", "limit 0.1 GB, 60.4 Mb of results, held once: completed", "yes",
-         yes(identical(item(x$kv, "results_bound_mb"), "60.4") && identical(item(x$kv, "limit_set_mb"), "102.4") &&
+  # The results are held once. Half as many, 60.4 Mb bound, fit under a
+  # limit of 0.12 GB (122.9 Mb) once, with what summarize() takes beside
+  # them, but not twice: the summary finishes only if the tasks' rows are
+  # not kept beside the bound results. Under a limit, R collects its
+  # garbage before it gives up, so this shows the memory in use and not
+  # what R would have collected. (The verdict is another matter: the
+  # resident memory holds R itself, some tens of Mb.)
+  x <- run_tool("--limit-gb", "0.12", reps = "24", set = big("20000"))
+  record("fullsize", "limit 0.12 GB, 60.4 Mb of results, held once: completed", "yes",
+         yes(identical(item(x$kv, "results_bound_mb"), "60.4") && identical(item(x$kv, "limit_set_mb"), "122.9") &&
                identical(item(x$kv, "summary"), "completed")),
          paste(item(x$kv, "summary"), item(x$kv, "summary_stopped_in"), item(x$kv, "heap_peak_read_bind_mb")))
   y <- run_tool("--limit-gb", "0.5", reps = "24", set = big("20000"))
