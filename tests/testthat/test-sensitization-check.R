@@ -432,8 +432,9 @@ test_that("sensitization_contrast = \"unadjusted\" fills the row of effects and 
   expect_match(flat_print(e), paste("Pretest x Treatment, unadjusted for the pretest",
                                     "(sensitization_contrast = \"unadjusted\")"), fixed = TRUE)
   plot <- plot_sensitization(un)
-  expect_match(plot$labels$caption, "the means are not adjusted for the pretest", fixed = TRUE)
-  expect_match(plot$labels$subtitle,
+  expect_match(flat(plot$labels$caption), "the means are not adjusted for the pretest", fixed = TRUE)
+  # The figures write a true minus sign (#198, U7).
+  expect_match(gsub("\u2212", "-", plot$labels$subtitle, fixed = TRUE),
                formatC(without$effects$estimate[2], format = "f", digits = 2), fixed = TRUE)
 })
 
