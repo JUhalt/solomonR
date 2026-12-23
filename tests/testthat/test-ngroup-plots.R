@@ -410,7 +410,8 @@ test_that("the subtitle reports the omnibus Pretest x Condition test", {
                             family = stats::binomial())
   pb <- plot_sensitization(binary)
   expect_match(pb$labels$subtitle, paste0(intToUtf8(c(0x03C7, 0x00B2)), "\\(2\\) = "))
-  expect_equal(pb$labels$y, "Adjusted mean (logit link scale)")
+  # The model has no pretest and no covariate, so nothing adjusts the means.
+  expect_equal(pb$labels$y, "Mean (logit link scale)")
   expect_length(Filter(function(l) identical(l$aes_params$shape, 21), pb$layers), 0L)
   expect_equal(difference_of_differences(pb, "GS"),
                binary$effects$estimate[binary$effects$comparison == "GS vs Control" &

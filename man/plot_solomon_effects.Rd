@@ -39,6 +39,11 @@ used. For \code{\link[=fit_solomon_ml]{fit_solomon_ml()}}, that is its default S
 (Satterthwaite, 1946; Welch, 1947) or van Engelenburg's (1999)
 large-sample Wald inference. Contrasts a model does not estimate are
 omitted and named in the caption rather than drawn as zero.
+
+For a fit with \code{sensitization_contrast = "unadjusted"} (issue #143), the
+Pretest x Treatment row comes from the model without the pretest, so it
+is not the difference between the two treatment effects drawn, and the
+caption says so.
 }
 \section{Designs with several treatments}{
 

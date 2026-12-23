@@ -82,7 +82,10 @@ being \code{NULL} without a numeric \code{y_pre}:
 \code{pretest_difference}, the first minus the second; \code{by_condition},
 the share missing in each condition; \code{condition_difference}, the
 largest difference between conditions; \code{p.value}, Fisher's exact test
-of loss by pretest condition; and \code{differ}, whether it is below .05.
+of loss by pretest condition; \code{differ}, whether it is below .05;
+\code{condition_p.value}, Fisher's test of loss by condition, pooled over
+the pretest conditions; and \code{condition_test}, \code{"exact"} or
+\code{"simulated"}.
 \item \code{pretest_scores}: for each pretested condition, \code{n} participants with
 a pretest and their mean pretest \code{mean_all}; \code{n_with} and \code{mean_with}
 for those with a posttest; \code{n_without} and \code{mean_without} for those
@@ -91,6 +94,20 @@ and \code{shift_se}, its standard error.
 \item \code{selection_test}: the Wald test of equal shifts, its \code{statistic}
 (chi-square), \code{df}, and \code{p.value}; and \code{selection_differ}, whether
 the p-value is below .05.
+\item \code{selection_by_arm}: for each comparison of a treatment with the
+control (item 3), the \code{selection} by arm and \code{selection_sd}, in
+pooled pretest SD units; the pretest \code{slope} b and its \code{slope_se};
+the bias of the adjusted Pretest x Treatment of a linear model,
+\code{bias}, with \code{bias_se_fixed}, \code{bias_conf_low_fixed}, and
+\code{bias_conf_high_fixed} (the pretest slope treated as fixed) and
+\code{bias_se_delta}, \code{bias_conf_low_delta}, and \code{bias_conf_high_delta}
+(its variance added); \code{sd_posttest} and \code{bias_sd}, the bias in its
+units; and the completers' pretest \code{g}, \code{g_conf_low}, \code{g_conf_high},
+and \code{g_band}. \code{NULL} when the fit fails. \code{selection_bias_reason} is
+\code{NULL}, \code{"no_pretested_dropouts"}, or \code{"dropouts_without_pretest"}
+(see \code{bias_reason} of \code{sensitization_check} in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}})
+when the selection and the bias are not estimable for some
+comparison (and \code{NA} in the table).
 \item \code{gap}: \code{slope}, \code{m1}, the mean pretest of the pretested participants
 \code{analyzed} and \code{not_analyzed}, the \code{gap} between the centers, and
 \code{predicted}, what the pretested dropouts' pretests predict for them.
@@ -126,8 +143,16 @@ posttest lacks a pretest, the pretest effects with them \code{kept} and
 posttest lacks a pretest, the arm check (item 7d), in the columns of
 \code{missing_pretest_arm_check} in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}; otherwise \code{NULL}.
 \item \code{raw_pretest_effects}: the pretest effects of a fit without the
-pretest, in the columns of an effects table, when the selection
-differs or a pretested participant lacks a pretest; otherwise \code{NULL}.
+pretest, in the columns of an effects table, when a posttest is
+missing or a pretested participant lacks a pretest; otherwise \code{NULL}.
+\item \code{raw_sensitization}: with \code{raw_pretest_effects}, the Pretest x
+Treatment of each comparison, \code{"adjusted"} for the pretest and
+\code{"raw"} (\code{analysis}), in the columns of an effects table.
+\item \code{covariates_by_condition}: for each covariate (item 6), by pretest
+condition and treatment condition among those with a posttest: \code{n},
+\code{mean}, \code{sd}, and Hedges' \code{g} against the control with \code{g_conf_low}
+and \code{g_conf_high}; or, for a covariate with levels, \code{analyzed_share}
+at each \code{level}. \code{NULL} without \code{covariates}.
 \item \code{unverifiable}: whether any unpretested posttest is missing.
 }
 
@@ -202,7 +227,9 @@ missing that mean can be taken over the pretested participants analyzed
 (\code{pretest_center = "observed"}); see "The pretest effect when posttests
 are missing" in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. The data cannot tell which is right.
 The result gives the checks of the decision record on issue #135
-(section 5), and the print method summarizes them:
+(section 5), with the additions of the decision record on issue #143
+(section 5), and the print method summarizes them. No test decides what
+is shown: the tests below are descriptions.
 \enumerate{
 \item \strong{Posttests missing by group}: the overall rate, and the differential
 attrition between the pretest conditions and between the conditions
@@ -212,7 +239,13 @@ the same kinds of participants were lost (Campbell & Stanley,
 condition gives p < .05, the print says that the loss rates differ,
 which suggests that taking the pretest changed attrition, so that
 neither center is assured. That rule is the package's: no source fixes
-one for the pretest conditions.
+one for the pretest conditions. Fisher's test of loss by treatment
+condition, pooled over the pretest conditions, is given as a
+description, as Steyn (2009, step 7) tests the rates by treatment: an
+exact test with two conditions, and with more a p-value simulated
+from 10,000 tables, as for the covariates (item 6). The low and high
+attrition classes of the What Works Clearinghouse are not given: they
+rest on rates, and equal rates can hide different selection.
 \item \strong{Pretest scores of those lost}: for each pretested group, the mean
 pretest of the participants with and without a posttest (Campbell,
 1957, pp. 301--302; Campbell & Stanley, 1963/1966, pp. 15--16).
@@ -229,9 +262,8 @@ by baseline in the control arms and at random in the treated arms,
 alike in both pretest conditions) the default misstated both,
 although not their average when the pretested
 groups kept equal numbers, and the observed center misstated one of
-them and their average. Pretest x Treatment is biased at every center
-(issue #143). The pretest effects of a fit without the pretest, the
-raw comparison of posttest means in each condition, are then given.
+them and their average. The adjusted Pretest x Treatment is then
+biased at every center (issue #143; see the selection by arm below).
 The test does not depend on the units of the pretest. When every group
 loses by the same rule it rejects at about its nominal rate: in a
 check on issue #135 (1,000 data sets for each setting; part 8 of
@@ -239,6 +271,44 @@ check on issue #135 (1,000 data sets for each setting; part 8 of
 data sets with 200 participants per group and 4.4\% with 50 when loss
 depended on baseline, and in 5.8\% and 4.5\% when it was completely at
 random.
+
+For each comparison of a treatment with the control, the \strong{selection
+by arm}, the difference of the two arms' selection shifts, in
+pretest units and in units of the pooled SD of every observed pretest
+in the two arms; the \strong{bias} it implies for the adjusted Pretest x
+Treatment of a linear model of \code{y_post}, I = -b (s_T - s_C), if both
+pretest conditions lost the same kinds of participants within each
+arm, in outcome units and in units of the pooled within-cell SD of
+the posttest, with its 95\% interval, beside the 0.05 SD of attrition
+bias that the What Works Clearinghouse (2022, p. 40) counts as high;
+and the completers' pretest difference between the arms as Hedges' g
+(What Works Clearinghouse, 2022, Equations E.1--E.3, p. 162), with the
+bands of What Works Clearinghouse (2022, Table 10, p. 54), 0.05 or
+less, above 0.05 to 0.25, and above 0.25, as descriptions: the
+second baseline table of Groenwold et al. (2014, p. 1157) for the
+pretested arms. They come from a fit on the identity link with the
+pretest and without \code{covariates}, under HC3, because this function
+takes no family and the bias is derived for a model without
+covariates; see "Pretest x Treatment when posttests are missing" in
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, which gives both intervals for I and how the
+printed one is chosen. When no pretested participant without a
+posttest is in the data while posttests are missing in the
+unpretested groups, the dropouts' rows may have been removed: the
+selection by arm is then not estimable, and the print says so rather
+than give 0. So it is for a comparison with an arm in which every
+pretested participant without a posttest also lacks a pretest.
+
+Whenever a posttest is missing, the \strong{raw comparison} follows: the
+pretest effects of a fit without the pretest (the raw comparison of
+posttest means in each condition), and the raw Pretest x Treatment of
+each comparison beside the one adjusted for the pretest. Earlier
+versions gave the raw comparison only when the Wald test of equal
+shifts gave p < .05; that test no longer decides what is shown. The
+raw rows keep the pretested participants with a posttest but no
+pretest, and the adjusted rows, from a fit with the pretest, leave
+them out, as does the unadjusted contrast that \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}
+prints with \code{missing_pretest = "drop"}, the default (\code{"indicator"}
+keeps them); the print says so when there are such participants.
 \item \strong{The gap between the centers}: the pretest effects at the analyzed
 center minus those at the observed center, b m1 (completers' minus
 dropouts' mean pretest), with b the pretest slope and m1 the share of
@@ -267,7 +337,12 @@ Dukes et al. (1995, p. 413)
 compared the course grades of the students lost in this way. A
 covariate that predicts the posttest belongs in the model; that it
 weakens both centers' assumptions is the record's inference, not a
-checked result.
+checked result. The covariate's distribution among the participants
+with a posttest is also given in each treatment condition within each
+pretest condition, with Hedges' g of each treatment against the
+control for a covariate with more than two values (Groenwold et al.,
+2014, p. 1157; What Works Clearinghouse, 2022, Table 10, p. 54). In
+the unpretested groups this is the only check on selection by arm.
 \item \strong{Pretested participants without a pretest} (issue #142), for each
 pretested condition:
 \itemize{
@@ -304,7 +379,9 @@ no statement follows from them.
 The raw comparison of posttest means, which keeps them, is given too
 (\code{raw_pretest_effects}).
 \item \strong{What cannot be checked}: the unpretested groups' losses cannot be
-checked against baseline (Campbell, 1957, p. 305). When only those
+checked against baseline (Campbell, 1957, p. 305), and neither can
+their selection by arm; only covariates recorded in all groups reach
+it (item 6). When only those
 groups lost posttests, the two centers coincide, but neither is
 protected; only the delta line reaches that case. If an unpretested
 group's dropouts would have scored Delta above its completers, the

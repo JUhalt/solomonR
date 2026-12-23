@@ -90,7 +90,10 @@ more, as pretested minus unpretested:
 | Pretest main effect | The two effects averaged with equal weight |
 
 The two pretest effects differ by the Pretest x Treatment contrast, so
-sensitization is also a pretest effect that depends on the treatment.
+sensitization is also a pretest effect that depends on the treatment. (These
+definitions hold for the default, `sensitization_contrast = "adjusted"`;
+with `"unadjusted"`, Pretest x Treatment comes from the model without the
+pretest and is not the difference of the other rows.)
 
 ## The example data
 

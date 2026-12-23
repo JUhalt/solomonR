@@ -58,10 +58,22 @@
 #' finding of equivalence more likely at either center. The treatment
 #' contrasts, Pretest x Treatment among them, do not depend on the center.
 #'
+#' Pretest x Treatment does depend on whether it is adjusted for the pretest
+#' when the treatment changes who drops out (issue #143; see "Pretest x
+#' Treatment when posttests are missing" in [fit_solomon_glm()]). The test
+#' uses the fit's primary contrast, which `sensitization_contrast` chose,
+#' and the print names it. Equivalence of Pretest x Treatment then holds only
+#' under that contrast's assumption: for the adjusted contrast, that the
+#' unpretested groups' completers are balanced on baseline between the
+#' arms; for the unadjusted one, that both pretest conditions of each arm
+#' lost the same kinds of participants.
+#'
 #' @section Inference:
 #' Each one-sided test uses the estimate, standard error, and reference
 #' distribution of the fitted model: t with the model's degrees of freedom for
-#' [fit_solomon_glm()] (Satterthwaite degrees of freedom with CR2); for
+#' [fit_solomon_glm()] (Satterthwaite degrees of freedom with CR2; for
+#' Pretest x Treatment with `sensitization_contrast = "unadjusted"`, all three
+#' are those of the model without the pretest); for
 #' [fit_solomon_ml()], t with residual or Welch-Satterthwaite degrees of
 #' freedom (Satterthwaite, 1946; Welch, 1947) under its default Satterthwaite
 #' inference, or the normal
@@ -333,12 +345,17 @@ equivalence_solomon <- function(
       inference = if (inherits(fit, "solomon_ml")) {
         .ml_inference_label(fit)
       } else {
-        .solomon_vcov_label(fit)
+        .solomon_vcov_label(fit, contrast)
       }
     ),
     result
   )
 
+  # Which Pretest x Treatment was tested, for a fit with a pretest (issue
+  # #143): the primary one, which `sensitization_contrast` names.
+  if (identical(contrast, "Pretest x Treatment") && !is.null(fit$sensitization_check)) {
+    out$sensitization_contrast <- fit$sensitization_check$contrast
+  }
   out$interpretation <- .equivalence_message(out)
 
   structure(out, class = "solomon_equivalence")
@@ -468,7 +485,12 @@ print.solomon_equivalence <- function(x, digits = 3, ...) {
   stat_label <- if (is.finite(x$df)) sprintf("t(%s)", .df_fmt(x$df)) else "z"
 
   cat("Solomon equivalence test (TOST)\n")
-  cat("Contrast: ", x$contrast, "\n", sep = "")
+  cat("Contrast: ", x$contrast, switch(
+    if (is.null(x$sensitization_contrast)) "none" else x$sensitization_contrast,
+    adjusted = ", adjusted for the pretest",
+    unadjusted = ", unadjusted for the pretest (sensitization_contrast = \"unadjusted\")",
+    ""
+  ), "\n", sep = "")
   if (!is.null(x$comparison)) {
     what <- if (x$contrast %in% .solomon_pretest_order) "Condition" else "Comparison"
     cat(what, ": ", x$comparison, "\n", sep = "")

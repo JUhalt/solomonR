@@ -349,13 +349,18 @@
   model <- if (startsWith(fam, "Negative Binomial")) {
     refs <- c(refs, "venables2002", "cameron2013")
     "a negative-binomial (NB2) regression fitted by maximum likelihood (Venables & Ripley, 2002; Cameron & Trivedi, 2013)"
-  } else if (fam == "poisson") {
+  } else if (fam == "poisson" && identical(link, "log")) {
     refs <- c(refs, "cameron2013")
     "a Poisson regression (Cameron & Trivedi, 2013)"
-  } else if (fam == "binomial") {
+  } else if (fam == "binomial" && identical(link, "logit")) {
     "a logistic regression"
-  } else {
+  } else if (fam == "gaussian" && identical(link, "identity")) {
     "a linear model"
+  } else {
+    name <- switch(fam, gaussian = "Gaussian", poisson = "Poisson", quasipoisson = "quasi-Poisson",
+                   quasibinomial = "quasi-binomial", inverse.gaussian = "inverse Gaussian",
+                   Gamma = "gamma", fam)
+    sprintf("a generalized linear model with the %s family and the %s link", name, link)
   }
   # The scale of the contrasts (issue #114).
   scale_name <- .contrast_scale(fit$family)
@@ -393,9 +398,17 @@
     },
     "model-based standard errors"
   )
+  covariates <- .covariate_names(fit$data, .fit_covariates(fit))
+  covariate_text <- if (length(covariates)) {
+    paste(if (length(covariates) == 1L) "the covariate" else "the covariates",
+          .series_and(covariates))
+  }
   adjust <- if (pre) {
     refs <- c(refs, "lin2013", "newman1990")
-    ", adjusting for the pretest score among pretested participants (Lin, 2013; Newman et al., 1990)"
+    paste0(", adjusting for the pretest score among pretested participants (Lin, 2013; ",
+           "Newman et al., 1990)", if (length(covariates)) paste(" and for", covariate_text))
+  } else if (length(covariates)) {
+    paste(", adjusting for", covariate_text)
   } else {
     ""
   }
@@ -413,10 +426,36 @@
     leverage = .hc3_leverage_sentence(
       fit$hc3_leverage, fit$effects,
       if (!is.null(fit$omnibus)) fit$omnibus[!.omnibus_singular(fit$omnibus), , drop = FALSE],
-      .reported_other_center(fit)
+      .reported_other_center(fit), unadjusted = .unadjusted_inference_kept(fit)
     ),
     refs = refs
   )
+}
+
+# The names of the covariates of a fit of fit_solomon_glm(), one or several
+# treatments: the columns of its data that are not the design's
+# (.design_names()). In a fit with several treatments the treatment
+# indicators and `condition` are the design's too, and a column `pre_obs`
+# is a covariate in a fit without a pretest (.has_pretest_column()).
+.fit_covariates <- function(fit) {
+  design <- c(.design_names(fit), .missing_pretest_column,
+              if (inherits(fit, "solomon_ngroup")) {
+                c("condition", stats::na.omit(fit$conditions$term))
+              })
+  if (!.has_pretest_column(fit, fit$data)) design <- setdiff(design, "pre_obs")
+  setdiff(names(fit$data), design)
+}
+
+# The names of the covariates in the columns `columns` of `data`, as the
+# data name them. A matrix with several columns holds several covariates,
+# named as glm() names their coefficients, so that a fit names them alike
+# whether the matrix was given by its name or by its bare name.
+.covariate_names <- function(data, columns) {
+  as.character(unlist(lapply(columns, function(name) {
+    x <- data[[name]]
+    if (!is.matrix(x) || ncol(x) == 1L) return(name)
+    paste0(name, if (is.null(colnames(x))) seq_len(ncol(x)) else colnames(x))
+  })))
 }
 
 # The method's sentence on participants whose leverage is 1 under HC3
@@ -424,15 +463,37 @@
 # them have no HC3 standard error and are reported alone. NULL when there
 # are none, or when none of the tables the report gives (`...`) has such an
 # estimate (.lacks_inference()), as when only a covariate's coefficient,
-# which the report does not give, depends on them.
-.hc3_leverage_sentence <- function(rows, ...) {
+# which the report does not give, depends on them. `unadjusted` is the
+# sentence on the estimates of the model without the pretest
+# (.unadjusted_inference_kept()), or NULL.
+.hc3_leverage_sentence <- function(rows, ..., unadjusted = NULL) {
   if (!length(rows) || !any(vapply(list(...), .lacks_inference, logical(1)))) return(NULL)
-  sprintf(paste0(
+  paste(c(sprintf(paste0(
     "HC3 standard errors are undefined for the estimates that depend on %s %s, ",
     "whose leverage is 1 (the model fits %s exactly), so those estimates are ",
     "reported without an interval or test."
   ), if (length(rows) == 1L) "participant" else "participants", .series_and(rows),
-  if (length(rows) == 1L) "that participant" else "each of them")
+  if (length(rows) == 1L) "that participant" else "each of them"), unadjusted), collapse = " ")
+}
+
+# The sentence of a report whose fit has participants at leverage 1 on the
+# Pretest x Treatment of the model without the pretest (issue #143), which
+# the report gives as the primary contrast or beside it, and which keeps
+# its inference when that model does not fit such a participant exactly.
+# NULL when an estimate lacks it, and where the report does not give them.
+.unadjusted_inference_kept <- function(fit) {
+  sc <- fit$sensitization_check
+  if (is.null(sc) || !sc$link %in% c("identity", "log")) return(NULL)
+  e <- sc$estimates[sc$estimates$analysis == "unadjusted", , drop = FALSE]
+  if (!all(is.finite(e$std.error))) return(NULL)
+  one <- nrow(e) == 1L
+  omnibus <- !is.null(fit$omnibus) && .unadjusted_primary(fit)
+  sprintf(paste("The Pretest x Treatment interaction%s unadjusted for the pretest%s %s from the",
+                "model without the pretest and %s reported with %s."),
+          if (one) "" else "s",
+          if (omnibus) " and the omnibus test of the Pretest x Condition interaction" else "",
+          if (one && !omnibus) "comes" else "come", if (one && !omnibus) "is" else "are",
+          if (one) "its interval and test" else "their intervals and tests")
 }
 
 # Whether the table `tab` that a report gives has an estimate without a
@@ -468,7 +529,11 @@
     "Posttest outcomes were analyzed with %s containing treatment, pretesting, and their interaction%s%s, with %s.%s",
     p$model, p$adjust, p$exposure, p$covariance, p$scale
   )
-  method <- paste(c(method, p$leverage), collapse = " ")
+  # With `sensitization_contrast = "unadjusted"`, the Pretest x Treatment
+  # that the results give first comes from the model without the pretest
+  # (issue #143).
+  method <- paste(c(method, p$leverage,
+                    .report_sensitization_method(fit$sensitization_check)), collapse = " ")
 
   used <- .glm_rows_used(fit)
 
@@ -483,21 +548,29 @@
     fit$effects
   }
 
+  sc <- fit$sensitization_check
+  # Pretest x Treatment adjusted and unadjusted for the pretest (issue
+  # #143).
+  sensitization <- .report_sensitization_sentences(sc, fit$conf_level, digits, md,
+                                                   dropped = .n_dropped_for_pretest(fit))
   list(
     method = method,
     results = c(
       .four_group_sentences(effects, fit$conf_level, digits, md, .null_na(fit$pretest_mean),
                             pretest_center = fit$pretest_center),
+      sensitization,
       p$pretest_caution,
       # The two pretest centers and the attrition, when posttests are
       # missing (issue #135).
       if (!separated) .four_group_center_sentences(fit, digits, md),
-      .attrition_sentences(.fit_attrition(fit), is.finite(.null_na(fit$pretest_mean))),
+      .attrition_sentences(.fit_attrition(fit), is.finite(.null_na(fit$pretest_mean)),
+                           differ = isTRUE(fit$pretest_sensitivity$differ)),
       # The pretested participants without a pretest (issue #142).
       .fit_missing_pretest_sentences(fit, digits)
     ),
-    table = fit$effects,
-    refs = c(p$refs, .missing_pretest_refs(fit), .missing_covariate_refs(fit)),
+    table = .report_sensitization_table(fit$effects, sc),
+    refs = c(p$refs, .missing_pretest_refs(fit), .missing_covariate_refs(fit),
+             .report_sensitization_refs(sc, sensitization)),
     cells = .cell_counts(fit$data$treat[used], fit$data$pretested[used]),
     # The participants left out for a missing covariate (issue #193).
     left_out = .missing_covariate_sentence(fit)
@@ -657,7 +730,8 @@
     sprintf("%s, and the Solomon contrasts were estimated for %s.", compared,
             if (n_comp > 1L) "each comparison" else "this comparison"),
     mult$text,
-    p$leverage
+    p$leverage,
+    .report_sensitization_method(fit$sensitization_check, omnibus = TRUE)
   ), collapse = " ")
 
   # Results: the omnibus tests of the interaction and of the conditions
@@ -674,8 +748,12 @@
     paste0(.apa_omnibus(r$statistic, r$df1, r$df2, r$reference, md, digits), ", ",
            .apa_p(r$p.value, md))
   }
+  # With `sensitization_contrast = "unadjusted"`, the omnibus test of
+  # Pretest x Condition is the model's without the pretest (issue #143).
+  unadjusted <- identical(fit$sensitization_check$contrast, "unadjusted")
   results <- sprintf(
-    "The omnibus test of the Pretest x Condition interaction (pretest sensitization) gave %s, and the omnibus test of the conditions, averaged over pretest conditions, gave %s.",
+    "The omnibus test of the Pretest x Condition interaction (pretest sensitization)%s gave %s, and the omnibus test of the conditions, averaged over pretest conditions, gave %s.",
+    if (unadjusted) ", unadjusted for the pretest," else "",
     om_sentence("Pretest x Condition"), om_sentence("Condition (avg over pretest)")
   )
 
@@ -699,20 +777,29 @@
   # The two pretest centers and the attrition, when posttests are missing
   # (issue #135), and the pretested participants without a pretest (issue
   # #142), at the end of the last paragraph.
-  added <- c(if (!separated) .ngroup_center_sentences(fit, digits, md),
-             .attrition_sentences(.fit_attrition(fit), is.finite(.null_na(fit$pretest_mean))),
+  # Pretest x Treatment adjusted and unadjusted for the pretest, for each
+  # comparison (issue #143).
+  sc <- fit$sensitization_check
+  sensitization <- .report_sensitization_sentences(sc, fit$conf_level, digits, md, function(r) {
+    paste("for", .comparison_clause(r$comparison, w[r$comparison, ]))
+  }, adjust = fit$adjust, dropped = .n_dropped_for_pretest(fit))
+  added <- c(sensitization,
+             if (!separated) .ngroup_center_sentences(fit, digits, md),
+             .attrition_sentences(.fit_attrition(fit), is.finite(.null_na(fit$pretest_mean)),
+                                  differ = isTRUE(fit$pretest_sensitivity$differ)),
              .fit_missing_pretest_sentences(fit, digits))
   if (length(added)) {
     results[length(results)] <- paste(c(results[length(results)], added), collapse = " ")
   }
-  refs <- c(refs, .missing_pretest_refs(fit), .missing_covariate_refs(fit))
+  refs <- c(refs, .missing_pretest_refs(fit), .missing_covariate_refs(fit),
+            .report_sensitization_refs(sc, sensitization))
 
   used <- .glm_rows_used(fit)
 
   list(
     method = method,
     results = results,
-    table = fit$effects,
+    table = .report_sensitization_table(fit$effects, sc, "comparison"),
     refs = refs,
     cells = .cell_counts(fit$data$condition[used], fit$data$pretested[used], conditions),
     groups = design$groups,
@@ -915,17 +1002,31 @@
     sprintf("%s random allocations (Phipson & Smyth, 2010)", format(fit$reps, big.mark = ","))
   }
   method <- if (cluster) {
-    refs <- c(refs, "gail1996", "hayes2017", "bennett2002")
+    # Results made before `covariate_adjusted` was added do not say that a
+    # model has neither a pretest nor covariates.
+    plain <- identical(fit$covariate_adjusted, FALSE)
+    refs <- c(refs, "gail1996", "hayes2017", if (!plain) "bennett2002")
     sprintf(
-      "A cluster-level randomization test permuted the treatment labels of whole clusters (Gail et al., 1996; Hayes & Moulton, 2017), using covariate-adjusted cluster summaries (Bennett et al., 2002), %s, and %s.",
+      "A cluster-level randomization test permuted the treatment labels of whole clusters (Gail et al., 1996; Hayes & Moulton, 2017), using %s, %s, and %s.",
+      if (plain) "unweighted cluster summaries (Hayes & Moulton, 2017)" else
+        "covariate-adjusted cluster summaries (Bennett et al., 2002)",
       statistic, allocations
     )
   } else {
     sprintf("A randomization test permuted treatment labels within pretest conditions, using %s and %s.",
             statistic, allocations)
   }
-  results <- sprintf("For %s, the estimate was %s, randomization %s.",
-                     .contrast_phrase(fit$contrast), .apa_num(fit$estimate, digits), .apa_p(fit$p_perm, md))
+  # The model whose contrast was permuted, when it is not the fit's (issue
+  # #143).
+  unadjusted <- identical(fit$sensitization_contrast, "unadjusted")
+  if (unadjusted) {
+    method <- paste(method, "The Pretest x Treatment interaction tested was that of the model",
+                    "without the pretest score, on the same participants.")
+  }
+  results <- sprintf("For %s%s, the estimate was %s, randomization %s.",
+                     .contrast_phrase(fit$contrast),
+                     if (unadjusted) ", unadjusted for the pretest" else "",
+                     .apa_num(fit$estimate, digits), .apa_p(fit$p_perm, md))
   # An infinite observed statistic (issue #134): say why, and what the
   # p-value then counts. At a bound or under separation the estimate is
   # where the fit stopped.
@@ -1002,11 +1103,18 @@
   # (issue #135); the note on the pretested participants left out of the
   # "observed" standardization, whether or not they differ (issue #171);
   # and the attrition whenever an outcome is missing.
-  results <- c(results, .marginal_center_sentences(fit, digits),
+  results <- c(results,
+               # The unadjusted 2 x 2 contrasts (issue #143).
+               .report_marginal_sensitization(fit, digits, md),
+               .marginal_center_sentences(fit, digits),
                .attrition_sentences(fit$attrition, FALSE, "Outcomes were missing"),
                # The pretested participants without a pretest (issue #142).
                .marginal_missing_pretest_sentences(fit, digits))
-  list(method = method, results = results, table = fit$effects,
+  sc <- fit$sensitization_check
+  table <- if (is.null(sc)) fit$effects else
+    .report_add_rows(fit$effects, sc$estimates[sc$estimates$analysis == "unadjusted", ,
+                                               drop = FALSE], "scale")
+  list(method = method, results = results, table = table,
        refs = c(refs, .missing_pretest_refs(fit)), cells = NULL)
 }
 
@@ -1022,9 +1130,14 @@
   # The scale of the bounds (issue #114); objects made by earlier versions
   # have none.
   on_scale <- if (is.null(fit$scale)) "" else paste0(" ", .scale_phrase(fit$scale))
+  # The contrast tested, when it is that of the model without the pretest
+  # (issue #143).
+  unadjusted <- identical(fit$sensitization_contrast, "unadjusted")
   method <- sprintf(
-    "Equivalence of %s was tested with two one-sided tests (Schuirmann, 1987; Lakens, 2017; Lakens et al., 2018) against bounds of [%s, %s]%s, using the standard error of the fitted model.",
-    phrase, .apa_num(fit$bounds[1], digits), .apa_num(fit$bounds[2], digits), on_scale
+    "Equivalence of %s%s was tested with two one-sided tests (Schuirmann, 1987; Lakens, 2017; Lakens et al., 2018) against bounds of [%s, %s]%s, using the standard error of the fitted model%s.",
+    phrase, if (unadjusted) ", unadjusted for the pretest," else "",
+    .apa_num(fit$bounds[1], digits), .apa_num(fit$bounds[2], digits), on_scale,
+    if (unadjusted) " without the pretest score" else ""
   )
   results <- sprintf(
     "The estimate was %s, %s; the larger one-sided %s. %s",
@@ -2206,12 +2319,31 @@
   }))
   # The two pretest centers and the attrition at the last occasion, when
   # posttests are missing (issue #135).
-  results <- c(results, .mmrm_center_sentences(fit, digits, md),
+  # Pretest x Treatment adjusted and unadjusted for the pretest at each
+  # occasion and its change (issue #143).
+  sc <- fit$sensitization_check
+  first <- fit$occasions[1]
+  last <- fit$occasions[length(fit$occasions)]
+  sensitization <- .report_sensitization_sentences(sc, fit$conf_level, digits, md, function(r) {
+    if (r$contrast == "Change in Pretest x Treatment") {
+      sprintf("for its change from occasion %s to occasion %s", first, last)
+    } else {
+      sprintf("at occasion %s", r$occasion)
+    }
+  }, dropped = .n_dropped_for_pretest(fit))
+  results <- c(results, sensitization,
+               .mmrm_center_sentences(fit, digits, md),
                .attrition_sentences(.mmrm_attrition(fit), is.finite(.null_na(fit$pretest_mean)),
-                                    sprintf("At occasion %s, posttests were missing",
-                                            fit$occasions[length(fit$occasions)])))
-  list(method = method, results = results, table = eff, refs = refs,
-       cells = .cell_counts(fit$data$treat, fit$data$pretested))
+                                    sprintf("At occasion %s%s, posttests were missing", last,
+                                            .mmrm_excluded_phrase(fit, ", ")),
+                                    differ = isTRUE(fit$pretest_sensitivity$differ)))
+  # The participants analyzed: those with a posttest at some occasion and,
+  # if pretested, a pretest. `fit$data` also holds those without any
+  # posttest.
+  analyzed <- unique(stats::model.frame(fit$model)[c("id", "treat", "pretested")])
+  list(method = method, results = results, table = .report_sensitization_table(eff, sc, "occasion"),
+       refs = c(refs, .report_sensitization_refs(sc, sensitization)),
+       cells = .cell_counts(analyzed$treat, analyzed$pretested))
 }
 
 # Report for Solomon's (1949) improvement-score analysis (class
@@ -2565,7 +2697,13 @@
 #' 25). Solomon's three-group design ([fit_solomon_1949()]) has one
 #' unpretested group and so no such comparison; its report says instead
 #' that the pretest mean inferred for Control Group II assumes an
-#' equivalence of the groups that cannot be checked.
+#' equivalence of the groups that cannot be checked. When a posttest is
+#' missing and the Pretest x Treatment adjusted and unadjusted for the
+#' pretest disagree (see "Which test is right" in [fit_solomon_glm()]), the
+#' report says that the data cannot tell which test's assumption holds, even
+#' when every unpretested participant has a posttest: a comparison of groups
+#' without a pretest is open to selection bias and remains suspect without
+#' random assignment (Campbell, 1957, p. 305).
 #'
 #' The report of a [baseline_solomon()] comparison gives the t test of the
 #' pretest difference only when the comparison was made with `assignment =
@@ -2586,7 +2724,10 @@
 #'   `TRUE` or `FALSE` for whether the sensitization analysis was
 #'   pre-specified; `plan`, the [analysis_plan_solomon()] result the study
 #'   registered, which sets `prespecified` from the plan's confirmatory
-#'   contrasts; `measurement`, one description of the measurement
+#'   contrasts (the report of a fit of [fit_solomon_glm()], or of a test of
+#'   its Pretest x Treatment by [perm_solomon()] or [equivalence_solomon()],
+#'   stops when the plan's `sensitization_contrast` is not that of the
+#'   fit); `measurement`, one description of the measurement
 #'   procedure or one per group; and `assignment`, `"random"` or
 #'   `"nonrandom"`. For a design with k treatments, `randomized` (and
 #'   `measurement`, when given per group) has one entry for each of the
@@ -2602,7 +2743,9 @@
 #' @return An object of class `solomon_report`, a list with:
 #'   - `method`, `results`, and `design`: character vectors of sentences.
 #'   - `table`: a data frame of the values that the sentences report. For
-#'     most fits it is the `effects` table of the fit, and for
+#'     most fits it is the `effects` table of the fit, with, for a fit with
+#'     a pretest, a row for each contrast that the report gives beside it,
+#'     such as `Pretest x Treatment, unadjusted` (issue #143), and for
 #'     [fit_solomon_classic()] it is the rows of that table for the tests on
 #'     the path. For the other results, such as [perm_solomon()],
 #'     [equivalence_solomon()], and a four-group [solomon_from_summary()]
@@ -2620,6 +2763,10 @@
 #' research in psychology: The APA Publications and Communications Board task
 #' force report. *American Psychologist, 73*(1), 3–25.
 #' https://doi.org/10.1037/amp0000191
+#'
+#' Campbell, D. T. (1957). Factors relevant to the validity of experiments in
+#' social settings. *Psychological Bulletin, 54*(4), 297–312.
+#' https://doi.org/10.1037/h0040950
 #'
 #' Campbell, D. T., & Stanley, J. C. (1966). *Experimental and
 #' quasi-experimental designs for research*. Rand McNally. (Original work
@@ -2676,6 +2823,7 @@ report_solomon <- function(fit, design = NULL, digits = 2, format = c("text", "m
     }
     design$prespecified <- planned
   }
+  .check_planned_sensitization(design$plan, fit)
   if (!is.null(design$assignment)) {
     if (length(design$assignment) != 1L ||
         !design$assignment %in% c("random", "nonrandom")) {
@@ -2689,8 +2837,13 @@ report_solomon <- function(fit, design = NULL, digits = 2, format = c("text", "m
     # A baseline comparison records the assignment too (issue #192).
     fit$assignment <- .baseline_assignment(fit, design$assignment)
   }
-  parts <- .report_parts(fit, digits, md)
   nonrandom <- identical(design$assignment, "nonrandom")
+  if (nonrandom && !is.null(fit$sensitization_check)) {
+    # What the adjusted and the unadjusted Pretest x Treatment assume depends
+    # on the assignment (issue #143; .report_sensitization_sentences()).
+    fit$sensitization_check$assignment <- "nonrandom"
+  }
+  parts <- .report_parts(fit, digits, md)
   if (nonrandom) {
     # Without random assignment, contrasts are differences between groups,
     # not treatment effects.
@@ -2713,6 +2866,26 @@ report_solomon <- function(fit, design = NULL, digits = 2, format = c("text", "m
     ),
     class = "solomon_report"
   )
+}
+
+# Stop when the plan's primary Pretest x Treatment is not the fit's: a report
+# would otherwise say that the analysis followed the plan (issue #143). A
+# plan names it when it has `sensitization_contrast` and a pretest, and a
+# fit of fit_solomon_glm() holds it, as does a test of that contrast by
+# perm_solomon() or equivalence_solomon(). fit_solomon_mmrm() has no such
+# choice: its report gives both contrasts, and the adjusted one fills its
+# table; so does that of marginal_solomon(), with the standardized one.
+.check_planned_sensitization <- function(plan, fit) {
+  planned <- plan$settings$sensitization_contrast
+  used <- if (inherits(fit, c("solomon_glm", "solomon_ngroup"))) {
+    fit$sensitization_check$contrast
+  } else if (inherits(fit, c("solomon_perm", "solomon_equivalence"))) {
+    fit$sensitization_contrast
+  }
+  if (is.null(planned) || is.null(used) || identical(planned, used)) return(invisible(NULL))
+  stop("`design$plan` names Pretest x Treatment ", planned, " for the pretest as the primary ",
+       "contrast (sensitization_contrast = \"", planned, "\"), and `fit` gives it ", used,
+       " for the pretest. Fit the model with the plan's `sensitization_contrast`.", call. = FALSE)
 }
 
 #' @export

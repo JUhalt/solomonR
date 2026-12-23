@@ -108,6 +108,158 @@ of the figures record.
   among those analyzed in its design statement. It now leaves them out, as
   the model does. The result's `data` has a new column, `analyzed`.
 
+## Pretest x Treatment adjusted and unadjusted for the pretest (#143)
+
+* **Both contrasts are reported.** When treatment changes who drops
+  out, the adjusted Pretest x Treatment can carry the unpretested
+  contrast's selection bias, while the unadjusted 2 x 2 analysis of the
+  posttests is protected when both pretest conditions of each arm lose
+  the same kinds of participants. Whenever `y_pre` is given,
+  `fit_solomon_glm()` now also fits the model without the pretest, with
+  any covariates, on the participants it analyzed, and prints its
+  Pretest x Treatment beside the adjusted one, as the reporting guidance
+  asks of an adjusted analysis (Moher et al., 2010, item 18; European
+  Medicines Agency, 2015, sec. 7.5). The comparator goes through the
+  fit's own path: the covariates standardized for its inference, its
+  warnings held with the fit's and each given once, and the HC3 rule at
+  leverage 1. The new element `sensitization_check` holds both, for four
+  groups and for several treatments.
+* **New: `sensitization_contrast = c("adjusted", "unadjusted")`.** It
+  says which estimate fills the Pretest x Treatment row of `effects`,
+  and is fixed before the data are seen. The default, `"adjusted"`, is
+  the released behavior: every element that an existing call returned
+  is unchanged (but for the results with a given theta that
+  development versions had wrong, below), as a fixture made by the
+  previous code checks on a battery of fits (four groups and several
+  treatments, every family, covariance, and pretest center, both values
+  of `missing_pretest`, `marginal_solomon()`, and `fit_solomon_mmrm()`).
+  `"unadjusted"` is allowed on the identity and log links; on the logit
+  link it is an error that points to `marginal_solomon()`. With it, the
+  omnibus test of Pretest x Condition of a design with several
+  treatments, `perm_solomon()`, `equivalence_solomon()`, and
+  `plot_sensitization()` use the unadjusted contrast and name it.
+* **The gap and what explains it.** When a posttest is missing, the
+  print adds, for the linear model, the gap between the two contrasts,
+  which equals -b times the completers' pretest difference between the
+  arms exactly; the split of that difference into randomization and
+  selection by arm; and the bias of the adjusted test if both pretest
+  conditions lost alike within each arm, I = -b(s_T - s_C), in outcome
+  and SD units, beside the 0.05 SD of attrition bias that the What Works
+  Clearinghouse (2022, p. 40) counts as high. Two intervals for I are
+  stored, one that treats b as fixed and one that adds its variance by
+  the delta method; the print gives the first until the validation study
+  under the protocol posted on #143 decides which one, if either, it
+  gives. Under `robust = "CR2"` I is printed without an interval. With
+  covariates, and with pretested participants kept by
+  `missing_pretest = "indicator"`, the gap is given in its exact form,
+  without the split and I. When no pretested participant without a
+  posttest is in the data while posttests are missing elsewhere, or when
+  every pretested participant of an arm without a posttest also lacks a
+  pretest, the print says that the selection cannot be estimated, rather
+  than give 0. Outside the linear model only the two estimates are
+  printed, and on the logit link, as on every link but the identity and
+  log links, no link-scale unadjusted contrast. On the identity and log
+  links the print also gives the posttests missing by group, by
+  treatment arm, and by pretest condition, in counts and shares. See the
+  new section "Pretest x Treatment when posttests are missing" in
+  `?fit_solomon_glm`.
+* **`check_solomon_missing()`** adds Fisher's test of loss by treatment
+  condition, as a description (Steyn, 2009, step 7); for each
+  comparison, the selection by arm, the bias I of a linear model of
+  `y_post` with the interval the print uses, and the completers' pretest
+  g with the What Works Clearinghouse (2022, Table 10, p. 54) bands as
+  descriptions; each covariate among the completers by treatment
+  condition within each pretest condition, with g; and the raw Pretest x
+  Treatment beside the adjusted one, saying which participants each
+  uses. The raw comparison is now given whenever a posttest is missing:
+  the Wald test of equal shifts no longer decides what is shown.
+* **`marginal_solomon()`** gives Pretest x Treatment and Treatment |
+  pretested from the observed proportions (or rates), beside the
+  standardized ones, on each scale, and no bias, because no linear
+  identity or verified source supplies one there.
+* **`fit_solomon_mmrm()`** gives both contrasts at each occasion and
+  their change, from the model without the pretest on the same
+  participants, with each occasion's bias I_t and both intervals, the
+  split of the completers' pretest difference, their pretest g, and the
+  participants without any posttest by group, arm, and pretest
+  condition; the selection shift is taken by who the fit excludes, and
+  with intermittent loss I_t is approximate. When no pretested
+  participant without any posttest is in the data while a posttest is
+  missing, as in long data that hold only the observed posttests, no
+  I_t is given, and the print says why.
+* **`report_solomon()`** reports the contrast that is not primary in its
+  sentences and its table, and when a posttest is missing and the two
+  disagree it says so and gives no verdict on sensitization from either.
+  With `sensitization_contrast = "unadjusted"`, it says that the
+  Pretest x Treatment it reports first comes from the model without the
+  pretest, as does, with several treatments, the omnibus test of
+  Pretest x Condition. With `design$assignment = "nonrandom"`, it says
+  that the data cannot tell which test's assumption holds, even when every
+  unpretested participant has a posttest; that the adjusted test assumes,
+  besides balanced unpretested groups, that the pretest (with the model's
+  covariates and exposure) accounts for whatever else the pretested
+  groups' completers differed in on baseline; and that the unadjusted test
+  assumes that, within each arm, the completers of both pretest conditions
+  are alike on baseline. Both allow for the covariates of the model, and
+  for a mixed model it adds that losses depending only on the observed
+  posttests are accounted for.
+* **`analysis_plan_solomon()`** gains `sensitization_contrast` and an
+  item that names the primary contrast and its assumption, recommends
+  the unadjusted contrast when the treatment may change who stays (the
+  package's own transfer of What Works Clearinghouse, 2022, p. 41, and
+  ICH, 1998, sec. 5.7), and, when the adjusted contrast is primary, adds
+  a sensitivity analysis for selection by arm in the unpretested groups.
+  `report_solomon()` stops when the plan's primary contrast is not that of
+  the fit, or of the fit whose Pretest x Treatment `perm_solomon()` or
+  `equivalence_solomon()` tested; the results of both name that contrast
+  in `sensitization_contrast`. A fit without `y_pre` has one Pretest x
+  Treatment only, and passes.
+* **Output that changes.** The print of every fit with `y_pre`, and of
+  its summary, gains the line or block above; `check_solomon_missing()`,
+  `marginal_solomon()`, and `report_solomon()` gain the parts above.
+  Fits saved by earlier versions print, report, and plot as before, but
+  for the corrections of the next item.
+* **Corrected sentences.** Some sentences that earlier versions wrote
+  were wrong or incomplete, whatever the new argument says:
+
+  - `report_solomon()` names the covariates of the model. It names the
+    family and link of a model that is not a linear, logistic, Poisson,
+    or negative-binomial regression, which it called "a linear model" or
+    "a logistic regression". It names the pretested participants dropped
+    who lacked both the pretest and a covariate, and it says that the
+    two pretest centers coincide only when they do.
+  - The report of `fit_solomon_mmrm()` counts as analyzed only the
+    participants in the model, not those without any posttest. The share
+    of posttests missing at the last occasion says that it leaves out
+    those excluded for a missing pretest.
+  - The report of a clustered randomization test calls the cluster
+    summaries covariate-adjusted only when the model has a pretest or a
+    covariate, and `plot_sensitization()` calls the means adjusted only
+    when it has one of these or an exposure.
+  - The print of a fit says whose pretests its check by condition
+    compares, and calls the participants not analyzed dropouts only when
+    none of them has a posttest.
+  - The notes that point to `marginal_solomon()` do so only for the fits
+    it takes.
+* **Results with a given theta (an error of development versions
+  only).** For a fit with `family = MASS::negative.binomial(theta)` and a
+  pretest or a numeric covariate, development versions took some results
+  from a model whose theta was estimated again, not from the one with the
+  theta given: the standard errors of `marginal_solomon()`, with the
+  intervals and p-values that follow from them; its pretest effects under
+  the other handling of a missing pretest, estimates included
+  (`missing_pretest_sensitivity`); and, under HC3 with a participant at
+  leverage 1, such as the only pretested participant kept without a
+  pretest, the standard errors and intervals that `plot_sensitization()`
+  draws. The standard errors were too small or too large, depending on the
+  data and the theta given. All of these now keep that theta. The errors
+  came in after the 0.8.2 release, with the standardized covariates
+  (#137), the rule for leverage 1 (#173), and `missing_pretest` (#142), so
+  no result of 0.8.2 or earlier changes for this reason. The contrasts of
+  `marginal_solomon()`, the means that the figure draws, the results of
+  `fit_solomon_glm()`, and those of `family = "negative_binomial"`, which
+  estimates theta, are as before.
+
 ## No significance test of a baseline difference after random assignment (#192)
 
 * **The default print of a stable function changes.** By default, the
@@ -476,8 +628,11 @@ smaller fixes from the same record, at the end of the list.
   handling and now has the class `solomonR_missing_pretest_warning`.
 * **One such participant, or separation.** With exactly one, the
   indicator fits that participant exactly: the treatment contrasts equal
-  those of `"drop"`, and under HC3 the pretest effects have no standard
-  error, by the rule of #173, with a warning that names the indicator.
+  those of `"drop"` (but for a fit with `family = "negative_binomial"`,
+  which estimates theta again with that participant in the model, and for
+  the unadjusted Pretest x Treatment of #143, whose model has no
+  indicator), and under HC3 the pretest effects have no standard error, by
+  the rule of #173, with a warning that names the indicator.
   Under CR2, to which that rule does not apply, they keep one, which
   leaves out the variance of that participant's posttest; the help and
   the print say so.
@@ -1994,8 +2149,9 @@ reasons are set out in the decision record posted on #135.
   condition gives p < .05; the pretest scores of those lost (Campbell, 1957,
   pp. 301–302); each pretested condition's selection shift, with its
   standard error and a Wald test of equal shifts, and the raw comparison of
-  posttest means when that test gives p < .05 (#143); the gap between the
-  centers (What Works Clearinghouse, 2022, Equation H.2, p. 207) and the delta
+  posttest means, given when that test gave p < .05 and, since #143,
+  whenever a posttest is missing; the gap between the centers (What
+  Works Clearinghouse, 2022, Equation H.2, p. 207) and the delta
   line; loss by each covariate within each pretest condition (Lee, 2005,
   Remark 4, p. 16; Groenwold et al., 2014), by Fisher's exact test for two
   levels and a simulated p-value for more; the pretested participants with
@@ -2039,8 +2195,9 @@ reasons are set out in the decision record posted on #135.
 * **Not solved here.** Pretested participants without a pretest are
   dropped at either center (#142), and when the treatment conditions lose
   different kinds of participants neither center gives both conditional
-  pretest effects, and Pretest x Treatment is biased at every center
-  (#143). `check_solomon_missing()` reports both cases.
+  pretest effects, and the adjusted Pretest x Treatment is biased at
+  every center. `check_solomon_missing()` describes both cases; the
+  unadjusted Pretest x Treatment beside the adjusted one came with #143.
 * `tools/pretest-center-check.R` reruns the record's checks with both
   centers, from one build of the package.
 

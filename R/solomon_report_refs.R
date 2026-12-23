@@ -79,7 +79,11 @@
   steyn2005 = "Steyn, R. (2005). *Self-evaluasie en die vorming van selfdoeltreffendheidspersepsies* [Self-evaluation and the forming of self-efficacy perceptions] [Doctoral thesis, University of South Africa]. Unisa Institutional Repository. https://hdl.handle.net/10500/1745",
   steyn2009 = "Steyn, R. (2009). Re-designing the Solomon four-group: Can we improve on this exemplary model? *Design Principles and Practices: An International Journal\u2014Annual Review, 3*(1), 383\u2013394. https://doi.org/10.18848/1833-1874/CGP/v03i01/37588",
   groenwold2012 = "Groenwold, R. H. H., White, I. R., Donders, A. R. T., Carpenter, J. R., Altman, D. G., & Moons, K. G. M. (2012). Missing covariate data in clinical research: When and when not to use the missing-indicator method for analysis. *Canadian Medical Association Journal, 184*(11), 1265\u20131269. https://doi.org/10.1503/cmaj.110977",
-  albert1984 = "Albert, A., & Anderson, J. A. (1984). On the existence of maximum likelihood estimates in logistic regression models. *Biometrika, 71*(1), 1\u201310. https://doi.org/10.1093/biomet/71.1.1"
+  albert1984 = "Albert, A., & Anderson, J. A. (1984). On the existence of maximum likelihood estimates in logistic regression models. *Biometrika, 71*(1), 1\u201310. https://doi.org/10.1093/biomet/71.1.1",
+  campbell1957 = "Campbell, D. T. (1957). Factors relevant to the validity of experiments in social settings. *Psychological Bulletin, 54*(4), 297\u2013312. https://doi.org/10.1037/h0040950",
+  moher2010 = "Moher, D., Hopewell, S., Schulz, K. F., Montori, V., G\u00f8tzsche, P. C., Devereaux, P. J., Elbourne, D., Egger, M., & Altman, D. G. (2010). CONSORT 2010 explanation and elaboration: Updated guidelines for reporting parallel group randomised trials. *BMJ, 340*, Article c869. https://doi.org/10.1136/bmj.c869",
+  wwc2022 = "What Works Clearinghouse. (2022). *What Works Clearinghouse procedures and standards handbook, version 5.0* (WWC 2022008REV). U.S. Department of Education, Institute of Education Sciences, National Center for Education Evaluation and Regional Assistance. https://ies.ed.gov/ncee/wwc/Handbooks",
+  ich1998 = "International Conference on Harmonisation of Technical Requirements for Registration of Pharmaceuticals for Human Use. (1998). *ICH harmonised tripartite guideline: Statistical principles for clinical trials E9*. https://database.ich.org/sites/default/files/E9_Guideline.pdf"
 )
 
 # APA 7 order of a reference list (issue #191), by the rule of

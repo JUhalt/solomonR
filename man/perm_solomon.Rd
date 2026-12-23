@@ -29,7 +29,9 @@ fit with a pretest covariate on a noncollapsible link such as the logit,
 (\code{solomonR_link_scale_warning}): on that scale the contrast is nonzero
 whenever the pretest predicts the outcome, even without sensitization
 (Daniel et al., 2021), so a rejection need not reflect sensitization;
-see \code{\link[=marginal_solomon]{marginal_solomon()}}.}
+see \code{\link[=marginal_solomon]{marginal_solomon()}}. For a fit with \code{sensitization_contrast = "unadjusted"} (issue #143), \code{"Pretest x Treatment"} is that
+primary contrast: the model without the pretest is permuted, on the
+participants the fit analyzed, and the print says so.}
 
 \item{reps}{Number of permutations. Default is 5000. In clustered designs
 with at most \code{reps} possible allocations, every allocation is used.}
@@ -85,6 +87,9 @@ clustered fits.
 permutation in the order drawn (one per allocation when every
 allocation was used): \code{NA} for a permutation left out, \code{Inf} for an
 infinite statistic.
+\item \code{sensitization_contrast}: for Pretest x Treatment of a fit with a
+pretest, which contrast was tested, \code{"adjusted"} or \code{"unadjusted"}
+(issue #143); absent otherwise.
 }
 
 The result tests one contrast and gives no interval, so it has no
@@ -338,7 +343,7 @@ within the window.
 arise under some permutations and not others, so whether the test stops
 can depend on the seed.
 \item The negative binomial's theta is fixed at the fit's estimate in every
-refit. When the fit warned that theta did not converge
+refit (for Pretest x Treatment with \code{sensitization_contrast = "unadjusted"}, at that of the model without the pretest). When the fit warned that theta did not converge
 (\code{solomonR_theta_boundary_warning}), the test proceeds at that
 estimate; no reference p-value covers that case, at either level.
 \item The reference set has gaps, listed on issue #134. It does not include

@@ -32,6 +32,9 @@
       treated participants, 95% CI [-3.27, 6.23], t(115) = 0.62, p = .538; their
       average, the pretest main effect, was 2.45, 95% CI [-1.09, 5.99], t(115) =
       1.37, p = .174.
+      Unadjusted for the pretest (the 2 x 2 analysis of the posttests), the Pretest
+      x Treatment interaction was -1.90, 95% CI [-8.97, 5.17], t(116) = -0.53, p =
+      .596.
       
       References
       

@@ -21,6 +21,7 @@ fit_solomon_glm(
   data = NULL,
   pretest_center = c("analyzed", "observed"),
   missing_pretest = c("drop", "indicator"),
+  sensitization_contrast = c("adjusted", "unadjusted"),
   y = deprecated(),
   pretest_score = deprecated()
 )
@@ -154,6 +155,16 @@ column's mean among the pretested participants in the model. See
 "Pretested participants without a pretest", which says what each
 assumes. Ignored without \code{y_pre}.}
 
+\item{sensitization_contrast}{with \code{y_pre}, which Pretest x Treatment
+contrast fills its row of \code{effects} (issue #143): \code{"adjusted"} (the
+default), adjusted for the pretest, or \code{"unadjusted"}, from the same
+model without the pretest, with any \code{covariates}, on the same
+participants (without covariates, the 2 x 2 analysis of the posttests).
+Both are returned in \code{sensitization_check} and, on the identity and the
+log link, printed. Fix it before the data are seen; see "Pretest x
+Treatment when posttests are missing". \code{"unadjusted"} needs the identity
+or the log link. Ignored without \code{y_pre}.}
+
 \item{y, pretest_score}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use \code{y_post}
 and \code{y_pre}.}
 }
@@ -242,7 +253,8 @@ otherwise); and \code{one} (whether there is exactly one). Otherwise
 \code{NULL}. Outside the stable interface.
 \item \code{missing_pretest_arm_check}: when there is such a participant, the
 arm check, a row for each treatment against the control
-(\code{comparison}): among the pretested participants analyzed, the
+(\code{comparison}): among the pretested participants analyzed and, under
+\code{"drop"}, those dropped, the
 number, mean, and standard deviation of the observed pretests in the
 control (\code{n_control}, \code{mean_control}, and \code{sd_control}) and in the
 treatment (\code{n_treatment}, \code{mean_treatment}, and \code{sd_treatment}),
@@ -272,6 +284,58 @@ stable interface.
 the participants whose leverage is 1 (see "HC3 at leverage 1"), and
 an empty vector when there are none; \code{NULL} with the other
 covariances.
+\item \code{sensitization_check}: with \code{y_pre}, Pretest x Treatment adjusted and
+unadjusted for the pretest (see "Pretest x Treatment when posttests
+are missing"), a list with:
+\itemize{
+\item \code{contrast}: the primary contrast, \code{sensitization_contrast};
+\item \code{estimates}: both Pretest x Treatment rows of each comparison
+(\code{comparison}, \code{"adjusted"} or \code{"unadjusted"} in \code{analysis}), in the
+columns of \code{effects}, with \code{primary};
+\item \code{weights}: the weights of each comparison over the conditions;
+\item \code{gap}: for the linear model only (otherwise \code{NULL}), one row for
+each comparison: \code{gap} (adjusted minus unadjusted); \code{slope} (b) and
+\code{slope_se}, in pretest units, under the fit's covariance;
+\code{pretest_difference}, the factor of -b; \code{indicator_part}, the term
+of \code{pre_missing} (\code{NA} without it); \code{randomization} and
+\code{selection}, the split of the pretest difference; \code{bias} (I);
+\code{bias_se_fixed}, \code{bias_conf_low_fixed}, and \code{bias_conf_high_fixed}
+(b treated as fixed); \code{bias_se_delta}, \code{bias_conf_low_delta}, and
+\code{bias_conf_high_delta} (the variance of b added); \code{sd_posttest}, the
+pooled within-cell SD of the posttest, and \code{bias_sd}; and Hedges'
+\code{g} of the pretests of the pretested participants analyzed between
+the two conditions compared (What Works Clearinghouse, 2022,
+Equations E.1--E.3, p. 162), with \code{g_conf_low} and \code{g_conf_high};
+\item \code{arms}: for each condition, the pretested participants with a
+pretest (\code{n_all}, \code{mean_all}) and those analyzed (\code{n_analyzed},
+\code{mean_analyzed}), the selection \code{shift}, and \code{shift_se}, both \code{NA}
+where the shift cannot be estimated (see \code{bias_reason});
+\item \code{groups}: each group's participants (\code{n}), those \code{analyzed}, and
+those without a posttest (\code{posttest_missing});
+\item \code{tests}: Fisher's test of loss by treatment condition
+(\code{loss_by_condition}, with \code{loss_by_condition_test}, \code{"exact"} or
+\code{"simulated"}) and the Wald test of equal shifts (\code{equal_shifts}),
+descriptions only;
+\item \code{raw_pretest_effects}: the pretest effects of the model without the
+pretest, whose difference is the unadjusted contrast;
+\item \code{missing}: whether a posttest is missing;
+\item \code{unpretested_complete}: whether every unpretested participant in
+the data is in the model;
+\item \code{covariates}: the names of the covariates; \code{indicator}: whether the
+fit keeps pretested participants without a pretest; and \code{exposure}:
+whether it has an exposure;
+\item \code{bias_reason}: \code{NULL}, or why I is not given: \code{"link"},
+\code{"covariates"}, \code{"indicator"}, \code{"no_pretested_dropouts"}, or
+\code{"dropouts_without_pretest"} (in an arm, every pretested
+participant without a posttest lacks a pretest; I is then \code{NA} for
+the comparisons that involve that arm); and \code{interval_reason}:
+\code{NULL}, or \code{"CR2"};
+\item \code{family}, \code{link}, \code{robust}, \code{conf_level}, and \code{comparator_error}
+(the message of a failed comparator, whose rows are then \code{NA}).
+}
+
+\code{NULL} without \code{y_pre}. Outside the stable interface (see
+\link{solomon_output}).
 \item \code{call}, and \code{data} (the data the model was fitted to), which
 solomonR's own functions use. In a fit that keeps a pretested
 participant without a pretest, \code{data} holds the column \code{pre_missing},
@@ -488,7 +552,10 @@ For example, in the data of issue #173, where the pretest varies in that
 way, the treatment effect among unpretested participants, which does not
 depend on the pretested participants, keeps its HC3 standard error, and
 the other three treatment contrasts and the three pretest effects are
-\code{NA}. With several treatments, an omnibus test is \code{NA} when one of its
+\code{NA}. With \code{sensitization_contrast = "unadjusted"}, Pretest x Treatment,
+and with several treatments the omnibus test of Pretest x Condition,
+follow the leverages of the model they come from, the one without the
+pretest, and so keep their results in those data. With several treatments, an omnibus test is \code{NA} when one of its
 contrasts is, and so are the denominator degrees of freedom of a
 small-sample (AHT) test. A comparison whose p-value is \code{NA} still counts
 in the Holm or Bonferroni adjustment of the other comparisons, as if its
@@ -518,8 +585,9 @@ four treatment contrasts, as pretested minus unpretested participants:
 \item \verb{Pretest main effect}: the equal-weighted average of the two.
 }
 
-The two pretest effects differ by the Pretest x Treatment contrast: an
-interaction can be read as a treatment effect that depends on pretesting
+The two pretest effects differ by the Pretest x Treatment contrast (with
+\code{y_pre}, by the one adjusted for the pretest, the default; see "Pretest x
+Treatment when posttests are missing"): an interaction can be read as a treatment effect that depends on pretesting
 or as a pretest effect that depends on treatment.
 
 With \code{y_pre}, the pretested groups are compared with the unpretested
@@ -530,7 +598,9 @@ participants (Solomon, 1949, p. 141), whose combined mean is its best
 estimate (Solomon & Lessac, 1968, p. 147). Each pretest effect is therefore
 the pretest-adjusted mean of a pretested group minus the mean of the
 unpretested group in the same treatment condition: the differences between
-the adjusted means that \code{\link[=plot_sensitization]{plot_sensitization()}} draws. Without \code{y_pre}, the
+the adjusted means that \code{\link[=plot_sensitization]{plot_sensitization()}} draws (except with
+\code{sensitization_contrast = "unadjusted"}, when it draws the means of the
+model without the pretest). Without \code{y_pre}, the
 pretest effects are differences between the fitted cell means. When
 posttests are missing, the mean pretest can be taken over two sets of
 pretested participants; see "The pretest effect when posttests are
@@ -700,10 +770,12 @@ case S3 (losses by baseline in the control arms and at random in the
 treated arms, alike in both pretest conditions) the default misstated
 both, although not their average when
 the pretested groups kept equal numbers, and the observed center
-misstated one of them and their average. Pretest x Treatment is then
-biased at every center (issue #143). \code{\link[=check_solomon_missing]{check_solomon_missing()}} tests
-whether the pretested conditions' selection differs and then gives the
-raw comparison of posttest means in each condition.
+misstated one of them and their average. The adjusted Pretest x
+Treatment, which does not depend on the center, can then be off as
+well; see "Pretest x Treatment when posttests are missing".
+\code{\link[=check_solomon_missing]{check_solomon_missing()}} gives the selection of each pretested
+condition and, whenever a posttest is missing, the raw comparison of
+posttest means in each condition.
 \item With \code{missing_pretest = "drop"}, the default, pretested participants
 with a posttest and no pretest are dropped at either center. When that
 loss relates to baseline, both centers are biased alike, and a fit
@@ -718,6 +790,177 @@ center. Neither center protects a test of equivalence; see
 would be analyzed in either pretest condition. It equals the effect in
 the randomized population only when the pretest effect does not vary
 with what drives the loss.
+}
+}
+
+\section{Pretest x Treatment when posttests are missing}{
+
+With \code{y_pre}, the model adjusts Treatment | pretested for the pretest but
+cannot adjust Treatment | unpretested, which has no pretest, and Pretest
+x Treatment is their difference. When the treatment changes who drops
+out in relation to baseline, the adjustment corrects the pretested
+contrast and nothing corrects the unpretested one, so the adjusted
+Pretest x Treatment carries the unpretested contrast's selection bias.
+The unadjusted 2 x 2 analysis of the posttests, the design's own test of
+sensitization (Campbell, 1957, p. 303), subtracts two contrasts that are
+biased alike when both pretest conditions of each arm lost the same kinds
+of participants. The decision record posted on issue #143 sets out what
+follows.
+
+\strong{Both are reported.} Whenever \code{y_pre} is given, the fit also fits the
+model without the pretest (with any \code{covariates}) on the participants it
+analyzed, and the print gives its Pretest x Treatment beside the adjusted
+one, as the reporting guidance asks of any adjusted analysis (Moher et
+al., 2010, item 18; European Medicines Agency, 2015, sec. 7.5, p. 11).
+Both use the fit's covariance (HC3 by default), and the comparator goes
+through the fit's own path: the covariates standardized for its
+inference, its warnings given with the fit's, and the HC3 rule at
+leverage 1. When a posttest is missing, the print adds their difference
+and what explains it; that trigger is the package's own. \code{sensitization_check}
+holds every number of the print.
+
+\strong{The primary contrast is prespecified.} \code{sensitization_contrast}
+chooses which estimate fills the Pretest x Treatment row of \code{effects}:
+\code{"adjusted"} (the default, the released behavior) or \code{"unadjusted"}. It
+is fixed before the data are seen and is never chosen by a test of the
+data (European Medicines Agency, 2015, secs. 6.1 and 7.1; Moher et al.,
+2010, item 12b). With \code{"unadjusted"}, Pretest x Treatment is no longer
+the difference of the two treatment effects beside it in the table, or of
+the pretest effects at the center, all of which stay adjusted for the
+pretest. The print gives the pretest effects of the model without the
+pretest, whose difference it is. Without covariates they are the raw
+pretest effects: differences of posttest means on the identity link, and,
+on the log link, log ratios of the means or, with an exposure, of the
+rates. Those rates are the observed ones in a Poisson or quasi-Poisson
+fit; a fit of another family, such as the negative binomial, weights
+participants with different exposures otherwise, and the rates it
+estimates need not equal the observed ones. \code{\link[=perm_solomon]{perm_solomon()}},
+\code{\link[=equivalence_solomon]{equivalence_solomon()}}, and \code{\link[=plot_sensitization]{plot_sensitization()}} then use the
+unadjusted contrast and name it, and \code{\link[=report_solomon]{report_solomon()}} says that it,
+and with several treatments the omnibus test of Pretest x Condition,
+come from the model without the pretest. \code{\link[=analysis_plan_solomon]{analysis_plan_solomon()}}
+recommends naming the unadjusted contrast when the treatment may change
+who stays.
+
+\strong{The gap, for the linear model.} In the linear model (the gaussian
+family on the identity link) with one pretest slope b and no covariates,
+adding the pretest changes only the pretested treatment contrast, so
+
+adjusted - unadjusted = -b (xbar_T - xbar_C),
+
+with xbar_T and xbar_C the mean pretests of the pretested participants
+analyzed in the treated and control arms. The pretest difference splits
+into randomization, the difference of the means of every observed
+pretest, and selection by arm, s_T - s_C, where each arm's selection
+shift s_t is its analyzed participants' mean pretest minus the mean of
+every observed pretest in that arm, with a standard error from its
+influence function (Stefanski & Boos, 2002). If both pretest conditions
+of each arm lost the same kinds of participants, the adjusted test is
+off by I = -b (s_T - s_C): the size of the imbalance times the
+prognostic strength of the pretest. The print gives I in outcome units
+and in units of the pooled within-cell SD of the posttest, beside the
+0.05 SD of attrition bias that the What Works Clearinghouse (2022, p.
+40) counts as high, as a reference and not as a switch. With several
+treatments the identity holds for each comparison, and I_k = -b (s_k -
+s_C).
+
+\strong{The interval for I.} Two intervals are stored in \code{sensitization_check}:
+one whose standard error treats b as fixed (\verb{_fixed}), the method the
+decision record adopted, and one that adds the variance of b by the
+delta method (\verb{_delta}). The first leaves out (s_T - s_C)^2 Var(b), so it is
+expected to be too narrow when the arms' selection differs, which is when
+I matters. The validation study of issue #143, under the protocol posted
+there, decides which one the print gives, or none; until its results are
+posted, the print gives the first. Under HC3 both are \code{NA} when the
+standard error of b is undefined (see "HC3 at leverage 1"). Under \code{robust = "CR2"} the print gives I without an interval, and both are \code{NA}: the
+shifts' standard errors treat participants as independent, and a
+clustered interval has not been validated.
+
+\strong{Which test is right.} With the pretest's term correctly specified, the
+adjusted Pretest x Treatment is unbiased when the pretested participants'
+loss depends at most on the pretest and the arm, and the unpretested
+groups' completers are balanced on baseline between the arms. The loss
+may depend on the model's covariates and exposure as well if each
+covariate has the same slope in the pretested groups, given the pretest,
+as in the unpretested groups, without it. The model has one slope for
+each covariate, and a covariate related to the pretest usually needs two;
+a loss that depends on such a covariate then biases the contrast. The
+unadjusted contrast is unbiased when both pretest conditions of each arm
+lost the same kinds of participants, whatever drives the loss; under the
+design's full null that holds by randomization. The data cannot tell
+which holds, because the unpretested groups' losses cannot be checked
+against baseline (Campbell, 1957, p. 305), and equal loss rates do not
+show that the same kinds of participants were lost (Bell et al., 2013, p.
+1).
+
+Without random assignment the groups can have differed from the start,
+and each contrast needs more, with or without losses. The adjusted one
+also needs the pretest and the covariates, with the same condition on the
+covariates' slopes, to account for whatever else the pretested arms
+differed in from the start. A pretest that is not perfectly reliable
+usually leaves a part of the difference in what it measures (Campbell and
+Stanley, 1963/1966, p. 49, give the caution for the analysis of
+covariance of nonequivalent groups). For the unadjusted one, equal losses
+are not enough: it is unbiased when the completers of both pretest
+conditions of each arm are alike on baseline.
+
+The adjusted test is
+the more precise: with equal cell sizes and complete data, its variance
+is about 1 - r^2 / 2 times the unadjusted one's, for a pretest-posttest
+correlation r (about 0.875 at r = .5). Covariates recorded in all four
+groups and adjusted for in both pretest conditions reach selection in
+the unpretested groups too; see \code{\link[=check_solomon_missing]{check_solomon_missing()}}, item 6.
+
+\strong{Losses.} When a posttest is missing, the print of a fit on the identity
+or the log link also gives the posttests missing by group, by treatment arm, and by pretest condition,
+in counts and shares, as trial guidance asks (International Conference
+on Harmonisation of Technical Requirements for Registration of
+Pharmaceuticals for Human Use [ICH], 1998, sec. 7.1). Equal rates do
+not show that the same kinds of participants were lost (Bell et al.,
+2013, p. 1).
+
+\strong{Where the split and I are not given.}
+\itemize{
+\item With covariates, the factor of b is the Pretest x Treatment
+coefficient of a regression of the centered pretest on the terms of
+the comparator, so the gap is still exact, but its split and I are
+derived for a model without covariates and are not given.
+\item With pretested participants kept by \code{missing_pretest = "indicator"},
+the gap is, without covariates, -b [p_T (xbar_T - c) - p_C (xbar_C -
+c)] + gamma (m_C - m_T), with p_t and m_t the shares of the pretested
+participants analyzed in arm t with and without a pretest, c the
+center, and gamma the coefficient of \code{pre_missing}. With covariates,
+the factors of -b and -gamma are the Pretest x Treatment coefficients
+of regressions of the centered pretest (0 for those without one) and
+of \code{pre_missing} on the terms of the comparator. The print gives the
+gap in that form, without the split and I.
+\item When no pretested participant without a posttest is in the data while
+posttests are missing in the unpretested groups, the dropouts' rows may
+have been removed, and the selection by arm is not estimable: the print
+says so rather than give 0. The removal of only some dropouts' rows,
+such as those of one arm's pretested dropouts, cannot be detected: that
+arm's shift is then 0, and I leaves out that arm's selection without a
+sign of it. Keep a row for every randomized participant, with the
+posttest missing.
+\item When, in an arm, every pretested participant without a posttest also
+lacks a pretest, the data say nothing of the pretests of those lost
+there, and that arm's shift, computed from the others alone, would be
+0. Its shift is then \code{NA}, and the split and I are not given for the
+comparisons that involve it; the print says why.
+\item Outside the linear model the weights of iteratively reweighted least
+squares differ between participants, and no exact identity holds: with
+a binomial or Poisson family on the identity link, and on the log link
+(on the log scale), the two estimates are printed without the gap. On
+the logit link the log odds ratio is noncollapsible, so the adjusted
+and unadjusted contrasts estimate different quantities (Daniel et al.,
+2021): no link-scale unadjusted contrast is printed,
+\code{\link[=marginal_solomon]{marginal_solomon()}} compares the two on its scales, and
+\code{sensitization_contrast = "unadjusted"} is an error there. The same
+holds on every other link but the identity and log links, such as the
+probit, complementary log-log, and square-root links: the contrast
+conditional on the pretest and the marginal one differ whenever the
+pretest predicts the outcome, so the print and the report give no
+unadjusted contrast there, and \code{"unadjusted"} is an error.
 }
 }
 
@@ -741,8 +984,9 @@ column's coefficient. That standardizes the pretest effects over all
 the pretested participants analyzed, with a pretest or without, a step
 that is the package's own, by analogy with Morris et al. (2022, p. 14),
 who standardize over the distribution of a complete covariate. The
-treatment contrasts and Pretest x Treatment are the coefficients, as
-without the column. A fit in which no pretested participant analyzed
+treatment contrasts and the adjusted Pretest x Treatment are the
+coefficients, as without the column. The unadjusted Pretest x Treatment
+comes from a model without the pretest and without the column. A fit in which no pretested participant analyzed
 lacks a pretest is the \code{"drop"} fit, with no such column. Each
 pretested group needs at least one participant analyzed with a
 pretest, as under \code{"drop"}, which leaves a group without one empty.
@@ -770,6 +1014,12 @@ describes the participants with a pretest. It equals the effect among
 all pretested participants only if the treatment effect does not vary
 with what drove the loss. If it does, Pretest x Treatment is biased as
 well (Morris et al., 2022, pp. 12--13).
+\item For the unadjusted Pretest x Treatment (see "Pretest x Treatment when
+posttests are missing"): within each pretested condition, those without
+a pretest would have had the same mean posttest as those with one, as
+for the pretest effects. When the conditions lost pretests by different
+rules in relation to baseline, it is biased, even if the loss depended
+only on the pretest and the condition.
 }
 
 \strong{What the indicator assumes.} That losing the pretest did not depend
@@ -784,11 +1034,13 @@ checked numerically on fixed data in the package's tests). Whether the
 tests of the pretest effects keep their level is what the validation
 study checks. When the conditions lost pretests by different rules in
 relation to baseline, as when the condition is known when the pretest
-is taken, Treatment | pretested and Pretest x Treatment may be biased
-under the indicator (Zhao & Ding, 2024, Prop. S3), where dropping is
-right for them if the loss depended only on the pretest and the
-condition (Carpenter & Smuk, 2021, Table 2). A fit without \code{y_pre} is
-right for every contrast, at a cost in precision.
+is taken, Treatment | pretested and the adjusted Pretest x Treatment may
+be biased under the indicator (Zhao & Ding, 2024, Prop. S3), where
+dropping is right for them if the loss depended only on the pretest and
+the condition (Carpenter & Smuk, 2021, Table 2). A fit without \code{y_pre} is
+right for every contrast, at a cost in precision. The unadjusted Pretest x
+Treatment under the indicator is that of the fit without \code{y_pre}, on
+everyone analyzed, so it needs no assumption about the lost pretests.
 
 \strong{The arm check.} The print and \code{\link[=check_solomon_missing]{check_solomon_missing()}} (item 7d)
 compare, for each treatment against the control, the mean observed
@@ -826,9 +1078,14 @@ stack the means by cluster; the validation study does not cover them.
 
 \strong{One such participant, or separation.} With exactly one such
 participant, the indicator fits that participant exactly, at a leverage
-of 1. The treatment contrasts then equal those of \code{"drop"} exactly, and
-each pretest effect differs from that of \code{"drop"} by m times that
-participant's residual from the \code{"drop"} fit. Under HC3 the rule of "HC3
+of 1. The treatment contrasts then equal those of \code{"drop"} exactly
+(except Pretest x Treatment with \code{sensitization_contrast = "unadjusted"}, whose model has no indicator and uses that participant's
+posttest), and each pretest effect differs from that of \code{"drop"} by m times the
+difference, on the scale of the link, between that participant's
+posttest and what the \code{"drop"} fit predicts for them at the center; on
+the identity link that is their residual. A fit with \code{family = "negative_binomial"} is the exception: it estimates theta again with that
+participant in the model, so its treatment contrasts need not equal those
+of \code{"drop"}, nor its pretest effects differ by exactly that much. Under HC3 the rule of "HC3
 at leverage 1" then gives the pretest effects no standard error, and the
 classed warning \code{solomonR_hc3_leverage_warning} names the indicator as
 the cause; \code{robust = "none"} gives one. Under \code{robust = "CR2"} that rule
@@ -852,16 +1109,18 @@ contrasts keep theirs. \code{\link[=marginal_solomon]{marginal_solomon()}} estim
 from standardized risks or rates, which are defined.
 
 \strong{Other links.} On a link other than the identity, a pretest effect
-at the indicator's mean is not the average over the participants with
-and without a pretest, so it is an approximation on the model's scale;
-\code{\link[=marginal_solomon]{marginal_solomon()}} standardizes each participant with their own value
-of the indicator.
+at the indicator's mean averages, on the link scale, the fitted values of
+those with and without a pretest. It is not the pretest effect on their
+mean posttest, which \code{\link[=marginal_solomon]{marginal_solomon()}} gives, for a four-group fit of
+the families it takes, by standardizing each participant with their own
+value of the indicator.
 
 \strong{What is reported.} Whenever a pretested participant analyzed lacks a
 pretest, under either handling, the print gives their number, the
 pretest effects with them kept and dropped and the difference, their
 mean posttest beside that of the participants with a pretest, and the
-arm check. \code{\link[=report_solomon]{report_solomon()}} gives the pretest effects under the other
+arm check. Under \code{"drop"} it also gives the number of those who lack a
+covariate as well. \code{\link[=report_solomon]{report_solomon()}} gives the pretest effects under the other
 handling in a sentence, and \code{missing_pretest_sensitivity} returns them. A
 pretested participant who also lacks the posttest, a covariate, or the
 exposure is in neither model. If some of these participants never took
@@ -884,13 +1143,17 @@ the design statement of \code{\link[=report_solomon]{report_solomon()}} give the
 out assumes that whether a covariate is missing does not depend on the
 posttest, given the other variables of the model; it may depend on the
 covariate's own value (Groenwold et al., 2012, p. 1266; Carpenter &
-Smuk, 2021, Table 2). It also assumes that the model is right in every
-group. The model gives a covariate one slope, but one that is correlated
+Smuk, 2021, Table 2). The unadjusted Pretest x Treatment comes from a
+model without the pretest, so for it leaving them out also assumes that
+whether a covariate is missing does not depend on the pretest. It also
+assumes that the model is right in every group. The model gives a covariate one slope, but one that is correlated
 with the pretest needs a smaller or larger slope in the pretested groups,
 whose model has the pretest, than in the unpretested groups. That does no
 harm when the covariate is missing in the same way in every group. When it
-is not, Pretest x Treatment and the other contrasts can be biased, even if
-the covariate explains all of the missingness (a simulation; issue #193).
+is not, the adjusted Pretest x Treatment and the other contrasts can be
+biased, even if the covariate explains all of the missingness (a
+simulation; issue #193). The unadjusted Pretest x Treatment does not have
+this problem, because its model has no pretest in any group.
 
 The warning, the print, the report, and \code{n_missing_covariate} name the
 groups as the design statement does: in a four-group design "pretested treatment", "pretested control",
@@ -1094,8 +1357,10 @@ matrix (MacKinnon & White, 1985), and Q(\eqn{\eta} - k + 1) /
 \eqn{\eta} - k + 1 degrees of freedom. \eqn{\eta} is computed from the
 design (the group sizes, the pretest, and the covariates) under a
 working model of independent errors with equal variances. It does not
-depend on the outcomes, and \code{df2} is usually not a whole number. The
-contrasts keep their HC3 standard errors; the omnibus tests use HC2
+depend on the outcomes, and \code{df2} is usually not a whole number. With
+\code{sensitization_contrast = "unadjusted"}, the Pretest x Condition test
+is that of the model without the pretest, so its \eqn{\eta} does not
+involve the pretest. The contrasts keep their HC3 standard errors; the omnibus tests use HC2
 because the AHT test is built on the estimator that is unbiased under
 the working model (Pustejovsky & Tipton, 2018).
 \item \code{robust = "HC3"} with any other family or link: the Wald statistic W
@@ -1136,7 +1401,11 @@ one is kept, or they all lie in one group and the model has no
 covariates, they inform none, and the AHT tests are those of \code{"drop"} (a
 derivation, checked numerically in the package's tests). Otherwise the
 AHT tests can differ from those of \code{"drop"}, and so can the tests with 4
-or fewer denominator degrees of freedom that the warning names.
+or fewer denominator degrees of freedom that the warning names. With
+\code{sensitization_contrast = "unadjusted"}, Pretest x Condition is the test
+of the model without the pretest, which uses the posttests of everyone
+kept: they are all counted for that test, and it can differ from that of
+\code{"drop"} even when only one is kept.
 
 An AHT test on HC2 has no statistic and no p-value (\code{NA}) when the HC2
 covariance matrix of the contrasts it tests is singular, that is, when
@@ -1153,7 +1422,8 @@ outcome is an exact linear function of them, with the slopes of the
 fit. With the pretest and no covariates, for example, Condition |
 pretested is singular when every pretested participant's score changes
 by the same amount from pretest to posttest, or none changes. The
-unpretested groups have no pretest scores.
+unpretested groups have no pretest scores, and neither does the model
+that gives the Pretest x Condition test with \code{sensitization_contrast = "unadjusted"}.
 
 Computed residuals are 0 only up to rounding error, so the matrix,
 standardized by the contrasts' model-based covariance (it is singular
@@ -1201,6 +1471,13 @@ is still given, and a classed warning, \code{solomonR_singular_test_warning},
 names the test. With \code{robust = "CR2"}, the test comes from
 \code{\link[clubSandwich:Wald_test]{clubSandwich::Wald_test()}}, which makes neither check: on such a matrix
 it stops or gives an arbitrary value, depending on rounding error.
+
+With \code{y_pre}, \code{sensitization_check} gives both Pretest x Treatment
+contrasts of each comparison, adjusted and unadjusted for the pretest,
+and, for the linear model, the gap of each comparison and the bias I_k =
+-b (s_k - s_C), each treatment against the control; see "Pretest x
+Treatment when posttests are missing". With \code{sensitization_contrast = "unadjusted"}, the Pretest x Treatment rows of \code{effects} and the omnibus
+test of Pretest x Condition come from the model without the pretest.
 
 The p-values of each contrast are adjusted across the comparisons, by
 Holm's (1979) procedure by default. It controls the familywise error rate
@@ -1287,6 +1564,11 @@ Albert, A., & Anderson, J. A. (1984). On the existence of maximum
 likelihood estimates in logistic regression models. \emph{Biometrika, 71}(1),
 1–10. https://doi.org/10.1093/biomet/71.1.1
 
+Bell, M. L., Kenward, M. G., Fairclough, D. L., & Horton, N. J. (2013).
+Differential dropout and bias in randomised controlled trials: When it
+matters and when it may not. \emph{BMJ, 346}, Article e8668.
+https://doi.org/10.1136/bmj.e8668
+
 Bell, R. M., & McCaffrey, D. F. (2002). Bias reduction in standard errors for
 linear regression with multi-stage samples. \emph{Survey Methodology, 28}(2),
 169–181.
@@ -1316,6 +1598,10 @@ Comparing noncollapsible effect estimators and their standard errors after
 adjustment for different covariate sets. \emph{Biometrical Journal, 63}(3),
 528–557. https://doi.org/10.1002/bimj.201900297
 
+European Medicines Agency. (2015). \emph{Guideline on adjustment for baseline
+covariates in clinical trials} (EMA/CHMP/295050/2013).
+https://www.ema.europa.eu/en/documents/scientific-guideline/guideline-adjustment-baseline-covariates-clinical-trials_en.pdf
+
 Groenwold, R. H. H., White, I. R., Donders, A. R. T., Carpenter, J. R.,
 Altman, D. G., & Moons, K. G. M. (2012). Missing covariate data in clinical
 research: When and when not to use the missing-indicator method for
@@ -1334,6 +1620,11 @@ https://www.jstor.org/stable/4615733
 Imbens, G. W., & Kolesár, M. (2016). Robust standard errors in small samples:
 Some practical advice. \emph{The Review of Economics and Statistics, 98}(4),
 701–712. https://doi.org/10.1162/REST_a_00552
+
+International Conference on Harmonisation of Technical Requirements for
+Registration of Pharmaceuticals for Human Use. (1998). \emph{ICH harmonised
+tripartite guideline: Statistical principles for clinical trials E9}.
+https://database.ich.org/sites/default/files/E9_Guideline.pdf
 
 Kayembe, M. T., Jolani, S., Tan, F. E. S., & van Breukelen, G. J. P.
 (2020). Imputation of missing covariate in randomized controlled trials
@@ -1366,6 +1657,12 @@ pairwise and network meta-analysis. \emph{Statistics in Medicine, 34}(5),
 McCarthy, A. M., & Tucker, M. L. (2002). Encouraging community service
 through service learning. \emph{Journal of Management Education, 26}(6), 629–647.
 https://doi.org/10.1177/1052562902238322
+
+Moher, D., Hopewell, S., Schulz, K. F., Montori, V., Gøtzsche, P. C.,
+Devereaux, P. J., Elbourne, D., Egger, M., & Altman, D. G. (2010). CONSORT
+2010 explanation and elaboration: Updated guidelines for reporting parallel
+group randomised trials. \emph{BMJ, 340}, Article c869.
+https://doi.org/10.1136/bmj.c869
 
 Morris, T. P., Walker, A. S., Williamson, E. J., & White, I. R. (2022).
 Planning a method for covariate adjustment in individually randomised
@@ -1428,6 +1725,11 @@ Venables, W. N., & Ripley, B. D. (2002). \emph{Modern applied statistics with S}
 Welch, B. L. (1947). The generalization of "Student's" problem when several
 different population variances are involved. \emph{Biometrika, 34}(1–2), 28–35.
 https://doi.org/10.1093/biomet/34.1-2.28
+
+What Works Clearinghouse. (2022). \emph{What Works Clearinghouse procedures and
+standards handbook, version 5.0} (WWC 2022008REV). U.S. Department of
+Education, Institute of Education Sciences, National Center for Education
+Evaluation and Regional Assistance. https://ies.ed.gov/ncee/wwc/Handbooks
 
 White, I. R., Horton, N. J., Carpenter, J., & Pocock, S. J. (2011). Strategy
 for intention to treat analysis in randomised trials with missing outcome

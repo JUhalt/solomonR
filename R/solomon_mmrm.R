@@ -291,6 +291,51 @@
 #'   occasions; when only the pretested groups lost them by baseline, and the
 #'   unpretested at random, the reverse held (+0.18 at the default). It is a
 #'   check, not a simulation study.
+#' - **Pretest x Treatment adjusted and unadjusted** (issue #143). With
+#'   `y_pre`, the fit also fits the model without the pretest, with one
+#'   covariance for all four groups, as without `y_pre`, on the same
+#'   participants, and the print gives both Pretest x Treatment contrasts at
+#'   each occasion and their change, as the reporting guidance asks for an
+#'   adjusted analysis (Moher et al., 2010, item 18); see "Pretest x
+#'   Treatment when posttests are missing" in [fit_solomon_glm()]. In a
+#'   mixed model no exact identity explains their difference. Each
+#'   pretested arm's selection shift is taken by who the fit excludes: the
+#'   mean pretest of the pretested participants with at least one posttest
+#'   minus that of every pretested participant with a pretest, the
+#'   convention of the pretest center above. If both pretest conditions of
+#'   each arm lost the same kinds of participants before the first
+#'   posttest, the adjusted contrast at occasion t is off by I_t = -b_t (s_T
+#'   - s_C), b_t being that occasion's pretest slope (`pretest_slope`); its
+#'   standard error treats b_t as fixed or adds its variance from the mixed
+#'   model's covariance, and both intervals are stored. Four things limit
+#'   this. Later loss that depends on earlier observed posttests is handled
+#'   under missing at random in both pretest conditions (Fitzmaurice et al.,
+#'   2011, pp. 497, 505), up to a small error when arms that share a
+#'   covariance were selected differently before the first posttest: the
+#'   slope of a later posttest on an earlier one then differs between them.
+#'   Loss before the first posttest is not handled: participants with no
+#'   posttest are excluded, and in the unpretested groups their loss stays
+#'   unseen. "Change in Pretest x Treatment" carries -(b_last - b_first)
+#'   (s_T - s_C) of that bias, the difference of the slopes times the
+#'   selection by arm. And with intermittent loss, I_t is approximate: in
+#'   an unpretested arm a missing first posttest is reached only through the
+#'   later posttests, and only as far as they are missing at random given
+#'   them. The print also gives the participants without any posttest by
+#'   group, by treatment arm, and by pretest condition. When pretested
+#'   participants without a pretest are excluded, both models leave them
+#'   out, so the unadjusted contrast also assumes that they would have had
+#'   the same mean posttests as the others of their pretested group. As in
+#'   [fit_solomon_glm()], no shift and no I_t are given, rather than a
+#'   misleading 0, when no pretested participant without any posttest is in
+#'   the data while a posttest is missing at some occasion, or when every
+#'   pretested participant of an arm without any posttest also lacks a
+#'   pretest. The first case covers long data that hold only the observed
+#'   posttests, in which a participant without any posttest has no row.
+#'   The removal of only some dropouts' rows, such as those of one arm's
+#'   pretested dropouts, cannot be detected: that arm's shift is then 0, and
+#'   I_t leaves out that arm's selection without a sign of it. Keep a row
+#'   for every randomized participant at every occasion, with the posttest
+#'   missing.
 #' - **Covariance.** Unstructured within participant, estimated by
 #'   restricted maximum likelihood (Laird & Ware, 1982). With a pretest, it
 #'   is estimated separately for pretested and unpretested participants: the
@@ -493,6 +538,35 @@
 #'     design indicators of each participant, and whether they were
 #'     analyzed: with a posttest at some occasion), which solomonR's own
 #'     functions use.
+#'   - `sensitization_check`: with `y_pre`, Pretest x Treatment adjusted and
+#'     unadjusted for the pretest (issue #143), a list with `estimates` (at
+#'     each occasion and their change, in the columns of `effects`, with
+#'     `analysis` and `primary`), `gap` (at each occasion, the `gap`, the
+#'     pretest `slope` and `slope_se`, the completers' `pretest_difference`
+#'     between the pretested arms with its parts `randomization` and
+#'     `selection` by arm, the `bias` I_t with `bias_se_fixed`,
+#'     `bias_conf_low_fixed`, `bias_conf_high_fixed`, `bias_se_delta`,
+#'     `bias_conf_low_delta`, and `bias_conf_high_delta`, `sd_posttest`,
+#'     `bias_sd`, and the completers' pretest `g` between the pretested arms
+#'     with `g_conf_low` and `g_conf_high`), `arms` (the selection shift of
+#'     each pretested arm, with `shift_se`), `groups` (each group's
+#'     participants, those `analyzed`, and those without any posttest,
+#'     `posttest_missing`), `tests` (Fisher's test of loss, no posttest at
+#'     any occasion, by treatment condition, and the Wald test of equal
+#'     shifts, as descriptions), `missing`, `unpretested_complete` (whether
+#'     every unpretested participant has a posttest at every occasion),
+#'     `bias_reason` (`NULL`;
+#'     `"no_pretested_dropouts"` when no pretested participant lacks every
+#'     posttest while a posttest is missing at some occasion, so that the
+#'     dropouts' rows may have been removed; or
+#'     `"dropouts_without_pretest"` when every pretested participant of an
+#'     arm without any posttest also lacks a pretest; the shifts,
+#'     `randomization`, `selection`, and I_t are then `NA`),
+#'     `comparator_covariance`, `comparator_error`, `df_method`, and
+#'     `conf_level`. Here "participants" are those whose treatment and
+#'     pretest condition are known, including the pretested participants
+#'     without a pretest whom the model leaves out. Outside the stable
+#'     interface (see [solomon_output]).
 #'
 #'   The `effects` table, `conf_level`, and [`tidy()`][solomon_output],
 #'   which returns the table, are the stable interface of the result; see
@@ -503,6 +577,10 @@
 #' mixed model to analyze nonnormal data distributions in longitudinal
 #' designs. *Behavior Research Methods, 44*(4), 1224–1238.
 #' https://doi.org/10.3758/s13428-012-0196-y
+#'
+#' Campbell, D. T. (1957). Factors relevant to the validity of experiments in
+#' social settings. *Psychological Bulletin, 54*(4), 297–312.
+#' https://doi.org/10.1037/h0040950
 #'
 #' Entwisle, D. R. (1961). Interactive effects of pretesting. *Educational and
 #' Psychological Measurement, 21*(3), 607–620.
@@ -543,6 +621,12 @@
 #' analysis. *Statistics in Medicine, 39*(9), 1264–1274.
 #' https://doi.org/10.1002/sim.8474
 #'
+#' Moher, D., Hopewell, S., Schulz, K. F., Montori, V., Gøtzsche, P. C.,
+#' Devereaux, P. J., Elbourne, D., Egger, M., & Altman, D. G. (2010). CONSORT
+#' 2010 explanation and elaboration: Updated guidelines for reporting parallel
+#' group randomised trials. *BMJ, 340*, Article c869.
+#' https://doi.org/10.1136/bmj.c869
+#'
 #' Sabanes Bove, D., Li, L., Dedic, J., Kelkhoff, D., Kunzmann, K., Lang, B.
 #' M., Stock, C., Wang, Y., James, D., Sidi, J., Leibovitz, D., Sjoberg, D.
 #' D., Krieger, N. I., Panagos, A., & Jones, J. (2026). *mmrm: Mixed models
@@ -563,6 +647,11 @@
 #' Welch, B. L. (1947). The generalization of "Student's" problem when several
 #' different population variances are involved. *Biometrika, 34*(1–2), 28–35.
 #' https://doi.org/10.1093/biomet/34.1-2.28
+#'
+#' What Works Clearinghouse. (2022). *What Works Clearinghouse procedures and
+#' standards handbook, version 5.0* (WWC 2022008REV). U.S. Department of
+#' Education, Institute of Education Sciences, National Center for Education
+#' Evaluation and Regional Assistance. https://ies.ed.gov/ncee/wwc/Handbooks
 #'
 #' @seealso [fit_solomon_glm()] for a single posttest occasion; [jordaan2014]
 #'   and the article "Worked Example: Repeated Posttests" for a published
@@ -688,6 +777,7 @@ fit_solomon_mmrm <- function(y_post, treat, pretested, id, occasion, y_pre = NUL
     once <- !duplicated(id[has_pre])
     x_observed <- y_pre[has_pre][once]
     ids_observed <- id[has_pre][once]
+    arm_observed <- treat[has_pre][once]
     if (length(x_observed)) centers[["observed"]] <- mean(x_observed)
     analyzed_ids <- unique(as.character(observed$id[first]))
     parts <- .pretest_center_parts(
@@ -757,7 +847,38 @@ fit_solomon_mmrm <- function(y_post, treat, pretested, id, occasion, y_pre = NUL
     )
   }
 
-  structure(
+  # Pretest x Treatment adjusted and unadjusted for the pretest at each
+  # occasion, with the bias I_t of each occasion (issue #143;
+  # .mmrm_sensitization()). A posttest is missing when a group has fewer
+  # observed posttests at an occasion than participants, as for
+  # .mmrm_posttests_missing().
+  sensitization_check <- NULL
+  if (pre) {
+    group_n <- as.integer(table(factor(
+      .solomon_group_labels[.solomon_group(participants$treat, participants$pretested)],
+      levels = .solomon_group_labels)))
+    # Each participant whose treatment and pretest condition are known, once:
+    # whether they have a posttest at some occasion and a pretest, and
+    # whether the model analyzes them. The pretested participants without a
+    # pretest, whom the model leaves out, are counted too.
+    known <- !is.na(treat) & !is.na(pretested)
+    person <- factor(id[known], levels = unique(id[known]))
+    first_of <- function(v) as.vector(tapply(v, person, function(u) u[!is.na(u)][1]))
+    people <- data.frame(
+      treat = first_of(treat[known]),
+      pretested = first_of(pretested[known]),
+      any_post = as.vector(tapply(!is.na(y_post[known]), person, any)),
+      has_pre = as.vector(tapply(!is.na(y_pre[known]), person, any)),
+      all_post = as.vector(tapply(!is.na(y_post[known]), person, sum)) == length(occasions),
+      analyzed = levels(person) %in% as.character(unique(observed$id))
+    )
+    sensitization_check <- .mmrm_sensitization(
+      res, observed, occasions, df, conf_level, x_observed, ids_observed, arm_observed,
+      analyzed_ids, missing = any(as.matrix(counts) < group_n), people = people
+    )
+  }
+
+  out <- structure(
     list(
       effects = res$effects,
       model = res$model,
@@ -782,6 +903,8 @@ fit_solomon_mmrm <- function(y_post, treat, pretested, id, occasion, y_pre = NUL
     ),
     class = "solomon_mmrm"
   )
+  if (!is.null(sensitization_check)) out$sensitization_check <- sensitization_check
+  out
 }
 
 # Whether a fit of fit_solomon_mmrm() has a missing posttest: in some
@@ -827,7 +950,8 @@ print.solomon_mmrm <- function(x, digits = 3, ...) {
   }
   if (x$excluded > 0L) {
     cat("Excluded participants: ", x$excluded, "\n", sep = "")
-    cat(.excluded_pretest_lines(x$excluded), sep = "\n")
+    cat(.excluded_pretest_lines(x$excluded, unadjusted = !is.null(x$sensitization_check)),
+        sep = "\n")
   }
   cat("\nObserved posttests by group and occasion:\n")
   print(x$observed)
@@ -849,8 +973,322 @@ print.solomon_mmrm <- function(x, digits = 3, ...) {
   print(tab, row.names = FALSE, right = FALSE)
   # The two pretest centers when posttests are missing (issue #135).
   .center_output(x, digits, mmrm = TRUE)
+  # Pretest x Treatment adjusted and unadjusted for the pretest (issue #143).
+  sensitization <- .mmrm_sensitization_block(x, digits)
+  if (length(sensitization)) cat("\n", paste(sensitization, collapse = "\n"), "\n", sep = "")
   if (isTRUE(x$pretest) && .mmrm_posttests_missing(x)) {
     cat("\n", .mmrm_dropout_note, "\n", sep = "")
   }
   invisible(x)
+}
+
+# ---- Pretest x Treatment adjusted and unadjusted (issue #143) --------------------
+
+# The pretest slope of each occasion of the mixed model `fit` (the model
+# with the pretest), with its standard error from the model's covariance
+# (mmrm::df_1d()): the slope is coded with the contrasts of the fitted
+# model, as .mmrm_fit_contrasts() codes it (issue #172). One row for each
+# occasion, with `estimate` and `std.error`.
+.mmrm_slopes <- function(fit, occasions) {
+  beta <- mmrm::component(fit, "beta_est")
+  tt <- stats::delete.response(stats::terms(stats::as.formula(
+    "y ~ occ * treat * pretested + occ:pre_obs")))
+  contrasts <- mmrm::component(fit, "contrasts")
+  point <- function(t, pre_obs) {
+    nd <- data.frame(occ = factor(occasions[t], levels = occasions), treat = 0, pretested = 1,
+                     pre_obs = pre_obs)
+    stats::model.matrix(tt, nd, contrasts.arg = contrasts)[1, ]
+  }
+  rows <- lapply(seq_along(occasions), function(t) {
+    v <- point(t, 1) - point(t, 0)
+    L <- stats::setNames(numeric(length(beta)), names(beta))
+    common <- intersect(names(v)[abs(v) > 0], names(beta))
+    L[common] <- v[common]
+    r <- mmrm::df_1d(fit, L)
+    c(estimate = r$est, std.error = r$se)
+  })
+  data.frame(occasion = occasions, estimate = vapply(rows, `[[`, 1, "estimate"),
+             std.error = vapply(rows, `[[`, 1, "std.error"), stringsAsFactors = FALSE)
+}
+
+# The element `sensitization_check` of a fit_solomon_mmrm() fit with a
+# pretest (issue #143; the decision record posted there, section 5):
+# - the comparator: the model without the pretest, with one covariance for
+#   all four groups, as fit_solomon_mmrm() fits it without `y_pre`, on the
+#   participants the fit analyzed (`observed`, those with at least one
+#   posttest);
+# - `estimates`: Pretest x Treatment at each occasion and its change from
+#   the first occasion to the last, adjusted (from the fit, `res`) and
+#   unadjusted, with `analysis` and `primary` (the adjusted contrast);
+# - `arms`: the selection shift of each pretested arm by who the fit
+#   excludes, the mean pretest of the pretested participants with at least
+#   one posttest minus that of every pretested participant with a pretest,
+#   with the standard error of its influence function (.selection_shifts()),
+#   NA where it cannot be estimated (.shift_unknown());
+# - `gap`: at each occasion, the `gap` (adjusted minus unadjusted, for
+#   which no exact identity holds in a mixed model), the pretest slope
+#   `slope` and its standard error `slope_se`, the completers'
+#   `pretest_difference` (treated minus control) and its parts
+#   `randomization` and `selection` by arm, the bias of the adjusted
+#   contrast if both pretest conditions of each arm lost alike, I_t = -b_t
+#   (s_T - s_C), with the intervals of fit_solomon_glm(), b_t treated as
+#   fixed and with its variance added, from the mixed model's covariance;
+#   `sd_posttest`, the pooled within-cell SD of the posttests observed at
+#   that occasion, and `bias_sd`; and the completers' pretest `g` between
+#   the pretested arms, with `g_conf_low` and `g_conf_high`;
+# - `groups`: each group's participants (`n`), those `analyzed`, and those
+#   without any posttest (`posttest_missing`), from `people` (each
+#   participant once: `treat`, `pretested`, `any_post`, `has_pre`,
+#   `all_post`, whether they have a posttest at every occasion, and
+#   `analyzed`);
+# - `unpretested_complete`: whether every unpretested participant has a
+#   posttest at every occasion (.which_holds());
+# - `tests`: Fisher's test of loss (no posttest at any occasion) by
+#   treatment condition and the Wald test of equal shifts, as in
+#   fit_solomon_glm();
+# - `missing`, `bias_reason` (`NULL`, "no_pretested_dropouts" when no
+#   pretested participant lacks every posttest while a posttest is missing
+#   at some occasion, or "dropouts_without_pretest" when every pretested
+#   participant of an arm without any posttest also lacks a pretest),
+#   `comparator_covariance`, `comparator_error`, `df_method`, and
+#   `conf_level`.
+# With intermittent loss, I_t is approximate: a missing first posttest of
+# an unpretested participant is reached only through the later ones.
+.mmrm_sensitization <- function(res, observed, occasions, df, conf_level, x_observed, ids_observed,
+                                arm_observed, analyzed_ids, missing, people) {
+  cmp <- tryCatch(
+    suppressWarnings(.mmrm_fit_contrasts(observed, occasions, pre = FALSE, grouped = FALSE,
+                                         df = df, conf_level = conf_level)),
+    error = function(e) e
+  )
+  failed <- inherits(cmp, "error")
+  rows <- c("Pretest x Treatment", "Change in Pretest x Treatment")
+  adjusted <- res$effects[res$effects$contrast %in% rows, , drop = FALSE]
+  unadjusted <- adjusted
+  unadjusted[.solomon_effect_columns[-1]] <- NA_real_
+  if (!failed) {
+    e <- cmp$effects
+    unadjusted <- e[match(paste(adjusted$occasion, adjusted$contrast),
+                          paste(e$occasion, e$contrast)), names(adjusted), drop = FALSE]
+  }
+  adjusted$analysis <- "adjusted"
+  unadjusted$analysis <- "unadjusted"
+  both <- rbind(adjusted, unadjusted)
+  both <- both[order(match(both$contrast, rows), match(both$occasion, unique(both$occasion)),
+                     both$analysis != "adjusted"), , drop = FALSE]
+  both$primary <- both$analysis == "adjusted"
+  estimates <- .effects_table(both, keys = c("occasion", "analysis"))
+
+  levels <- c("control", "treatment")
+  analyzed <- as.character(ids_observed) %in% analyzed_ids
+  arm_pretested <- ifelse(arm_observed == 1L, "treatment", "control")
+  arms <- .selection_shifts(x_observed, rep(1L, length(x_observed)), arm_pretested, levels,
+                            analyzed)
+  # The shift of an arm cannot be estimated when no pretested participant
+  # without any posttest is in the data while a posttest is missing at some
+  # occasion, or when every pretested participant in the arm without any
+  # posttest also lacks a pretest (.shift_unknown()): it is NA, and so are
+  # the split and I. The first case is that of long data that hold only the
+  # observed posttests: a participant without any posttest then has no row,
+  # so a shift of 0 would only say that their rows are gone.
+  condition <- ifelse(people$treat == 1L, "treatment", "control")
+  lost <- !people$any_post
+  unknown <- .shift_unknown(people$pretested == 1L & lost, people$has_pre, condition, levels,
+                            missing || any(lost))
+  arms$shift[unknown$unknown] <- NA_real_
+  arms$shift_se[unknown$unknown] <- NA_real_
+  reason <- unknown$reason
+  selection <- arms$shift[2] - arms$shift[1]
+  se_selection <- sqrt(arms$shift_se[1]^2 + arms$shift_se[2]^2)
+  pretest_difference <- arms$mean_analyzed[2] - arms$mean_analyzed[1]
+  randomization <- if (is.null(reason)) arms$mean_all[2] - arms$mean_all[1] else NA_real_
+
+  # The participants of each group, those the model analyzes, and those
+  # without any posttest; Fisher's test of loss by treatment condition
+  # (loss being no posttest at any occasion) and the Wald test of equal
+  # shifts, as descriptions; and the completers' pretest g between the
+  # pretested arms, as in fit_solomon_glm().
+  groups <- expand.grid(pretested = c(1L, 0L), condition = levels, stringsAsFactors = FALSE)
+  groups <- groups[c("condition", "pretested")]
+  count <- function(rows) {
+    mapply(function(l, p) sum(rows & condition == l & people$pretested == p),
+           groups$condition, groups$pretested, USE.NAMES = FALSE)
+  }
+  groups$n <- count(rep(TRUE, nrow(people)))
+  groups$analyzed <- count(people$analyzed)
+  groups$posttest_missing <- count(lost)
+  loss_table <- table(factor(condition, levels = levels), factor(lost, levels = c(FALSE, TRUE)))
+  loss <- if (any(lost) && all(rowSums(loss_table) > 0)) .loss_by_level_test(loss_table) else
+    structure(NA_real_, test = NA_character_)
+  tests <- list(
+    loss_by_condition = c(p.value = as.numeric(loss)),
+    loss_by_condition_test = attr(loss, "test"),
+    equal_shifts = .shift_test(arms$shift, arms$shift_se)
+  )
+  completers <- function(l) x_observed[analyzed & arm_pretested == l]
+  g <- c(lower = NA_real_, g = NA_real_, upper = NA_real_)
+  a <- completers("treatment")
+  b <- completers("control")
+  if (length(a) > 1L && length(b) > 1L) {
+    g <- tryCatch(hedges_g_ci(mean(a), mean(b), stats::sd(a), stats::sd(b), length(a), length(b),
+                              conf = conf_level),
+                  error = function(e) g)
+  }
+
+  slopes <- .mmrm_slopes(res$model, occasions)
+  sens <- estimates[estimates$contrast == rows[1], , drop = FALSE]
+  gap <- vapply(occasions, function(t) {
+    a <- sens$estimate[sens$occasion == t & sens$analysis == "adjusted"]
+    u <- sens$estimate[sens$occasion == t & sens$analysis == "unadjusted"]
+    a - u
+  }, numeric(1))
+  sd_posttest <- vapply(occasions, function(t) {
+    r <- observed$occ == t
+    .pooled_cell_sd(observed$y[r], observed$treat[r], observed$pretested[r])
+  }, numeric(1))
+  bias <- -slopes$estimate * selection
+  se_fixed <- abs(slopes$estimate) * se_selection
+  se_delta <- sqrt(se_fixed^2 + selection^2 * slopes$std.error^2)
+  if (!is.null(reason)) se_fixed[] <- se_delta[] <- NA_real_
+  z <- stats::qnorm(1 - (1 - conf_level) / 2)
+  gap_table <- data.frame(
+    occasion = occasions, gap = unname(gap), slope = slopes$estimate,
+    slope_se = slopes$std.error, pretest_difference = pretest_difference,
+    randomization = randomization, selection = selection, bias = bias,
+    bias_se_fixed = se_fixed, bias_conf_low_fixed = bias - z * se_fixed,
+    bias_conf_high_fixed = bias + z * se_fixed, bias_se_delta = se_delta,
+    bias_conf_low_delta = bias - z * se_delta, bias_conf_high_delta = bias + z * se_delta,
+    sd_posttest = unname(sd_posttest), bias_sd = bias / unname(sd_posttest),
+    g = unname(g[["g"]]), g_conf_low = unname(g[["lower"]]), g_conf_high = unname(g[["upper"]]),
+    stringsAsFactors = FALSE
+  )
+  rownames(gap_table) <- NULL
+  list(
+    contrast = "adjusted",
+    estimates = estimates,
+    gap = gap_table,
+    arms = arms,
+    groups = groups,
+    tests = tests,
+    missing = missing,
+    unpretested_complete = all(people$all_post[people$pretested == 0L]),
+    bias_reason = reason,
+    comparator_covariance = if (!failed) cmp$covariance,
+    comparator_error = if (failed) conditionMessage(cmp),
+    df_method = df,
+    conf_level = conf_level
+  )
+}
+
+# The printed lines of a fit_solomon_mmrm() fit on Pretest x Treatment
+# adjusted and unadjusted (issue #143): one sentence when every posttest is
+# observed; otherwise a table of both contrasts at each occasion and their
+# change, the participants without any posttest by group, arm, and pretest
+# condition, the selection shifts by who the model excludes, and the bias
+# I_t of each occasion with the interval `.sensitization_interval_mmrm`
+# names, approximate with intermittent loss. character(0) for fits without
+# the element.
+.mmrm_sensitization_block <- function(x, digits = 3) {
+  sc <- x$sensitization_check
+  if (is.null(sc)) return(character(0))
+  m <- max(digits - 1L, 1L)
+  num <- function(v) .sens_num(v, m)
+  wrap <- function(text) {
+    gsub("\001", " ", strwrap(text, width = 80, indent = 2, exdent = 2), fixed = TRUE)
+  }
+  head_wrap <- function(text) {
+    gsub("\001", " ", strwrap(text, width = 80, indent = 0, exdent = 2), fixed = TRUE)
+  }
+  ci <- function(r) sprintf("[%s,\001%s]", num(r$conf.low), num(r$conf.high))
+  e <- sc$estimates
+  pct <- format(100 * sc$conf_level)
+  where <- ifelse(e$contrast == "Pretest x Treatment", paste("occasion", e$occasion),
+                  paste(e$occasion, "change"))
+  if (!isTRUE(sc$missing)) {
+    a <- e[e$analysis == "adjusted", , drop = FALSE]
+    u <- e[e$analysis == "unadjusted", , drop = FALSE]
+    at <- where[e$analysis == "adjusted"]
+    return(head_wrap(sprintf(paste(
+      "Pretest x Treatment unadjusted for the pretest (the model without it), with the",
+      "adjusted (primary) in parentheses, %s%% CIs: %s."
+    ), pct, paste(sprintf("%s %s %s (%s %s)", at, num(u$estimate), ci(u), num(a$estimate), ci(a)),
+                  collapse = "; "))))
+  }
+  labels <- sprintf("%s, %s", .capitalize(where),
+                    ifelse(e$analysis == "adjusted", "adjusted (primary)", "unadjusted"))
+  width <- max(23L, nchar(labels))
+  df_label <- if (identical(sc$df_method, "kenward-roger")) "Kenward-Roger" else "Satterthwaite"
+  lines <- c(
+    "Pretest x Treatment with missing posttests (issue #143)",
+    sprintf("  %-*s  %8s   %s%% CI (%s)", width, "", "estimate", pct, df_label),
+    gsub("\001", " ", sprintf("  %-*s  %8s   %s", width, labels, num(e$estimate), ci(e)),
+         fixed = TRUE)
+  )
+  explain <- paste(
+    "The unadjusted contrasts come from the model without the pretest, on the same",
+    "participants, with one covariance for all four groups; in a mixed model no exact",
+    "identity explains their difference from the adjusted ones."
+  )
+  if (!is.null(sc$comparator_error)) {
+    explain <- paste("The model without the pretest failed:", sc$comparator_error)
+  }
+  arms <- sc$arms
+  g <- sc$gap
+  # Participants without any posttest by group, by arm, and by pretest
+  # condition (fits made before these counts were added have none).
+  losses <- wrap(.sensitization_losses(sc$groups, function(l) {
+    ifelse(l == "treatment", "treated", "control")
+  }, c("treatment", "control"), what = "Participants without any posttest"))
+  shift_text <- sprintf(paste(
+    "Selection shift of the pretested arms, the mean pretest of those with a posttest at",
+    "some occasion minus every observed pretest: %s in the treated arm, %s in the control",
+    "arm."
+  ), num(arms$shift[2]), num(arms$shift[1]))
+  if (!is.null(sc$bias_reason)) shift_text <- NULL
+  bias_text <- if (identical(sc$bias_reason, "no_pretested_dropouts")) {
+    paste("No pretested participant without any posttest is in the data, while posttests",
+          "are missing. Such participants' rows may have been removed, as they are when the",
+          "long data hold only the observed posttests, so the selection by arm cannot be",
+          "estimated, and the bias it implies is not given. Keep a row for every randomized",
+          "participant at every occasion, with the posttest missing.")
+  } else if (identical(sc$bias_reason, "dropouts_without_pretest")) {
+    blind <- c("the treated arm", "the control arm")[
+      c("treatment", "control") %in% arms$condition[!is.finite(arms$shift)]]
+    paste("Every pretested participant without any posttest in", .series_and(blind),
+          "lacks a pretest, so the data say nothing of their pretests: the selection by arm",
+          "cannot be estimated, and the bias it implies is not given.")
+  } else {
+    kind <- .sensitization_interval_mmrm
+    parts <- vapply(seq_len(nrow(g)), function(i) {
+      r <- g[i, ]
+      low <- r[[paste0("bias_conf_low_", kind)]]
+      high <- r[[paste0("bias_conf_high_", kind)]]
+      within <- if (identical(kind, "none")) {
+        ""
+      } else if (is.finite(low) && is.finite(high)) {
+        sprintf("; %s%% CI %s, %s to %s", pct, if (kind == "fixed") "treating b as fixed" else
+          "with b's sampling variance", num(low), num(high))
+      } else {
+        paste("; no interval:", .bias_interval_missing(r))
+      }
+      sprintf("%s at occasion %s (%s outcome SD%s)", num(r$bias), r$occasion, num(r$bias_sd),
+              within)
+    }, "")
+    sprintf(paste(
+      "If both pretest conditions lost alike within each treatment arm, the adjusted test",
+      "is off by %s, minus each occasion's pretest slope times the selection by arm (the",
+      "treated arm's shift minus the control arm's); with intermittent loss these are",
+      "approximate (see ?fit_solomon_mmrm). The What Works Clearinghouse (2022, p. 40)",
+      "counts %s SD of attrition bias as high."
+    ), .series_and(parts), format(.wwc_attrition_bias))
+  }
+  closing <- paste0(
+    if (is.null(sc$bias_reason)) "The unadjusted test assumes that" else
+      "The unadjusted test assumes that both pretest conditions lost alike within each arm",
+    .dropped_assumption(.n_dropped_for_pretest(x)), ";"
+  )
+  c(lines, losses, wrap(explain), wrap(shift_text), wrap(bias_text), wrap(paste(
+    closing, "the adjusted test assumes the unpretested groups' completers are balanced on",
+    paste0("baseline", .which_holds(sc)), "See ?check_solomon_missing."
+  )))
 }

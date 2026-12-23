@@ -883,7 +883,13 @@ test_that("a fit that goes ahead gives each warning of the model fit as the fit 
     expect_error(separated_fit("four"), "converted from warning")
   })
 
-  local_mocked_bindings(.record_warnings = function(expr) list(value = expr, warnings = list()))
+  # Since issue #143 a fit with a pretest also fits the model without it;
+  # that comparator's warnings are held with the model fit's, and one with
+  # the class and message of a warning already held is not given again.
+  # Without holding them back, the comparator is left out, so that the
+  # warnings are those of the model fit as master signalled them.
+  local_mocked_bindings(.record_warnings = function(expr) list(value = expr, warnings = list()),
+                        .sensitization_comparator = function(...) list(error = "left out"))
   for (name in names(fits)) {
     direct <- signalled(fits[[name]]())
     expect_identical(held[[name]]$warnings, direct$warnings, info = name)
@@ -2393,6 +2399,13 @@ test_that("with covariates near zero, results equal those of master (d446577)", 
   stored <- readRDS(test_path("fixtures", "covariate-location-master.rds"))
   now <- suppressWarnings(covariate_location_results(stored$data))
   expect_setequal(names(now), names(stored$results))
+  # Issue #143 added to check_solomon_missing() items that master did not
+  # print; the result is printed without them (as_master_check()), as
+  # covariate_location_results() makes it.
+  four <- stored$data$four
+  now[["missing"]]$text <- utils::capture.output(print(as_master_check(
+    check_solomon_missing(four$y_g, four$treat, four$pretested, four$pre,
+                          covariates = four[c("age", "sex", "z")]))))
 
   # Linear algebra agrees to rounding on every platform, and fits by
   # iteration to their convergence tolerance. The delta method of
@@ -2449,6 +2462,11 @@ test_that("with covariates near zero, results equal those of master (d446577)", 
         }
         if (is.null(got)) next
       }
+      # Issue #143 added the unadjusted Pretest x Treatment to printed
+      # output and reports; it is dropped before comparing.
+      if (part == "text") got <- drop_sensitization_lines(got)
+      if (part == "sentences") got <- drop_sensitization_sentences(got)
+      if (part == "table") got <- drop_sensitization_rows(got)
       if (part == "text" && grepl("^marginal", name)) {
         # Since #171 the print of marginal_solomon() also says that the
         # "observed" standardization leaves out the pretested participant
@@ -2514,6 +2532,7 @@ test_that("with covariates near zero, results equal those of master (d446577)", 
           got <- got[-((at - 1L):end)]
         }
       }
+      if (part == "text") got <- corrected_text_as_master(got, ref)
       if (part %in% c("text", "sentences")) {
         # A difference between a contrast's estimates at the two pretest
         # centers that is zero but for rounding error, that of a rate ratio
