@@ -395,3 +395,24 @@ test_that("the alternative text gives each mean and the interaction", {
   expect_match(alt, p$labels$subtitle, fixed = TRUE)
   for (i in 1:4) expect_match(alt, sprintf(": %.2f, 95%% CI", p$data$estimate[i]), fixed = TRUE)
 })
+
+
+test_that("the text of the figures of the contrasts fits at 7 inches (U3, S7)", {
+
+  several <- mai2020
+  several$site <- paste(several$condition, several$pretested, seq_len(nrow(several)) %% 4)
+  fits <- list(
+    cr2 = suppressWarnings(fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
+                                           control = "Control", robust = "CR2", cluster = site,
+                                           data = several)),
+    unadjusted = example_fit(sensitization_contrast = "unadjusted"),
+    logit = suppressWarnings(fit_solomon_glm(passed, treat, pretested, y_pre, family = binomial(),
+                                             data = transform(solomon_example,
+                                                              passed = as.integer(y_post > 55)))),
+    ml = ml_fit("satterthwaite")
+  )
+  for (fit in fits) {
+    expect_figure_text_fits(plot_sensitization(fit), c(7, 4.5))
+    expect_figure_text_fits(plot_solomon_effects(fit, pretest_effects = TRUE), c(7, 8))
+  }
+})

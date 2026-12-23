@@ -576,6 +576,7 @@ test_that("before ggplot2 4.0.0 the panels have the same height (test 16)", {
   local_mocked_bindings(.facet_space = function() FALSE)
   p <- plot_solomon_estimation(fit)
   expect_false(isTRUE(p$facet$params$space_free$y))
+  local_figure_device(7, 7)
   expect_no_error(ggplot2::ggplotGrob(p))
 })
 
