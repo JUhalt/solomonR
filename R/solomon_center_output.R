@@ -570,9 +570,10 @@
 # there is such a participant: how many there are and how they are
 # handled, with what that assumes; the pretest effects with them kept and
 # dropped, and the difference; their mean posttest beside that of the
-# participants with a pretest; and the arm check, a description. Under
-# "drop", those who lack a covariate as well (issue #193), whom neither
-# handling keeps, are named beside them, or alone when there is no other.
+# participants with a pretest; and the arm check, a description. Those who
+# lack a covariate (issue #193) or the exposure (issue #206) as well, whom
+# neither handling keeps, are named beside them and, under "drop", alone
+# when there is no other.
 # character(0) when there is none, and for fits made before #142. `x` is a
 # fit of fit_solomon_glm(), its summary, or, with `marginal`, a result of
 # marginal_solomon(), whose table is given scale by scale.
@@ -584,6 +585,16 @@
   kept <- identical(x$missing_pretest, "indicator")
   both <- .n_dropped_for_pretest(x) - if (kept) 0L else k
   if (!isTRUE(k + both > 0L)) return(character(0))
+  # What those whom neither handling keeps lack besides the pretest, each
+  # kind with its number when there are two. One who lacks both a covariate
+  # and the exposure is counted with the exposure, where it is said.
+  besides <- .n_lacks_besides(x)
+  lacked <- paste(vapply(names(besides), function(what) {
+    note <- c(if (length(besides) > 1L) besides[[what]],
+              if (what == "the exposure") .covariate_as_well(x))
+    if (length(note)) sprintf("%s (%s)", what, paste(note, collapse = ", ")) else what
+  }, ""), collapse = " or ")
+  was <- function(count) if (count == 1L) "was" else "were"
   m <- max(digits - 1L, 1L)
   wrap <- function(text) strwrap(text, width = 80, indent = 2, exdent = 2)
   outcome <- if (marginal) "an outcome" else "a posttest"
@@ -599,7 +610,7 @@
       "%d pretested participant%s had %s but no pretest (%s; %s of the pretested participants",
       "analyzed). %s kept by the missing-indicator method (Groenwold et al., 2012;",
       "missing_pretest = \"indicator\"): their centered pretest is 0, and %s marks them. %s This",
-      "assumes that losing the pretest did not depend on the treatment condition.%s"
+      "assumes that losing the pretest did not depend on the treatment condition.%s%s"
     ), k, if (one) "" else "s", outcome, counts, share, if (one) "That participant is" else "They are",
     .missing_pretest_column, if (marginal) {
       paste("The pretested cells average the predictions of the participants with and",
@@ -613,19 +624,23 @@
             "and does not need this assumption.")
     } else {
       ""
+    }, if (length(besides)) {
+      sprintf(" %d more, who had %s but lacked both the pretest and %s, %s left out.",
+              sum(besides), outcome, lacked, was(sum(besides)))
+    } else {
+      ""
     })
   } else {
-    was <- function(count) if (count == 1L) "was" else "were"
     who <- if (k == 0L) {
-      sprintf(paste("%d pretested participant%s had %s but lacked both the pretest and a covariate",
+      sprintf(paste("%d pretested participant%s had %s but lacked both the pretest and %s",
                     "and %s dropped (missing_pretest = \"drop\")."),
-              both, if (both == 1L) "" else "s", outcome, was(both))
+              both, if (both == 1L) "" else "s", outcome, lacked, was(both))
     } else {
       paste0(sprintf(paste(
         "%d pretested participant%s had %s but no pretest (%s) and %s dropped (missing_pretest =",
         "\"drop\")"
       ), k, if (one) "" else "s", outcome, counts, was(k)), if (both > 0L) {
-        sprintf(", as %s %d more who also lacked a covariate", was(both), both)
+        sprintf(", as %s %d more who also lacked %s", was(both), both, lacked)
       }, ".")
     }
     # The unadjusted contrasts of a marginal_solomon() result are always
@@ -642,7 +657,8 @@
       "they would have had the same mean %s as those with a pretest."
     ), other, if (marginal) "outcome" else "posttest")
     alternative <- if (k == 0L) {
-      "missing_pretest = \"indicator\" would not keep them, because they lack a covariate."
+      sprintf("missing_pretest = \"indicator\" would not keep them, because they lack %s.",
+              paste(names(besides), collapse = " or "))
     } else {
       sprintf(paste(
         "Kept by the missing-indicator method (Groenwold et al., 2012; missing_pretest =",

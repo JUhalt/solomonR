@@ -2975,11 +2975,13 @@ test_that("without random assignment, complete unpretested groups are not said t
   expect_match(report(lost), paste0(same_losses, ", and the ", ending), fixed = TRUE)
 })
 
-test_that("a difference in a covariate of the model biases neither contrast", {
+test_that("a difference in a covariate unrelated to the pretest biases neither contrast", {
   # Without random assignment, the treated groups start higher on the
   # covariate, the pretested one by 0.5 and the unpretested one by 1, and
   # every group loses posttests at random. The completers differ on the
-  # covariate, and both models adjust for it.
+  # covariate, and both models adjust for it. The adjusted contrast also
+  # needs a covariate with the same slope with and without the pretest, as
+  # this one has, because it is unrelated to the pretest.
   set.seed(1439123)
   d <- expand.grid(id = seq_len(4000), pretested = c(1L, 0L), treat = c(1L, 0L))
   base <- stats::rnorm(nrow(d))

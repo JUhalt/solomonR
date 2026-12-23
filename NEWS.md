@@ -167,9 +167,9 @@ of a Solomon study use.
   covariates and exposure) accounts for whatever else the pretested
   groups' completers differed in on baseline; and that the unadjusted test
   assumes that, within each arm, the completers of both pretest conditions
-  are alike on baseline. Both allow for the covariates of the model, and
-  for a mixed model it adds that losses depending only on the observed
-  posttests are accounted for.
+  are alike on baseline. Both assumptions allow for the covariates of the
+  model, and for a mixed model it adds that losses depending only on the
+  observed posttests are accounted for.
 * **`analysis_plan_solomon()`** gains `sensitization_contrast` and an
   item that names the primary contrast and its assumption, recommends
   the unadjusted contrast when the treatment may change who stays (the
@@ -338,6 +338,55 @@ smaller fixes from the same record, at the end of the list.
   p = < .001". It now reads "Permutation p < .001", as the package's
   reports and `plot_perm()` give it.
 
+## Participants left out for a missing exposure are named (#206)
+
+* `fit_solomon_glm()` leaves out a participant whose `exposure` is missing,
+  as `glm()` does, and until now said nothing about it. When such a
+  participant has a posttest and their condition and pretesting are
+  recorded, the fit now gives a classed warning,
+  `solomonR_missing_exposure_warning`, with their number and their groups,
+  as it does for a missing covariate (#193). The print, `summary()`, and
+  the design statement of `report_solomon()` give the same numbers, and the
+  new element `n_missing_exposure` returns them by group. This holds with
+  one treatment and with several. No exposure is filled in.
+* Each participant left out who has a posttest, and whose condition and
+  pretesting are recorded, is counted once. One who lacks a covariate as
+  well is counted with the missing exposures, and `missing_exposure_also`
+  gives how many do. A pretested participant who
+  also lacks the pretest is counted with the missing pretests under
+  `missing_pretest = "drop"`, and with the missing exposures under
+  `"indicator"`. They get a classed warning of their own,
+  `solomonR_missing_pretest_exposure_warning`, which names them by their row
+  numbers in the data (the first 10, and how many more);
+  `missing_pretest_exposure_rows` returns all of them. When some of these
+  participants lack a covariate too, the warnings, the print, and the report
+  say how many, and `missing_pretest_exposure_covariate` returns the number.
+* The counts of pretested participants dropped for a missing pretest, in the
+  print of a fit and of a `marginal_solomon()` result and in the reports,
+  left out those who also lacked the exposure, although the warning on
+  missing pretests counted them. They are now included and named, and so
+  they are in what the unadjusted Pretest x Treatment is said to assume. One
+  report still leaves them out: that of a `marginal_solomon()` result when no
+  one lacks only the pretest. The report of the fit names them.
+* Under `missing_pretest = "indicator"`, the printed number of pretested
+  participants with a posttest but no pretest is that of those kept. When
+  others lacked a covariate (#193) or the exposure as well, the print now
+  adds how many were left out.
+* With missing outcomes, the print of `marginal_solomon()` gave the
+  selection shift of the pretested arms as that of the completers. When a
+  participant is left out for a missing exposure, it now says that the shift
+  is that of the participants analyzed.
+* `?fit_solomon_glm` gains the section "Participants with a missing
+  exposure": what leaving them out assumes, and when that can bias the
+  contrasts.
+* When the only participant left out for a missing covariate (#193) lacks
+  the pretest as well, under `"indicator"`, the warning and the print now
+  say "every other variable of the model but the pretest", not "(but, for 1
+  of them, the pretest)". The texts on a missing exposure do the same.
+* No estimate, standard error, test, or interval changes. Except for the
+  added sentence and this wording, both under `"indicator"`, a fit without a
+  missing exposure prints and reports as before.
+
 ## Participants left out for a missing covariate are named (#193)
 
 * `fit_solomon_glm()` leaves out a participant who lacks a value of a
@@ -371,6 +420,9 @@ smaller fixes from the same record, at the end of the list.
   of `report_solomon()` ("pretested treatment" and so on), whatever the
   conditions are called; with several treatments, by the conditions, as
   the design statement names them.
+* Without `y_pre`, `missing_pretest = "indicator"` warns of a missing
+  covariate as `"drop"` does. Development versions stopped there with
+  "argument to 'which' is not logical"; 0.8.2 has no `missing_pretest`.
 * No estimate, standard error, test, or interval changes, and a fit with
   no participant left out for a missing covariate prints and reports as
   before. No method keeps these participants yet; whether one should, and
