@@ -701,7 +701,9 @@ names_of <- function(x) {
 # The rows of D1 to D8. `checks` gives the failed agreement checks by part
 # (columns check, part); `withheld` the parts that rule D8 withholds, whose
 # tests `x` does not have. A rule that one of them could still trigger, and
-# that the other parts do not, is not decided.
+# that the other parts do not, is not decided. Rule D6 is not decided for a
+# function whenever a part that it covers is withheld; its row then names the
+# departures of the other parts.
 decision_rules <- function(x, checks, withheld) {
   row <- function(rule, applies, verdict, triggered, detail = "") {
     data.frame(rule = rule, applies_to = applies, statistic = triggered, threshold = alpha_family, verdict = verdict,
@@ -745,8 +747,11 @@ decision_rules <- function(x, checks, withheld) {
     })),
     decide("D5", "rule L, all parts", c("A", "B", "C"), x[leads("D5"), , drop = FALSE],
            "the help drops the claim that the test keeps its level there"),
+    # [Reading] This sentence of D5 names the unadjusted Pretest x Treatment
+    # alone. The unadjusted change between the occasions is a contrast of its
+    # own in the protocol, so its failure leads to the row above only.
     decide("D5", "the unadjusted Pretest x Treatment under premise A", c("A", "B", "C"),
-           x[leads("D5") & x$method == "MU" & x$contrast %in% c(contrast_pxt, contrast_change) & premise_A, , drop = FALSE],
+           x[leads("D5") & x$method == "MU" & x$contrast == contrast_pxt & premise_A, , drop = FALSE],
            "an amendment reconsiders the plan template's recommendation"),
     D6("fit_solomon_glm(), parts A and B", c("A", "B"), C_glm),
     D6("fit_solomon_mmrm(), part C", "C", C_mmrm),

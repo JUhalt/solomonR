@@ -5,8 +5,8 @@
 # "Simulation protocol: Pretest x Treatment when treatment changes who drops
 # out (ADEMP)". The decision record, also on issue #143, sets out the method
 # (its sections 3 to 5). Where this script and the protocol differ, the
-# protocol wins; the readings this script had to make are marked "[Reading]"
-# and listed in the study's pull request.
+# protocol wins; the readings that the scripts had to make are listed in the
+# study's pull request, and most are marked "[Reading]" where they are made.
 #
 # Run it through the simulation harness (tools/sim; issue #117), from the
 # root of a checkout of the pinned commit, for example a code-testing run:

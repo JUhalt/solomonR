@@ -338,6 +338,9 @@ rejecting <- function(rows) { x <- base_results; x$p_value[rows] <- 0.01; x }
 d <- verdicts(10L, rejecting(rows_at(10, "MU", contrast_pxt)))
 expect("a material level failure of the unadjusted contrast under premise A: both rows of D5",
        identical(triggered(d), c("D5 rule L, all parts", "D5 the unadjusted Pretest x Treatment under premise A")))
+d <- verdicts(39L, rejecting(rows_at(39, "MU", contrast_change)))
+expect("a material level failure of the unadjusted change in part C: the first row of D5 alone",
+       identical(triggered(d), "D5 rule L, all parts"))
 d <- verdicts(22L, rejecting(rows_at(22, "MA", contrast_pxt)))
 expect("a material level failure of the adjusted contrast in M5: the first row of D5 alone", identical(triggered(d), "D5 rule L, all parts"))
 d <- verdicts(43L, rejecting(rows_at(43, "MU", contrast_pxt)))
