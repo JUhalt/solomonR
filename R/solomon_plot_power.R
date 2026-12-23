@@ -188,8 +188,10 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
     }))
   }
   # Analytic curves are drawn on a fine grid, so that a curve through few
-  # sizes is not a chain of straight lines and every cross lies on its curve,
-  # also one to the left of the smallest size in `n`.
+  # sizes is not a chain of straight lines and a cross lies on its curve,
+  # also one to the left of the smallest size in `n`. The exception is a
+  # design of the smallest size considered whose power passes the target:
+  # its cross stands at the target, below the curve.
   lines <- if (method == "analytic") {
     ends <- range(n, planned$n, na.rm = TRUE)
     grid <- round(seq(ends[1], ends[2], length.out = min(200, diff(ends) + 1)))

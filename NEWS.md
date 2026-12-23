@@ -52,8 +52,8 @@ of a Solomon study use.
   in line type and shape as well as in color, with a note where some of them
   coincide. The help page gives the size to draw the figure at.
 * `plot_power_solomon()` could lose a point, and with it a stretch of the
-  curve, where the power is 1 but for rounding: the normal-theory power was
-  computed up to 3e-11 above 1, outside the axis. It is now at most 1.
+  curve, where the power is 1 but for rounding: the normal-theory power
+  could be computed a hair above 1, outside the axis. It is now at most 1.
 * `plot_power_solomon(method = "simulation")` marked the designs of the
   normal-theory plan on simulated curves. Its crosses now come from
   `plan_solomon(method = "simulation")` with the same `sims` and `seed`. In

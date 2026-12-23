@@ -486,6 +486,9 @@ test_that("the panels keep their height, however many values a parameter has (U3
   # Drawn at least 5 inches high, as the help page says.
   high <- list(
     units = plot_power_solomon(n = short, delta = 3.75, sens = seq(-10, 10, by = 2.5), rho = 0.65, sigma = 12.5),
+    # Eleven values around 0: a second row in the key and a second line in
+    # the title of the panel whose true effect is 0 for one of them.
+    around_zero = plot_power_solomon(n = short, sens = seq(-0.5, 0.5, by = 0.1)),
     simulated = plot_power_solomon(n = c(12, 19), delta = 0.6, method = "simulation", sims = 500, seed = 1980193),
     several = plot_power_solomon(n = c(12, 19), delta = c(-0.6, 0, 0.6, 0.9), allocation = c(1, 1, 1.5, 1.5),
                                  method = "simulation", sims = 500, seed = 1980193)
