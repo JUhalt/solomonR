@@ -154,7 +154,10 @@ An object of class `solomon_marginal`, a list with:
 - `missing_pretest`, `n_missing_pretest`, `missing_pretest_share`, and
   `missing_pretest_arm_check`: as in the fit (see "Pretested
   participants without a pretest" there); absent for fits made before
-  they existed.
+  they existed. `missing_pretest_covariate_rows` and
+  `missing_pretest_exposure_rows`, the second with
+  `missing_pretest_exposure_covariate`, also as in the fit, are here
+  only when they are not empty.
 
 - `missing_pretest_sensitivity`: when a pretested participant analyzed
   lacks a pretest, a list with `effects` (each pretest effect on each
@@ -179,9 +182,11 @@ An object of class `solomon_marginal`, a list with:
   `sensitization_check`), `unpretested_complete`, `covariates`,
   `exposure`, `family`, and `contrast` (those of the fit's
   `sensitization_check`), `method` (`"delta"`, that of the unadjusted
-  rows), and `failed` (whether the fit without the pretest failed, in
-  which case those rows are `NA`); absent otherwise, and for fits made
-  before it existed. Outside the stable interface (see
+  rows), `failed` (whether the fit without the pretest failed, in which
+  case those rows are `NA`), and, only when the fit left out a
+  participant for a missing exposure, `missing_exposure`, `TRUE`; absent
+  otherwise, and for fits made before it existed. Outside the stable
+  interface (see
   [solomon_output](https://juhalt.github.io/solomonR/reference/solomon_output.md)).
 
 The `effects` table, `conf_level`, and

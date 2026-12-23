@@ -229,7 +229,10 @@ neither applies); <code>NULL</code> without a pretest covariate and with
 <li><p><code>missing_pretest</code>, <code>n_missing_pretest</code>, <code>missing_pretest_share</code>, and
 <code>missing_pretest_arm_check</code>: as in the fit (see "Pretested
 participants without a pretest" there); absent for fits made before
-they existed.</p></li>
+they existed. <code>missing_pretest_covariate_rows</code> and
+<code>missing_pretest_exposure_rows</code>, the second with
+<code>missing_pretest_exposure_covariate</code>, also as in the fit, are here
+only when they are not empty.</p></li>
 <li><p><code>missing_pretest_sensitivity</code>: when a pretested participant analyzed
 lacks a pretest, a list with <code>effects</code> (each pretest effect on each
 <code>scale</code>, <code>kept</code> and <code>dropped</code>, and their <code>difference</code>) and the fit's
@@ -250,8 +253,10 @@ and <code>tests</code> (the selection diagnostic of the fit's
 <code>sensitization_check</code>), <code>unpretested_complete</code>, <code>covariates</code>,
 <code>exposure</code>, <code>family</code>, and <code>contrast</code> (those of the fit's
 <code>sensitization_check</code>), <code>method</code> (<code>"delta"</code>, that of the unadjusted
-rows), and <code>failed</code> (whether the fit without the pretest failed, in
-which case those rows are <code>NA</code>); absent otherwise, and for fits made
+rows), <code>failed</code> (whether the fit without the pretest failed, in
+which case those rows are <code>NA</code>), and, only when the fit left out a
+participant for a missing exposure, <code>missing_exposure</code>, <code>TRUE</code>;
+absent otherwise, and for fits made
 before it existed. Outside the stable interface (see
 <a href="solomon_output.html">solomon_output</a>).</p></li>
 </ul><p>The <code>effects</code> table, <code>conf_level</code>, and <code><a href="solomon_output.html">tidy()</a></code>,

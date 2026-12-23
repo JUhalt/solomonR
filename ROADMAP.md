@@ -777,6 +777,10 @@ leaves out a participant with a missing covariate without saying so —
 [\#193](https://github.com/JUhalt/solomonR/issues/193); merged in [PR
 \#200](https://github.com/JUhalt/solomonR/pull/200)
 
+[`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
+leaves out a participant with a missing exposure without saying so —
+[\#206](https://github.com/JUhalt/solomonR/issues/206)
+
 [`marginal_solomon()`](https://juhalt.github.io/solomonR/reference/marginal_solomon.md)
 and
 [`plot_sensitization()`](https://juhalt.github.io/solomonR/reference/plot_sensitization.md)
@@ -878,6 +882,11 @@ or rounding-dependent standard errors, and a refusal for a group of one
 without a class —
 [\#173](https://github.com/JUhalt/solomonR/issues/173); merged in [PR
 \#176](https://github.com/JUhalt/solomonR/pull/176)
+
+[`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
+with model-based standard errors and a negative-binomial family whose
+theta is given: the dispersion is estimated, but the tests are normal —
+[\#205](https://github.com/JUhalt/solomonR/issues/205)
 
 Robustness study of the recommended inference, under a protocol posted
 before any run — [\#116](https://github.com/JUhalt/solomonR/issues/116)

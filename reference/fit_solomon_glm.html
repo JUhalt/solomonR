@@ -234,10 +234,14 @@ model for counts.</p></dd>
 
 
 <dt id="arg-exposure">exposure<a class="anchor" aria-label="anchor" href="#arg-exposure"></a></dt>
-<dd><p>optional positive exposure (for example, observation time)
-for each participant, entered as a log offset; requires a log-link family
-such as <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson()</a></code> or <code>"negative_binomial"</code>. Contrasts are then log rate
-ratios per unit of exposure.</p></dd>
+<dd><p>optional positive, finite exposure (for example,
+observation time) for each participant, entered as a log offset; requires
+a log-link family such as <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson()</a></code> or <code>"negative_binomial"</code>. Contrasts
+are then log rate ratios per unit of exposure. An exposure of 0 or below
+stops with an error. A participant whose exposure is missing is left out
+of the model, with a warning when they have a posttest and their
+condition and pretesting are recorded (see "Participants with a missing
+exposure").</p></dd>
 
 
 <dt id="arg-control">control<a class="anchor" aria-label="anchor" href="#arg-control"></a></dt>
@@ -413,6 +417,18 @@ row numbers in the data of the pretested participants who have a
 posttest and every other variable of the model but lack both the
 pretest and a covariate (empty when there are none); <code>NULL</code> without
 <code>covariates</code> or without <code>y_pre</code>.</p></li>
+<li><p><code>n_missing_exposure</code>: by group, named as in <code>n_missing_covariate</code>,
+the number of participants with a posttest who are left out because
+the exposure is missing (see "Participants with a missing exposure");
+<code>missing_exposure_also</code>: of these, how many lack the pretest
+(<code>pretest</code>) or a covariate (<code>covariate</code>) as well, naming only what
+someone lacks; one participant can be in both numbers. <code>NULL</code> without
+<code>exposure</code>.
+<code>missing_pretest_exposure_rows</code>: the row numbers in the data of the
+pretested participants who have a posttest but lack both the pretest
+and the exposure (empty when there are none), and
+<code>missing_pretest_exposure_covariate</code>: how many of these lack a
+covariate as well; both <code>NULL</code> without <code>exposure</code> or without <code>y_pre</code>.</p></li>
 <li><p><code>robust</code>, <code>family</code>, <code>cluster</code> (the cluster of each participant), and
 <code>n_clusters</code>: the settings used. The last two are <code>NULL</code> without
 <code>cluster</code>.</p></li>
@@ -1179,9 +1195,10 @@ value of the indicator.</p>
 pretest, under either handling, the print gives their number, the
 pretest effects with them kept and dropped and the difference, their
 mean posttest beside that of the participants with a pretest, and the
-arm check. Under <code>"drop"</code> it also gives the number of those who lack a
-covariate as well. <code><a href="report_solomon.html">report_solomon()</a></code> gives the pretest effects under the other
-handling in a sentence, and <code>missing_pretest_sensitivity</code> returns them. A
+arm check. It also gives the number of those who lack a covariate or the
+exposure as well, whom neither handling keeps. <code><a href="report_solomon.html">report_solomon()</a></code> gives
+the pretest effects under the other handling in a sentence, and
+<code>missing_pretest_sensitivity</code> returns them. A
 pretested participant who also lacks the posttest, a covariate, or the
 exposure is in neither model. If some of these participants never took
 the pretest, the pretest effects under <code>"indicator"</code> describe assignment
@@ -1234,6 +1251,60 @@ one is counted in both. No method keeps these participants yet (issue
 #193).</p>
     </div>
     <div class="section level2">
+    <h2 id="participants-with-a-missing-exposure">Participants with a missing exposure<a class="anchor" aria-label="anchor" href="#participants-with-a-missing-exposure"></a></h2>
+
+
+<p>A participant whose <code>exposure</code> is missing (<code>NA</code> or <code>NaN</code>) is left out of
+the model, whose offset it is. solomonR fills in no exposure: a count
+over an unknown observation time or population at risk gives no rate.
+When such a participant has a posttest and their condition and pretesting
+(<code>treat</code> and <code>pretested</code>) are recorded, the fit gives a classed warning,
+<code>solomonR_missing_exposure_warning</code>, with their number and their groups,
+named as for a missing covariate; the print and the design statement of
+<code><a href="report_solomon.html">report_solomon()</a></code> give the same numbers, and <code>n_missing_exposure</code>
+returns them. A participant without a posttest is out of the model
+whatever the exposure, and is not counted.</p>
+<p>Leaving them out assumes that whether the exposure is missing does not
+depend on the posttest, given the exposure and the other variables of the
+model; it may depend on the exposure itself. (A derivation: the model's
+estimating equations then keep a mean of zero among those who remain.)
+The unadjusted Pretest x Treatment comes from a model without the
+pretest, so for it leaving them out also assumes that whether the
+exposure is missing does not depend on the pretest. The model also takes
+the rate not to change with the exposure. If the exposure is related to
+the pretest, the rate of the unpretested groups, which have no pretest in
+the model, does change with it. When the exposure is then missing by its
+own value in some groups and not in others, the contrasts can be biased.
+When it is related to the pretest, and missing by its own value, alike in
+every group, the pretest effects still move, with either
+<code>pretest_center</code>, but the treatment contrasts and Pretest x Treatment do
+not (derivations and simulations; issue #206).</p>
+<p>Each participant left out who has a posttest, and whose condition and
+pretesting are recorded, is counted once. One who lacks the exposure
+and a covariate is counted here, not in <code>n_missing_covariate</code>. A
+pretested participant who lacks the exposure and
+the pretest is counted, under <code>missing_pretest = "drop"</code>, with the
+missing pretests and not here, because the exposure alone would not bring
+them into the model; under <code>"indicator"</code>, which would keep them without a
+pretest, they are counted here. <code>missing_exposure_also</code> gives how many of
+those counted here lack the pretest and how many lack a covariate as
+well; one participant can be in both numbers. Under either handling, a
+classed warning of its own, <code>solomonR_missing_pretest_exposure_warning</code>,
+names those who lack both the pretest and the exposure by their row
+numbers in the data (the first 10, and how many more);
+<code>missing_pretest_exposure_rows</code> returns all of those row numbers.
+<code>missing_pretest_exposure_covariate</code> gives how many of them lack a
+covariate as well, and the warnings, the print, and the report say so.</p>
+<p>A participant whose condition or pretesting is missing belongs to no
+group. The model leaves them out too, with no warning that says so, and
+they are in none of the numbers above. When <code>y_pre</code> is given, a pretested
+participant whose condition is missing is counted elsewhere. One with a
+pretest is among the pretested participants not analyzed, whose number
+the print and the report give with the pretest center, and their pretest
+is in <code>pretest_mean_observed</code>. One without a pretest is in the number that
+the warning on missing pretests gives.</p>
+    </div>
+    <div class="section level2">
     <h2 id="covariates">Covariates<a class="anchor" aria-label="anchor" href="#covariates"></a></h2>
 
 
@@ -1266,8 +1337,9 @@ a fit that stops at one of these checks gives the error without the
 model fit's warnings. The warnings about the data given, raised before
 the fit (pretested participants with a missing pretest, <code>y_pre</code> given
 for unpretested participants, participants left out for a missing
-covariate, pretested participants who lack both the pretest and a
-covariate), still come before that error. An error
+covariate or a missing exposure, pretested participants who lack the
+pretest and also a covariate or the exposure), still come before that
+error. An error
 inside the fit itself still comes after the warnings the fit gave.</p>
 <p>Covariates collinear with the other terms stop the fit wherever they
 lie. Far from zero, the rounding error of the stored values can make
