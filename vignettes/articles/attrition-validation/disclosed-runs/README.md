@@ -10,11 +10,11 @@ They are not part of the study, and `tools/check-validation-scripts.R` does not 
 
 The files, each `.R` with its `.out`:
 
-- `popvalues143`: the shift s, the retention rate, and the completers' baseline variance; the predicted biases of every mechanism; the slopes and I of M6 and M7; the completers' risks and the true values of part D; the loss at occasion 2 of part C; and the expected ratio of I-fixed's standard error to the SD of I-hat, by integration.
+- `popvalues143`: the shift s, the retention rate, and the completers' baseline variance; the predicted biases of every mechanism; the slopes and I of M6 and M7; the completers' risks and the true values of part D; the loss at occasion 2 of part C; and the expected ratio of the standard error of I-fixed to the SD of I-hat, by integration.
 - `d6coverage143`: the expected coverage of I-fixed and what rule D6 would then conclude, by integration and exact binomial calculation.
 - `partC143`: the terms of the shared covariance in the targets of part C at occasion 2, by integration over a grid.
 - `rules143`: what the rules can detect at each number of replications, by exact binomial and normal calculation.
 - `timing143`: the timing runs of November 9, 2026.
-- `answers143`: what the maintainer's answers of November 15, 2026, change: rule D7's thresholds, the bound of a false stop of the preflight, and the projection of the run's time.
+- `answers143`: what the maintainer's answers of November 15, 2026, change: rule D7's thresholds, the bound on a false stop when the targets are checked against data, and the projection of the run's time.
 
-The study's own scripts compute the targets again with their own code. `attrition-simulation-tests.R` compares them with the protocol's closed forms, and the preflight compares them with the posted numbers and with data.
+The study's own scripts compute the targets again with their own code. `attrition-simulation-tests.R` compares them with the protocol's closed forms, and `attrition-simulation.R` compares them, before any task of a run, with the posted numbers and with data.
