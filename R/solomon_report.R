@@ -320,7 +320,18 @@
          paste(class(fit), collapse = "/"), ". See ?report_solomon for the analyses it ",
          "reports and the results it leaves out on purpose.", call. = FALSE)
   }
-  .report_handlers[[cls[1]]](fit, digits, md)
+  parts <- .report_handlers[[cls[1]]](fit, digits, md)
+  # The numbers analyzed in the design statement come from the cell table that
+  # the figures of the data read (row U1 of issue #198). For an MMRM they
+  # differ from the handler's, which counts everyone in the data: a
+  # participant without a posttest at any occasion is not analyzed
+  # (?fit_solomon_mmrm). A result without a table keeps the handler's counts,
+  # if it has any.
+  if (!is.null(parts$cells)) {
+    counted <- .solomon_cell_table(fit, adjusted = FALSE)$n_analyzed
+    if (!is.null(counted)) parts$cells <- counted
+  }
+  parts
 }
 
 # The phrases that describe a fit_solomon_glm() model (the model, the

@@ -763,6 +763,12 @@ test_that("with the default, every element of the base's results is unchanged", 
         ref <- stored$results[[name]][[part]]
         got <- now[[name]][[part]]
         info <- paste(run, name, part)
+        # #198 added a column to the data of an MMRM fit: whether each
+        # participant was analyzed. The base's columns are compared.
+        if (startsWith(name, "mmrm") && part == "data") {
+          expect_identical(setdiff(names(got), names(ref)), "analyzed", info = info)
+          got <- got[names(ref)]
+        }
         if (same_platform || part == "warnings") {
           expect_identical(got, ref, info = info)
         } else {

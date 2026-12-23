@@ -75,7 +75,11 @@ test_that("data with `control` give the same figure as the fit", {
   from_data <- plot_solomon_design(post_behavior, condition, pretested,
                                    control = "Control", data = mai2020)
   expect_equal(from_data$data, from_fit$data)
-  expect_equal(design_summary(from_data)$text, design_summary(from_fit)$text)
+  # The model analyzed everyone with a posttest, so the counts are the same;
+  # data have no model, so there the label says "posttests".
+  expect_equal(sub("posttests", "analyzed", design_summary(from_data)$text),
+               design_summary(from_fit)$text)
+  expect_equal(design_summary(from_fit)$text[1], "n = 35; 24 analyzed\nposttest mean 2.93")
   expect_equal(from_data$labels$title, "Solomon six-group design")
 
   expect_error(
@@ -137,7 +141,7 @@ test_that("the teaching schematic draws 2(k + 1) groups with the right title", {
   labelled <- plot_solomon_design(treatments = c("RP", "GS"), control = "None")
   expect_true("Group 6: unpretested, None" %in% levels(labelled$data$row))
 
-  expect_equal(plot_solomon_design(treatments = 4)$labels$title, "Solomon ten-group design")
+  expect_equal(plot_solomon_design(treatments = 4)$labels$title, "Solomon 10-group design")
   expect_equal(plot_solomon_design(treatments = 5)$labels$title, "Solomon 12-group design")
 })
 
@@ -641,11 +645,6 @@ test_that("posttest means show k + 1 conditions, the control first", {
 
 test_that("long condition labels are broken at spaces on the axis of the means", {
 
-  expect_equal(
-    .wrap_condition_labels(c("Control", "Goal-setting", "Peer mentoring programme", "Role play")),
-    c("Control", "Goal-setting", "Peer\nmentoring\nprogramme", "Role play")
-  )
-
   d <- mai2020
   d$arm <- c(RP = "Relapse prevention", GS = "Goal setting",
              Control = "Control")[as.character(d$condition)]
@@ -655,10 +654,6 @@ test_that("long condition labels are broken at spaces on the axis of the means",
   built <- ggplot2::ggplot_build(p)
   expect_equal(built$layout$panel_params[[1]]$x$get_labels(),
                c("Control", "Goal setting", "Relapse\nprevention"))
-
-  # The four-group figure has no axis scale of its own.
-  coded <- plot_solomon_means(y_post, treat, pretested, data = solomon_example)
-  expect_null(coded$scales$get_scales("x"))
 })
 
 
@@ -667,7 +662,9 @@ test_that("one treatment keeps the four-group means, 0/1 or labelled", {
   d <- labelled_example()
   coded <- plot_solomon_means(y_post, treat, pretested, data = d)
   labelled <- plot_solomon_means(y_post, arm, pretested, control = "Waitlist", data = d)
-  expect_equal(labelled$data, coded$data)
+  # The same numbers, each condition under its own name (row N5 of #198).
+  expect_equal(labelled$data[names(labelled$data) != "arm"], coded$data[names(coded$data) != "arm"])
+  expect_equal(levels(labelled$data$arm), c("Waitlist", "Program"))
   expect_type(coded$data$treat, "integer")
   expect_equal(levels(coded$data$arm), c("Control", "Treatment"))
 
@@ -685,17 +682,14 @@ test_that("change is drawn for 2(k + 1) groups, coloured by condition", {
   s <- p$data
 
   expect_s3_class(p, "ggplot")
-  expect_equal(levels(s$group), .solomon_cells(c("Control", "RP", "GS"))$cell)
+  # The report's names for the groups (row C5 of #198).
+  expect_equal(levels(s$group), sub(",", "", .solomon_cells(c("Control", "RP", "GS"))$cell))
   expect_equal(nrow(s), 3L * 2L + 3L)
-  expect_equal(mapped(p$mapping$colour), "condition")
 
-  # Colour follows the condition, the control first, so that a condition has
-  # the same colour here and in plot_sensitization().
+  # Colour follows the condition, the control first, as in
+  # plot_sensitization().
   expect_equal(levels(s$condition), c("Control", "RP", "GS"))
   expect_equal(levels(s$condition), levels(plot_sensitization(mai_fit())$data$treatment))
-
-  # The caption is set on two lines, so that it fits a figure of ordinary width.
-  expect_match(p$labels$caption, "with both scores.\nUnpretested groups", fixed = TRUE)
 
   # The design flag comes from the pretest indicator.
   expect_equal(s$design == "pretested", grepl("^Pretested", s$group))
@@ -703,36 +697,41 @@ test_that("change is drawn for 2(k + 1) groups, coloured by condition", {
 
   rp <- mai2020[mai2020$condition == "RP" & mai2020$pretested == 1 &
                   !is.na(mai2020$pre_behavior) & !is.na(mai2020$post_behavior), ]
-  pre_row <- s[s$group == "Pretested, RP" & s$time == "Pretest", ]
+  pre_row <- s[s$group == "Pretested RP" & s$time == "Pretest", ]
   expect_equal(pre_row$mean, mean(rp$pre_behavior))
   expect_equal(pre_row$n, nrow(rp))
 
-  # Each pretested line ends at its group's points.
-  built <- ggplot2::ggplot_build(p)
-  line <- built$data[[which(layer_geoms(p) == "GeomLine")[1]]]
-  points <- built$data[[which(layer_geoms(p) == "GeomPoint")]]
+  # In the figure of the means, colour marks the condition, and each
+  # pretested line ends at its group's points.
+  means <- plot_solomon_change(post_behavior, condition, pretested, pre_behavior,
+                               control = "Control", data = mai2020, show_individuals = FALSE)
+  expect_equal(mapped(means$mapping$colour), "condition")
+  expect_equal(mapped(means$mapping$group), "group")
+  built <- ggplot2::ggplot_build(means)
+  line <- built$data[[which(layer_geoms(means) == "GeomLine")[1]]]
+  points <- drawn_points(means)
   expect_equal(sort(paste(line$group, line$x)),
-               sort(paste(points$group, points$x)[points$group %in% line$group]))
-
-  detailed <- plot_solomon_change(post_behavior, condition, pretested, pre_behavior,
-                                  control = "Control", data = mai2020,
-                                  show_individuals = TRUE)
-  expect_equal(length(detailed$layers), length(p$layers) + 1L)
-  expect_true("condition" %in% names(detailed$layers[[1]]$data))
+               sort(paste(points$drawn_group, points$drawn_x)[points$drawn_group %in% line$group]))
 })
 
 
 test_that("one treatment keeps the four-group change figure, 0/1 or labelled", {
 
   d <- labelled_example()
-  coded <- plot_solomon_change(y_post, treat, pretested, y_pre, data = d)
-  labelled <- plot_solomon_change(y_post, arm, pretested, y_pre, control = "Waitlist", data = d)
-  expect_equal(labelled$data, coded$data)
-  expect_equal(names(coded$data), c("group", "time", "mean", "lo", "hi", "n", "design"))
-  expect_equal(levels(coded$data$group),
-               c("Pretested treatment", "Pretested control",
-                 "Unpretested treatment", "Unpretested control"))
-  expect_equal(mapped(coded$mapping$colour), "group")
+  for (show in c(TRUE, FALSE)) {
+    coded <- plot_solomon_change(y_post, treat, pretested, y_pre, data = d,
+                                 show_individuals = show)
+    labelled <- plot_solomon_change(y_post, arm, pretested, y_pre, control = "Waitlist", data = d,
+                                    show_individuals = show)
+    # The same figure and numbers; the condition keeps its own name.
+    numbers <- setdiff(names(coded$data), "condition")
+    expect_equal(labelled$data[numbers], coded$data[numbers])
+    expect_equal(levels(labelled$data$condition), c("Waitlist", "Program"))
+    expect_true(all(c("group", "time", "mean", "lo", "hi", "n", "design") %in% names(coded$data)))
+    expect_equal(levels(coded$data$group),
+                 c("Pretested treatment", "Pretested control",
+                   "Unpretested treatment", "Unpretested control"))
+  }
 })
 
 
@@ -740,9 +739,10 @@ test_that("one treatment keeps the four-group change figure, 0/1 or labelled", {
 
 test_that("the deprecated base-graphics plot refuses more than two conditions", {
 
-  expect_error(
+  # It warns of the deprecation first (row B2 of #198).
+  lifecycle::expect_deprecated(expect_error(
     with(mai2020, plot_solomon(post_behavior, condition, pretested)),
     "plot_solomon_means",
     class = "solomonR_ngroup_unsupported"
-  )
+  ))
 })

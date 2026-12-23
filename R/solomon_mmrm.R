@@ -535,7 +535,8 @@
 #'   - `excluded`: the number of pretested participants left out because
 #'     their pretest was missing (see Details).
 #'   - `pretest` (whether pretest scores were supplied) and `data` (the
-#'     design indicators of each participant), which solomonR's own
+#'     design indicators of each participant, and whether they were
+#'     analyzed: with a posttest at some occasion), which solomonR's own
 #'     functions use.
 #'   - `sensitization_check`: with `y_pre`, Pretest x Treatment adjusted and
 #'     unadjusted for the pretest (issue #143), a list with `estimates` (at
@@ -896,7 +897,9 @@ fit_solomon_mmrm <- function(y_post, treat, pretested, id, occasion, y_pre = NUL
       occasions = occasions,
       observed = counts,
       excluded = excluded,
-      data = data.frame(treat = participants$treat, pretested = participants$pretested)
+      # `analyzed`: with a posttest at some occasion (issue #198).
+      data = data.frame(treat = participants$treat, pretested = participants$pretested,
+                        analyzed = participants$id %in% observed$id)
     ),
     class = "solomon_mmrm"
   )

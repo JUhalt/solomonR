@@ -289,6 +289,10 @@ pretested participants who have a posttest but lack both the pretest
 and the exposure (empty when there are none), and
 \code{missing_pretest_exposure_covariate}: how many of these lack a
 covariate as well; both \code{NULL} without \code{exposure} or without \code{y_pre}.
+\item \code{condition_names}: when \code{control} named the control, the names of the
+two conditions, the control first; otherwise \code{NULL}. The figures of
+the data, such as \code{\link[=plot_solomon_means]{plot_solomon_means()}}, use them. Outside the
+stable interface.
 \item \code{robust}, \code{family}, \code{cluster} (the cluster of each participant), and
 \code{n_clusters}: the settings used. The last two are \code{NULL} without
 \code{cluster}.
@@ -378,8 +382,8 @@ several treatments"): \code{"AHT, HC2 (Pustejovsky & Tipton, 2018)"},
 \code{"chi-square, model-based"}, or
 \code{"AHT, CR2 (Pustejovsky & Tipton, 2018)"}. \code{df2} is usually not a
 whole number for an AHT test, and is \code{Inf} for a chi-square test.
-\item \code{conditions}: the control and the treatments, with their model
-terms (\code{condition}, \code{role}, and \code{term}).
+\item \code{conditions}, in place of \code{condition_names}: the control and the
+treatments, with their model terms (\code{condition}, \code{role}, and \code{term}).
 \item \code{weights}: the weights of each comparison over the conditions, one
 row for each comparison.
 \item \code{adjust}: the adjustment of the p-values.

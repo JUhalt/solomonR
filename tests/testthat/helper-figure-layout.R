@@ -120,6 +120,94 @@ classic_flow_layout <- function(p, size) {
        panel_height = geometry$panel_height, width = size[1])
 }
 
+# The rows of text of a faceted figure drawn at `size` whose neighbours could
+# run into each other: the axis labels, the labels that a geom_text() layer
+# puts under the groups, and the panel titles. One row for each label, with
+# its `kind`, the `row` of panels it is in, its centre `x` in inches from the
+# left of the figure, and its `width` in inches.
+facet_text_layout <- function(p, size) {
+  local_figure_device(size[1], size[2])
+  built <- ggplot2::ggplot_build(p)
+  g <- ggplot2::ggplotGrob(p)
+  widths <- grid::convertWidth(g$widths, "in", valueOnly = TRUE)
+  free <- vapply(seq_along(g$widths), function(i) {
+    identical(grid::unitType(g$widths[i]), "null")
+  }, logical(1))
+  # Panels with space = "free_x" have widths in proportion to their scales.
+  share <- as.numeric(g$widths[free])
+  widths[free] <- (size[1] - sum(widths[!free])) * share / sum(share)
+  columns <- sort(unique(g$layout$l[grepl("^panel", g$layout$name)]))
+
+  layout <- built$layout$layout
+  texts <- which(vapply(p$layers, function(l) inherits(l$geom, "GeomText"), logical(1)))
+  out <- lapply(seq_len(nrow(layout)), function(i) {
+    params <- built$layout$panel_params[[i]]
+    column <- columns[layout$COL[i]]
+    left <- sum(widths[seq_len(column - 1L)])
+    place <- function(x) left + (x - params$x.range[1]) / diff(params$x.range) * widths[column]
+    one <- function(kind, label, x, fontsize) {
+      if (!length(label)) return(NULL)
+      data.frame(kind = kind, row = layout$ROW[i], label = label, x = x,
+                 width = text_extent(label, fontsize)[1, ], stringsAsFactors = FALSE)
+    }
+    # A break outside a panel's scale is NA; those of a discrete scale are
+    # its labels.
+    ticks <- params$x$get_labels()
+    at <- params$x$get_breaks()
+    at <- if (is.numeric(at)) as.numeric(at) else seq_along(ticks)
+    shown <- !is.na(at)
+    under <- do.call(rbind, lapply(texts, function(t) {
+      d <- built$data[[t]]
+      d <- d[d$PANEL == layout$PANEL[i], ]
+      one(paste("layer", t), as.character(d$label), place(as.numeric(d$x)), d$size[1] * ggplot2::.pt)
+    }))
+    strip <- p$facet$params$labeller(layout[i, names(p$facet$params$facets %||% p$facet$params$cols),
+                                            drop = FALSE])
+    rbind(one("axis", ticks[shown], place(at[shown]), 9.6), under,
+          one("title", unlist(strip), left + widths[column] / 2, 9.6))
+  })
+  do.call(rbind, out)
+}
+
+# Expects no two neighbouring labels of `p` at `size` to touch, with the
+# allowance for wider fonts, and none to pass the edge of the figure.
+expect_facet_text_apart <- function(p, size) {
+  text <- facet_text_layout(p, size)
+  for (set in split(text, list(text$kind, text$row), drop = TRUE)) {
+    set <- set[order(set$x), ]
+    half <- set$width * font_allowance / 2
+    n <- nrow(set)
+    gap <- if (n > 1L) (set$x - half)[-1] - (set$x + half)[-n] else Inf
+    worst <- which.min(gap)
+    expect(min(gap) > 0, sprintf("\"%s\" and \"%s\" are %.2f inches apart at %.2f by %.2f inches.",
+                                 set$label[worst], set$label[worst + 1L], min(gap), size[1], size[2]))
+    expect(max(set$x + half) <= size[1] && min(set$x - half) >= 0,
+           sprintf("A label of the %s runs past the edge of the figure.", set$kind[1]))
+  }
+  invisible(p)
+}
+
+# Room, in inches, around the labels that the geom_text() layer of
+# plot_solomon_means() or plot_solomon_change() puts under the groups, in a
+# figure drawn at `size`: `below`, from the lowest line of a label to the edge
+# of its panel, negative when the edge cuts it; and `above`, from the lowest
+# score, limit, or mean of the figure to the highest label.
+figure_label_room <- function(p, size) {
+  local_figure_device(size[1], size[2])
+  built <- ggplot2::ggplot_build(p)
+  g <- ggplot2::ggplotGrob(p)
+  panels <- g$layout[grepl("^panel", g$layout$name), ]
+  height <- figure_geometry(g, size[1], size[2])$heights[panels$t[1]]
+  range <- built$layout$panel_params[[1]]$y.range
+  to_inches <- function(y) (y - range[1]) / diff(range) * height
+  is_text <- vapply(p$layers, function(l) inherits(l$geom, "GeomText"), logical(1))
+  labels <- built$data[[which(is_text)]]
+  tall <- text_extent(labels$label, labels$size[1] * ggplot2::.pt, labels$lineheight[1])[2, ]
+  marks <- unlist(lapply(built$data[!is_text], function(d) d[intersect(c("y", "ymin"), names(d))]))
+  c(below = min(to_inches(labels$y) - tall),
+    above = min(to_inches(min(marks, na.rm = TRUE)) - to_inches(labels$y)), panel = height)
+}
+
 # The layer of plot_solomon_design() that draws the group sizes and means.
 design_summary_layer <- function(p) {
   Filter(function(l) "text" %in% names(l$data), p$layers)[[1]]
@@ -169,6 +257,53 @@ design_summary_spacing <- function(p, size) {
   line <- text_extent("posttest mean 56.23", fontsize, lineheight)[2]
   list(between = pitch - (utils::head(heights, -1) + utils::tail(heights, -1)) / 2,
        within = lineheight * 1.2 * fontsize / 72 - line)
+}
+
+# The points of the participants in plot_solomon_means() and
+# plot_solomon_change(), or, in the latter without the participants, those of
+# the means: the data of the layers, whose shape is mapped, with the colour,
+# the fill, the shape, and the place drawn. NULL when there are none. The
+# filled and the open points are two layers.
+drawn_points <- function(p) {
+  k <- which(vapply(p$layers, function(l) {
+    inherits(l$geom, "GeomPoint") && is.null(l$aes_params$shape)
+  }, NA))
+  do.call(rbind, lapply(k, function(i) {
+    drawn <- ggplot2::layer_data(p, i)
+    all <- cbind(p$layers[[i]]$data, drawn[c("colour", "fill", "shape")],
+                 drawn_group = as.integer(drawn$group), drawn_panel = as.integer(drawn$PANEL),
+                 drawn_x = as.numeric(drawn$x), drawn_y = drawn$y)
+    all[!is.na(all$drawn_y), , drop = FALSE]
+  }))
+}
+
+# The panels of plot_solomon_change() in the order drawn, by the name over
+# each: "Pretested control".
+strip_names <- function(p) {
+  g <- ggplot2::ggplotGrob(p)
+  strips <- which(grepl("^strip-t", g$layout$name))
+  strips <- strips[order(g$layout$t[strips], g$layout$l[strips])]
+  text <- vapply(strips, function(i) {
+    paste(drawn_text(g$grobs[[i]])$label, collapse = " ")
+  }, "")
+  gsub("\\s+", " ", text[nzchar(text)])
+}
+
+# The keys of the legends of a figure that are points: the outline and the
+# fill of each, as "#0072B2", in one data frame for each legend.
+legend_points <- function(p) {
+  hex <- function(col) grDevices::rgb(t(grDevices::col2rgb(col)), maxColorValue = 255)
+  points <- function(grob) {
+    if (inherits(grob, "points")) {
+      return(data.frame(colour = hex(grob$gp$col), fill = hex(grob$gp$fill), shape = grob$pch))
+    }
+    children <- if (inherits(grob, "gtable")) grob$grobs else if (inherits(grob, "gTree")) grob$children
+    do.call(rbind, lapply(children, points))
+  }
+  g <- ggplot2::ggplotGrob(p)
+  boxes <- g$grobs[grepl("^guide-box", g$layout$name)]
+  legends <- unlist(lapply(boxes, function(b) b$grobs[b$layout$name == "guides"]), recursive = FALSE)
+  lapply(legends, points)
 }
 
 # Labels and colours of the text a gtable draws, from every text grob in it.

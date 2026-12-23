@@ -38,7 +38,8 @@ draws in base graphics and returns the cell summaries invisibly.
 }
 \details{
 \code{plot_solomon()} draws the four-group design only. For a design with
-several treatments, use \code{\link[=plot_solomon_means]{plot_solomon_means()}} with \code{control}.
+several treatments, use \code{\link[=plot_solomon_means]{plot_solomon_means()}} with \code{control}. Its table
+holds the same means and n as \code{\link[=plot_solomon_means]{plot_solomon_means()}} draws.
 
 The pretested groups are drawn on the left and the unpretested groups on
 the right, each labeled by its own codes: \code{"Pre"} or \code{"Un"} from

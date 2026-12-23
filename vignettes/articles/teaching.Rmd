@@ -46,8 +46,9 @@ Campbell and Stanley (1963/1966, p. 25) summarized the design's strengths:
 - the unpretested control group, compared with the pretests, shows the
   combined effect of maturation and history.
 
-```{r lesson1-design, fig.height = 3.5, fig.alt = "The four groups of the Solomon design: pretest, treatment, and posttest for each."}
-plot_solomon_design()
+```{r lesson1-design, fig.height = 3.5, fig.alt = ggplot2::get_alt_text(design_plot)}
+design_plot <- plot_solomon_design()
+design_plot
 ```
 
 **Exercise 1.** Using `solomon_example`, compute the four posttest means.

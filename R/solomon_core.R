@@ -2075,6 +2075,10 @@ stouffer_solomon <- function(p) {
 #'     and the exposure (empty when there are none), and
 #'     `missing_pretest_exposure_covariate`: how many of these lack a
 #'     covariate as well; both `NULL` without `exposure` or without `y_pre`.
+#'   - `condition_names`: when `control` named the control, the names of the
+#'     two conditions, the control first; otherwise `NULL`. The figures of
+#'     the data, such as [plot_solomon_means()], use them. Outside the
+#'     stable interface.
 #'   - `robust`, `family`, `cluster` (the cluster of each participant), and
 #'     `n_clusters`: the settings used. The last two are `NULL` without
 #'     `cluster`.
@@ -2160,8 +2164,8 @@ stouffer_solomon <- function(p) {
 #'     `"chi-square, model-based"`, or
 #'     `"AHT, CR2 (Pustejovsky & Tipton, 2018)"`. `df2` is usually not a
 #'     whole number for an AHT test, and is `Inf` for a chi-square test.
-#'   - `conditions`: the control and the treatments, with their model
-#'     terms (`condition`, `role`, and `term`).
+#'   - `conditions`, in place of `condition_names`: the control and the
+#'     treatments, with their model terms (`condition`, `role`, and `term`).
 #'   - `weights`: the weights of each comparison over the conditions, one
 #'     row for each comparison.
 #'   - `adjust`: the adjustment of the p-values.
@@ -3070,6 +3074,11 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
     missing_exposure_also = missing_exposure$missing_exposure_also,
     missing_pretest_exposure_rows = missing_exposure$missing_pretest_exposure_rows,
     missing_pretest_exposure_covariate = missing_exposure$missing_pretest_exposure_covariate,
+    # `treat` in `data` is 0/1; the figures of the data read the names
+    # (issue #198).
+    condition_names = if (!is.null(conditions$control)) {
+      c(conditions$control, conditions$treatments)
+    },
     robust = robust,
     hc3_leverage = if (robust == "HC3") if (is.null(hc3)) integer() else hc3$rows,
     family = family,

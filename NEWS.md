@@ -1,5 +1,124 @@
 # solomonR (development version)
 
+## Changes of default in the figures of the data (#198)
+
+Two figures now draw the participants, not the means alone. No fitted model
+or test changes. With missing pretests or clusters, some means and intervals
+in the figures do, as the next section says.
+
+* `plot_solomon_means()` draws a point for each participant beside the
+  group's mean and interval, and gives the n under each group. The former
+  figure, the means and intervals alone: `show_individuals = FALSE`.
+  Weissgerber et al. (2015) advise showing the data points, and in two
+  experiments of Zhang et al. (2023) data scientists and faculty who saw
+  them beside the standard errors judged the size of an effect more
+  accurately than those who saw the standard errors alone.
+* `plot_solomon_change()` has `show_individuals = TRUE` by default, and
+  draws each group in a panel of its own, with the scores of each
+  participant joined. The former figure, the means on one pair of axes:
+  `show_individuals = FALSE`.
+* The conditions in `plot_solomon_means()` and `plot_solomon_change()` have
+  the colors of Okabe and Ito (2008), the control always in blue, and each a
+  shape of its own. The colors are set by condition, so those of
+  `plot_solomon_change()` no longer follow
+  `options(ggplot2.discrete.colour)`; a color scale added to the plot
+  still changes them, the outline and the fill of the points alike. With
+  `show_individuals = FALSE` and condition names long enough to stand on
+  several lines of the legend, such a scale needs the same `labels`, or the
+  shapes get a legend of their own.
+
+## Clearer figures of the data (#198)
+
+These are the rows U1 to U3, U5 to U7, N1 to N5, C2, C3, C5, and D1 to D3
+of the figures record.
+
+* **One count of the participants.** The figures of the data and
+  `report_solomon()` now count from one table: the participants in the data,
+  those analyzed, and those not analyzed by the first reason that applies (no
+  posttest; pretested without a pretest; no exposure; no covariate; no
+  cluster ID). The caption also gives the number of participants whose
+  treatment or pretest assignment is missing, who belong to no group.
+* **A fit in every figure.** `plot_solomon_means()` and
+  `plot_solomon_change()` take `fit`, as `plot_solomon_design()` does, from
+  `fit_solomon_glm()` or `fit_solomon_ml()`. They then draw the participants
+  the model analyzed, and those it did not as open points, with the reasons
+  in the caption.
+* **Clusters.** With `cluster`, or a fit made with `cluster`, the intervals
+  of `plot_solomon_means()` are cluster-robust (CR2, with Satterthwaite
+  degrees of freedom), and so are those of `plot_solomon_change()` for such
+  a fit. `plot_solomon_design()` gives the number of clusters in each group,
+  and writes "R (clusters)" when each cluster is in one group only.
+* **Missing scores are drawn.** `plot_solomon_change()` marks each missing
+  pretest and posttest in a band below the scores and counts them in the
+  caption, apart from the pretests that are absent by design. Its posttest
+  means now use every observed posttest, not only those of participants with
+  a pretest; its pretest means still use the participants with both scores.
+* **What the numbers in the design figure count.** With missing data,
+  `plot_solomon_design()` gives both numbers, "n = 35; 24 analyzed", and the
+  number with a pretest under the pretest symbol. Before, it gave the size
+  of the group beside a mean from fewer participants. A 0/1 outcome is given
+  as "proportion .70 (51/73)".
+* **What the intervals are.** Each figure says that its intervals are of
+  each mean, how they were made, and what they do not test: a contrast
+  (`plot_solomon_means()`; Payton et al., 2003) or the change
+  (`plot_solomon_change()`; Cumming et al., 2007).
+* **No interval of no width.** A group whose standard error is 0 has no
+  interval, and the caption names it with the reason: one participant, one
+  cluster, scores all alike, or, with clusters, cluster means all equal. The
+  data returned with the plot have the reason in a new column,
+  `no_interval`. Before, scores all alike gave an interval such as
+  50 [50, 50].
+* **Two scales, or an exposure.** When only one of the pretest and the
+  posttest is scored 0/1, `plot_solomon_change()` says that the lines do not
+  show an amount of change. For a count model with an exposure, the figures
+  say that their means are of the counts, without the exposure. The
+  alternative text of `plot_solomon_change()` says of a count model that the
+  difference is an amount of change only if the pretest is a count too.
+* **The means alone.** With `show_individuals = FALSE`, the caption of
+  `plot_solomon_change()` gives the n of each mean and the number of
+  participants whose pretests the pretest means leave out. Like the legend,
+  it has the names of two conditions given with `control`.
+* **Names.** `plot_solomon_means()` keeps the names of two conditions given
+  with `control`, and names the outcome on its axis, on several lines when
+  the name is long. A fit from `fit_solomon_glm()` with `control` holds the
+  two names in a new element, `condition_names`. The groups in
+  `plot_solomon_change()` have the names that `report_solomon()` gives them,
+  "Pretested RP" in place of "Pretested, RP". Long names are set on lines
+  that fit, and titles write "10-group" for ten groups or more.
+* **Alternative text.** The figures carry alternative text made from their
+  numbers, with every mean and interval, which
+  `fig.alt = ggplot2::get_alt_text(p)` gives to a document. The numbers
+  have at least two decimals, and more where the scores are small or the
+  means close together. The vignettes use it.
+* **Small means.** `plot_solomon_design()` draws the means with more than two
+  decimals when every mean is below 1, as in 0.794, before 0.79.
+* **Refusals.** `plot_solomon_means()` stops when a group has nobody in its
+  mean, with the reason, such as no posttest or no cluster ID (class
+  `solomonR_empty_group_error`); before, it left the group's place empty
+  without a word. `plot_solomon_design()` flags such a group, and says when
+  its posttests are observed but not in the mean. The three figures refuse,
+  with `id`, data in which a participant has several rows
+  (`solomonR_long_data_error`), and results that do not hold the
+  participants, such as fits from summary statistics or `fit_solomon_mmrm()`
+  (`solomonR_figure_fit_error`), with the reason.
+* **A fit, or the data.** `plot_solomon_design()` stops when a fit is given
+  together with `y_post`, `treat`, `pretested`, or `data`, as it did before
+  for `control`; the other two figures do the same. Before, it drew the fit
+  and ignored them without a word. An argument that is `NULL` counts as not
+  given.
+* New arguments come after the existing ones, so calls by position work as
+  before: `fit`, `cluster`, `id`, and `show_individuals` in
+  `plot_solomon_means()`; `fit` and `id` in `plot_solomon_change()`; and
+  `cluster` and `id` in `plot_solomon_design()`.
+* `plot_solomon()` and `plot_solomon_gg()` (deprecated) draw the same means
+  as `plot_solomon_means()`. `plot_solomon()` says on its axis that its
+  intervals are 95% t intervals of each mean, and warns of its deprecation
+  before it refuses a design with several treatments.
+* **Bug fix in a report.** `report_solomon()` counted, for a
+  `fit_solomon_mmrm()` result, participants with no posttest at any occasion
+  among those analyzed in its design statement. It now leaves them out, as
+  the model does. The result's `data` has a new column, `analyzed`.
+
 ## Figures of the analyses
 
 The permutation, tipping-point, historical-sequence, and power figures now
@@ -311,12 +430,12 @@ smaller fixes from the same record, at the end of the list.
   "Posttest proportion".
 * `plot_solomon_change()` left out a pretested group in which no
   participant had both scores, and gave the other groups new colors. Such
-  a group is now drawn at posttest only and named in the caption, and
+  a group now has its posttest mean and is named in the caption, and
   each group keeps its color.
 * The help pages of `plot_solomon_means()`, `plot_solomon_change()`, and
   `plot_solomon_design()` now say that each row is counted as one
-  independent participant: the functions cannot detect long data, with
-  one row per occasion, or clustered data.
+  participant: the functions cannot detect long data, with one row per
+  occasion, without `id` (above).
 * Three alt texts in the vignettes described what their figures do not
   draw: equivalence bounds (getting started), offsets of one standard
   deviation either way (missing data; they run from -25 to +10 points,
