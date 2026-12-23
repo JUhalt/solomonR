@@ -184,22 +184,30 @@ test_that("plot_perm() draws infinite statistics off the scale, with their numbe
 })
 
 test_that("contrasts in small outcome units keep their digits (P4)", {
-  small <- solomon_example
-  small[c("y_pre", "y_post")] <- small[c("y_pre", "y_post")] / 1e5
-  fit <- with(small, fit_solomon_glm(y_post, treat, pretested, y_pre))
-  perm <- perm_solomon(fit, reps = 99, seed = 1980192, statistic = "difference", return_dist = TRUE)
-  largest <- max(abs(c(perm$z_perm, perm$z_obs)))
-  expect_lt(largest, 0.005)
-  p <- plot_perm(perm)
-  given <- function(x) sub("-", "\u2212", sprintf("%.*f", 2 - floor(log10(largest)), x), fixed = TRUE)
-  expect_match(p$labels$subtitle, sprintf("Observed contrast = %s, ", given(perm$z_obs)), fixed = TRUE)
-  alt <- ggplot2::get_alt_text(p)
-  expect_match(alt, sprintf("from %s to %s.", given(min(perm$z_perm)), given(max(perm$z_perm))), fixed = TRUE)
-  expect_match(alt, sprintf("mark the observed value, %s, and", given(perm$z_obs)), fixed = TRUE)
-  expect_no_match(c(p$labels$subtitle, alt), "0[.]00[^0-9]")
-  # Two decimals at least, and for a studentized statistic always.
-  expect_identical(.perm_digits(c(-250, 3, Inf)), 2)
-  expect_identical(.perm_digits(c(0, NA, Inf)), 2)
+  # In thousandths of the units, fixed decimals; in millionths, more than six
+  # would be needed, and the contrasts are in scientific notation.
+  for (units in c(1e3, 1e6)) {
+    small <- solomon_example
+    small[c("y_pre", "y_post")] <- small[c("y_pre", "y_post")] / units
+    fit <- with(small, fit_solomon_glm(y_post, treat, pretested, y_pre))
+    perm <- perm_solomon(fit, reps = 99, seed = 1980192, statistic = "difference", return_dist = TRUE)
+    largest <- max(abs(c(perm$z_perm, perm$z_obs)))
+    expect_lt(largest, 5 / units)
+    p <- plot_perm(perm)
+    given <- function(x) {
+      gsub("-", "\u2212", if (units == 1e3) sprintf("%.*f", 2 - floor(log10(largest)), x) else sprintf("%.2e", x), fixed = TRUE)
+    }
+    expect_match(p$labels$subtitle, sprintf("Observed contrast = %s, ", given(perm$z_obs)), fixed = TRUE)
+    alt <- ggplot2::get_alt_text(p)
+    expect_match(alt, sprintf("from %s to %s.", given(min(perm$z_perm)), given(max(perm$z_perm))), fixed = TRUE)
+    expect_match(alt, sprintf("mark the observed value, %s, and", given(perm$z_obs)), fixed = TRUE)
+    expect_no_match(c(p$labels$subtitle, alt), "0[.]00[^0-9]")
+  }
+  # Two decimals at least, zero and infinity by name, and for a studentized
+  # statistic two decimals always.
+  expect_identical(.perm_number(c(-250, 3, Inf))(c(-250, 3, Inf)), c("\u2212250.00", "3.00", "infinite"))
+  expect_identical(.perm_number(c(0, NA, Inf))(0), "0.00")
+  expect_identical(.perm_number(c(3e-12, 0))(c(-3e-12, 0, Inf)), c("\u22123.00e\u221212", "0", "infinite"))
   tiny <- modifyList(perm, list(statistic = "studentized"))
   expect_match(plot_perm(tiny)$labels$subtitle, "Observed z = .?0[.]00, ")
 })

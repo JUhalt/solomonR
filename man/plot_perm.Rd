@@ -61,7 +61,8 @@ standard error, or, for \code{statistic = "difference"}, the contrast itself
 and its scale, such as outcome units or log odds ratios. An object saved
 by an earlier version of solomonR does not record the scale, and its axis
 says "scale of the fit". A contrast is given with as many decimals as show
-three significant digits of the largest one in the figure, and at least two.
+three significant digits of the largest one in the figure, and at least two;
+above six decimals it is given as in 2.66e-05.
 
 The alternative text of the figure (\code{ggplot2::get_alt_text()}) gives the
 observed statistic, the counts, and the p-value.
