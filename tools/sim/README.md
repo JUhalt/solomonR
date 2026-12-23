@@ -41,7 +41,7 @@ package or of the validation-scripts check.
 | `run-local.R` | Runs every stage on one machine; resumes an interrupted run |
 | `merge-test.R`, `merge-test/` | Measures a run's merge at its full size before the run, on task files of that size that hold made-up values: the time of the checks of `merge-chunks.R`, then the time and the largest memory of the study's summary under a limit on R's memory. It sets no seed, draws no random number, and runs no task of the study. `merge-test/<study key>.R` is a study's pattern of made-up rows |
 | `harness-lib.R` | Helpers of the harness scripts |
-| `tests/run-tests.R`, `tests/synthetic-study.R` | The harness's own tests: `check-results.R`, `scan-addresses.R`, `assign-chunks.R`, the workflow's checks of the inputs and of the package commit, the contract's plan stage on a synthetic study, `finalize-results.R`, `run-local.R` on the synthetic study, `merge-test.R` on a study made for it, and `merge-chunks.R` on tampered copies of a run |
+| `tests/run-tests.R`, `tests/synthetic-study.R` | The harness's own tests: `check-results.R`, `scan-addresses.R`, `assign-chunks.R`, the workflow's checks of the inputs and of the package commit, the contract's plan stage on a synthetic study and its binding of the tasks' parts, `finalize-results.R`, `run-local.R` on the synthetic study, `merge-test.R` on a study made for it, and `merge-chunks.R` on tampered copies of a run |
 | `tests/merge-test-study.R`, `tests/merge-test-pattern.R` | A study that runs no replication, and its pattern, for the tests of `merge-test.R` |
 | `studies/smoke/` | The harness's smoke study (its script, and `smoke-summarize.R`, which the script sources); not a protocol, and it computes no measure for the package's methods |
 
@@ -342,8 +342,10 @@ top level; and repositories with no commit or with SHA-256 names); the
 contract's binding of the tasks' parts (`sim_part()`, `sim_in_order()`) on
 parts made up there, against `rbind()` and `order()`, with rows out of
 order, a missing `rep`, absent and empty parts, a factor, a date, and a
-list, and its refusals (columns or classes that differ between tasks, a
-column `scenario`, a number of rows that is not the plan's); the
+list, its refusals (columns or classes that differ between tasks, a
+column `scenario`, a number of rows that is not the plan's), and, under a
+limit on R's vector heap, that it lets the tasks' pieces of a column go
+before it binds the next; the
 replay list of `merge-chunks.R` and the items and refusals of
 `finalize-results.R` on files made up there; `run-local.R` on the
 synthetic study, as a second study beside smoke, in a package folder made
@@ -408,9 +410,11 @@ job holds the results once while it binds them: the plan gives the rows of
 every task, so each task's rows go into their place in the bound frame as
 its file is read (`sim_part()`), and the most in use is the results and
 one task's rows. The agreement checks and the warnings, whose rows the
-plan does not give, are held as the tasks' pieces and bound one column at
-a time. `summarize()` adds what it derives. If that does not fit, the job
-stops after every chunk has run, and a rerun stops the same way.
+plan does not give, and a column of the results that is a list or has
+attributes (a factor, a date) are held as the tasks' pieces and bound one
+column at a time. `summarize()` adds what it derives. If that does not
+fit, the job stops after every chunk has run, and a rerun stops the same
+way.
 `merge-test.R` measures the memory and the time before the run, on task
 files of the run's size that hold made-up values, so that what a
 replication stores, or the summary, can be changed before the study's

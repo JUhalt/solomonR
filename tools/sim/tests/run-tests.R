@@ -90,7 +90,10 @@
 #            absent and empty parts, rows out of order, a missing `rep`, no
 #            column `rep`, and the refusals, by their messages, of columns
 #            or classes that differ between tasks, of a column `scenario`,
-#            and of a number of rows that is not the plan's.
+#            and of a number of rows that is not the plan's; and, in a new
+#            process with a limit on R's vector heap, pieces that fit once
+#            and not twice, which can be bound only if each column's are
+#            let go before the next is bound.
 #   replay   merge-chunks.R's replay list (rules a to d) on task files made
 #            up here: 6 tasks in 1, 2, and 3 chunks, with costs such that
 #            rules c and d must fall back to the lowest- and highest-
@@ -1460,6 +1463,31 @@ if ("contract" %in% groups) local({
   got <- stops(p, counts(p) + c(0L, 0L, 1L, 0L, 0L, 0L))
   record("contract", "bind: a task with a row fewer than the plan's", "refuse",
          if (identical(got, "Task task-3 has 6 rows of results, not the plan's 7.")) "refuse" else "another outcome", got)
+  # The tasks' pieces (the agreement checks and the failures) are let go
+  # one column at a time while they are bound. In a new process, 20 tasks
+  # of 10^5 rows with 5 columns of 8 bytes: 76.3 Mb of pieces. Binding them
+  # takes 99.2 Mb (the pieces, the scenario's 7.6, and one column more),
+  # and 160.2 if a column's pieces stay until the end, so a limit of 125 Mb
+  # tells the two apart: under a limit, R collects its garbage before it
+  # gives up. The process then asks for more than the limit leaves beside
+  # the 83.9 Mb bound, which must stop, so that a limit that is not in
+  # force does not pass.
+  d <- file.path(work, "contract-pieces")
+  dir.create(d)
+  writeLines(c(
+    "contract <- new.env()",
+    "sys.source(commandArgs(TRUE)[[1L]], envir = contract)",
+    "limit <- suppressWarnings(mem.maxVSize(125))",
+    "part <- contract$sim_part('agreement', 20L)",
+    "for (k in 1:20) part$add(k, k, data.frame(rep = as.numeric(1:1e5), a = k + 0, b = k + 1, c = k + 2, d = k + 3))",
+    "x <- part$bind(1:20)",
+    "cat('limit', round(limit), 'bound', dim(x), sum(x$d), '\\n')",
+    "cat(tryCatch({ more <- numeric(8e6); 'no limit' }, error = conditionMessage), '\\n')"),
+    file.path(d, "pieces.R"))
+  r <- run_from(d, "pieces.R", file.path(harness, "contract.R"))
+  record("contract", "bind: each column's pieces let go before the next", "yes",
+         if (r$status == 0L && "limit 125 bound 2000000 6 2.7e+07 " %in% r$out &&
+               any(grepl("^vector memory limit of 125", r$out))) "yes" else "no", paste(r$out, collapse = " | "))
   # The order check reads the rows in blocks. Every block length from 1 to
   # the number of rows and one more, on rows in order and with one row
   # changed in turn: a smaller replication number, a missing one, and a

@@ -938,8 +938,9 @@ sim_run <- function(study, plan_dir, ids, out_dir, workers) {
 # pieces instead, and bound by c(), one column at a time, each column's
 # pieces let go before the next is bound (the part and one more of its
 # columns): the agreement checks and the failures, whose rows the plan does
-# not give, and a column of the results with attributes (a factor, a date).
-# A caller that kept the tasks' data frames would hold the part twice.
+# not give, and a column of the results that is a list or has attributes (a
+# factor, a date). A caller that kept the tasks' data frames would hold the
+# part twice.
 sim_part <- function(part, n_tasks, rows = NULL) {
   end <- cumsum(as.numeric(rows))
   size <- integer(n_tasks)
