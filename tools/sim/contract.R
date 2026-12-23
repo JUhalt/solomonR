@@ -919,39 +919,92 @@ sim_run <- function(study, plan_dir, ids, out_dir, workers) {
 
 # ---- Stage: summarize ----------------------------------------------------------
 
-# Binds one part (results, agreement, or failures) of every task, column by
-# column, with the scenario in front. The pieces come in task-id order, which
-# is the order of scenario and replication (task k of a scenario holds the
-# replications after those of task k - 1), with the rows of a replication in
-# the order the study wrote them; the result is checked for that order, and
-# sorted only if it is not. Peak memory is about twice the part's size.
-sim_bind_part <- function(pieces, scenario, part) {
-  keep <- vapply(pieces, function(x) is.data.frame(x) && nrow(x) > 0L, TRUE)
-  if (!any(keep)) return(NULL)
-  pieces <- pieces[keep]
-  scenario <- scenario[keep]
-  cols <- names(pieces[[1L]])
-  if ("scenario" %in% cols) stop("The study's ", part, " may not have a column `scenario`.", call. = FALSE)
-  classes <- lapply(pieces[[1L]], class)
-  for (x in pieces) {
-    if (!identical(names(x), cols) || !identical(lapply(x, class), classes)) {
+# Gathers one part (results, agreement, or failures) of every task and binds
+# it column by column, with the scenario in front. The tasks are numbered in
+# the order of their ids, which is the order of scenario and replication
+# (task k of a scenario holds the replications after those of task k - 1),
+# with the rows of a replication in the order the study wrote them; the
+# bound part is checked for that order, and sorted only if it is not in it.
+#   add(k, id, x)   takes the part of task number k, or NULL, as its file is
+#                   read;
+#   bind(scenario)  gives the bound part (NULL without a row), from the
+#                   scenario of each task, and lets go of what it held.
+#
+# Memory. The results of a run can take 6 GB (#142), so they are held once:
+# `rows`, the number of rows of each task, which the plan gives for the
+# results, sets the length of every column, and each task's values go into
+# their place as its file is read. The most in use is then the bound
+# results and the rows of one task. Two things are held as the tasks'
+# pieces instead, and bound by c(), one column at a time, each column's
+# pieces let go before the next is bound (the part and one more of its
+# columns): the agreement checks and the failures, whose rows the plan does
+# not give, and a column of the results with attributes (a factor, a date).
+# A caller that kept the tasks' data frames would hold the part twice.
+sim_part <- function(part, n_tasks, rows = NULL) {
+  end <- cumsum(as.numeric(rows))
+  size <- integer(n_tasks)
+  cols <- NULL
+  classes <- NULL
+  placed <- NULL
+  columns <- NULL
+  add <- function(k, id, x) {
+    n <- if (is.data.frame(x)) nrow(x) else 0L
+    if (!is.null(rows) && n != rows[[k]]) {
+      stop("Task ", id, " has ", n, " rows of ", part, ", not the plan's ", rows[[k]], ".", call. = FALSE)
+    }
+    if (!n) return(invisible())
+    if (is.null(cols)) {
+      if ("scenario" %in% names(x)) stop("The study's ", part, " may not have a column `scenario`.", call. = FALSE)
+      cols <<- names(x)
+      classes <<- lapply(x, class)
+      placed <<- vapply(x, function(v) !is.null(rows) && is.atomic(v) && is.null(attributes(v)), TRUE)
+      columns <<- lapply(seq_along(cols), function(j) {
+        if (placed[[j]]) vector(typeof(x[[j]]), end[[n_tasks]]) else vector("list", n_tasks)
+      })
+    } else if (!identical(names(x), cols) || !identical(lapply(x, class), classes)) {
       stop("The tasks' ", part, " differ in their columns or column classes.", call. = FALSE)
     }
+    size[[k]] <<- n
+    for (j in seq_along(cols)) {
+      if (placed[[j]]) columns[[j]][seq.int(end[[k]] - n + 1, end[[k]])] <<- x[[j]] else columns[[j]][[k]] <<- x[[j]]
+    }
+    invisible()
   }
-  n <- vapply(pieces, nrow, 0L)
-  out <- vector("list", length(cols) + 1L)
-  names(out) <- c("scenario", cols)
-  out[[1L]] <- rep.int(as.integer(scenario), n)
-  for (j in seq_along(cols)) out[[j + 1L]] <- do.call(c, unname(lapply(pieces, `[[`, j)))
-  pieces <- NULL
-  attr(out, "row.names") <- .set_row_names(sum(n))
-  class(out) <- "data.frame"
-  key <- as.numeric(out$scenario) * (max(out$rep, na.rm = TRUE) + 1) + as.numeric(out$rep)
-  if (anyNA(key) || is.unsorted(key)) {
-    out <- out[order(out$scenario, out$rep, seq_len(nrow(out))), , drop = FALSE]
-    rownames(out) <- NULL
+  bind <- function(scenario) {
+    if (is.null(cols)) return(NULL)
+    out <- vector("list", length(cols) + 1L)
+    names(out) <- c("scenario", cols)
+    out[[1L]] <- rep.int(as.integer(scenario), size)
+    for (j in seq_along(cols)) {
+      out[[j + 1L]] <- if (placed[[j]]) columns[[j]] else do.call(c, columns[[j]][size > 0L])
+      columns[j] <<- list(NULL)
+    }
+    attr(out, "row.names") <- .set_row_names(sum(size))
+    class(out) <- "data.frame"
+    if (!sim_in_order(out$scenario, out$rep)) {
+      out <- out[order(out$scenario, out$rep, seq_len(nrow(out))), , drop = FALSE]
+      rownames(out) <- NULL
+    }
+    out
   }
-  out
+  list(add = add, bind = bind)
+}
+
+# TRUE if rows are in the order of scenario and replication, with no missing
+# number (and TRUE without a column of replications). They are read in
+# blocks, each with the first row of the next, so that the check makes no
+# copy of a whole column.
+sim_in_order <- function(scenario, reps, block = 1e5) {
+  n <- length(reps)
+  for (from in seq.int(1, by = block, length.out = ceiling(n / block))) {
+    i <- seq.int(from, min(from + block, n))
+    s <- scenario[i]
+    r <- as.numeric(reps[i])
+    if (anyNA(s) || anyNA(r)) return(FALSE)
+    step <- diff(s)
+    if (any(step < 0L | (step == 0L & diff(r) < 0))) return(FALSE)
+  }
+  TRUE
 }
 
 sim_summarize <- function(study, plan_dir, files, out_dir) {
@@ -961,23 +1014,32 @@ sim_summarize <- function(study, plan_dir, files, out_dir) {
     stop("The plan was made by contract ", info[["contract"]], ".", call. = FALSE)
   }
   n <- length(files)
-  parts <- list(results = vector("list", n), agreement = vector("list", n), failures = vector("list", n))
+  # The plan's tasks in the order of their ids, and the rows of each one's
+  # results: the replications times the rows of each.
+  tasks <- plan$tasks[order(plan$tasks$task_id), , drop = FALSE]
+  rows <- (as.integer(tasks$rep_to) - as.integer(tasks$rep_from) + 1L) * as.integer(tasks$rows_per_rep)
+  parts <- list(results = sim_part("results", nrow(tasks), rows), agreement = sim_part("agreement", nrow(tasks)),
+                failures = sim_part("failures", nrow(tasks)))
+  read <- logical(nrow(tasks))
   ids <- character(n)
   scen <- integer(n)
   times <- sim_times_frame(n)
   times$skipped <- NULL
   times$pid <- NULL
   times$scenario <- integer(n)
-  # Each file is read once; only its parts and timing are kept.
+  # Each file is read once; its parts are gathered, and its timing is kept.
   for (i in seq_len(n)) {
     t <- readRDS(files[[i]])
     e <- t$envelope
     if (!identical(e$purpose, info[["purpose"]]) || !identical(e$study, study$key)) {
       stop("A task file belongs to another study or purpose.", call. = FALSE)
     }
+    k <- match(e$task$task_id, tasks$task_id)
+    if (is.na(k) || read[[k]]) stop("The task files are not the plan's tasks, each once.", call. = FALSE)
+    read[[k]] <- TRUE
     ids[[i]] <- e$task$task_id
     scen[[i]] <- e$task$scenario
-    for (p in names(parts)) if (!is.null(t[[p]])) parts[[p]][[i]] <- t[[p]]
+    for (p in names(parts)) parts[[p]]$add(k, ids[[i]], t[[p]])
     tm <- t$timing
     times$task_id[i] <- ids[[i]]
     times$scenario[i] <- scen[[i]]
@@ -991,9 +1053,7 @@ sim_summarize <- function(study, plan_dir, files, out_dir) {
     times$agreement_seconds[i] <- tm$agreement_seconds
     t <- NULL
   }
-  if (anyDuplicated(ids) || !setequal(ids, plan$tasks$task_id)) {
-    stop("The task files are not the plan's tasks, each once.", call. = FALSE)
-  }
+  if (!all(read)) stop("The task files are not the plan's tasks, each once.", call. = FALSE)
   o <- order(ids)
   times <- times[o, c("task_id", "scenario", "reps", "started", "finished", "job_started", "elapsed",
                       "cpu", "replication_seconds", "agreement_seconds"), drop = FALSE]
@@ -1002,10 +1062,9 @@ sim_summarize <- function(study, plan_dir, files, out_dir) {
   sc <- study$scenarios
   subset <- sim_recorded_subset(info)
   if (!is.null(subset)) sc <- sc[sc$scenario %in% subset, , drop = FALSE]
-  results <- sim_bind_part(parts$results[o], scen[o], "results")
-  parts$results <- NULL
-  agreement <- sim_bind_part(parts$agreement[o], scen[o], "agreement")
-  failures <- sim_bind_part(parts$failures[o], scen[o], "failures")
+  results <- parts$results$bind(scen[o])
+  agreement <- parts$agreement$bind(scen[o])
+  failures <- parts$failures$bind(scen[o])
   parts <- NULL
   invisible(gc(verbose = FALSE))
   dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)

@@ -84,7 +84,13 @@
 #            refusals in one with SHA-256 names (where git can make one);
 #            and GIT_DIR ignored; and
 #            the gate's seconds per unit of cost (sim_gate_default() on
-#            timings made up here).
+#            timings made up here); and the binding of the tasks' parts
+#            (sim_part() and sim_in_order(), on parts made up here, against
+#            rbind() and order()): plain columns, a factor, a date, a list,
+#            absent and empty parts, rows out of order, a missing `rep`, no
+#            column `rep`, and the refusals, by their messages, of columns
+#            or classes that differ between tasks, of a column `scenario`,
+#            and of a number of rows that is not the plan's.
 #   replay   merge-chunks.R's replay list (rules a to d) on task files made
 #            up here: 6 tasks in 1, 2, and 3 chunks, with costs such that
 #            rules c and d must fall back to the lowest- and highest-
@@ -120,11 +126,16 @@
 #            the made-up values by their stated rule; no state of the
 #            generator; the summary's files, named and deleted; the times,
 #            and the memory by phase; the same files in a second run); the
-#            run stage's refusal of that plan; the limit on R's vector heap
+#            run stage's refusal of that plan; the refusal by the summary
+#            of task files that are not the plan's, each once, or whose
+#            results have a row too few; the limit on R's vector heap
 #            (a summary stopped in the study's summarize(), one stopped
-#            while the task files are read and bound, each by R's message,
-#            the same files under a larger limit, with the heap in use when
-#            summarize() starts, and a limit R cannot set); a summary that
+#            while the task files are read and bound, each by R's message;
+#            results that fit under the limit once but not twice, whose
+#            summary must finish, which it does only if the results are
+#            held once while they are bound; the same files under a larger
+#            limit, with the heap in use when summarize() starts; and a
+#            limit R cannot set); a summary that
 #            completes under the limit while its process's largest
 #            resident memory is above it (skipped where the system does
 #            not give that memory); an error of the summary, with no time
@@ -1379,6 +1390,98 @@ if ("contract" %in% groups) local({
          last_line(r$out))
 })
 
+# The binding of the tasks' parts: sim_part() on parts made up here, both
+# with the rows the plan gives (the results: each column at its full length)
+# and without (the agreement checks and the failures: the tasks' pieces),
+# against the same rows bound by rbind() and sorted by order().
+if ("contract" %in% groups) local({
+  contract <- new.env()
+  sys.source(file.path(harness, "contract.R"), envir = contract)
+  scenario <- rep(1:2, each = 3L)
+  # Task k of a scenario: replications 1 to 4, 5 to 8, or 9 and 10, with 3
+  # rows each in scenario 1 and 5 in scenario 2; `f` changes the task.
+  parts <- function(f = function(d, k) d) {
+    lapply(seq_along(scenario), function(k) {
+      reps <- list(1:4, 5:8, 9:10)[[(k - 1L) %% 3L + 1L]]
+      rows <- c(3L, 5L)[[scenario[[k]]]]
+      r <- rep(reps, each = rows)
+      f(data.frame(rep = r, row = rep(seq_len(rows), length(reps)), status = c("ok", "error")[seq_along(r) %% 2L + 1L],
+                   x = sin(100 * k + seq_along(r)), stringsAsFactors = FALSE), k)
+    })
+  }
+  gather <- function(p, rows = NULL) {
+    part <- contract$sim_part("results", length(p), rows)
+    for (k in seq_along(p)) part$add(k, paste0("task-", k), p[[k]])
+    part$bind(scenario)
+  }
+  counts <- function(p) vapply(p, function(x) if (is.null(x)) 0L else nrow(x), 0L)
+  reference <- function(p) {
+    has <- which(counts(p) > 0L)
+    if (!length(has)) return(NULL)
+    out <- do.call(rbind, lapply(has, function(k) cbind(scenario = scenario[[k]], p[[k]])))
+    if (!is.null(out$rep)) out <- out[order(out$scenario, out$rep), ]
+    rownames(out) <- NULL
+    out
+  }
+  bound <- list(
+    "plain columns, tasks of unequal size" = parts(),
+    "missing values and a logical column" = parts(function(d, k) {
+      d$x[2:3] <- c(NA, NaN); d$status[1] <- NA; d$flag <- d$x > 0; d }),
+    "a factor whose levels differ between tasks, and a date" = parts(function(d, k) {
+      d$f <- factor(paste0("level", d$rep)); d$day <- as.Date("2026-01-01") + d$rep; d }),
+    "a list column" = parts(function(d, k) { d$l <- lapply(d$rep, seq_len); d }),
+    "an absent part and an empty one" = parts(function(d, k) if (k == 1L) NULL else if (k == 5L) d[0L, ] else d),
+    "no row in any task" = parts(function(d, k) if (k == 1L) NULL else d[0L, ]),
+    "a task's rows in reverse" = parts(function(d, k) if (k == 2L) d[rev(seq_len(nrow(d))), ] else d),
+    "a missing replication number" = parts(function(d, k) { if (k == 2L) d$rep[3] <- NA; d }),
+    "tasks with the same replications" = parts(function(d, k) { d$rep <- (d$rep - 1L) %% 4L + 1L; d }),
+    "no column of replications" = parts(function(d, k) d[-1L]))
+  for (b in names(bound)) {
+    p <- bound[[b]]
+    want <- reference(p)
+    same <- c(plan = identical(gather(p, counts(p)), want), pieces = identical(gather(p), want))
+    record("contract", paste("bind:", b), "yes", if (all(same)) "yes" else "no", paste(names(same), same, collapse = " "))
+  }
+  stops <- function(p, rows = NULL) tryCatch({ gather(p, rows); "accept" }, error = conditionMessage)
+  differ <- "The tasks' results differ in their columns or column classes."
+  refused <- list(
+    list("another class in one task", parts(function(d, k) { if (k == 4L) d$row <- as.numeric(d$row); d }), differ),
+    list("another column name in one task", parts(function(d, k) { if (k == 6L) names(d)[4L] <- "y"; d }), differ),
+    list("a column fewer in one task", parts(function(d, k) if (k == 3L) d[-4L] else d), differ),
+    list("a column more in one task", parts(function(d, k) { if (k == 3L) d$more <- 1; d }), differ),
+    list("a column named scenario", parts(function(d, k) { d$scenario <- 1L; d }),
+         "The study's results may not have a column `scenario`."))
+  for (b in refused) {
+    got <- unique(c(stops(b[[2]], counts(b[[2]])), stops(b[[2]])))
+    record("contract", paste("bind:", b[[1]]), "refuse", if (identical(got, b[[3]])) "refuse" else "another outcome",
+           paste(got, collapse = " | "))
+  }
+  p <- parts()
+  got <- stops(p, counts(p) + c(0L, 0L, 1L, 0L, 0L, 0L))
+  record("contract", "bind: a task with a row fewer than the plan's", "refuse",
+         if (identical(got, "Task task-3 has 6 rows of results, not the plan's 7.")) "refuse" else "another outcome", got)
+  # The order check reads the rows in blocks. Every block length from 1 to
+  # the number of rows and one more, on rows in order and with one row
+  # changed in turn: a smaller replication number, a missing one, and a
+  # scenario out of order; against order() on the whole columns.
+  s <- rep(1:3, c(4L, 6L, 3L))
+  r <- c(1:4, 1:6, 1:3)
+  wrong <- 0L
+  tried <- 0L
+  for (i in 0:length(s)) for (change in c("rep", "missing", "scenario")) {
+    s1 <- s
+    r1 <- r
+    if (i > 0L) switch(change, rep = r1[i] <- 0L, missing = r1[i] <- NA, scenario = s1[i] <- 4L)
+    want <- !anyNA(r1) && identical(order(s1, r1), seq_along(s1))
+    for (block in seq_len(length(s) + 1L)) {
+      tried <- tried + 1L
+      wrong <- wrong + !identical(contract$sim_in_order(s1, r1, block), want)
+    }
+  }
+  record("contract", "order check: the same in blocks of every length", "yes", if (wrong == 0L) "yes" else "no",
+         paste(tried, "checks,", wrong, "wrong"))
+})
+
 # ---- replay: the replay list of merge-chunks.R ----------------------------------
 
 if ("replay" %in% groups) local({
@@ -1853,6 +1956,41 @@ if ("fullsize" %in% groups) local({
          refusal(r, "A study run needs a checkout of the pinned commit"), last_line(r$out))
   record("fullsize", "the run stage wrote no task file", "yes", yes(r$ran == 0L), "")
 
+  # The summary's own check of the task files, which the merge job runs
+  # after merge-chunks.R has checked them. `change` gives the files to read
+  # from those of the first run; its changed files go to `d`.
+  summarize_files <- function(name, change) {
+    d <- file.path(root, paste0("summarize-", name))
+    dir.create(d)
+    f <- sort(list.files(file.path(a$dir, "work", "chunks"), pattern = "[.]rds$", recursive = TRUE, full.names = TRUE))
+    writeLines(change(f, d), file.path(d, "files.txt"))
+    run_from(pkg, file.path(pkg, "tools", "sim", "tests", "merge-test-study.R"),
+             set = c(SOLOMONR_SIM_STAGE = "summarize", SOLOMONR_SIM_PLAN = plan, SOLOMONR_SIM_IN = file.path(d, "files.txt"),
+                     SOLOMONR_SIM_OUT = file.path(d, "out"), GIT_DIR = file.path(work, "no-repository-here")))
+  }
+  changed <- function(f, d, fun) {
+    t <- fun(readRDS(f))
+    g <- file.path(d, "changed.rds")
+    saveRDS(t, g)
+    g
+  }
+  r <- summarize_files("as-they-are", function(f, d) rev(f))
+  record("fullsize", "summary: the run's task files, in another order", "accept",
+         if (r$status == 0L) "accept" else "refuse", last_line(r$out))
+  each_once <- "The task files are not the plan's tasks, each once."
+  for (cs in list(
+    list("missing", "a task file missing", each_once, function(f, d) f[-3L]),
+    list("twice", "a task file twice", each_once, function(f, d) c(f, f[[3L]])),
+    list("unknown", "a task that is not the plan's", each_once, function(f, d) {
+      c(f[-3L], changed(f[[3L]], d, function(t) { t$envelope$task$task_id <- "s0009-t0001"; t }))
+    }),
+    list("row-short", "results with a row fewer than the plan's", "Task s0001-t0001 has 7 rows of results, not the plan's 8.", function(f, d) {
+      c(f[-1L], changed(f[[1L]], d, function(t) { t$results <- t$results[-1L, , drop = FALSE]; t }))
+    }))) {
+    r <- summarize_files(cs[[1L]], cs[[4L]])
+    record("fullsize", paste("summary:", cs[[2L]]), "refuse", refusal(r, cs[[3L]]), last_line(r$out))
+  }
+
   # The limit on R's vector heap. In summarize(): the study holds 320 Mb
   # at once under a limit of 0.1 GB (102.4 Mb).
   x <- run_tool("--limit-gb", "0.1", set = c(HARNESS_TEST_VARIANT = "large-summary"))
@@ -1877,17 +2015,28 @@ if ("fullsize" %in% groups) local({
          phases(x$kv))
   record("fullsize", "the same summary under the default limit of 12 GB", "accept",
          if (run_tool(set = c(HARNESS_TEST_VARIANT = "large-summary"))$r$status == 0L) "accept" else "refuse", "")
-  # While the task files are read and bound: 1,440,000 rows of 44 bytes
-  # (60.4 Mb bound, and the tasks' pieces beside them), of constants, which
-  # compress to almost nothing.
-  big <- c(HARNESS_TEST_ROWS = "80000", HARNESS_TEST_PATTERN = "constant")
-  x <- run_tool("--limit-gb", "0.1", set = big)
-  record("fullsize", "limit 0.1 GB, 60.4 Mb of results: stopped while reading and binding", "yes",
+  # While the task files are read and bound: 2,880,000 rows of 44 bytes
+  # (120.8 Mb bound), in 18 tasks, of constants, which compress to almost
+  # nothing.
+  big <- function(rows) c(HARNESS_TEST_ROWS = rows, HARNESS_TEST_PATTERN = "constant")
+  x <- run_tool("--limit-gb", "0.1", reps = "24", set = big("40000"))
+  record("fullsize", "limit 0.1 GB, 120.8 Mb of results: stopped while reading and binding", "yes",
          yes(x$r$status != 0L && identical(item(x$kv, "summary"), "stopped at the limit on R's vector heap") &&
                identical(item(x$kv, "summary_stopped_in"), "reading and binding the task files") &&
                identical(item(x$kv, "heap_at_summarize_mb"), "NA")),
          paste(item(x$kv, "summary_stopped_in"), last_line(x$r$out)))
-  y <- run_tool("--limit-gb", "0.5", set = big)
+  # The results are held once. Half as many, 60.4 Mb bound, fit under the
+  # limit of 102.4 Mb once but not twice: the summary finishes only if no
+  # task's rows are kept beside the bound results. Under a limit, R
+  # collects its garbage before it gives up, so this shows the memory in
+  # use and not what R would have collected. (The verdict is another
+  # matter: the resident memory holds R itself, some tens of Mb.)
+  x <- run_tool("--limit-gb", "0.1", reps = "24", set = big("20000"))
+  record("fullsize", "limit 0.1 GB, 60.4 Mb of results, held once: completed", "yes",
+         yes(identical(item(x$kv, "results_bound_mb"), "60.4") && identical(item(x$kv, "limit_set_mb"), "102.4") &&
+               identical(item(x$kv, "summary"), "completed")),
+         paste(item(x$kv, "summary"), item(x$kv, "summary_stopped_in"), item(x$kv, "heap_peak_read_bind_mb")))
+  y <- run_tool("--limit-gb", "0.5", reps = "24", set = big("20000"))
   record("fullsize", "the same task files under a limit of 0.5 GB", "accept",
          if (y$r$status == 0L && identical(item(y$kv, "verdict"), "pass")) "accept" else "refuse", last_line(y$r$out))
   record("fullsize", "record: the limit asked for, and the limit R reports, 512.0 Mb", "yes",
@@ -1897,22 +2046,12 @@ if ("fullsize" %in% groups) local({
   record("fullsize", "record: 1,440,000 result rows, 60.4 Mb bound", "yes",
          yes(identical(item(y$kv, "results_rows"), "1440000") && identical(item(y$kv, "results_bound_mb"), "60.4")),
          paste(item(y$kv, "results_rows"), item(y$kv, "results_bound_mb")))
-  # The bound results are in R's heap when summarize() starts, and the
-  # pieces were there beside them while they were bound (40 of their 44
-  # bytes a row): at least 1.8 times the bound size above the start.
+  # The heap recorded when summarize() starts is the heap in use then: the
+  # bound results are there, once, and nothing else of their size.
+  over <- num(y$kv, "heap_at_summarize_mb") - num(y$kv, "heap_start_mb")
   record("fullsize", "heap when summarize() starts: the start plus the bound results", "yes",
-         yes(num(y$kv, "heap_at_summarize_mb") - num(y$kv, "heap_start_mb") >= bound),
+         yes(over >= bound && over <= 1.25 * bound),
          paste(item(y$kv, "heap_start_mb"), item(y$kv, "heap_at_summarize_mb")))
-  record("fullsize", "heap while binding: at least 1.8 times the bound results more", "yes",
-         yes(num(y$kv, "heap_peak_read_bind_mb") - num(y$kv, "heap_start_mb") >= 1.8 * bound),
-         item(y$kv, "heap_peak_read_bind_mb"))
-  # The heap recorded when summarize() starts is the heap in use then, not
-  # the largest before it: the bound results are there, the tasks' pieces
-  # are gone (sim_summarize() lets them go before it calls summarize()).
-  record("fullsize", "heap when summarize() starts: in use then, pieces freed", "yes",
-         yes(num(y$kv, "heap_at_summarize_mb") - num(y$kv, "heap_start_mb") <= 1.5 * bound &&
-               num(y$kv, "heap_peak_read_bind_mb") - num(y$kv, "heap_at_summarize_mb") >= 0.5 * bound),
-         paste(item(y$kv, "heap_peak_read_bind_mb"), item(y$kv, "heap_at_summarize_mb")))
   # A limit R cannot set (below the 64 Mb it reserves when it starts).
   x <- run_tool("--limit-gb", "0.01")
   record("fullsize", "limit 0.01 GB: R does not accept it, no summary, verdict fail", "yes",

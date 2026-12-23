@@ -339,6 +339,11 @@ loads no package there (with git, also the clean-checkout rule; a copy
 inside another repository, whose commit is not read, whose gate and study
 plans are refused, and where the run stage refuses a gate plan made at a
 top level; and repositories with no commit or with SHA-256 names); the
+contract's binding of the tasks' parts (`sim_part()`, `sim_in_order()`) on
+parts made up there, against `rbind()` and `order()`, with rows out of
+order, a missing `rep`, absent and empty parts, a factor, a date, and a
+list, and its refusals (columns or classes that differ between tasks, a
+column `scenario`, a number of rows that is not the plan's); the
 replay list of `merge-chunks.R` and the items and refusals of
 `finalize-results.R` on files made up there; `run-local.R` on the
 synthetic study, as a second study beside smoke, in a package folder made
@@ -348,9 +353,14 @@ replication and its pattern (`tests/merge-test-study.R`,
 `tests/merge-test-pattern.R`), in a package folder made there (group
 `fullsize`): what a run of 6 replications writes and records, a plan and
 envelopes that cannot be taken for a run's, the made-up values by their
-rule, the summary's files named and deleted, the limit on R's vector heap
+rule, the summary's files named and deleted, the summary's refusal of task
+files that are not the plan's, each once, or whose results have a row too
+few, the limit on R's vector heap
 (a summary stopped in the study's `summarize()`, one stopped while the
-task files are read and bound, and the same files under a larger limit),
+task files are read and bound, results that fit under the limit once but
+not twice, whose summary must finish, so that a change that holds the
+tasks' pieces beside the bound results fails the test, and the same files
+under a larger limit),
 a summary that completes under that limit while its process's largest
 resident memory is above it, a stop while the summary's files are
 written, the refusals (a pattern that draws a random number or sets a
@@ -394,11 +404,14 @@ run on the laptop or the PC instead of the runners needs its own amendment
 
 A run's merge job reads every task file, binds the results of all tasks
 into one data frame, and only then calls the study's `summarize()`
-(`sim_summarize()` in `contract.R`). The merging machine has 16 GB. While
-the job binds, it holds the tasks' pieces and the bound frame, about twice
-the results' size (`sim_bind_part()`), and `summarize()` adds what it
-derives. If that does not fit, the job stops after every chunk has run,
-and a rerun stops the same way. `merge-test.R` measures the memory and the
+(`sim_summarize()` in `contract.R`). The merging machine has 16 GB. The
+job holds the results once while it binds them: the plan gives the rows of
+every task, so each task's rows go into their place in the bound frame as
+its file is read (`sim_part()`), and the most in use is the results and
+one task's rows. The agreement checks and the warnings, whose rows the
+plan does not give, are held as the tasks' pieces and bound one column at
+a time. `summarize()` adds what it derives. If that does not fit, the job
+stops after every chunk has run, and a rerun stops the same way. `merge-test.R` measures the memory and the
 time before the run, on task files of the run's size that hold made-up
 values, so that what a replication stores, or the summary, can be changed
 before the study's gate. It is not a run of the study, of its gate, or of
@@ -447,7 +460,8 @@ What the record gives:
 - `verdict` and `verdict_reason`: `pass`, or `fail` and why.
 - `summary` and `summary_stopped_in`: whether the summary finished, and
   otherwise whether it stopped while the task files were read and bound
-  (the rows are too many or too wide: change what a replication stores) or
+  (the results, held once, do not fit: the rows are too many or too wide,
+  so change what a replication stores) or
   in the study's `summarize()` (change the summary, for instance so that
   it works scenario by scenario). `summary_message` is the message.
 - `resident_peak_mb`: the largest resident memory of the summary's
@@ -459,7 +473,11 @@ What the record gives:
   `heap_peak_write_mb` for the reading and binding, the study's
   `summarize()`, and the writing of the summary's files.
   `heap_at_summarize_mb` is the heap in use when `summarize()` starts,
-  which holds the bound parts. The limit (`limit_mb`, and `limit_set_mb`
+  which holds the bound parts. The largest heaps also hold garbage that R
+  has not collected yet, and R collects it before it stops at a limit: a
+  largest heap far below the limit shows that a summary fits, and one near
+  the limit does not show that it hardly fits. The least limit under which
+  the summary finishes shows what it needs. The limit (`limit_mb`, and `limit_set_mb`
   as R reports it once set) is on the vectors alone, so the heap can pass
   it by the cons cells (some tens of Mb). After a stop at the limit, the
   largest heap is that before the allocation R refused.

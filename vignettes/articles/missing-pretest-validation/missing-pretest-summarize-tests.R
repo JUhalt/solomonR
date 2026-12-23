@@ -382,6 +382,35 @@ expect("in the study run, check 5 not compared where a participant was kept is a
        nrow(k5) == 1L && k5$scenario == 1L && k5$passed %in% FALSE && k5$comparisons %in% 0L &&
          is.null(agreement_check5_kept(ag_k(c5_na), res3, check_results(res3, scenarios), scenarios, study_run = TRUE)))
 
+# check_results() reads the rows in blocks: whatever their length, it must
+# give what rle() gives on the whole column, and stop as on whole columns.
+# Scenarios 1 to 3 with 3, 1, and 2 replications.
+rows_of <- vapply(layout_keys[1:3], length, 0L)
+res_c <- do.call(rbind, lapply(1:3, function(s) {
+  data.frame(scenario = s, rep = rep(seq_len(c(3L, 1L, 2L)[[s]]), each = rows_of[[s]]), row = seq_len(rows_of[[s]]),
+             status = status_codes[["ok"]])
+}))
+whole <- rle(res_c$scenario)
+whole$reps <- c(3L, 1L, 2L)
+blocks <- c(1, 7, rows_of[[1L]], 3 * rows_of[[1L]], 3 * rows_of[[1L]] + 1, nrow(res_c) - 1, nrow(res_c), 1e5)
+expect("check_results(): rle() of the scenarios and their replications, whatever the length of its blocks",
+       all(vapply(blocks, function(b) identical(check_results(res_c, scenarios, b), whole), TRUE)))
+bad_at <- function(i, column, value) { x <- res_c; x[[column]][i] <- value; x }
+at <- 3L * rows_of[[1L]] + 2L    # scenario 2, replication 1
+expect("check_results() names the first row with an unknown status, in any block",
+       all(vapply(blocks, function(b) fails_with(check_results(bad_at(c(at, nrow(res_c)), "status", 99L), scenarios, b),
+                                                 "Status 99 in scenario 2, replication 1 is not one"), TRUE)) &&
+         fails_with(check_results(bad_at(at, "status", NA), scenarios, 7), "Status NA in scenario 2, replication 1"))
+expect("check_results() stops on scenarios out of order and on one in two places",
+       all(vapply(blocks, function(b) {
+         fails_with(check_results(res_c[c(which(res_c$scenario == 2L), which(res_c$scenario != 2L)), ], scenarios, b),
+                    "not in the order of scenario") &&
+           fails_with(check_results(rbind(res_c, res_c[seq_len(rows_of[[1L]]), ]), scenarios, b), "not in the order of scenario")
+       }, TRUE)))
+expect("check_results() stops on a replication that does not fill its layout",
+       all(vapply(blocks, function(b) fails_with(check_results(res_c[-5L, ], scenarios, b), "do not fill whole replications"),
+                  TRUE)))
+
 # failures.csv: the warnings of the agreement checks' own calls apart from
 # those of the methods.
 fw <- data.frame(scenario = 1L, rep = c(1L, 2L, 2L), type = "warning",
