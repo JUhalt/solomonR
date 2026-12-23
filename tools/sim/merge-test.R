@@ -7,12 +7,13 @@
 # Why. A run's merge job reads every task file, binds the results of all
 # tasks into one data frame, and only then calls the study's summarize()
 # (sim_summarize() in tools/sim/contract.R). The merging machine has 16 GB.
-# While it binds, it holds the tasks' pieces and the bound frame, about
-# twice the results' size, and summarize() adds what it derives. If that
-# does not fit, the job stops after every chunk has run, and a rerun stops
-# the same way. This script measures the memory and the time on task files
-# of the run's size, so that a study's row schema and summary can be
-# changed before its gate rather than after its run.
+# It holds the results once while it binds them: each task's rows go into
+# their place in the bound frame as its file is read (sim_part() there), so
+# the most in use is the results and one task's rows. summarize() adds what
+# it derives. If that does not fit, the job stops after every chunk has
+# run, and a rerun stops the same way. This script measures the memory and
+# the time on task files of the run's size, so that a study's row schema and
+# summary can be changed before its gate rather than after its run.
 #
 # What it does, for the study --study names (tools/sim/studies.csv) at
 # --reps replications per scenario, every scenario, in tasks of the
