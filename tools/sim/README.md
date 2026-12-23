@@ -355,13 +355,12 @@ replication and its pattern (`tests/merge-test-study.R`,
 envelopes that cannot be taken for a run's, the made-up values by their
 rule, the summary's files named and deleted, the summary's refusal of task
 files that are not the plan's, each once, or whose results have a row too
-few, the limit on R's vector heap
-(a summary stopped in the study's `summarize()`, one stopped while the
-task files are read and bound, results that fit under the limit once but
-not twice, whose summary must finish, so that a change that holds the
-tasks' pieces beside the bound results fails the test, and the same files
-under a larger limit),
-a summary that completes under that limit while its process's largest
+few, the limit on R's vector heap (a summary stopped in the study's
+`summarize()`, one stopped while the task files are read and bound,
+results that fit under the limit once but not twice, whose summary must
+finish, so that a change that holds the tasks' pieces beside the bound
+results fails the test, and the same files under a larger limit), a
+summary that completes under that limit while its process's largest
 resident memory is above it, a stop while the summary's files are
 written, the refusals (a pattern that draws a random number or sets a
 seed, rows or columns other than the study's, agreement or warning rows
@@ -411,12 +410,13 @@ its file is read (`sim_part()`), and the most in use is the results and
 one task's rows. The agreement checks and the warnings, whose rows the
 plan does not give, are held as the tasks' pieces and bound one column at
 a time. `summarize()` adds what it derives. If that does not fit, the job
-stops after every chunk has run, and a rerun stops the same way. `merge-test.R` measures the memory and the
-time before the run, on task files of the run's size that hold made-up
-values, so that what a replication stores, or the summary, can be changed
-before the study's gate. It is not a run of the study, of its gate, or of
-a code test: it sets no seed, draws no random number, and runs no task,
-and it does not wait for a study run.
+stops after every chunk has run, and a rerun stops the same way.
+`merge-test.R` measures the memory and the time before the run, on task
+files of the run's size that hold made-up values, so that what a
+replication stores, or the summary, can be changed before the study's
+gate. It is not a run of the study, of its gate, or of a code test: it
+sets no seed, draws no random number, and runs no task, and it does not
+wait for a study run.
 
 From the package root, or on a runner (`ubuntu-24.04`, with the study's
 own R and packages, as in its merge job):
@@ -461,9 +461,9 @@ What the record gives:
 - `summary` and `summary_stopped_in`: whether the summary finished, and
   otherwise whether it stopped while the task files were read and bound
   (the results, held once, do not fit: the rows are too many or too wide,
-  so change what a replication stores) or
-  in the study's `summarize()` (change the summary, for instance so that
-  it works scenario by scenario). `summary_message` is the message.
+  so change what a replication stores) or in the study's `summarize()`
+  (change the summary, for instance so that it works scenario by
+  scenario). `summary_message` is the message.
 - `resident_peak_mb`: the largest resident memory of the summary's
   process, as the system counts it (the high-water mark of
   `/proc/self/status` on Linux; the peak working set on Windows, asked for
@@ -474,12 +474,14 @@ What the record gives:
   `summarize()`, and the writing of the summary's files.
   `heap_at_summarize_mb` is the heap in use when `summarize()` starts,
   which holds the bound parts. The largest heaps also hold garbage that R
-  has not collected yet, and R collects it before it stops at a limit: a
-  largest heap far below the limit shows that a summary fits, and one near
-  the limit does not show that it hardly fits. The least limit under which
-  the summary finishes shows what it needs. The limit (`limit_mb`, and `limit_set_mb`
-  as R reports it once set) is on the vectors alone, so the heap can pass
-  it by the cons cells (some tens of Mb). After a stop at the limit, the
+  has not collected yet, and R collects it before it stops at a limit, so
+  a largest heap near the limit does not show that a summary hardly fits.
+  The least limit under which the summary finishes shows what it needs. A
+  smaller test shows it too: R = 1,000 under 2.4 GB stands for R = 5,000
+  under 12, except for what does not grow with R (R itself, its packages,
+  and the agreement checks). The limit (`limit_mb`, and `limit_set_mb` as
+  R reports it once set) is on the vectors alone, so the heap can pass it
+  by the cons cells (some tens of Mb). After a stop at the limit, the
   largest heap is that before the allocation R refused.
 - `summary_seconds`, with `read_bind_seconds`, `summarize_seconds`, and
   `write_seconds`, and `merge_checks_seconds`: to set against the merge
