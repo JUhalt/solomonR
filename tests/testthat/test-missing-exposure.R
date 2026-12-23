@@ -10,9 +10,11 @@
 # of report_solomon(). A pretested participant who lacks both the pretest
 # and the exposure gets a warning of their own,
 # `solomonR_missing_pretest_exposure_warning`, and is in
-# `missing_pretest_exposure_rows`. Every participant left out who has a
-# posttest is counted once. The estimates do not change; the records of issue
-# #206 compare a battery of calls with master (e33adfb).
+# `missing_pretest_exposure_rows`; `missing_pretest_exposure_covariate` says
+# how many of them lack a covariate too. Every participant left out who has a
+# posttest, and whose condition and pretesting are recorded, is counted once.
+# The estimates do not change; the records of issue #206 compare a battery of
+# calls with master (e33adfb).
 #
 # The counts and exposures are drawn once, with seeds 2060002 (four groups)
 # and 2060003 (six groups).
@@ -83,7 +85,8 @@ me_both <- "solomonR_missing_pretest_exposure_warning"
 me_pre <- "solomonR_missing_pretest_warning"
 me_cov <- "solomonR_missing_covariate_warning"
 me_pre_cov <- "solomonR_missing_pretest_covariate_warning"
-me_elements <- c("n_missing_exposure", "missing_exposure_also", "missing_pretest_exposure_rows")
+me_elements <- c("n_missing_exposure", "missing_exposure_also", "missing_pretest_exposure_rows",
+                 "missing_pretest_exposure_covariate")
 me_groups <- c("pretested treatment", "pretested control", "unpretested treatment",
                "unpretested control")
 me_counts <- function(n, groups = me_groups) stats::setNames(as.integer(n), groups)
@@ -122,6 +125,7 @@ test_that("nothing is said when no participant is lost to the exposure", {
   expect_identical(r$value$n_missing_exposure, me_counts(rep(0, 4)))
   expect_length(r$value$missing_exposure_also, 0L)
   expect_identical(r$value$missing_pretest_exposure_rows, integer(0))
+  expect_identical(r$value$missing_pretest_exposure_covariate, 0L)
   quiet(r$value)
 
   # A participant without a posttest is out whatever the exposure, with a
@@ -137,6 +141,7 @@ test_that("nothing is said when no participant is lost to the exposure", {
     expect_identical(r$classes, me_pre)
     expect_identical(sum(r$value$n_missing_exposure), 0L)
     expect_identical(r$value$missing_pretest_exposure_rows, integer(0))
+    expect_identical(r$value$missing_pretest_exposure_covariate, 0L)
     quiet(r$value)
   }
 
@@ -153,6 +158,23 @@ test_that("nothing is said when no participant is lost to the exposure", {
   expect_identical(r$classes, me_class)
   expect_identical(r$value$n_missing_exposure, me_counts(c(1, 0, 1, 0)))
   expect_null(r$value$missing_pretest_exposure_rows)
+  expect_null(r$value$missing_pretest_exposure_covariate)
+})
+
+test_that("a participant whose condition or pretesting is missing is in no group and no count", {
+  # As the help says. The model leaves them out with or without an exposure.
+  for (what in c("treat", "pretested")) {
+    for (exposure in c(TRUE, FALSE)) {
+      d <- me_data()
+      d[[what]] <- me_na(d[[what]], 5)
+      if (!exposure) d$days <- me_na(d$days, 5)
+      r <- me_capture(me_fit(d))
+      expect_identical(stats::nobs(r$value$model), 119L)
+      expect_identical(r$classes, character(0))
+      expect_identical(r$value$n_missing_exposure, me_counts(rep(0, 4)))
+      expect_identical(r$value$missing_pretest_exposure_rows, integer(0))
+    }
+  }
 })
 
 test_that("an exposure that is 0, negative, or infinite stops the fit, as before", {
@@ -222,6 +244,9 @@ test_that("every combination of missing values is counted once, in either design
       counted <- sum(fit$n_missing_exposure) + sum(fit$n_missing_covariate)
       both <- which(lacks[, "pretest"] & lacks[, "exposure"] & !lacks[, "posttest"])
       expect_identical(fit$missing_pretest_exposure_rows, both, info = info)
+      all_three <- sum(lacks[both, "covariate"])
+      expect_identical(all_three, 2L)
+      expect_identical(fit$missing_pretest_exposure_covariate, all_three, info = info)
       if (handling == "drop") {
         expect_identical(fit$missing_pretest_covariate_rows,
                          which(kind %in% "pretest and covariate"), info = info)
@@ -259,11 +284,14 @@ test_that("what else those participants lack is said in the warning, the print, 
   d$z <- me_na(d$z, c(7, 8))
   d$days <- me_na(d$days, c(5, 6, 7, 8, 65))
   r <- me_capture(me_fit(d, covariates = "z", missing_pretest = "indicator"))
+  # 8 is in both numbers, so 3 + 2 = 5 is not the number who lack something
+  # else, which is 4.
   expect_identical(r$value$missing_exposure_also, c(pretest = 3L, covariate = 2L))
+  expect_identical(r$value$missing_pretest_exposure_covariate, 1L)
   expect_match(r$messages[[me_class]], paste0(
     "^5 participant\\(s\\) who have a posttest and every other variable of the model \\(but, for ",
-    "3 of them, the pretest and, for 2 of them, a covariate\\) are left out because the ",
-    "exposure is missing: 4 in the pretested treatment group and 1 in the unpretested ",
+    "3 of them, the pretest and, for 2 of them, a covariate; for 1 of these, both\\) are left out ",
+    "because the exposure is missing: 4 in the pretested treatment group and 1 in the unpretested ",
     "treatment group\\."))
   expect_match(r$messages[[me_class]], paste(
     "Those who lack a covariate as well are counted here, not among the participants left out",
@@ -272,13 +300,13 @@ test_that("what else those participants lack is said in the warning, the print, 
     expect_match(out, paste(
       "Participants left out for a missing exposure 5 participants who had a posttest and every",
       "other variable of the model (but, for 3 of them, the pretest and, for 2 of them, a",
-      "covariate) were left out because the exposure was missing: 4 in the pretested treatment",
-      "group and 1 in the unpretested treatment group. Leaving them out assumes"), fixed = TRUE)
+      "covariate; for 1 of these, both) were left out because the exposure was missing: 4 in",
+      "the pretested treatment group and 1 in the unpretested treatment group. Leaving them out assumes"), fixed = TRUE)
   }
   expect_match(me_design(r$value), paste(
     "In addition, 5 participants who had a posttest were not analyzed because the exposure was",
-    "missing (3 lacked the pretest and 2 lacked a covariate as well): 4 in the pretested",
-    "treatment group and 1 in the unpretested treatment group."), fixed = TRUE)
+    "missing (3 lacked the pretest and 2 lacked a covariate as well; 1 of these lacked both): 4",
+    "in the pretested treatment group and 1 in the unpretested treatment group."), fixed = TRUE)
   # No one lacks a covariate alone, so nothing is said of a missing one.
   expect_false(me_cov %in% r$classes)
 
@@ -292,7 +320,54 @@ test_that("what else those participants lack is said in the warning, the print, 
     "unpretested treatment group. Leaving them out assumes that whether the exposure is missing",
     "does not depend on the posttest, given the exposure and the other variables of the model.",
     "In addition, 3 pretested participants who had a posttest but lacked both the pretest and",
-    "the exposure were not analyzed."), fixed = TRUE)
+    "the exposure (1 of them a covariate as well) were not analyzed."), fixed = TRUE)
+
+  # Without 8, no one is in both numbers, and they add up.
+  q <- d
+  q[8, c("y_pre", "z", "days")] <- me_data()[8, c("y_pre", "z", "days")]
+  r <- me_capture(me_fit(q, covariates = "z", missing_pretest = "indicator"))
+  expect_identical(r$value$missing_pretest_exposure_covariate, 0L)
+  text <- "(but, for 2 of them, the pretest and, for 1 of them, a covariate)"
+  expect_match(r$messages[[me_class]], text, fixed = TRUE)
+  expect_match(me_print(r$value), text, fixed = TRUE)
+  expect_match(me_design(r$value), "(2 lacked the pretest and 1 lacked a covariate as well): 3 in",
+               fixed = TRUE)
+  expect_match(me_design(suppressWarnings(me_fit(q, covariates = "z"))),
+               "2 pretested participants who had a posttest but lacked both the pretest and the exposure were not",
+               fixed = TRUE)
+
+  # Everyone who lacks a covariate lacks the pretest, but not the reverse.
+  q <- me_data()
+  q$y_pre <- me_na(q$y_pre, c(5, 8))
+  q$z <- me_na(q$z, 8)
+  q$days <- me_na(q$days, c(5, 8, 65))
+  r <- me_capture(me_fit(q, covariates = "z", missing_pretest = "indicator"))
+  expect_match(r$messages[[me_class]],
+               "(but, for 2 of them, the pretest and, for 1 of them, a covariate; for 1 of these, both)",
+               fixed = TRUE)
+  expect_match(me_design(r$value),
+               "(2 lacked the pretest and 1 lacked a covariate as well; 1 of these lacked both): 2 in",
+               fixed = TRUE)
+
+  # The same participants in both numbers: 8 alone, and 8 and 9.
+  for (rows in list(8, 8:9)) {
+    q <- me_data()
+    q$y_pre <- me_na(q$y_pre, rows)
+    q$z <- me_na(q$z, rows)
+    q$days <- me_na(q$days, c(rows, 65))
+    n <- length(rows)
+    r <- me_capture(me_fit(q, covariates = "z", missing_pretest = "indicator"))
+    text <- sprintf("(but, for %d of them, both the pretest and a covariate)", n)
+    expect_match(r$messages[[me_class]], text, fixed = TRUE)
+    expect_match(me_print(r$value), text, fixed = TRUE)
+    expect_match(me_design(r$value), sprintf(
+      "because the exposure was missing (%d also lacked both the pretest and a covariate): %d in", n, n),
+      fixed = TRUE)
+    expect_match(me_design(suppressWarnings(me_fit(q, covariates = "z"))), sprintf(paste(
+      "In addition, %d pretested participant%s who had a posttest but lacked both the pretest and",
+      "the exposure (and a covariate as well) %s not analyzed."), n, if (n == 1L) "" else "s",
+      if (n == 1L) "was" else "were"), fixed = TRUE)
+  }
 
   # Without a covariate missing, neither is mentioned.
   d <- me_data()
@@ -338,6 +413,19 @@ test_that("a pretested participant lacking the pretest and the exposure is named
       "exposure (and 1 of them a covariate as well): 1 in the pretested treatment group and 1",
       "in the pretested control group. They have a posttest but are left out of the model.",
       where[[handling]], see))
+
+    # The first 10 rows, and how many more; 10 are all named.
+    for (n in 10:12) {
+      d <- me_data()
+      d$y_pre <- me_na(d$y_pre, c(1:9, 41:43)[seq_len(n)])
+      d$days <- me_na(d$days, c(1:9, 41:43)[seq_len(n)])
+      r <- me_capture(me_fit(d, missing_pretest = handling))
+      expect_match(r$messages[[me_both]], paste0(
+        "^Participants 1, 2, 3, 4, 5, 6, 7, 8, 9, 41", if (n > 10L) sprintf(", and %d more", n - 10L),
+        " \\(row numbers of the data\\) are missing both the pretest and the exposure: 9 in the ",
+        "pretested treatment group and ", n - 9L, " in the pretested control group\\."))
+      expect_identical(r$value$missing_pretest_exposure_rows, c(1:9, 41:43)[seq_len(n)])
+    }
   }
 })
 
@@ -431,6 +519,96 @@ test_that("those the pretest and the exposure keep out are in the counts of miss
     "3 pretested participants had a posttest but lacked both the pretest and a covariate (1) or",
     "the exposure (2) and were dropped"), fixed = TRUE)
   expect_match(me_print(fit), "because they lack a covariate or the exposure.", fixed = TRUE)
+  expect_match(me_design(fit), "1 pretested participant who had a posttest but lacked both the pretest and a covariate was",
+               fixed = TRUE)
+})
+
+test_that("the counts of missing pretests say how many of those without an exposure lack a covariate", {
+  # 9 lacks the pretest only, 5 the pretest and the exposure, 40 those and a
+  # covariate, and 41 the pretest and a covariate. So 2 lack the pretest and
+  # a covariate, one of whom is counted with the exposure.
+  d <- me_data()
+  d$y_pre <- me_na(d$y_pre, c(5, 9, 40, 41))
+  d$days <- me_na(d$days, c(5, 40))
+  d$z <- me_na(d$z, c(40, 41))
+  outputs <- function(fit) {
+    marginal <- suppressWarnings(marginal_solomon(fit))
+    list(print = c(me_print(fit), me_print(summary(fit)), me_print(marginal)),
+         results = c(me_results(fit), me_results(marginal)), design = me_design(fit))
+  }
+  fit <- suppressWarnings(me_fit(d, covariates = "z"))
+  expect_identical(.n_dropped_for_pretest(fit), 4L)
+  out <- outputs(fit)
+  for (text in out$print) {
+    expect_match(text, paste(
+      "as were 3 more who also lacked a covariate (1) or the exposure (2, 1 of them a covariate",
+      "as well)."), fixed = TRUE)
+  }
+  for (text in out$results) {
+    expect_match(text, paste(
+      "(1: 1 in the treatment condition; and 1 who also lacked a covariate and 2 who also lacked",
+      "the exposure, 1 of them a covariate as well)."), fixed = TRUE)
+  }
+  expect_match(out$design, paste(
+    "In addition, 1 pretested participant who had a posttest and an exposure but lacked both the",
+    "pretest and a covariate was not analyzed. In addition, 2 pretested participants who had a",
+    "posttest but lacked both the pretest and the exposure (1 of them a covariate as well) were",
+    "not analyzed."), fixed = TRUE)
+
+  # Under "indicator", which keeps 9, the print of those kept names the others.
+  fit <- suppressWarnings(me_fit(d, covariates = "z", missing_pretest = "indicator"))
+  out <- outputs(fit)
+  words <- c("a posttest", "a posttest", "an outcome")
+  for (i in 1:3) {
+    expect_match(out$print[i], sprintf("1 pretested participant had %s but no pretest", words[i]),
+                 fixed = TRUE)
+    expect_match(out$print[i], sprintf(paste(
+      "did not depend on the treatment condition. 3 more, who had %s but lacked both the pretest",
+      "and a covariate (1) or the exposure (2, 1 of them a covariate as well), were left out."),
+      words[i]), fixed = TRUE)
+  }
+  expect_match(out$results[1], "Of the pretested participants analyzed, 1 (", fixed = TRUE)
+
+  # One other, who lacks a covariate only besides, or the exposure only.
+  for (what in c("z", "days")) {
+    q <- me_data()
+    q$y_pre <- me_na(q$y_pre, c(9, 41))
+    q[[what]] <- me_na(q[[what]], 41)
+    fit <- suppressWarnings(me_fit(q, covariates = "z", missing_pretest = "indicator"))
+    expect_match(me_print(fit), sprintf(
+      "1 more, who had a posttest but lacked both the pretest and %s, was left out.",
+      if (what == "z") "a covariate" else "the exposure"), fixed = TRUE)
+  }
+  q$days <- me_data()$days
+  fit <- suppressWarnings(me_fit(q, covariates = "z", missing_pretest = "indicator"))
+  expect_false(grepl("more, who had a posttest but", me_print(fit)))
+
+  # Everyone without an exposure lacks a covariate too: 40, with 9 and
+  # without, and 40 and 5.
+  d <- me_data()
+  d$y_pre <- me_na(d$y_pre, c(9, 40))
+  d$days <- me_na(d$days, 40)
+  d$z <- me_na(d$z, 40)
+  out <- outputs(suppressWarnings(me_fit(d, covariates = "z")))
+  for (text in out$print) {
+    expect_match(text, "as was 1 more who also lacked the exposure (and a covariate as well).", fixed = TRUE)
+  }
+  for (text in out$results) {
+    expect_match(text, "; and 1 who also lacked the exposure, and a covariate as well).", fixed = TRUE)
+  }
+  d$y_pre[9] <- 50
+  expect_match(me_print(suppressWarnings(me_fit(d, covariates = "z"))), paste(
+    "1 pretested participant had a posttest but lacked both the pretest and the exposure (and a",
+    "covariate as well) and was dropped (missing_pretest = \"drop\")."), fixed = TRUE)
+  d$y_pre[5] <- NA
+  d$days[5] <- NA
+  fit <- suppressWarnings(me_fit(d, covariates = "z"))
+  expect_match(me_print(fit), paste(
+    "2 pretested participants had a posttest but lacked both the pretest and the exposure (1 of",
+    "them a covariate as well) and were dropped"), fixed = TRUE)
+  # Without the element, the print reads as if no one lacked all three.
+  fit$missing_pretest_exposure_covariate <- NULL
+  expect_match(me_print(fit), "lacked both the pretest and the exposure and were dropped", fixed = TRUE)
 })
 
 test_that("the unadjusted Pretest x Treatment has its own assumption", {
@@ -522,6 +700,7 @@ test_that("with several treatments, the same is said, by the conditions", {
     expect_identical(r$classes, c(me_pre, me_class, me_both))
     expect_identical(fit$n_missing_exposure, me_counts(c(1, 0, kept, 0, 2, 0), groups))
     expect_identical(fit$missing_pretest_exposure_rows, control[1])
+    expect_identical(fit$missing_pretest_exposure_covariate, 0L)
     expect_match(r$messages[[me_both]], "the exposure: 1 in the pretested Control group.",
                  fixed = TRUE)
     named <- if (handling == "drop") {
