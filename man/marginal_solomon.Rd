@@ -117,8 +117,9 @@ neither applies); \code{NULL} without a pretest covariate and with
 \code{missing_pretest_arm_check}: as in the fit (see "Pretested
 participants without a pretest" there); absent for fits made before
 they existed. \code{missing_pretest_covariate_rows} and
-\code{missing_pretest_exposure_rows}, also as in the fit, are here only
-when they are not empty.
+\code{missing_pretest_exposure_rows}, the second with
+\code{missing_pretest_exposure_covariate}, also as in the fit, are here
+only when they are not empty.
 \item \code{missing_pretest_sensitivity}: when a pretested participant analyzed
 lacks a pretest, a list with \code{effects} (each pretest effect on each
 \code{scale}, \code{kept} and \code{dropped}, and their \code{difference}) and the fit's

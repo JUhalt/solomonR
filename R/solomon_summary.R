@@ -54,6 +54,7 @@ summary.solomon_glm <- function(object, digits = 3, ...) {
     res$n_missing_exposure <- object$n_missing_exposure
     res$missing_exposure_also <- object$missing_exposure_also
     res$missing_pretest_exposure_rows <- object$missing_pretest_exposure_rows
+    res$missing_pretest_exposure_covariate <- object$missing_pretest_exposure_covariate
   }
   class(res) <- "summary.solomon_glm"
   res

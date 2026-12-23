@@ -1240,6 +1240,7 @@
     n_missing_exposure = missing_exposure$n_missing_exposure,
     missing_exposure_also = missing_exposure$missing_exposure_also,
     missing_pretest_exposure_rows = missing_exposure$missing_pretest_exposure_rows,
+    missing_pretest_exposure_covariate = missing_exposure$missing_pretest_exposure_covariate,
     robust = robust,
     hc3_leverage = if (robust == "HC3") if (is.null(hc3)) integer() else hc3$rows,
     family = family,

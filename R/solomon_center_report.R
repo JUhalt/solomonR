@@ -348,6 +348,11 @@
   # effects that leaving participants out bears on, as in the printed block.
   both <- .n_dropped_for_pretest(x) - if (kept) 0L else k
   besides <- .n_lacks_besides(x)
+  # Those who lack a covariate and the exposure are counted with the
+  # exposure, the last of the two, where it is said.
+  lacked <- names(besides)
+  lacked[lacked == "the exposure"] <- paste(c("the exposure", .covariate_as_well(x)),
+                                            collapse = ", ")
   beside <- if (marginal && !is.null(x$sensitization_check)) {
     " and for the contrasts unadjusted for the pretest"
   } else if (unadjusted) {
@@ -381,7 +386,7 @@
       "score."
     ), outcome, k, counts,
     if (both > 0L) {
-      paste0("; and ", .series_and(sprintf("%d who also lacked %s", besides, names(besides))))
+      paste0("; and ", .series_and(sprintf("%d who also lacked %s", besides, lacked)))
     } else {
       ""
     }, beside,

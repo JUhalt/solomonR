@@ -248,13 +248,18 @@
 # The sentences of the design statement of report_solomon() on those
 # participants, after the numbers analyzed; NULL when there is none. The
 # pretested participants who lacked both the pretest and a covariate are in
-# neither count under missing_pretest = "drop", so they are named apart.
+# neither count under missing_pretest = "drop", so they are named apart. Those
+# who lacked the exposure as well are named in .missing_exposure_sentence(),
+# so when there are any, the sentence says that the ones here had one (issue
+# #206).
 .missing_covariate_sentence <- function(x) {
   both <- if (identical(x$missing_pretest, "drop")) length(x$missing_pretest_covariate_rows) else 0L
   apart <- if (both > 0L) {
-    sprintf(paste("In addition, %d pretested participant%s who had a posttest but lacked both the",
+    sprintf(paste("In addition, %d pretested participant%s who had a posttest%s but lacked both the",
                   "pretest and a covariate %s not analyzed."),
-            both, if (both == 1L) "" else "s", if (both == 1L) "was" else "were")
+            both, if (both == 1L) "" else "s",
+            if (.n_lacks_all_three(x) > 0L) " and an exposure" else "",
+            if (both == 1L) "was" else "were")
   }
   if (!.has_missing_covariate(x)) return(apart)
   k <- sum(x$n_missing_covariate)

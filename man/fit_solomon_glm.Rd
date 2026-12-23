@@ -115,8 +115,9 @@ observation time) for each participant, entered as a log offset; requires
 a log-link family such as \code{poisson()} or \code{"negative_binomial"}. Contrasts
 are then log rate ratios per unit of exposure. An exposure of 0 or below
 stops with an error. A participant whose exposure is missing is left out
-of the model, with a warning when they have a posttest (see
-"Participants with a missing exposure").}
+of the model, with a warning when they have a posttest and their
+condition and pretesting are recorded (see "Participants with a missing
+exposure").}
 
 \item{control}{the control condition, when \code{treat} is a factor or
 character vector. With two conditions the design is a four-group design
@@ -281,11 +282,13 @@ the number of participants with a posttest who are left out because
 the exposure is missing (see "Participants with a missing exposure");
 \code{missing_exposure_also}: of these, how many lack the pretest
 (\code{pretest}) or a covariate (\code{covariate}) as well, naming only what
-someone lacks. \code{NULL} without \code{exposure}.
+someone lacks; one participant can be in both numbers. \code{NULL} without
+\code{exposure}.
 \code{missing_pretest_exposure_rows}: the row numbers in the data of the
 pretested participants who have a posttest but lack both the pretest
-and the exposure (empty when there are none); \code{NULL} without
-\code{exposure} or without \code{y_pre}.
+and the exposure (empty when there are none), and
+\code{missing_pretest_exposure_covariate}: how many of these lack a
+covariate as well; both \code{NULL} without \code{exposure} or without \code{y_pre}.
 \item \code{robust}, \code{family}, \code{cluster} (the cluster of each participant), and
 \code{n_clusters}: the settings used. The last two are \code{NULL} without
 \code{cluster}.
@@ -1128,9 +1131,10 @@ value of the indicator.
 pretest, under either handling, the print gives their number, the
 pretest effects with them kept and dropped and the difference, their
 mean posttest beside that of the participants with a pretest, and the
-arm check. Under \code{"drop"} it also gives the number of those who lack a
-covariate or the exposure as well. \code{\link[=report_solomon]{report_solomon()}} gives the pretest effects under the other
-handling in a sentence, and \code{missing_pretest_sensitivity} returns them. A
+arm check. It also gives the number of those who lack a covariate or the
+exposure as well, whom neither handling keeps. \code{\link[=report_solomon]{report_solomon()}} gives
+the pretest effects under the other handling in a sentence, and
+\code{missing_pretest_sensitivity} returns them. A
 pretested participant who also lacks the posttest, a covariate, or the
 exposure is in neither model. If some of these participants never took
 the pretest, the pretest effects under \code{"indicator"} describe assignment
@@ -1189,7 +1193,8 @@ one is counted in both. No method keeps these participants yet (issue
 A participant whose \code{exposure} is missing (\code{NA} or \code{NaN}) is left out of
 the model, whose offset it is. solomonR fills in no exposure: a count
 over an unknown observation time or population at risk gives no rate.
-When such a participant has a posttest, the fit gives a classed warning,
+When such a participant has a posttest and their condition and pretesting
+(\code{treat} and \code{pretested}) are recorded, the fit gives a classed warning,
 \code{solomonR_missing_exposure_warning}, with their number and their groups,
 named as for a missing covariate; the print and the design statement of
 \code{\link[=report_solomon]{report_solomon()}} give the same numbers, and \code{n_missing_exposure}
@@ -1206,21 +1211,30 @@ exposure is missing does not depend on the pretest. The model also takes
 the rate not to change with the exposure. If the exposure is related to
 the pretest, the rate of the unpretested groups, which have no pretest in
 the model, does change with it. When the exposure is then missing by its
-own value in some groups and not in others, the contrasts can be biased
-(a derivation and a simulation; issue #206).
+own value in some groups and not in others, the contrasts can be biased.
+When it is related to the pretest, and missing by its own value, alike in
+every group, the pretest effects still move, with either
+\code{pretest_center}, but the treatment contrasts and Pretest x Treatment do
+not (derivations and simulations; issue #206).
 
-Each participant left out who has a posttest is counted once. One who
-lacks the exposure and a covariate is counted here, not in
-\code{n_missing_covariate}. A pretested participant who lacks the exposure and
+Each participant left out who has a posttest, and whose condition and
+pretesting are recorded, is counted once. (One whose condition or
+pretesting is missing belongs to no group. The model leaves them out too,
+without a warning, and no number counts them.) One who lacks the exposure
+and a covariate is counted here, not in \code{n_missing_covariate}. A
+pretested participant who lacks the exposure and
 the pretest is counted, under \code{missing_pretest = "drop"}, with the
 missing pretests and not here, because the exposure alone would not bring
 them into the model; under \code{"indicator"}, which would keep them without a
 pretest, they are counted here. \code{missing_exposure_also} gives how many of
-those counted here lack the pretest or a covariate as well. Under either
-handling, a classed warning of its own,
-\code{solomonR_missing_pretest_exposure_warning}, names those who lack both
-the pretest and the exposure by their row numbers in the data, which
-\code{missing_pretest_exposure_rows} returns.
+those counted here lack the pretest and how many lack a covariate as
+well; one participant can be in both numbers. Under either handling, a
+classed warning of its own, \code{solomonR_missing_pretest_exposure_warning},
+names those who lack both the pretest and the exposure by their row
+numbers in the data (the first 10, and how many more);
+\code{missing_pretest_exposure_rows} returns all of those row numbers.
+\code{missing_pretest_exposure_covariate} gives how many of them lack a
+covariate as well, and the warnings, the print, and the report say so.
 }
 
 \section{Covariates}{

@@ -158,8 +158,8 @@
 # Of those participants, how many lack a covariate (issue #193) or the
 # exposure (issue #206) besides the pretest, each counted once: one who
 # lacks both of these is counted with the exposure
-# (.missing_pretest_exposure_rows()). Named by what they lack, without the
-# zeros.
+# (.missing_pretest_exposure_rows()), and .n_lacks_all_three() says how many
+# do. Named by what they lack, without the zeros.
 .n_lacks_besides <- function(x) {
   n <- c("a covariate" = length(x$missing_pretest_covariate_rows),
          "the exposure" = length(x$missing_pretest_exposure_rows))

@@ -267,25 +267,36 @@ smaller fixes from the same record, at the end of the list.
 
 * `fit_solomon_glm()` leaves out a participant whose `exposure` is missing,
   as `glm()` does, and until now said nothing about it. When such a
-  participant has a posttest, the fit now gives a classed warning,
+  participant has a posttest and their condition and pretesting are
+  recorded, the fit now gives a classed warning,
   `solomonR_missing_exposure_warning`, with their number and their groups,
   as it does for a missing covariate (#193). The print, `summary()`, and
   the design statement of `report_solomon()` give the same numbers, and the
   new element `n_missing_exposure` returns them by group. This holds with
   one treatment and with several. No exposure is filled in.
-* Each participant left out who has a posttest is counted once. One who
-  lacks a covariate as well is counted with the missing exposures, and
-  `missing_exposure_also` gives how many do. A pretested participant who
+* Each participant left out who has a posttest, and whose condition and
+  pretesting are recorded, is counted once. One who lacks a covariate as
+  well is counted with the missing exposures, and `missing_exposure_also`
+  gives how many do. A pretested participant who
   also lacks the pretest is counted with the missing pretests under
   `missing_pretest = "drop"`, and with the missing exposures under
   `"indicator"`. They get a classed warning of their own,
   `solomonR_missing_pretest_exposure_warning`, which names them by their row
-  numbers in the data; `missing_pretest_exposure_rows` returns these.
+  numbers in the data (the first 10, and how many more);
+  `missing_pretest_exposure_rows` returns all of them. When some of these
+  participants lack a covariate too, the warnings, the print, and the report
+  say how many, and `missing_pretest_exposure_covariate` returns the number.
 * The counts of pretested participants dropped for a missing pretest, in the
   print of a fit and of a `marginal_solomon()` result and in the reports,
   left out those who also lacked the exposure, although the warning on
   missing pretests counted them. They are now included and named, and so
-  they are in what the unadjusted Pretest x Treatment is said to assume.
+  they are in what the unadjusted Pretest x Treatment is said to assume. One
+  report still leaves them out: that of a `marginal_solomon()` result when no
+  one lacks only the pretest. The report of the fit names them.
+* Under `missing_pretest = "indicator"`, the printed number of pretested
+  participants with a posttest but no pretest is that of those kept. When
+  others lacked a covariate (#193) or the exposure as well, the print now
+  adds how many were left out.
 * With missing outcomes, the print of `marginal_solomon()` gave the
   selection shift of the pretested arms as that of the completers. When a
   participant is left out for a missing exposure, it now says that the shift
@@ -293,8 +304,9 @@ smaller fixes from the same record, at the end of the list.
 * `?fit_solomon_glm` gains the section "Participants with a missing
   exposure": what leaving them out assumes, and when that can bias the
   contrasts.
-* No estimate, standard error, test, or interval changes, and a fit without
-  a missing exposure prints and reports as before.
+* No estimate, standard error, test, or interval changes. Except for the
+  added sentence under `"indicator"`, a fit without a missing exposure prints
+  and reports as before.
 
 ## Participants left out for a missing covariate are named (#193)
 
