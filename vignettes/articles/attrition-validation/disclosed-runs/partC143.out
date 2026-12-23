@@ -1,0 +1,10 @@
+rho 0.5: slope of Y2 on Y1 among those observed twice: control 0.5844, treated 0.5969, pooled 0.5907
+  control: target 0.14237, limit 0.14122 (off by -0.00115; with its own slope -0.00016)
+  treated: target -0.00000, limit 0.00118 (off by +0.00118; with its own slope -0.00000)
+  Treatment | unpretested at occasion 2: limit minus target +0.00233
+  adjusted Pretest x Treatment and its change, occasion 2: -0.00233
+rho 0.8: slope of Y2 on Y1 among those observed twice: control 0.7327, treated 0.7425, pooled 0.7378
+  control: target 0.22780, limit 0.22694 (off by -0.00086; with its own slope -0.00019)
+  treated: target -0.00000, limit 0.00090 (off by +0.00090; with its own slope +0.00000)
+  Treatment | unpretested at occasion 2: limit minus target +0.00176
+  adjusted Pretest x Treatment and its change, occasion 2: -0.00176

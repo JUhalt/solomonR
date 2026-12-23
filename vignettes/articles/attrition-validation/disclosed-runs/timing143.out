@@ -1,0 +1,12 @@
+                                              step seconds
+1                            glm 1T n=50, two fits  0.0610
+2                             data generation n=50  0.0007
+3                           glm 1T n=200, two fits  0.0418
+4                            data generation n=200  0.0007
+5                            glm 2T n=50, two fits  0.0645
+6                           glm 2T n=200, two fits  0.0650
+7                              mmrm n=50, two fits  1.4675
+8                             mmrm n=200, two fits  0.6150
+9   binary n=50, two fits and two marginal (delta)  0.2370
+10 binary n=200, two fits and two marginal (delta)  0.1250
+R 4.6.1 ; mmrm 0.3.19 ; cores 12 

@@ -1,0 +1,18 @@
+bias 294 160 48 24 = 526 
+level 170 84 20 0 = 274 
+coverage 48 32 16 0 = 96 
+C = 896 
+per-test level .05/C = 5.58e-05; two-sided z = 4.030; one-sided z = 3.864
+R 5000: MCSE(.05) 0.0031; fails at >= 0.0626 [P(fail) .055 0.011, .06 0.227, .065 0.762, .07 0.982, .075 1.000]; material at >= 0.0900 [P(mat) .09 0.507, .10 0.992]; bias of 0.1 empirical SE flagged with P 0.999
+R 4000: MCSE(.05) 0.0034; fails at >= 0.0640 [P(fail) .055 0.008, .06 0.151, .065 0.610, .07 0.937, .075 0.997]; material at >= 0.0917 [P(mat) .09 0.357, .10 0.963]; bias of 0.1 empirical SE flagged with P 0.989
+R 3000: MCSE(.05) 0.0040; fails at >= 0.0663 [P(fail) .055 0.004, .06 0.079, .065 0.394, .07 0.794, .075 0.969]; material at >= 0.0947 [P(mat) .09 0.194, .10 0.842]; bias of 0.1 empirical SE flagged with P 0.926
+R 2000: MCSE(.05) 0.0049; fails at >= 0.0705 [P(fail) .055 0.002, .06 0.029, .065 0.170, .07 0.478, .075 0.789]; material at >= 0.0990 [P(mat) .09 0.087, .10 0.570]; bias of 0.1 empirical SE flagged with P 0.671
+R 5000 n 50: empirical SE 0.345, MCSE 0.0049; departs (50% power) at 0.020; material (50%) at 0.039, (95%) at 0.047
+R 5000 n 200: empirical SE 0.173, MCSE 0.0024; departs (50% power) at 0.010; material (50%) at 0.029, (95%) at 0.033
+R 2000 n 50: empirical SE 0.345, MCSE 0.0077; departs (50% power) at 0.031; material (50%) at 0.050, (95%) at 0.063
+R 2000 n 200: empirical SE 0.173, MCSE 0.0039; departs (50% power) at 0.016; material (50%) at 0.035, (95%) at 0.041
+binary R 5000 n 50: empirical SE 0.158, MCSE 0.0022; departs at 0.0090; material (50%) at 0.0178 (tolerance 0.0092)
+binary R 5000 n 200: empirical SE 0.079, MCSE 0.0011; departs at 0.0045; material (50%) at 0.0135 (tolerance 0.0092)
+binary R 2000 n 50: empirical SE 0.158, MCSE 0.0035; departs at 0.0143; material (50%) at 0.0228 (tolerance 0.0092)
+binary R 2000 n 200: empirical SE 0.079, MCSE 0.0018; departs at 0.0071; material (50%) at 0.0160 (tolerance 0.0092)
+Morris et al. (2019, eq. 1): replications for an MCSE of 0.005 at coverage .95: 1900

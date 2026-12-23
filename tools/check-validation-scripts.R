@@ -5,7 +5,7 @@
 #
 # Each simulation script behind a validation article, every .R file in a
 # vignettes/articles/*-validation/ folder or in a folder below it (save
-# the folder `not_run` below), has a smoke mode: with the environment
+# the folders `not_run` below), has a smoke mode: with the environment
 # variable SOLOMONR_SMOKE_DIR set, it runs SOLOMONR_SMOKE_REPS
 # replications (default 2) of a few scenarios, writes everything under
 # that folder, and stops if a replication caught an error or gave no
@@ -54,14 +54,16 @@ if (!file.exists("DESCRIPTION") ||
 articles <- file.path("vignettes", "articles")
 # A script that another script sources rather than runs, and a script that
 # reads what another one writes, which therefore runs first.
-sourced_by <- c("missing-pretest-validation/missing-pretest-summarize.R" =
+sourced_by <- c("attrition-validation/attrition-summarize.R" = "attrition-validation/attrition-simulation.R",
+                "missing-pretest-validation/missing-pretest-summarize.R" =
                   "missing-pretest-validation/missing-pretest-simulation.R",
                 "ngroup-validation/ngroup-summarize.R" = "ngroup-validation/ngroup-simulation.R",
                 "robustness-validation/robustness-summarize.R" = "robustness-validation/robustness-simulation.R")
 runs_after <- c("mi-validation/mi-agreement.R" = "mi-validation/mi-simulation.R")
-# A folder of scripts that a protocol disclosed, published as they ran and
-# not run here (#142): they load the package at another commit.
-not_run <- "missing-pretest-validation/disclosed-runs/"
+# Folders of scripts that a protocol disclosed, published as they ran and
+# not run here (#142 and #143): they load the package at another commit, or
+# only compute numbers of the protocol's text.
+not_run <- c("attrition-validation/disclosed-runs/", "missing-pretest-validation/disclosed-runs/")
 
 # Every .R file in a *-validation folder, at any depth, as a path relative to
 # vignettes/articles, save those below `not_run`.
@@ -70,7 +72,7 @@ folders <- folders[grepl("-validation$", folders)]
 found <- sort(unlist(lapply(folders, function(d) {
   file.path(d, list.files(file.path(articles, d), pattern = "[.][Rr]$", recursive = TRUE))
 })))
-found <- found[!startsWith(found, not_run)]
+found <- found[!Reduce(`|`, lapply(not_run, function(d) startsWith(found, d)))]
 runnable <- setdiff(found, names(sourced_by))
 matching <- found[grepl(pattern, found)]
 selected <- union(intersect(matching, runnable),
