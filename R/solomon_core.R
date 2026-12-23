@@ -2525,7 +2525,8 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
   lacks_both <- .missing_pretest_covariate_rows(df, covariates)
   if (.has_missing_covariate(list(n_missing_covariate = missing_covariate$by_group))) {
     .warn_missing_covariate(missing_covariate, unadjusted,
-                            .n_lacks_both(which(lacks_both), missing_pretest))
+                            .n_lacks_both(if (!is.null(lacks_both)) which(lacks_both),
+                                          missing_pretest))
   }
   if (any(lacks_both)) {
     .warn_missing_pretest_covariate(

@@ -122,7 +122,8 @@
 
 # How many of the participants left out for a missing covariate lack the
 # pretest as well: `missing_pretest = "indicator"` counts those among them
-# (`rows`, .missing_pretest_covariate_rows()), and "drop" does not.
+# (`rows`, .missing_pretest_covariate_rows(); NULL without a pretest), and
+# "drop" does not.
 .n_lacks_both <- function(rows, handling) {
   if (identical(handling, "indicator")) length(rows) else 0L
 }

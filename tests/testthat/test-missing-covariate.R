@@ -259,6 +259,36 @@ mc_named_groups <- function(text) {
   sub("^[0-9]+ in the (.+) group$", "\\1", hits)
 }
 
+test_that("without a pretest, \"indicator\" warns of a missing covariate as \"drop\" does", {
+  # There is no pretest to lack, so the two handlings are the same fit, with
+  # the same warning. "indicator" stopped with "argument to 'which' is not
+  # logical".
+  d <- mc_data()
+  d$z <- mc_na(d$z, c(5, 65, 66))
+  m <- mai2020
+  m$z <- seq_len(nrow(m)) / 10
+  m$z <- mc_na(m$z, which(!is.na(m$post_behavior))[c(5, 90)])
+  fits <- list(
+    function(...) fit_solomon_glm(y_post, treat, pretested, covariates = "z", data = d, ...),
+    function(...) fit_solomon_glm(post_behavior, condition, pretested, covariates = "z",
+                                  control = "Control", data = m, ...)
+  )
+  for (i in 1:2) {
+    drop <- mc_capture(fits[[i]](missing_pretest = "drop"))
+    ind <- mc_capture(fits[[i]](missing_pretest = "indicator"))
+    expect_identical(ind$classes, mc_class)
+    expect_identical(ind$messages, drop$messages)
+    expect_match(ind$messages, sprintf(
+      "^%d participant\\(s\\) who have a posttest and every other variable of the model are left out",
+      c(3L, 2L)[i]))
+    expect_identical(sum(ind$value$n_missing_covariate), c(3L, 2L)[i])
+    expect_identical(ind$value$n_missing_covariate, drop$value$n_missing_covariate)
+    expect_null(ind$value$missing_pretest_covariate_rows)
+    expect_identical(ind$value$effects, drop$value$effects)
+    expect_identical(utils::capture.output(print(ind$value)), utils::capture.output(print(drop$value)))
+  }
+})
+
 test_that("a pretested participant lacking both the pretest and a covariate is named by row", {
   # Participant 5 lacks both the pretest and the covariate; participant 9
   # lacks the pretest only.

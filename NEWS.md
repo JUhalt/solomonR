@@ -341,6 +341,9 @@ smaller fixes from the same record, at the end of the list.
   of `report_solomon()` ("pretested treatment" and so on), whatever the
   conditions are called; with several treatments, by the conditions, as
   the design statement names them.
+* Without `y_pre`, `missing_pretest = "indicator"` warns of a missing
+  covariate as `"drop"` does. Development versions stopped there with
+  "argument to 'which' is not logical"; 0.8.2 has no `missing_pretest`.
 * No estimate, standard error, test, or interval changes, and a fit with
   no participant left out for a missing covariate prints and reports as
   before. No method keeps these participants yet; whether one should, and
