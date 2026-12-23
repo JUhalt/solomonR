@@ -217,8 +217,10 @@ panel_room <- function(p, size) {
   c(height = height, labels = min(diff(breaks)) / diff(y$continuous_range) * height / (1.2 * 0.8 * 12 / 72))
 }
 
-# Width, in inches, of the legends of a plot, and of the figure inside its
-# margins.
+# Width, in inches, of the legends of a plot, and the width they can have
+# inside the margins of the figure. A legend below the panels is centered on the
+# cells it is set in, by default those of the panels, so that it reaches one
+# edge of the figure before it is as wide as the figure.
 legend_room <- function(p, size) {
   local_figure_device(size[1], size[2])
   g <- ggplot2::ggplotGrob(p)
@@ -228,7 +230,13 @@ legend_room <- function(p, size) {
     grid::convertWidth(grid::grobWidth(g$grobs[[i]]), "in", valueOnly = TRUE)
   }, numeric(1))
   margins <- geometry$widths[c(1L, length(geometry$widths))]
-  c(legend = max(widths), room = size[1] - sum(margins))
+  room <- size[1] - sum(margins)
+  below <- g$layout[g$layout$name == "guide-box-bottom", ]
+  if (nrow(below) == 1L && max(widths) > 0) {
+    center <- sum(geometry$widths[seq_len(below$l - 1L)]) + sum(geometry$widths[below$l:below$r]) / 2
+    room <- 2 * min(center - margins[1], size[1] - margins[2] - center)
+  }
+  c(legend = max(widths), room = room)
 }
 
 # Whether two sets of boxes, given as data frames with left, right, bottom,

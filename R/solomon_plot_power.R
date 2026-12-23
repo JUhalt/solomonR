@@ -265,8 +265,11 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
       alt = .power_alt(curves, planned, target, series, effects, values, method, alpha)
     ) +
     ggplot2::theme_minimal(base_size = 12) +
-    # The key stands close to the panels and the caption, which need the height.
-    ggplot2::theme(legend.position = "bottom", legend.margin = ggplot2::margin(),
+    # The key stands close to the panels and the caption, which need the height,
+    # and is centered on the figure: centered on the panels, which begin to the
+    # right of the y axis, a long key would run over the right edge.
+    ggplot2::theme(legend.position = "bottom", legend.location = "plot",
+                   legend.margin = ggplot2::margin(),
                    legend.box.spacing = ggplot2::unit(5.5, "pt")) +
     .analysis_text_theme()
 }
