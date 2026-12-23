@@ -29,8 +29,9 @@
 # skipped although no fit that it needs had failed; and when a scenario
 # made no finite comparison at all. A code-testing run and the timing gate
 # stop at any failed check. In the study run, a failed check 1, 2, or 4 is a
-# defect (rule D1) that voids every verdict of decisions.csv, and a failed
-# check 3 withholds every measure of its part (rule D8).
+# defect (rule D1) that voids every verdict of decisions.csv but those of
+# D1 and D8, and a failed check 3 withholds every measure of its part (rule
+# D8).
 #
 # Sources (APA 7):
 # Bradley, J. V. (1978). Robustness? British Journal of Mathematical and
@@ -105,10 +106,13 @@ check_results <- function(results) {
 }
 
 # The preflight's stops (plan/preflight.csv, read as text). Every summary
-# needs them: the 115 checks of the targets against data (protocol,
-# "Preflight check of the targets"), and the others of
-# preflight_attrition(), each of which must have passed.
+# needs them all, each passed: the 115 checks of the targets against data
+# (protocol, "Preflight check of the targets"), and the others of
+# preflight_attrition(), the 21 sets of posted numbers against the
+# integrated values and the 4 checks of the packages.
 preflight_target_checks <- 115L
+preflight_posted_checks <- 21L
+preflight_package_checks <- 4L
 check_preflight <- function(preflight) {
   if (is.null(preflight) || !all(c("check", "passed", "detail") %in% names(preflight)) || !nrow(preflight)) {
     stop("The preflight's checks (plan/preflight.csv) are missing.", call. = FALSE)
@@ -117,6 +121,12 @@ check_preflight <- function(preflight) {
   if (n != preflight_target_checks || anyDuplicated(preflight$check)) {
     stop("The preflight has ", n, " checks of the targets, not the protocol's ", preflight_target_checks,
          ", or repeats one.", call. = FALSE)
+  }
+  posted <- sum(startsWith(preflight$check, "posted value: "))
+  packages <- nrow(preflight) - n - posted
+  if (posted != preflight_posted_checks || packages != preflight_package_checks) {
+    stop("The preflight has ", posted, " checks of the posted values and ", packages, " of the packages, not ",
+         preflight_posted_checks, " and ", preflight_package_checks, ".", call. = FALSE)
   }
   if (!all(as.logical(preflight$passed) %in% TRUE)) stop("A preflight check did not pass.", call. = FALSE)
   preflight
@@ -335,11 +345,12 @@ judged_rows <- function(s) {
 # (protocol, "Failures and warnings"): its judged quantities; I-hat, with
 # both intervals, counts with MA.
 # [Reading] In part D no quantity of MA is judged, but the protocol counts
-# two methods in each of the 50 scenarios, so there every contrast of MA
-# counts.
+# two methods in each of the 50 scenarios, so there each of MA's seven
+# standardized contrasts counts. The pretest effects at the observed center
+# do not, as in the other parts.
 failure_rows <- function(s, m, judged) {
   lay <- layouts[[s$scenario]]
-  if (s$part == "D" && m == "MA") return(lay$method == "MA" & lay$type == "effect")
+  if (s$part == "D" && m == "MA") return(lay$method == "MA" & lay$type == "effect" & lay$center != "observed")
   (judged$B & lay$method == m) | (judged$C & lay$method == m)
 }
 
@@ -588,8 +599,9 @@ binomial_p <- function(count, n, rate) stats::pbinom(count - 1, n, rate, lower.t
 # The verdicts of the tests. A quantity that no replication returned cannot
 # be computed: its test counts as a material failure (protocol, "Quantities
 # that cannot be computed").
-# [Reading] So does one that a single replication returned, whose departure
-# has no MCSE.
+# [Reading] So does, for rule B, one that a single replication returned: its
+# departure has no MCSE. The exact binomial tests of rules L, C, and D7 need
+# no MCSE, so they are made with one replication as with more.
 verdict_of <- function(departs, material, computed) {
   ifelse(!computed, "material failure: cannot be computed",
          ifelse(material, "material failure", ifelse(departs, "departs", "pass")))

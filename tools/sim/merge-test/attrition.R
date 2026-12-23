@@ -108,7 +108,9 @@ merge_test_pattern <- local({
                  stringsAsFactors = FALSE)
     },
     preflight = function() {
-      data.frame(check = c("made up", paste0("target: made up ", seq_len(preflight_target_checks))), passed = TRUE,
+      data.frame(check = c(paste("made up", seq_len(preflight_package_checks)),
+                           paste("posted value: made up", seq_len(preflight_posted_checks)),
+                           paste("target: made up", seq_len(preflight_target_checks))), passed = TRUE,
                  detail = made_up, stringsAsFactors = FALSE)
     })
 })

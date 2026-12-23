@@ -597,11 +597,20 @@ check_names <- c(c1 = "1. identity", c2 = "2. package = study", c3 = "3. equivar
 # the two values; the summary computes the difference and the verdict with
 # the protocol's tolerance.
 #
-# [Reading] Check 2 in part D: the protocol's sentence for part D, "the
-# unadjusted rows equal the observed proportions", is read for the rows
-# "unadjusted" of marginal_solomon()'s new element (Pretest x Treatment and
-# Treatment | pretested), and its first sentence for the row "adjusted"
-# (there "standardized") of Pretest x Treatment, against MA's contrasts.
+# [Reading] Check 2 in part D. The new element (marginal_solomon()'s) holds
+# the rows "standardized" and "unadjusted" and the shifts, and no gap, b, I,
+# or g. The standardized Pretest x Treatment is compared with MA's contrast,
+# and the shifts and their standard errors with the study's own. The
+# protocol asks two things of the unadjusted Pretest x Treatment, each
+# within 1e-10: that it agree with MU, and that it equal the observed
+# proportions. MU's estimate comes from a logit fit, which reaches the
+# proportions only up to the convergence rule of stats::glm() (a relative
+# change in deviance below 1e-8), so it can be as far as about 2e-8 from
+# them; the package takes its estimate from the proportions themselves. So
+# the estimate is compared with the proportions, the standard error with
+# MU's, and the p-value and the limits with those that this estimate and
+# MU's standard error give. Treatment | pretested, for which the protocol
+# names the proportions only, is compared in its estimate.
 # [Reading] Check 3: "every estimate" is every contrast that the study
 # stores for MA and MU, the pretest effects at the observed center included,
 # and I-hat and the shifts are those of the new element.
@@ -621,14 +630,20 @@ agreement_layout <- function(s) {
   out <- list()
   add <- function(x) out[[length(out) + 1L]] <<- x
   # The new element belongs to MA's result, so its unadjusted rows need MA
-  # as well as MU.
+  # as well as MU (in part D, for the standard error and what follows from
+  # it).
   pxt_rows <- function(method, occasion, comparison, contrast) {
     add(one("c2", "every", if (method == "MA") "MA" else "MA MU", rows_of_effects, method, occasion = occasion,
             comparison = comparison, contrast = contrast))
   }
+  shift_rows <- function() {
+    one("c2", "every", "MA", rep(c("shift", "shift SE"), each = length(arm_labels(s))), comparison = rep(arm_labels(s), 2L))
+  }
   if (s$part == "D") {
     pxt_rows("MA", "", "", contrast_pxt)
     add(one("c2", "every", "MA", "observed proportions", "MU", contrast = c(contrast_pxt, contrasts_all[3L])))
+    add(one("c2", "every", "MA MU", setdiff(rows_of_effects, "estimate"), "MU", contrast = contrast_pxt))
+    add(shift_rows())
   } else {
     for (t in occasion_labels(s)) for (j in comps) {
       if (s$part != "C") add(one("c1", "every", "MA MU", "gap = -b (difference)", comparison = j))
@@ -640,8 +655,7 @@ agreement_layout <- function(s) {
               occasion = t, comparison = j))
     }
     if (s$part == "C") for (m in c("MA", "MU")) pxt_rows(m, "2 vs 1", "", contrast_change)
-    add(one("c2", "every", "MA", rep(c("shift", "shift SE"), each = length(arm_labels(s))),
-            comparison = rep(arm_labels(s), 2L)))
+    add(shift_rows())
     e <- effect_layout(s)
     for (q in c("estimate", "std_error", "df")) {
       add(one("c3", "first 20", e$method, q, e$method, e$center, e$occasion, e$comparison, e$contrast))
@@ -687,20 +701,34 @@ checks_every <- function(d, s, MA, MU, vals, own) {
   element_columns <- c(estimate = "estimate", std_error = "std.error", p_value = "p.value", conf_low = "conf.low",
                        conf_high = "conf.high")
   if (!ok[["MA"]]) return(NULL)
+  sc <- result_of(MA, s)$sensitization_check
+  shifts <- function() {
+    a <- match(own$arms$arm, sc$arms$condition)
+    if (anyNA(a)) stop("The new element lacks an arm.", call. = FALSE)
+    pair_frame("c2", rep(c("shift", "shift SE"), each = length(a)), c(sc$arms$shift[a], sc$arms$shift_se[a]),
+               c(own$arms$shift, own$arms$shift_se), comparison = rep(own$arms$arm, 2L))
+  }
   if (s$part == "D") {
-    e <- MA$marginal$sensitization_check$estimates
+    e <- sc$estimates
     row <- function(analysis, contrast) e[e$analysis == analysis & e$contrast == contrast, , drop = FALSE]
     add(pair_frame("c2", rows_of_effects, unlist(row("standardized", contrast_pxt)[element_columns]),
                    unlist(at("MA", "", "", contrast_pxt)), "MA", contrast = contrast_pxt))
     p <- function(t, r) mean(d$yb[d$treat == t & d$pretested == r], na.rm = TRUE)
     pretested <- p(1L, 1L) - p(0L, 1L)
+    pxt <- pretested - (p(1L, 0L) - p(0L, 0L))
     add(pair_frame("c2", "observed proportions",
                    c(row("unadjusted", contrast_pxt)$estimate, row("unadjusted", contrasts_all[3L])$estimate),
-                   c(pretested - (p(1L, 0L) - p(0L, 0L)), pretested), "MU",
-                   contrast = c(contrast_pxt, contrasts_all[3L])))
+                   c(pxt, pretested), "MU", contrast = c(contrast_pxt, contrasts_all[3L])))
+    if (ok[["MU"]]) {
+      # The delta method's reference is the normal distribution.
+      se <- at("MU", "", "", contrast_pxt)$std_error
+      add(pair_frame("c2", setdiff(rows_of_effects, "estimate"),
+                     unlist(row("unadjusted", contrast_pxt)[element_columns[setdiff(rows_of_effects, "estimate")]]),
+                     c(se, 2 * stats::pnorm(-abs(pxt / se)), pxt - z_95 * se, pxt + z_95 * se), "MU", contrast = contrast_pxt))
+    }
+    add(shifts())
     return(do.call(rbind, out))
   }
-  sc <- MA$sensitization_check
   e <- sc$estimates
   # The labels of the element: the comparison "treatment vs control" or
   # none in the four-group design, and the occasion in part C.
@@ -740,10 +768,7 @@ checks_every <- function(d, s, MA, MU, vals, own) {
                    occasion = o$occasion, comparison = o$comparison))
   }
   if (s$part == "C") estimate_rows("2 vs 1", "", contrast_change)
-  a <- match(own$arms$arm, sc$arms$condition)
-  if (anyNA(a)) stop("The new element lacks an arm.", call. = FALSE)
-  add(pair_frame("c2", rep(c("shift", "shift SE"), each = length(a)), c(sc$arms$shift[a], sc$arms$shift_se[a]),
-                 c(own$arms$shift, own$arms$shift_se), comparison = rep(own$arms$arm, 2L)))
+  add(shifts())
   do.call(rbind, out)
 }
 
@@ -834,6 +859,16 @@ routed <- function(check, expr) {
 
 # ---- One replication -------------------------------------------------------------------------
 
+# The completers' pretest g of each comparison, from the table `gap` of the
+# new element (`sc`; NULL where MA failed) in parts A to C. The table has a
+# row for each comparison (part B) or for each occasion (part C), where g is
+# the same at both, so the first is taken; check 2 compares g in every row.
+element_g <- function(sc, s) {
+  comps <- comparison_labels(s)
+  if (is.null(sc)) return(rep(NA_real_, length(comps)))
+  sc$gap$g[if (s$k == 1L) 1L else match(comps, sc$gap$comparison)]
+}
+
 replicate_attrition <- function(s, rep) {
   if (s$part == "C") load_mmrm()
   d <- scenario_data(s)
@@ -865,10 +900,12 @@ replicate_attrition <- function(s, rep) {
   set_data("mean_all", own$arms$mean_all, own$arms$arm)
   set_data("shift", own$arms$shift, own$arms$arm, std_error = own$arms$shift_se)
   if (s$part != "D") set_data("bias_sd", own$bias$bias_sd, own$bias$comparison, own$bias$occasion)
-  set_data("g", own$cmp$g, own$cmp$comparison)
-  # The descriptive tests come from the new element (protocol, "Descriptive
-  # quantities").
-  tests <- if (failed(MA)) NULL else result_of(MA, s)$sensitization_check$tests
+  # The descriptive quantities, both tests and the completers' g, come from
+  # the new element (protocol, "Descriptive quantities").
+  # [Reading] In part D the new element has no g, so g is the study's own.
+  element <- if (failed(MA)) NULL else result_of(MA, s)$sensitization_check
+  set_data("g", if (s$part == "D") own$cmp$g else element_g(element, s), own$cmp$comparison)
+  tests <- element$tests
   set_data("loss_test_p", if (is.null(tests)) NA else tests$loss_by_condition[["p.value"]])
   set_data("equal_shifts_p", if (is.null(tests)) NA else tests$equal_shifts[["p.value"]])
   y <- if (s$part == "D") d$yb else d$y_post

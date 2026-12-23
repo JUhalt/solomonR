@@ -281,6 +281,11 @@ expect("rule B: the two-sided and the material p-value, in SD units and for a ri
 expect("rule B: pass, departs, material on both sides, material in part D; exactly on target with no spread; not computed; off with no spread",
        identical(tt$verdict, c("pass", "departs", "material failure", "material failure", "material failure", "pass",
                                "material failure: cannot be computed", "departs")))
+tb1 <- test_B(data.frame(scenario = 1, n = 1, statistic = 0.5, mcse = NA_real_), scenarios)
+tr1 <- test_rate(data.frame(n = c(1, 1), count = c(0, 1)))
+expect("one replication: rule B cannot be computed, which is material; the exact tests of rules L and C are made, and one count cannot reject",
+       identical(tb1$verdict, "material failure: cannot be computed") && identical(tr1$verdict, c("pass", "pass")) &&
+         near(tr1$p_value, c(1, .05)) && near(tr1$p_material, c(1, .075)))
 tr <- test_rate(data.frame(n = c(5000, 5000, 5000, 5000, 0), count = c(312, 313, 449, 450, 0)))
 expect("rules L and C: 312 of 5,000 pass, 313 depart, 450 are material; none computed is material",
        identical(tr$verdict, c("pass", "departs", "departs", "material failure", "material failure: cannot be computed")))
@@ -384,6 +389,16 @@ expect("a mixed model that never converges: material failures of every rule that
          anyNA(b42$agreement$passed) && !any(b42$agreement$passed %in% FALSE) && !any(grepl("^void", d$verdict)))
 expect("outside the study run, comparisons that could never be made stop the summary",
        fails_with(run(st$results, st$agreement, purpose = "gate"), "a fit that it needs had stopped in every replication"))
+counted_rows <- function(i, m) { l <- layouts[[i]][failure_rows(scenarios[i, ], m, judged[[i]]), ]; paste(l$contrast, l$center) }
+expect("rule D7 in part D counts MA's seven standardized contrasts, not the pretest effects at the observed center, and MU's judged three",
+       setequal(counted_rows(43, "MA"), c(paste(contrasts_treat, ""), paste(contrasts_pretest, "analyzed"))) && length(counted_rows(43, "MA")) == 7L &&
+         setequal(counted_rows(43, "MU"), c(paste(contrast_pxt, ""), paste(contrasts_pretest[1:2], "raw"))))
+undefined <- base_results
+undefined$status[rows_at(45, "MA", center = "observed", reps = 1:30)] <- status_codes[["undefined"]]
+expect("in part D too, an undefined effect at the observed center is not a failed fit, and one at the default center is",
+       length(triggered(verdicts(45L, undefined))) == 0L &&
+         { undefined$status[rows_at(45, "MA", contrasts_all[5], center = "analyzed", reps = 1:30)] <- status_codes[["undefined"]]
+           identical(triggered(verdicts(45L, undefined)), "D7 share of failed fits above .05") })
 undefined <- base_results
 undefined$status[rows_at(2, "MA", contrasts_all[7], center = "analyzed", reps = 1:30)] <- status_codes[["undefined"]]
 expect("a replication is a failed fit when any judged quantity is undefined",
@@ -403,7 +418,9 @@ expect("tolerances of parts A and B: 1e-8, then 1e-10 for the contrasts' rows an
          all(tol_of(i)[l$check == "1. identity"] == 1e-8) && all(tol_of(i)[c2 & rows] == 1e-10) && all(tol_of(i)[c2 & !rows] == 1e-8) &&
            all(tol_of(i)[l$check == "3. equivariance"] == 1e-10) && all(tol_of(i)[l$check == "4. no dropouts' rows"] == 0)
        }, TRUE)))
-expect("tolerances of part C, 1e-6 throughout, and of part D, 1e-10 throughout", all(tol_of(39) == 1e-6) && all(tol_of(43) == 1e-10))
+expect("tolerances of part C, 1e-6 throughout, and of part D, 1e-10 for the contrasts' rows and 1e-8 for the shifts",
+       all(tol_of(39) == 1e-6) &&
+         identical(tol_of(43), ifelse(agreement_layouts[[43]]$quantity %in% c("shift", "shift SE"), 1e-8, 1e-10)) && sum(tol_of(43) == 1e-8) == 4L)
 item_of <- function(i, check, quantity = NULL, method = NULL) {
   l <- agreement_layouts[[i]]
   which(l$check == check_names[[check]] & (if (is.null(quantity)) TRUE else l$quantity == quantity) & (if (is.null(method)) TRUE else l$method == method))[1L]
@@ -429,10 +446,16 @@ failed_checks <- function(a, r = base_results) {
 }
 expect("a difference just beyond the tolerance fails, one just within it passes: checks 1 to 3, by part",
        all(vapply(list(list(5L, "c1", NULL, 1e-8), list(5L, "c2", "conf_low", 1e-10), list(32L, "c2", "I SE delta", 1e-8), list(41L, "c2", "slope", 1e-6),
-                       list(43L, "c2", "observed proportions", 1e-10), list(6L, "c3", "df", 1e-10), list(42L, "c3", "std_error", 1e-6)), function(z) {
+                       list(43L, "c2", "observed proportions", 1e-10), list(44L, "c2", "shift SE", 1e-8), list(6L, "c3", "df", 1e-10), list(42L, "c3", "std_error", 1e-6)), function(z) {
          i <- z[[1]]
          item <- item_of(i, z[[2]], z[[3]])
          length(failed_checks(tampered(i, item, off_by(1.2 * z[[4]])))) == 1L && length(failed_checks(tampered(i, item, off_by(0.8 * z[[4]])))) == 0L
+       }, TRUE)))
+expect("part D: a difference in any field of the unadjusted row fails, by its own name",
+       all(vapply(c("std_error", "p_value", "conf_low", "conf_high"), function(q) {
+         item <- item_of(44L, "c2", q, "MU")
+         identical(failed_checks(tampered(44L, item, off_by(1.2e-10))), paste0("2/44/", q)) &&
+           length(failed_checks(tampered(44L, item, off_by(0.8e-10)))) == 0L
        }, TRUE)))
 expect("a missing value of the package fails", identical(failed_checks(tampered(8L, item_of(8L, "c2", "I"), function(a, k) { a$package[k[2]] <- NA; a })), "2/8/I"))
 both_missing <- tampered(8L, item_of(8L, "c2", "I"), function(a, k) { a$package[k[2]] <- a$direct[k[2]] <- NA; a })
@@ -482,9 +505,14 @@ for (purpose in c("test", "gate")) {
          fails_with(run(agreement = bad2, purpose = purpose), "(scenarios 34)") && fails_with(run(agreement = bad3, purpose = purpose), "3. equivariance"))
 }
 expect("no agreement rows at all stop a code-testing run", fails_with(run(agreement = NULL, purpose = "test"), "Agreement check failed"))
-expect("the summary needs the preflight, with its 115 checks of the targets, all passed",
-       fails_with(run(preflight = NULL), "are missing") && fails_with(run(preflight = pre[-5, ]), "114 checks of the targets") &&
-         fails_with(run(preflight = transform(pre, passed = seq_len(nrow(pre)) != 9)), "did not pass"))
+kind <- function(text) which(startsWith(pre$check, text))
+expect("the summary needs the preflight, with its 115 checks of the targets, 21 of the posted values, and 4 of the packages, all passed",
+       nrow(pre) == 140L && fails_with(check_preflight(NULL), "are missing") &&
+         fails_with(check_preflight(pre[-kind("target: ")[5], ]), "114 checks of the targets") &&
+         fails_with(check_preflight(pre[-kind("posted value: ")[5], ]), "20 checks of the posted values and 4 of the packages") &&
+         fails_with(check_preflight(pre[-kind("made up")[2], ]), "21 checks of the posted values and 3 of the packages") &&
+         all(vapply(c(1L, 9L, 140L), function(i) fails_with(check_preflight(transform(pre, passed = seq_len(nrow(pre)) != i)), "did not pass"), TRUE)) &&
+         fails_with(run(preflight = pre[-1, ]), "3 of the packages") && identical(check_preflight(pre), pre))
 expect("the summary stops at results that do not fill the layouts, or with an unknown status",
        fails_with(run(base_results[-7, ]), "do not fill its layout") && fails_with(run(transform(base_results, status = 9L)), "not one of the codes") &&
          fails_with(run(base_results[base_results$scenario != 50, ]), "lack a scenario"))

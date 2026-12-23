@@ -270,9 +270,9 @@ expect("rows per replication: 38, 62, 61, and 41 in parts A to D, the same in ev
 expect("no row twice in a layout, and none in an agreement layout",
        all(vapply(layout_keys, anyDuplicated, 0L) == 0L) && all(vapply(agreement_keys, anyDuplicated, 0L) == 0L))
 count_checks <- function(i) as.integer(table(factor(agreement_layouts[[i]]$check, check_names)))
-expect("the comparisons of each check: part A 1, 27, 54, 2; part B 2, 52, 89, 0; part C 0, 60, 112, 0; part D 0, 7, 0, 0",
+expect("the comparisons of each check: part A 1, 27, 54, 2; part B 2, 52, 89, 0; part C 0, 60, 112, 0; part D 0, 15, 0, 0",
        identical(lapply(c(1L, 31L, 39L, 43L), count_checks),
-                 list(c(1L, 27L, 54L, 2L), c(2L, 52L, 89L, 0L), c(0L, 60L, 112L, 0L), c(0L, 7L, 0L, 0L))))
+                 list(c(1L, 27L, 54L, 2L), c(2L, 52L, 89L, 0L), c(0L, 60L, 112L, 0L), c(0L, 15L, 0L, 0L))))
 
 # ---- The package calls ---------------------------------------------------------------------------------------------
 
@@ -480,20 +480,52 @@ expect("without MU only MA's comparisons are made; without MA none",
          all(agreement_layouts[[9]]$needs[match(agreement_key(p), agreement_keys[[9]])] == "MA") } &&
          is.null(checks_every(d0, s9, simpleError("x"), MU, vals, own)))
 # Part D: the element's rows against the marginal effects and the observed
-# proportions.
+# proportions. As in the package, MU's estimates are those of a converged
+# logit fit, here 2e-9 from the proportions, and the element's unadjusted
+# rows are the proportions' contrasts with MU's standard errors.
 s43 <- scenarios[43, ]
 p4 <- function(t, r) mean(d0$yb[d0$treat == t & d0$pretested == r], na.rm = TRUE)
 prop <- c((p4(1, 1) - p4(0, 1)) - (p4(1, 0) - p4(0, 0)), p4(1, 1) - p4(0, 1))
+normal_rows <- function(rows, value) {
+  z <- value / rows$std.error
+  transform(rows, estimate = value, statistic = z, df = Inf, p.value = 2 * (1 - pnorm(abs(z))),
+            conf.low = value - 1.959963984540054 * std.error, conf.high = value + 1.959963984540054 * std.error)
+}
 marginal <- list(effects = transform(MA$effects, scale = "Risk difference"), pretest_sensitivity = MA$pretest_sensitivity,
                  sensitization_check = list(estimates = rbind(
                    data.frame(scale = "Risk difference", analysis = "standardized", MA$effects[2:3, ]),
-                   data.frame(scale = "Risk difference", analysis = "unadjusted", transform(MA$effects[2:3, ], estimate = prop)))))
+                   data.frame(scale = "Risk difference", analysis = "unadjusted", normal_rows(MU$effects[2:3, ], prop))),
+                   arms = MA$sensitization_check$arms, tests = MA$sensitization_check$tests))
 D <- list(fit = MA, marginal = marginal)
-vD <- list(MA = effect_values(D, "MA", s43), MU = effect_values(D, "MU", s43))
-pD <- checks_every(d0, s43, D, D, vD, NULL)
-expect("part D's comparisons: the standardized row against MA, and the two unadjusted rows against the proportions",
-       setequal(agreement_key(pD), agreement_keys[[43]]) && nrow(pD) == 7L && max(abs(pD$package - pD$direct)) < 1e-12 &&
-         near(pD$direct[6:7], prop))
+converged <- MU$effects
+converged[2:3, ] <- normal_rows(MU$effects[2:3, ], prop + 2e-9)
+DU <- list(fit = MU, marginal = list(effects = transform(converged, scale = "Risk difference")))
+vD <- list(MA = effect_values(D, "MA", s43), MU = effect_values(DU, "MU", s43))
+pD <- checks_every(d0, s43, D, DU, vD, own)
+at_D <- function(quantity, method = "MU") pD$direct[pD$quantity == quantity & pD$method == method]
+expect("part D's comparisons: the standardized row, both unadjusted rows, and the shifts, all equal",
+       setequal(agreement_key(pD), agreement_keys[[43]]) && nrow(pD) == 15L && max(abs(pD$package - pD$direct)) < 1e-12)
+expect("part D: the unadjusted row is compared with the proportions and with what they and MU's standard error give",
+       near(at_D("observed proportions"), prop) && near(at_D("std_error"), MU$effects$std.error[2]) &&
+         near(at_D("p_value"), 2 * pnorm(-abs(prop[1] / MU$effects$std.error[2]))) &&
+         near(c(at_D("conf_low"), at_D("conf_high")), prop[1] + c(-1, 1) * qnorm(.975) * MU$effects$std.error[2]))
+expect("part D: a wrong value in any field of the rows compared, or in a shift, shows in its own comparison",
+       { wrong_D <- function(edit) {
+           x <- D
+           x$marginal$sensitization_check <- edit(x$marginal$sensitization_check)
+           p <- checks_every(d0, s43, x, DU, vD, own)
+           paste(p$method, p$quantity)[abs(p$package - p$direct) > 1e-10]
+         }
+         fields <- c(std.error = "std_error", p.value = "p_value", conf.low = "conf_low", conf.high = "conf_high")
+         one_row <- function(row, col) wrong_D(function(e) { e$estimates[[col]][row] <- e$estimates[[col]][row] + 1.3e-10; e })
+         all(vapply(names(fields), function(col) identical(one_row(3L, col), paste("MU", fields[[col]])), TRUE)) &&
+           all(vapply(c("estimate", names(fields)), function(col) identical(one_row(1L, col), paste("MA", c(estimate = "estimate", fields)[[col]])), TRUE)) &&
+           identical(one_row(3L, "estimate"), "MU observed proportions") && identical(one_row(4L, "estimate"), "MU observed proportions") &&
+           identical(wrong_D(function(e) { e$arms$shift[1] <- 0; e }), " shift") &&
+           identical(wrong_D(function(e) { e$arms$shift_se[2] <- 0; e }), " shift SE") })
+expect("part D: without MU the standard error and what follows from it are not compared, the proportions are",
+       { p <- checks_every(d0, s43, D, simpleError("x"), vD, own)
+         identical(sort(agreement_key(p)), sort(agreement_keys[[43]][agreement_layouts[[43]]$needs == "MA"])) && nrow(p) == 11L })
 
 # ---- Agreement checks 3 and 4 ------------------------------------------------------------------------------------------------
 
@@ -534,6 +566,17 @@ expect("a replication fills its layout, in order, with the statuses' codes",
 expect("check 4 is made in replication 1, check 3 in replications 1 to 20, checks 1 and 2 in every one",
        identical(one$agreement$item, seq_len(nrow(lay9))) && identical(twenty$agreement$item, which(lay9$made != "first")) &&
          identical(later$agreement$item, which(lay9$made == "every")) && all(one$agreement$made, twenty$agreement$made, later$agreement$made))
+changed_g <- MA
+changed_g$sensitization_check$gap$g <- 7
+pkg_fits$A$MA <- function(d) changed_g
+expect("g is the new element's (\"Descriptive quantities, from the new element\")",
+       { r <- replicate_attrition(s9, 21L)$results
+         identical(r$estimate[layouts[[9]]$type == "data" & layouts[[9]]$contrast == "g"], 7) })
+use_mini()
+expect("g of the element's table: by comparison with two treatments, the first occasion's in part C, none where MA failed",
+       identical(element_g(list(gap = data.frame(comparison = c("T2 vs C", "T1 vs C"), g = c(2, 1))), scenarios[31, ]), c(1, 2)) &&
+         identical(element_g(list(gap = data.frame(occasion = c("1", "2"), comparison = "treatment vs control", g = 3)), scenarios[39, ]), 3) &&
+         identical(element_g(NULL, scenarios[31, ]), c(NA_real_, NA_real_)))
 dr <- function(x, contrast, comparison = "") {
   x$results$estimate[layouts[[9]]$type == "data" & layouts[[9]]$contrast == contrast & layouts[[9]]$comparison == comparison]
 }
@@ -577,6 +620,17 @@ pkg_fits$A$MA <- function(d) { warning(structure(class = c("another_warning", "w
 other <- character()
 invisible(withCallingHandlers(replicate_attrition(s9, 21L), warning = function(w) { other <<- c(other, class(w)[1]); invokeRestart("muffleWarning") }))
 expect("a warning of another class is left to the harness", identical(other, "another_warning"))
+use_mini()
+pkg_fits$D$MA <- function(d) D
+pkg_fits$D$MU <- function(d) DU
+in_part_A <- scenario_data
+scenario_data <- function(s) if (s$part == "D") d0 else in_part_A(s)
+s43$n <- 12L
+rD <- replicate_attrition(s43, 1L)
+expect("a replication of part D fills its layouts, and stores the study's own g, which the element does not give",
+       identical(rD$results$row, 1:41) && identical(rD$agreement$item, 1:15) && all(rD$agreement$made) &&
+         near(rD$results$estimate[layouts[[43]]$contrast == "g"], own_decomposition(d0, s43, D, DU)$cmp$g))
+scenario_data <- in_part_A
 use_mini()
 sim_clock$agreement <- 0
 invisible(replicate_attrition(s9, 21L))
