@@ -523,8 +523,12 @@
 .fit_solomon_ngroup <- function(y_post, cond, pretested, y_pre, covariates,
                                 robust, cluster, family, negbin, conf_level,
                                 exposure, contrasts, adjust, call,
-                                pretest_center = "analyzed", missing_pretest = "drop") {
+                                pretest_center = "analyzed", missing_pretest = "drop",
+                                sensitization_contrast = "adjusted") {
 
+  # Whether Pretest x Treatment comes from the model without the pretest,
+  # as in the four-group model (issue #143).
+  unadjusted <- !is.null(y_pre) && sensitization_contrast == "unadjusted"
   pretested <- .solomon_indicator(pretested, "pretested")
 
   .solomon_check_lengths(
@@ -561,7 +565,7 @@
         n_incidental, sum(pretested == 1L & is.na(y_pre) & !is.na(y_post), na.rm = TRUE),
         .n_missing_pretest_kept(pretested, y_pre,
                                 list(y_post, cond$condition, covariates, exposure)),
-        missing_pretest
+        missing_pretest, unadjusted
       )
     }
 
@@ -608,10 +612,11 @@
     .missing_covariate_rows(df, covariates, missing_pretest), covariates,
     as.character(df$condition), c(cond$treatments, cond$control), df$pretested
   )
-  if (.has_missing_covariate(list(n_missing_covariate = missing_covariate$by_group))) {
-    .warn_missing_covariate(missing_covariate)
-  }
   lacks_both <- .missing_pretest_covariate_rows(df, covariates)
+  if (.has_missing_covariate(list(n_missing_covariate = missing_covariate$by_group))) {
+    .warn_missing_covariate(missing_covariate, unadjusted,
+                            .n_lacks_both(which(lacks_both), missing_pretest))
+  }
   if (any(lacks_both)) {
     .warn_missing_pretest_covariate(
       which(lacks_both),
@@ -708,9 +713,21 @@
     .stop_hc3_singleton(.group_names(counts, counts == 1), ngroup = TRUE)
   }
 
+  # With a pretest, the unadjusted comparator, as in the four-group model
+  # (issue #143): its warnings are held with the fit's.
+  cmp <- NULL
+  if (!is.null(y_pre)) {
+    cmp <- .sensitization_comparator(
+      stats::as.formula(paste("y ~", paste(setdiff(rhs, c("pre_obs", .missing_pretest_column)),
+                                           collapse = " + "))),
+      scaling$data, used, family, negbin, robust, cluster, .numeric_covariates(scaling)
+    )
+    .stop_comparator_failed(cmp, sensitization_contrast)
+  }
+
   # `held` is removed once its warnings are given, as in the four-group
   # model, so that serialize() does not save the model fit twice.
-  .signal_warnings(held$warnings)
+  .signal_warnings(.merge_warnings(held$warnings, cmp$warnings))
   rm(held)
   if (!is.null(y_pre) && !stats::family(fit)$link %in% c("identity", "log")) {
     .warn_noncollapsible(stats::family(fit)$link, ngroup = TRUE)
@@ -721,7 +738,10 @@
   separation <- 0L
   if (indicator) {
     separation <- .indicator_separation(stats::family(fit), fit$y[kept[used]])
-    if (separation != 0L) .warn_indicator_separation(sum(kept), separation, stats::family(fit))
+    if (separation != 0L) {
+      .warn_indicator_separation(sum(kept), separation, stats::family(fit), robust,
+                                 several = TRUE)
+    }
   }
 
   # Robust covariance, as in the four-group model: with a numeric covariate,
@@ -748,7 +768,10 @@
     if (!is.null(hc3) && !(separation != 0L && all(kept[hc3$rows]))) {
       .warn_hc3_leverage(hc3$rows, pretest = !is.null(y_pre) && !all(kept[hc3$rows]),
                          covariates = !is.null(covariates),
-                         indicator = indicator && sum(kept) == 1L && any(kept[hc3$rows]))
+                         indicator = indicator && sum(kept) == 1L && any(kept[hc3$rows]),
+                         unadjusted = if (unadjusted && is.null(cmp$hc3)) {
+                           "Pretest x Treatment and the omnibus test of Pretest x Condition"
+                         })
     }
   } else if (robust == "CR2") {
     if (is.null(cluster)) stop("CR2 requested but 'cluster' is NULL.", call. = FALSE)
@@ -953,6 +976,29 @@
                          "r2", "r2_lo", "r2_hi")]
   effects <- .effects_table(effects, keys = "comparison")
 
+  # The adjusted and unadjusted Pretest x Treatment of each comparison, as
+  # in the four-group model (issue #143). With `sensitization_contrast =
+  # "unadjusted"`, the comparator's fill the rows of `effects`, adjusted
+  # across the comparisons as the rows they replace.
+  adjusted_rows <- NULL
+  unadjusted_rows <- NULL
+  L_cmp <- NULL
+  if (!is.null(y_pre)) {
+    keep_terms <- .comparator_terms(cn)
+    L_cmp <- lapply(L_by_comparison, function(Ls) Ls[["Pretest x Treatment"]][keep_terms])
+    at_int <- which(effects$contrast == "Pretest x Treatment")
+    adjusted_rows <- effects[at_int, .solomon_effect_columns, drop = FALSE]
+    unadjusted_rows <- .comparator_rows(cmp, L_cmp, "Pretest x Treatment", robust, conf_level)
+    if (sensitization_contrast == "unadjusted") {
+      for (r in seq_along(at_int)) {
+        effects[at_int[r], ] <- .unadjusted_effect_row(effects[at_int[r], ], cmp, L_cmp[[r]],
+                                                       robust, conf_level)
+      }
+      effects$p.adjusted[at_int] <- stats::p.adjust(effects$p.value[at_int], method = adjust,
+                                                    n = length(at_int))
+    }
+  }
+
   # The pretest effects at both centers (issue #135), computed for the
   # other center by shifting the contrasts, as in the four-group model: the
   # shift in the units of the scaled pretest, the slope in those of the
@@ -1033,16 +1079,12 @@
   }
 
   # Omnibus tests that all conditions are equal on each contrast type: k
-  # constraints, one per treatment against the control. `method` names the
-  # test of each row (.omnibus_methods):
-  # - HC3 with a Gaussian family and the identity link: the AHT test of
-  #   Pustejovsky and Tipton (2018) on the HC2 covariance, with each
-  #   participant as a cluster (.aht_test(); issue #45, amendment 2);
-  # - HC3 with another family or link, and model-based covariance: the Wald
-  #   statistic W, as W / k on F(k, N - p), or on chi-square(k) when the
-  #   dispersion is fixed;
-  # - CR2: the AHT test of clubSandwich with the user's clusters
-  #   (.cr2_wald()).
+  # constraints, one per treatment against the control, each computed by
+  # .omnibus_row(), whose `method` names the test of each row
+  # (.omnibus_methods): the AHT test on HC2 under HC3 with a Gaussian
+  # family and the identity link (issue #45, amendment 2), the Wald test
+  # under HC3 otherwise and with model-based covariance, and the AHT test of
+  # clubSandwich under CR2.
   basis <- lapply(cond$treatments, function(t) {
     w <- stats::setNames(numeric(length(lev)), lev)
     w[t] <- 1
@@ -1058,42 +1100,44 @@
   aht <- robust == "HC3" && .aht_family(stats::family(fit))
   omnibus <- do.call(rbind, lapply(types, function(type) {
     L <- do.call(rbind, lapply(basis, `[[`, type))
-    omnibus_row <- function(statistic, df1, df2, p.value, reference, method) {
-      data.frame(test = omnibus_labels[[type]], statistic = statistic,
-                 df1 = df1, df2 = df2, p.value = p.value, reference = reference,
-                 method = .omnibus_methods[[method]], stringsAsFactors = FALSE)
-    }
-    if (robust == "CR2") {
-      wt <- .cr2_wald(L, fit_cr, vcovM, cr2_basis)
-      return(omnibus_row(wt$Fstat, wt$df_num, wt$df_denom, wt$p_val, "F", "aht_cr2"))
-    }
-    # Under HC3, the test is undefined when one of its contrasts depends on
-    # a participant at leverage 1 (issue #173): HC2 divides that
-    # participant's squared residual by 1 - h, as HC3 does by its square.
-    undefined <- any(.hc3_undefined(hc3, L))
-    if (aht) {
-      at <- if (undefined) {
-        list(statistic = NA_real_, df2 = NA_real_, p.value = NA_real_)
-      } else {
-        .aht_test(fit, L)
-      }
-      return(omnibus_row(at$statistic, k, at$df2, at$p.value, "F", "aht_hc2"))
-    }
-    b <- as.numeric(L %*% cf)
-    W <- if (undefined) {
-      NA_real_
-    } else {
-      as.numeric(t(b) %*% solve(L %*% vcovM %*% t(L), b))
-    }
-    if (is.finite(df_model)) {
-      omnibus_row(W / k, k, df_model, stats::pf(W / k, k, df_model, lower.tail = FALSE), "F",
-                  if (robust == "HC3") "wald_f_hc3" else "f_model")
-    } else {
-      omnibus_row(W, k, Inf, stats::pchisq(W, k, lower.tail = FALSE), "chisq",
-                  if (robust == "HC3") "wald_chisq_hc3" else "chisq_model")
-    }
+    .omnibus_row(omnibus_labels[[type]], fit, L, robust, vcovM, hc3, df_model, fit_cr,
+                 cr2_basis)
   }))
   rownames(omnibus) <- NULL
+  # With `sensitization_contrast = "unadjusted"`, the omnibus test of
+  # Pretest x Condition is the comparator's, computed by the same rule as
+  # the fit's own tests, so that it is the test of fit_solomon_glm()
+  # without `y_pre` on the same participants (issue #143). Its warnings,
+  # that it is singular or has few degrees of freedom, are given below with
+  # the fit's.
+  if (!is.null(y_pre) && sensitization_contrast == "unadjusted") {
+    keep_terms <- .comparator_terms(cn)
+    L <- do.call(rbind, lapply(basis, function(b) b[["Pretest x Treatment"]][keep_terms]))
+    at_om <- omnibus$test == omnibus_labels[["Pretest x Treatment"]]
+    omnibus[at_om, ] <- .omnibus_row(omnibus_labels[["Pretest x Treatment"]], cmp$fit, L,
+                                     robust, cmp$V, cmp$hc3, cmp$df_model, cmp$fit_cr,
+                                     cmp$cr2_basis)
+  }
+
+  # Pretest x Treatment adjusted and unadjusted for the pretest, with the
+  # gap, its split, and the bias I of each comparison for the linear
+  # model, as in the four-group model (issue #143; .sensitization_check()).
+  sensitization_check <- NULL
+  if (!is.null(y_pre)) {
+    keep_terms <- .comparator_terms(cn)
+    sensitization_check <- .sensitization_check(
+      sensitization_contrast, adjusted_rows, unadjusted_rows, weights, lev,
+      as.character(df$condition), df, used, kept, indicator, y_pre, fit, vcovM, hc3, scaling,
+      cmp, L_cmp, pretest_mean, robust, conf_level, names(covariates),
+      .comparator_rows(cmp, lapply(L_design, function(L) L[keep_terms]),
+                       c(.solomon_pretest_order[1], rep(.solomon_pretest_order[2], k),
+                         .solomon_pretest_order[3]), robust, conf_level,
+                       keys = list(comparison = c(cond$control, cond$treatments,
+                                                  "All conditions")))
+    )
+  }
+  # The comparator is removed, as in the four-group model.
+  rm(cmp)
 
   # An AHT test on HC2 whose L V L' is singular to working precision has
   # no statistic (.aht_singular()); a classed warning names it.
@@ -1111,7 +1155,9 @@
   # on the group sizes and the covariates, not on the outcomes.
   # In a pretested group, only the participants with a pretest are counted
   # (issue #142), so "indicator" names the same groups as "drop" does on
-  # the same data. Two or more kept without a pretest inform the contrasts
+  # the same data. This and what follows hold for the tests of the fit's own
+  # model; the last paragraph is on Pretest x Condition when it is not one
+  # of them. Two or more kept without a pretest inform the contrasts
   # of the groups' means: through the shared coefficient of the indicator
   # when they lie in several groups, and through the covariates' slopes
   # when the model has covariates. When only one is kept, or they all lie
@@ -1122,20 +1168,27 @@
   # "drop", and so are the AHT tests (a derivation, checked in
   # test-ngroup-aht.R). Otherwise the tests can differ from those of
   # "drop", and so can those with 4 or fewer denominator degrees of freedom.
+  # With `sensitization_contrast = "unadjusted"`, Pretest x Condition is the
+  # comparator's test, whose model has no pretest and which therefore uses
+  # every participant kept: it can differ from that of "drop" however many
+  # are kept, and it is named only when a group is small with those counted
+  # too (issue #143).
   if (aht || robust == "CR2") {
     few_df <- is.finite(omnibus$df2) & omnibus$df2 <= 4
     need <- as.integer(floor(3 + 4 / (k + 1))) + 1L
     small <- aht & with_pretest < need
+    small_pxt <- if (sensitization_contrast == "unadjusted") small & counts < need else small
     if (any(few_df) || any(small)) {
       .warn_aht_small_df(
         tests = omnibus$test[few_df], df2 = omnibus$df2[few_df],
         groups = .group_names(with_pretest, small), sizes = with_pretest[small],
         need = need,
         compared = unname(omnibus_labels[c(
-          any(small), any(small), any(small[, "1"]), any(small[, "0"])
+          any(small), any(small_pxt), any(small[, "1"]), any(small[, "0"])
         )]),
         uncounted = any(small & counts > with_pretest),
-        clustered = robust == "CR2"
+        clustered = robust == "CR2",
+        unadjusted = unadjusted
       )
     }
   }
@@ -1188,6 +1241,7 @@
     conf_level = conf_level,
     call = call
   )
+  if (!is.null(sensitization_check)) out$sensitization_check <- sensitization_check
 
   class(out) <- "solomon_ngroup"
 
@@ -1242,8 +1296,7 @@ print.solomon_ngroup <- function(x, digits = 3, ...) {
   if (!is.null(f)) cat("Formula: ", .formula_line(f), "\n", sep = "")
   cat("Covariance: ", .solomon_vcov_label(x), "\n", sep = "")
   if (!is.null(x$theta)) {
-    cat(sprintf("Negative binomial (NB2): theta = %.3g (SE %.3g); alpha = 1/theta = %.3g\n",
-                x$theta[["theta"]], x$theta[["std.error"]], x$theta[["alpha"]]))
+    cat(.theta_line(x))
   }
 
   level <- if (is.null(x$conf_level)) 0.95 else x$conf_level
@@ -1359,6 +1412,8 @@ print.solomon_ngroup <- function(x, digits = 3, ...) {
   }
   # The two pretest centers when posttests are missing (issue #135).
   .center_output(x, digits)
+  # Pretest x Treatment adjusted and unadjusted for the pretest (issue #143).
+  .sensitization_output(x, digits)
   # Pretested participants without a pretest (issue #142).
   .missing_pretest_output(x, digits)
   # Participants left out for a missing covariate (issue #193).

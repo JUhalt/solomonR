@@ -130,13 +130,15 @@
 # `need` analyzable participants, and `compared` the tests that compare
 # them. `uncounted` is TRUE when a group named has participants that
 # missing_pretest = "indicator" keeps without a pretest, which its size
-# leaves out (issue #142). `clustered` is TRUE for a CR2 fit, whose remedy
-# is more clusters. The warning for CR2 contrasts keeps its own threshold,
-# below 4, and its own source (.warn_cr2_small_df()).
+# leaves out (issue #142); `unadjusted` that Pretest x Condition comes from
+# the model without the pretest, which uses them (issue #143). `clustered`
+# is TRUE for a CR2 fit, whose remedy is more clusters. The warning for CR2
+# contrasts keeps its own threshold, below 4, and its own source
+# (.warn_cr2_small_df()).
 .warn_aht_small_df <- function(tests = character(), df2 = numeric(), groups = character(),
                                sizes = integer(), need = NA_integer_,
                                compared = character(), uncounted = FALSE,
-                               clustered = FALSE) {
+                               clustered = FALSE, unadjusted = FALSE) {
   few_df <- if (length(tests)) {
     paste0(
       "Tests with 4 or fewer denominator degrees of freedom: ",
@@ -150,7 +152,10 @@
       ". The tests that compare them: ", paste(compared, collapse = "; "), ". ",
       if (uncounted) {
         paste0("In a pretested group, the participants kept without a pretest ",
-               "(missing_pretest = \"indicator\") are not counted. ")
+               "(missing_pretest = \"indicator\") are not counted",
+               if (unadjusted) {
+                 " (except for Pretest x Condition, whose model has no pretest and uses them)"
+               }, ". ")
       }
     )
   }
@@ -343,7 +348,9 @@
 #' (`pretest_center = "observed"`); see "The pretest effect when posttests
 #' are missing" in [fit_solomon_glm()]. The data cannot tell which is right.
 #' The result gives the checks of the decision record on issue #135
-#' (section 5), and the print method summarizes them:
+#' (section 5), with the additions of the decision record on issue #143
+#' (section 5), and the print method summarizes them. No test decides what
+#' is shown: the tests below are descriptions.
 #' 1. **Posttests missing by group**: the overall rate, and the differential
 #'    attrition between the pretest conditions and between the conditions
 #'    (What Works Clearinghouse, 2022, p. 40). Equal rates do not show that
@@ -352,7 +359,13 @@
 #'    condition gives p < .05, the print says that the loss rates differ,
 #'    which suggests that taking the pretest changed attrition, so that
 #'    neither center is assured. That rule is the package's: no source fixes
-#'    one for the pretest conditions.
+#'    one for the pretest conditions. Fisher's test of loss by treatment
+#'    condition, pooled over the pretest conditions, is given as a
+#'    description, as Steyn (2009, step 7) tests the rates by treatment: an
+#'    exact test with two conditions, and with more a p-value simulated
+#'    from 10,000 tables, as for the covariates (item 6). The low and high
+#'    attrition classes of the What Works Clearinghouse are not given: they
+#'    rest on rates, and equal rates can hide different selection.
 #' 2. **Pretest scores of those lost**: for each pretested group, the mean
 #'    pretest of the participants with and without a posttest (Campbell,
 #'    1957, pp. 301--302; Campbell & Stanley, 1963/1966, pp. 15--16).
@@ -369,9 +382,8 @@
 #'    alike in both pretest conditions) the default misstated both,
 #'    although not their average when the pretested
 #'    groups kept equal numbers, and the observed center misstated one of
-#'    them and their average. Pretest x Treatment is biased at every center
-#'    (issue #143). The pretest effects of a fit without the pretest, the
-#'    raw comparison of posttest means in each condition, are then given.
+#'    them and their average. The adjusted Pretest x Treatment is then
+#'    biased at every center (issue #143; see the selection by arm below).
 #'    The test does not depend on the units of the pretest. When every group
 #'    loses by the same rule it rejects at about its nominal rate: in a
 #'    check on issue #135 (1,000 data sets for each setting; part 8 of
@@ -379,6 +391,44 @@
 #'    data sets with 200 participants per group and 4.4% with 50 when loss
 #'    depended on baseline, and in 5.8% and 4.5% when it was completely at
 #'    random.
+#'
+#'    For each comparison of a treatment with the control, the **selection
+#'    by arm**, the difference of the two arms' selection shifts, in
+#'    pretest units and in units of the pooled SD of every observed pretest
+#'    in the two arms; the **bias** it implies for the adjusted Pretest x
+#'    Treatment of a linear model of `y_post`, I = -b (s_T - s_C), if both
+#'    pretest conditions lost the same kinds of participants within each
+#'    arm, in outcome units and in units of the pooled within-cell SD of
+#'    the posttest, with its 95% interval, beside the 0.05 SD of attrition
+#'    bias that the What Works Clearinghouse (2022, p. 40) counts as high;
+#'    and the completers' pretest difference between the arms as Hedges' g
+#'    (What Works Clearinghouse, 2022, Equations E.1--E.3, p. 162), with the
+#'    bands of What Works Clearinghouse (2022, Table 10, p. 54), 0.05 or
+#'    less, above 0.05 to 0.25, and above 0.25, as descriptions: the
+#'    second baseline table of Groenwold et al. (2014, p. 1157) for the
+#'    pretested arms. They come from a fit on the identity link with the
+#'    pretest and without `covariates`, under HC3, because this function
+#'    takes no family and the bias is derived for a model without
+#'    covariates; see "Pretest x Treatment when posttests are missing" in
+#'    [fit_solomon_glm()], which gives both intervals for I and how the
+#'    printed one is chosen. When no pretested participant without a
+#'    posttest is in the data while posttests are missing in the
+#'    unpretested groups, the dropouts' rows may have been removed: the
+#'    selection by arm is then not estimable, and the print says so rather
+#'    than give 0. So it is for a comparison with an arm in which every
+#'    pretested participant without a posttest also lacks a pretest.
+#'
+#'    Whenever a posttest is missing, the **raw comparison** follows: the
+#'    pretest effects of a fit without the pretest (the raw comparison of
+#'    posttest means in each condition), and the raw Pretest x Treatment of
+#'    each comparison beside the one adjusted for the pretest. Earlier
+#'    versions gave the raw comparison only when the Wald test of equal
+#'    shifts gave p < .05; that test no longer decides what is shown. The
+#'    raw rows keep the pretested participants with a posttest but no
+#'    pretest, and the adjusted rows, from a fit with the pretest, leave
+#'    them out, as does the unadjusted contrast that [fit_solomon_glm()]
+#'    prints with `missing_pretest = "drop"`, the default (`"indicator"`
+#'    keeps them); the print says so when there are such participants.
 #' 4. **The gap between the centers**: the pretest effects at the analyzed
 #'    center minus those at the observed center, b m1 (completers' minus
 #'    dropouts' mean pretest), with b the pretest slope and m1 the share of
@@ -407,13 +457,18 @@
 #'    compared the course grades of the students lost in this way. A
 #'    covariate that predicts the posttest belongs in the model; that it
 #'    weakens both centers' assumptions is the record's inference, not a
-#'    checked result.
+#'    checked result. The covariate's distribution among the participants
+#'    with a posttest is also given in each treatment condition within each
+#'    pretest condition, with Hedges' g of each treatment against the
+#'    control for a covariate with more than two values (Groenwold et al.,
+#'    2014, p. 1157; What Works Clearinghouse, 2022, Table 10, p. 54). In
+#'    the unpretested groups this is the only check on selection by arm.
 #' 7. **Pretested participants without a pretest** (issue #142), for each
 #'    pretested condition:
 #'    - 7a, the counts: the participants with both scores, a posttest
 #'      only, a pretest only, and neither, the numbers analyzed that CONSORT
 #'      asks for (Moher et al., 2010, item 16; Hopewell et al., 2025, item
-#'      21c). [fit_solomon_glm()] leaves out those with a posttest only
+#'      26). [fit_solomon_glm()] leaves out those with a posttest only
 #'      under `missing_pretest = "drop"` and keeps them under
 #'      `"indicator"`.
 #'    - 7b, their posttests: the mean posttest of those without and with a
@@ -442,7 +497,9 @@
 #'    The raw comparison of posttest means, which keeps them, is given too
 #'    (`raw_pretest_effects`).
 #' 8. **What cannot be checked**: the unpretested groups' losses cannot be
-#'    checked against baseline (Campbell, 1957, p. 305). When only those
+#'    checked against baseline (Campbell, 1957, p. 305), and neither can
+#'    their selection by arm; only covariates recorded in all groups reach
+#'    it (item 6). When only those
 #'    groups lost posttests, the two centers coincide, but neither is
 #'    protected; only the delta line reaches that case. If an unpretested
 #'    group's dropouts would have scored Delta above its completers, the
@@ -511,7 +568,10 @@
 #'     `pretest_difference`, the first minus the second; `by_condition`,
 #'     the share missing in each condition; `condition_difference`, the
 #'     largest difference between conditions; `p.value`, Fisher's exact test
-#'     of loss by pretest condition; and `differ`, whether it is below .05.
+#'     of loss by pretest condition; `differ`, whether it is below .05;
+#'     `condition_p.value`, Fisher's test of loss by condition, pooled over
+#'     the pretest conditions; and `condition_test`, `"exact"` or
+#'     `"simulated"`.
 #'   - `pretest_scores`: for each pretested condition, `n` participants with
 #'     a pretest and their mean pretest `mean_all`; `n_with` and `mean_with`
 #'     for those with a posttest; `n_without` and `mean_without` for those
@@ -520,6 +580,20 @@
 #'   - `selection_test`: the Wald test of equal shifts, its `statistic`
 #'     (chi-square), `df`, and `p.value`; and `selection_differ`, whether
 #'     the p-value is below .05.
+#'   - `selection_by_arm`: for each comparison of a treatment with the
+#'     control (item 3), the `selection` by arm and `selection_sd`, in
+#'     pooled pretest SD units; the pretest `slope` b and its `slope_se`;
+#'     the bias of the adjusted Pretest x Treatment of a linear model,
+#'     `bias`, with `bias_se_fixed`, `bias_conf_low_fixed`, and
+#'     `bias_conf_high_fixed` (the pretest slope treated as fixed) and
+#'     `bias_se_delta`, `bias_conf_low_delta`, and `bias_conf_high_delta`
+#'     (its variance added); `sd_posttest` and `bias_sd`, the bias in its
+#'     units; and the completers' pretest `g`, `g_conf_low`, `g_conf_high`,
+#'     and `g_band`. `NULL` when the fit fails. `selection_bias_reason` is
+#'     `NULL`, `"no_pretested_dropouts"`, or `"dropouts_without_pretest"`
+#'     (see `bias_reason` of `sensitization_check` in [fit_solomon_glm()])
+#'     when the selection and the bias are not estimable for some
+#'     comparison (and `NA` in the table).
 #'   - `gap`: `slope`, `m1`, the mean pretest of the pretested participants
 #'     `analyzed` and `not_analyzed`, the `gap` between the centers, and
 #'     `predicted`, what the pretested dropouts' pretests predict for them.
@@ -555,8 +629,16 @@
 #'     posttest lacks a pretest, the arm check (item 7d), in the columns of
 #'     `missing_pretest_arm_check` in [fit_solomon_glm()]; otherwise `NULL`.
 #'   - `raw_pretest_effects`: the pretest effects of a fit without the
-#'     pretest, in the columns of an effects table, when the selection
-#'     differs or a pretested participant lacks a pretest; otherwise `NULL`.
+#'     pretest, in the columns of an effects table, when a posttest is
+#'     missing or a pretested participant lacks a pretest; otherwise `NULL`.
+#'   - `raw_sensitization`: with `raw_pretest_effects`, the Pretest x
+#'     Treatment of each comparison, `"adjusted"` for the pretest and
+#'     `"raw"` (`analysis`), in the columns of an effects table.
+#'   - `covariates_by_condition`: for each covariate (item 6), by pretest
+#'     condition and treatment condition among those with a posttest: `n`,
+#'     `mean`, `sd`, and Hedges' `g` against the control with `g_conf_low`
+#'     and `g_conf_high`; or, for a covariate with levels, `analyzed_share`
+#'     at each `level`. `NULL` without `covariates`.
 #'   - `unverifiable`: whether any unpretested posttest is missing.
 #'
 #'   For a design with several treatments, `by_cell` has one row for each of

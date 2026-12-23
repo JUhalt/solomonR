@@ -13,7 +13,8 @@ baseline_solomon(
   sd = NULL,
   conf_level = 0.95,
   control = NULL,
-  data = NULL
+  data = NULL,
+  assignment = c("random", "nonrandom")
 )
 }
 \arguments{
@@ -38,6 +39,12 @@ control group in \code{n}, \code{mean}, and \code{sd}.}
 \item{data}{Optional data frame. When supplied, the other data arguments
 are looked up in it first, as bare column names (\code{y_pre = pre}) or as
 strings (\code{y_pre = "pre"}).}
+
+\item{assignment}{Whether the treatment was assigned at random:
+\code{"random"} (default) or \code{"nonrandom"}, as when existing classes are
+compared without randomizing them. It decides only whether the print
+and \code{\link[=report_solomon]{report_solomon()}} show the t test of the difference (see
+Details); the values returned are the same.}
 }
 \value{
 An object of class \code{solomon_baseline}, a list with:
@@ -50,6 +57,7 @@ its standard error, t test, and confidence interval.
 \item \code{g}, \code{g.low}, and \code{g.high}: Hedges's g and its interval.
 \item \code{conf_level}: the confidence level of the intervals.
 \item \code{source}: \code{"individual data"} or \code{"summary statistics"}.
+\item \code{assignment}: \code{"random"} or \code{"nonrandom"}, as given.
 }
 
 For a design with several treatments, a list with:
@@ -60,7 +68,7 @@ the columns \code{comparison}, \code{difference}, \code{std.error}, \code{statis
 \code{df}, \code{p.value}, \code{conf.low}, \code{conf.high}, \code{g}, \code{g.low}, and \code{g.high}.
 \item \code{conditions}: the control and the treatments (\code{condition} and
 \code{role}).
-\item \code{conf_level} and \code{source}, as above.
+\item \code{conf_level}, \code{source}, and \code{assignment}, as above.
 }
 
 The comparison is of pretests, not of the Solomon contrasts, so the
@@ -87,8 +95,31 @@ vector of conditions and name the control with \code{control}, or give \code{n},
 Each treatment is then compared with the control, and each comparison
 uses only the two groups it compares: their pooled SD, t test, and
 Hedges's g are the same as in a four-group analysis of that treatment
-and the control. The p-values are not adjusted for the number of
-comparisons.
+and the control. Neither the confidence intervals nor the p-values are
+adjusted for the number of comparisons.
+
+\strong{Why the test is left out after random assignment.} \code{assignment} says
+how the groups were formed.
+\itemize{
+\item With \code{"random"}, the default, the print and \code{\link[=report_solomon]{report_solomon()}} give the
+difference, its confidence interval, and Hedges's g, without the t test
+and its p-value. When the randomization was carried out properly, any
+difference between the groups at pretest is due to chance, so testing
+whether it could be due to chance is superfluous and can mislead:
+Hopewell et al. (2025, item 25) advise that such tests not be reported
+for a randomized trial. They advise judging a baseline difference by
+its size and by how strongly the variable predicts the outcome.
+Checking whether the confidence interval contains zero is the same
+test, so read the interval for the size of the difference.
+\item With \code{"nonrandom"}, they give the t test as well. A difference can then
+come from the way the groups were formed, and the test is a check of
+the pretested groups' equivalence.
+}
+
+The returned object holds the test under either value. An object saved by
+an earlier version, which did not record the assignment, is printed and
+reported as with \code{"random"}; \code{\link[=report_solomon]{report_solomon()}} follows
+\code{design$assignment} for it when that is given.
 
 \strong{What the design cannot check.} The unpretested arms form the
 posttest-only control group design, which relies on randomization rather
@@ -104,11 +135,14 @@ the largest threat to internal validity in quasi-experimental research
 quasi-experimental Solomon designs (p. 94).
 }
 \examples{
-# El Karkri et al. (2025a), Table 7: intact classes, one per condition.
+# El Karkri et al. (2025a), Table 7: a quasi-experiment with one intact
+# class per condition, so the t test is shown.
 pre <- elkarkri2025a[elkarkri2025a$pretested == 1, ]
-baseline_solomon(n = pre$n, mean = pre$pre_mean, sd = pre$pre_sd)
+baseline_solomon(n = pre$n, mean = pre$pre_mean, sd = pre$pre_sd,
+                 assignment = "nonrandom")
 
-# Mai et al. (2020): two treatments, each compared with the control.
+# Mai et al. (2020): two treatments, assigned at random, each compared
+# with the control.
 baseline_solomon(pre_behavior, condition, pretested, control = "Control",
                  data = mai2020)
 
@@ -127,6 +161,14 @@ Edmonds, W. A., & Kennedy, T. D. (2017). \emph{An applied guide to research
 designs: Quantitative, qualitative, and mixed methods} (2nd ed.). SAGE
 Publications. https://doi.org/10.4135/9781071802779
 
+Hopewell, S., Chan, A.-W., Collins, G. S., Hróbjartsson, A., Moher, D.,
+Schulz, K. F., Tunn, R., Aggarwal, R., Berkwits, M., Berlin, J. A.,
+Bhandari, N., Butcher, N. J., Campbell, M. K., Chidebe, R. C. W.,
+Elbourne, D., Farmer, A., Fergusson, D. A., Golub, R. M., Goodman, S. N.,
+. . . Boutron, I. (2025). CONSORT 2025 explanation and elaboration:
+Updated guideline for reporting randomised trials. \emph{BMJ, 389}, Article
+e081124. https://doi.org/10.1136/bmj-2024-081124
+
 Kelley, K. (2007). Confidence intervals for standardized effect sizes:
 Theory, application, and implementation. \emph{Journal of Statistical Software,
 20}(8), 1–24. https://doi.org/10.18637/jss.v020.i08
@@ -136,5 +178,5 @@ transfer interventions using Solomon four-group designs. \emph{Education
 Sciences, 10}(4), Article 92. https://doi.org/10.3390/educsci10040092
 }
 \seealso{
-\code{\link[=report_solomon]{report_solomon()}} with \code{design = list(assignment = "nonrandom")}.
+\code{\link[=report_solomon]{report_solomon()}}, whose \code{design = list(assignment = "nonrandom")} words the report of a nonrandomized design.
 }

@@ -419,6 +419,10 @@
     tie_scale = 0
   )
 
+  # Without a pretest or covariates the cluster summaries are not adjusted;
+  # report_solomon() then describes them so.
+  if (!.fit_adjusts(object)) out$covariate_adjusted <- FALSE
+
   if (isTRUE(return_dist)) out$z_perm <- z_all
 
   class(out) <- "solomon_perm"

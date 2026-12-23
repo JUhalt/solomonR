@@ -12,6 +12,9 @@ summary.solomon_glm <- function(object, digits = 3, ...) {
     pretest_mean = object$pretest_mean,
     family     = object$family
   )
+  # Whether theta was estimated decides what the block on a missing pretest
+  # says (issue #143).
+  if (!is.null(object$theta)) res$theta <- object$theta
   # The two pretest centers and the attrition, for the lines printed when a
   # posttest is missing (issue #135). Fits made by earlier versions have
   # none of them.
@@ -32,12 +35,19 @@ summary.solomon_glm <- function(object, digits = 3, ...) {
       res[name] <- list(object[[name]])
     }
   }
+  # Pretest x Treatment adjusted and unadjusted for the pretest, for the
+  # lines printed when the fit has a pretest (issue #143). Fits made by
+  # earlier versions have none.
+  if (!is.null(object$sensitization_check)) {
+    res$sensitization_check <- object$sensitization_check
+  }
   # The participants left out for a missing covariate (issue #193), for the
   # block printed when there is one. Fits without covariates, and fits made
   # by earlier versions, have none.
   if (!is.null(object$n_missing_covariate)) {
     res$n_missing_covariate <- object$n_missing_covariate
     res$missing_covariates <- object$missing_covariates
+    res$missing_pretest_covariate_rows <- object$missing_pretest_covariate_rows
   }
   class(res) <- "summary.solomon_glm"
   res
@@ -53,6 +63,7 @@ print.summary.solomon_glm <- function(x, digits = 3, ...) {
   if (is.finite(.null_na(x$pretest_mean))) cat("\n")
   .glm_pretest_note(x, digits)
   .center_output(x, digits)
+  .sensitization_output(x, digits)
   .missing_pretest_output(x, digits)
   .missing_covariate_output(x)
   invisible(x)

@@ -101,7 +101,7 @@ fit <- fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
 fit
 ```
 
-The output has four parts:
+The output has five parts:
 
 - **Omnibus tests.** Each asks whether the conditions differ on one
   contrast. With HC3 standard errors and the default linear model, they
@@ -127,6 +127,11 @@ The output has four parts:
   and the delta line. The treatment contrasts do not depend on the center.
   See "The pretest effect when posttests are missing" in `?fit_solomon_glm`
   and `check_solomon_missing()`.
+- **Pretest x Treatment with missing posttests.** The Pretest x Treatment
+  contrast of each comparison, adjusted and unadjusted for the pretest,
+  with the posttests missing by group and what explains the difference.
+  Each contrast assumes something different about who was lost. See
+  "Pretest x Treatment when posttests are missing" in `?fit_solomon_glm`.
 
 `contrasts = "pairwise"` adds the comparisons between treatments:
 

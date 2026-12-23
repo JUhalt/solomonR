@@ -135,13 +135,25 @@ effect of 0.3 gave 0.234 at the default center and 0.174 at the observed
 center in a derivation reported on issue #135), which makes a false
 finding of equivalence more likely at either center. The treatment
 contrasts, Pretest x Treatment among them, do not depend on the center.
+
+Pretest x Treatment does depend on whether it is adjusted for the pretest
+when the treatment changes who drops out (issue #143; see "Pretest x
+Treatment when posttests are missing" in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}). The test
+uses the fit's primary contrast, which \code{sensitization_contrast} chose,
+and the print names it. Equivalence of Pretest x Treatment then holds only
+under that contrast's assumption: for the adjusted contrast, that the
+unpretested groups' completers are balanced on baseline between the
+arms; for the unadjusted one, that both pretest conditions of each arm
+lost the same kinds of participants.
 }
 
 \section{Inference}{
 
 Each one-sided test uses the estimate, standard error, and reference
 distribution of the fitted model: t with the model's degrees of freedom for
-\code{\link[=fit_solomon_glm]{fit_solomon_glm()}} (Satterthwaite degrees of freedom with CR2); for
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}} (Satterthwaite degrees of freedom with CR2; for
+Pretest x Treatment with \code{sensitization_contrast = "unadjusted"}, all three
+are those of the model without the pretest); for
 \code{\link[=fit_solomon_ml]{fit_solomon_ml()}}, t with residual or Welch-Satterthwaite degrees of
 freedom (Satterthwaite, 1946; Welch, 1947) under its default Satterthwaite
 inference, or the normal

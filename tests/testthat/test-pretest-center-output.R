@@ -131,7 +131,10 @@ test_that("the block says when whether an effect differs from zero depends on th
                           "95% interval excludes 0: whether they differ from zero depends on the",
                           "center."), fixed = TRUE)
   expect_no_match(out, "the sign differs", fixed = TRUE)
-  text <- squash(paste(report_solomon(fit)$results, collapse = " "))
+  # The sentences of issue #143 on Pretest x Treatment adjusted and
+  # unadjusted, which can name a direction, are left out.
+  text <- squash(paste(drop_sensitization_sentences(report_solomon(fit)$results),
+                       collapse = " "))
   expect_match(text, paste("Whether the pretest effect among control participants and the pretest",
                            "main effect differ from zero therefore depends on the pretest center."),
                fixed = TRUE)
@@ -198,8 +201,10 @@ test_that("on a ratio scale, marginal_solomon() compares intervals with 1", {
 test_that("a fit made before #135 prints and reports as before", {
   fit <- mai_fit()
   old <- fit
+  # A fit made before #135 was made before #143 too, so it has no
+  # `sensitization_check`, whose block gives the losses by group (#143).
   for (name in c("pretest_center", "pretest_mean_analyzed", "pretest_mean_observed",
-                 "pretest_n", "pretest_sensitivity")) {
+                 "pretest_n", "pretest_sensitivity", "sensitization_check")) {
     old[[name]] <- NULL
   }
   expect_no_match(printed(old), "Every observed pretest|Posttests missing")
@@ -429,7 +434,10 @@ test_that("check_solomon_missing() gives the record's diagnostics for mai2020", 
   expect_match(out, "Equal loss rates do not show that the same kinds of participants were lost.",
                fixed = TRUE)
   expect_match(out, "Recorded in all groups, gender", fixed = TRUE)
-  expect_match(out, "cannot be checked against baseline (Campbell, 1957, p. 305).", fixed = TRUE)
+  # Since issue #143 the sentence adds that the selection by arm cannot be
+  # checked either.
+  expect_match(out, paste("cannot be checked against baseline (Campbell, 1957, p. 305), and",
+                          "neither can their selection by arm"), fixed = TRUE)
 })
 
 test_that("check_solomon_missing() reports missing pretests, selection, and unequal rates", {
@@ -458,7 +466,11 @@ test_that("check_solomon_missing() reports missing pretests, selection, and uneq
   expect_match(out, "Pretested participants without a pretest (see ?fit_solomon_glm)",
                fixed = TRUE)
   expect_match(out, "neither: control 19, 0, 11, and 0; treatment 28, 2, 0, and 0.", fixed = TRUE)
-  expect_match(out, "(issue #143)", fixed = TRUE)
+  # Since issue #143 the selection by arm and the raw Pretest x Treatment
+  # are given, and no test decides what is shown.
+  expect_match(out, "Selection by arm, the difference of the selection shifts", fixed = TRUE)
+  expect_match(out, "Pretest x Treatment, raw", fixed = TRUE)
+  expect_match(out, "a description, which decides nothing that is shown", fixed = TRUE)
   expect_match(out, "The unpretested control group lost no posttests", fixed = TRUE)
   expect_match(out, "the pretested groups' losses, taken together, were unrelated to baseline",
                fixed = TRUE)
@@ -491,7 +503,9 @@ test_that("the selection shifts are compared by a test, free of the pretest's un
                              control = "Control", data = mai2020)
   expect_false(m$selection_differ)
   expect_equal(unname(m$selection_test[c("df", "p.value")]), c(2, 0.5775), tolerance = 1e-3)
-  expect_null(m$raw_pretest_effects)
+  # Since issue #143 the raw comparison is given whenever a posttest is
+  # missing; the test no longer decides it.
+  expect_false(is.null(m$raw_pretest_effects))
   out <- squash(printed(m))
   expect_match(out, "Control -0.01 (SE 0.05), RP -0.03 (SE 0.04), and GS -0.07 (SE 0.04)",
                fixed = TRUE)

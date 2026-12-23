@@ -7,8 +7,11 @@
 #   2. the pretest scores of those lost, for each pretested group (Campbell,
 #      1957, pp. 301-302; Campbell & Stanley, 1963/1966, pp. 15-16);
 #   3. each pretested condition's selection shift, with its standard error
-#      and a Wald test of equal shifts, and the raw comparison of posttest
-#      means when that test gives p < .05 (issue #143);
+#      and a Wald test of equal shifts, and, for each comparison, the
+#      selection by arm, the bias I it implies for the adjusted Pretest x
+#      Treatment of a linear model, and the completers' pretest g (issue
+#      #143); the raw comparison of posttest means, with the raw and the
+#      adjusted Pretest x Treatment, whenever a posttest is missing;
 #   4. the gap between the two centers, b m1 (completers - dropouts), the
 #      adjustment of What Works Clearinghouse (2022, eq. H.2, p. 207);
 #   5. for each unpretested group, its share lost and the offset the default
@@ -21,10 +24,17 @@
 #      posttests beside those of the participants with a pretest, (c) the
 #      pretest effects with them kept and dropped, and (d) the arm check;
 #   8. what cannot be checked: the unpretested groups' losses against
-#      baseline (Campbell, 1957, p. 305).
+#      baseline (Campbell, 1957, p. 305), and so their selection by arm.
+# Item 1 also tests loss by condition, pooled over the pretest conditions,
+# with Fisher's test, as a description (Steyn, 2009, step 7; issue #143),
+# and item 6 gives the completers' covariate means by condition within
+# each pretest condition, with Hedges' g between each treatment and the
+# control (Groenwold et al., 2014, p. 1157).
 # Items 4 and 5 come from an identity-link fit_solomon_glm() of the data,
 # with the default `missing_pretest`; item 7c from one with missing_pretest
 # = "indicator", which returns the pretest effects under both handlings;
+# the selection by arm and I of item 3 from one with the pretest and
+# without the covariates, under HC3 (`sensitization_check`, issue #143);
 # and the raw comparison of items 3 and 7 from one without the pretest.
 # Each fit is wrapped so that
 # check_solomon_missing() never fails because the data do not support a
@@ -79,6 +89,16 @@
   } else {
     NA_real_
   }
+  # Loss by condition, pooled over the pretest conditions (issue #143): a
+  # description, as Steyn's (2009) step 7 tests rates by treatment.
+  by_arm <- table(factor(condition[known], levels = levels),
+                  factor(lost[known], levels = c(FALSE, TRUE)))
+  by_arm <- by_arm[rowSums(by_arm) > 0, , drop = FALSE]
+  condition_p <- if (nrow(by_arm) >= 2L && all(colSums(by_arm) > 0)) {
+    .loss_by_level_test(by_arm)
+  } else {
+    structure(NA_real_, test = NA_character_)
+  }
   list(
     groups = groups,
     overall = share(known),
@@ -91,7 +111,9 @@
       NA_real_
     },
     p.value = p,
-    differ = isTRUE(p < .05)
+    differ = isTRUE(p < .05),
+    condition_p.value = as.numeric(condition_p),
+    condition_test = attr(condition_p, "test")
   )
 }
 
@@ -248,13 +270,74 @@
   stats::setNames(out, names(covariates))
 }
 
+# Item 6 by condition (issue #143; the decision record posted there,
+# section 5): for each covariate, its distribution among the participants
+# with a posttest in each treatment condition within each pretest
+# condition, the second baseline table of Groenwold et al. (2014, p.
+# 1157). In the unpretested groups it is the only check on selection by
+# arm. A covariate with more than two distinct numbers is summarized by its
+# mean and standard deviation, with Hedges' g of each treatment against the
+# control (What Works Clearinghouse, 2022, eqs. E.1-E.3, p. 162); any other
+# by the share at each level, in the C locale's order (.sort_c()). One
+# table for each covariate; NULL without covariates.
+.missing_covariates_by_condition <- function(covariates, y_post, condition, levels, pretested) {
+  if (is.null(covariates) || !ncol(covariates)) return(NULL)
+  kept <- !is.na(y_post) & !is.na(condition) & !is.na(pretested)
+  out <- lapply(names(covariates), function(name) {
+    v <- covariates[[name]]
+    numeric <- is.numeric(v) && length(unique(v[!is.na(v)])) > 2L
+    cells <- expand.grid(condition = levels, pretested = c(1L, 0L), stringsAsFactors = FALSE)
+    cells <- cells[c("pretested", "condition")]
+    if (numeric) {
+      v <- as.numeric(v)
+      values <- function(p, l) v[kept & pretested == p & condition %in% l & !is.na(v)]
+      cells$n <- mapply(function(p, l) length(values(p, l)), cells$pretested, cells$condition)
+      cells$mean <- mapply(function(p, l) {
+        x <- values(p, l)
+        if (length(x)) mean(x) else NA_real_
+      }, cells$pretested, cells$condition)
+      cells$sd <- mapply(function(p, l) {
+        x <- values(p, l)
+        if (length(x) > 1L) stats::sd(x) else NA_real_
+      }, cells$pretested, cells$condition)
+      g <- t(mapply(function(p, l) {
+        none <- c(lower = NA_real_, g = NA_real_, upper = NA_real_)
+        if (l == levels[1]) return(none)
+        a <- values(p, l)
+        b <- values(p, levels[1])
+        if (length(a) < 2L || length(b) < 2L || stats::sd(c(a - mean(a), b - mean(b))) == 0) {
+          return(none)
+        }
+        hedges_g_ci(mean(a), mean(b), stats::sd(a), stats::sd(b), length(a), length(b))
+      }, cells$pretested, cells$condition))
+      cells$g <- unname(g[, "g"])
+      cells$g_conf_low <- unname(g[, "lower"])
+      cells$g_conf_high <- unname(g[, "upper"])
+      rownames(cells) <- NULL
+      return(cells)
+    }
+    v <- as.character(v)
+    lv <- .sort_c(v)
+    rows <- merge(cells, data.frame(level = lv, stringsAsFactors = FALSE), by = NULL)
+    rows <- rows[order(-rows$pretested, match(rows$condition, levels), match(rows$level, lv)),
+                 c("pretested", "condition", "level")]
+    rows$analyzed_share <- mapply(function(p, l, lev) {
+      r <- kept & pretested == p & condition %in% l & !is.na(v)
+      if (any(r)) mean(v[r] == lev) else NA_real_
+    }, rows$pretested, rows$condition, rows$level)
+    rownames(rows) <- NULL
+    rows
+  })
+  stats::setNames(out, names(covariates))
+}
+
 # Items 7a and 7b: the pretested participants of each condition by the
 # scores they have, and the posttests of those without a pretest beside
 # those of the participants with both scores (issue #142).
 # - 7a, the counts: a posttest and no pretest (`n_without_pretest`), both
 #   scores (`n_with_pretest`), a pretest and no posttest (`n_pretest_only`),
 #   and neither (`n_neither`), as CONSORT asks for the numbers analyzed
-#   (Moher et al., 2010, item 16; Hopewell et al., 2025, item 21c).
+#   (Moher et al., 2010, item 16; Hopewell et al., 2025, item 26).
 # - 7b, among those with a posttest: the mean posttest without and with a
 #   pretest, their `difference` (without minus with), its Welch standard
 #   error, and Welch's (1947) t test. The difference is what dropping
@@ -325,10 +408,15 @@
     gap = NULL,
     unpretested = NULL,
     covariates = .missing_covariates(covariates, y_post, condition, pretested),
+    covariates_by_condition = .missing_covariates_by_condition(covariates, y_post, condition,
+                                                               levels, pretested),
+    selection_by_arm = NULL,
+    selection_bias_reason = NULL,
     missing_pretest = NULL,
     missing_pretest_effects = NULL,
     missing_pretest_arm_check = NULL,
     raw_pretest_effects = NULL,
+    raw_sensitization = NULL,
     unverifiable = attrition$groups$posttest_missing[attrition$groups$pretested == 0L] > 0L
   )
   out$unverifiable <- any(out$unverifiable)
@@ -342,6 +430,54 @@
   out$selection_differ <- scores$differ
   out$missing_pretest <- .missing_pretests(y_post, y_pre, condition, levels, pretested)
   any_kept <- sum(out$missing_pretest$n_without_pretest) > 0L
+  lost_any <- sum(attrition$groups$posttest_missing) > 0L
+
+  # Item 3, the selection by arm and the bias it implies (issue #143), for
+  # each comparison of a treatment with the control, from a fit on the
+  # identity link with the pretest, without the covariates, under HC3:
+  # check_solomon_missing() takes no family, so I is that of a linear
+  # model of `y_post`. The selection is also given in units of the pooled
+  # SD of every observed pretest in the two arms compared, and the
+  # completers' pretest difference as Hedges' g, with the bands of What
+  # Works Clearinghouse (2022, Table 10, p. 54) as descriptions. No test
+  # decides what is shown.
+  lin <- .diagnostic_fit(y_post, treat, pretested, y_pre, control = control)
+  sc <- if (!is.null(lin)) lin$sensitization_check
+  if (!is.null(sc) && !is.null(sc$gap)) {
+    g <- sc$gap
+    pooled <- vapply(g$comparison, function(name) {
+      w <- sc$weights[name, ]
+      pair <- levels[match(.comparison_pair(w), names(w))]
+      if (length(pair) != 2L) return(NA_real_)
+      a <- y_pre[pretested %in% 1L & condition %in% pair[1] & !is.na(y_pre)]
+      b <- y_pre[pretested %in% 1L & condition %in% pair[2] & !is.na(y_pre)]
+      if (length(a) < 2L || length(b) < 2L) return(NA_real_)
+      sqrt(((length(a) - 1) * stats::var(a) + (length(b) - 1) * stats::var(b)) /
+             (length(a) + length(b) - 2))
+    }, numeric(1))
+    columns <- c("comparison", "selection", "slope", "slope_se", "bias", "bias_se_fixed",
+                 "bias_conf_low_fixed", "bias_conf_high_fixed", "bias_se_delta",
+                 "bias_conf_low_delta", "bias_conf_high_delta", "sd_posttest", "bias_sd", "g",
+                 "g_conf_low", "g_conf_high")
+    selection <- g[columns]
+    # The comparisons are named by the conditions of this result, so that a
+    # two-level factor and a 0/1 treatment give the same labels.
+    selection$comparison <- vapply(g$comparison, function(name) {
+      w <- sc$weights[name, ]
+      pair <- levels[match(.comparison_pair(w), names(w))]
+      if (length(pair) == 2L) paste(pair[1], "vs", pair[2]) else name
+    }, "", USE.NAMES = FALSE)
+    selection$selection_sd <- g$selection / unname(pooled)
+    selection$g_band <- ifelse(!is.finite(g$g), NA_character_,
+                               ifelse(abs(g$g) <= 0.05, "0.05 or less",
+                                      ifelse(abs(g$g) <= 0.25, "above 0.05 to 0.25",
+                                             "above 0.25")))
+    selection <- selection[c("comparison", "selection", "selection_sd",
+                             setdiff(columns, c("comparison", "selection")), "g_band")]
+    rownames(selection) <- NULL
+    out$selection_by_arm <- selection
+    out$selection_bias_reason <- sc$bias_reason
+  }
 
   # Item 7d, the arm check, among the pretested participants with a
   # posttest: a description until the validation study of issue #142 has
@@ -388,9 +524,12 @@
   }
 
   # Items 3 and 7: the raw comparison of posttest means in each condition,
-  # from a fit without the pretest, when the selection differs between the
-  # pretested conditions or pretested participants lack a pretest.
-  if (isTRUE(scores$differ) || any_kept) {
+  # from a fit without the pretest, whenever a posttest is missing or
+  # pretested participants lack a pretest. No test decides it: the gate of
+  # issue #135, the Wald test of equal shifts, was removed by issue #143.
+  # The raw Pretest x Treatment of each comparison is given beside the one
+  # adjusted for the pretest (from the fit of item 3).
+  if (lost_any || any_kept) {
     raw <- .diagnostic_fit(y_post, treat, pretested, control = control)
     if (!is.null(raw)) {
       e <- raw$effects
@@ -398,6 +537,19 @@
       out$raw_pretest_effects <- e[e$contrast %in% .solomon_pretest_order,
                                    c(keys, .solomon_effect_columns), drop = FALSE]
       rownames(out$raw_pretest_effects) <- NULL
+      raw_rows <- e[e$contrast == "Pretest x Treatment", c(keys, .solomon_effect_columns),
+                    drop = FALSE]
+      raw_rows <- data.frame(analysis = rep("raw", nrow(raw_rows)), raw_rows,
+                             stringsAsFactors = FALSE)
+      if (!is.null(sc)) {
+        adjusted <- sc$estimates[sc$estimates$analysis == "adjusted",
+                                 c("comparison", .solomon_effect_columns), drop = FALSE]
+        if (!length(keys)) adjusted$comparison <- NULL
+        adjusted <- data.frame(analysis = rep("adjusted", nrow(adjusted)), adjusted,
+                               stringsAsFactors = FALSE)
+        raw_rows <- rbind(adjusted[names(raw_rows)], raw_rows)
+      }
+      out$raw_sensitization <- .effects_table(raw_rows, keys = c(keys, "analysis"))
     }
   }
   out
@@ -519,14 +671,25 @@
   lines <- "Missing posttests and the pretest effects (see ?fit_solomon_glm)"
   if (lost) {
     by_condition <- a$by_condition
+    # Loss by condition, pooled over the pretest conditions, is tested as
+    # a description (issue #143); results made before it have no test.
+    condition_p <- .null_na(a$condition_p.value)
+    condition_test <- if (!is.finite(condition_p)) {
+      ""
+    } else if (identical(a$condition_test, "simulated")) {
+      paste0("; Fisher's test of loss by condition, p-value simulated from 10,000 tables, ",
+             .apa_p(condition_p, md = FALSE))
+    } else {
+      paste0("; Fisher's exact test of loss by condition, ", .apa_p(condition_p, md = FALSE))
+    }
     lines <- c(lines, wrap(sprintf(paste(
       "Posttests missing: %s overall; pretested %s, unpretested %s (a difference of %s",
-      "points%s); by condition, %s (the largest difference %s points)."
+      "points%s); by condition, %s (the largest difference %s points%s)."
     ), .pct(a$overall), .pct(a$by_pretest[["pretested"]]), .pct(a$by_pretest[["unpretested"]]),
     formatC(100 * a$pretest_difference, format = "f", digits = 1),
     if (is.finite(a$p.value)) paste0("; Fisher's exact test, ", .apa_p(a$p.value, md = FALSE)) else "",
     .series_and(sprintf("%s %s", by_condition$condition, .pct(by_condition$share))),
-    formatC(100 * a$condition_difference, format = "f", digits = 1))))
+    formatC(100 * a$condition_difference, format = "f", digits = 1), condition_test)))
     lines <- c(lines, wrap(if (a$differ) {
       paste("Loss rates differ between the pretest conditions, which suggests that taking the",
             "pretest changed attrition. Neither center is assured; see the delta line.")
@@ -559,14 +722,15 @@
     ), .series_and(sprintf("%s %s%s", sc$condition, num(sc$shift), se_text)), test_text)))
     if (isTRUE(x$selection_differ)) {
       lines <- c(lines, wrap(paste(
-        "The shifts differ between the pretested conditions (p < .05, the package's rule).",
-        "If the conditions lost different kinds of participants, neither center gives both",
-        "conditional pretest effects, and Pretest x Treatment is biased at every center",
-        "(issue #143). The raw comparison of posttest means in each condition, from a fit",
-        "without the pretest, is given below."
+        "The shifts differ between the pretested conditions (p < .05, the package's rule; a",
+        "description, which decides nothing that is shown). If the conditions lost different",
+        "kinds of participants, neither center gives both conditional pretest effects."
       )))
     }
   }
+  # The selection by arm (issue #143), whenever a posttest is missing; it
+  # says so when the pretested dropouts' rows are absent.
+  if (lost) lines <- c(lines, .selection_by_arm_lines(x, digits))
   g <- x$gap
   if (!is.null(g) && lost && is.finite(g[["not_analyzed"]])) {
     # With the missing-indicator method (issue #142), only the participants
@@ -639,22 +803,70 @@
         num(cv$mean_with[2])
       )))
     }
+    lines <- c(lines, .covariate_by_condition_lines(x$covariates_by_condition[[name]], digits))
   }
   lines <- c(lines, .missing_pretest_lines(x, digits))
   raw <- x$raw_pretest_effects
   if (!is.null(raw)) {
     labels <- .center_labels(raw)
+    # The raw Pretest x Treatment of each comparison, beside the one adjusted
+    # for the pretest (issue #143); results made before it have neither.
+    rs <- x$raw_sensitization
+    if (!is.null(rs)) {
+      what <- ifelse(rs$analysis == "raw", "raw", "adjusted for the pretest")
+      labels <- c(labels, if ("comparison" %in% names(rs)) {
+        sprintf("Pretest x Treatment, %s, %s", rs$comparison, what)
+      } else {
+        sprintf("Pretest x Treatment, %s", what)
+      })
+      raw <- rbind(raw[c("estimate", "conf.low", "conf.high")],
+                   rs[c("estimate", "conf.low", "conf.high")])
+    }
     column <- function(v) formatC(num(v), width = max(nchar(num(c(raw$estimate, raw$conf.low,
                                                                     raw$conf.high)))))
-    lines <- c(lines, "  Raw comparison (a fit without the pretest, HC3; 95% CI):",
+    # Since issue #143 the block also holds a row adjusted for the pretest,
+    # from a fit with it, so the heading says where each row comes from, and,
+    # when the two fits analyze different participants, which.
+    heading <- if (is.null(rs)) {
+      "  Raw comparison (a fit without the pretest, HC3; 95% CI):"
+    } else {
+      strwrap(paste(
+        "Raw comparison (HC3; 95% CI): the raw rows from a fit without the pretest, on",
+        "every participant with a posttest; the rows adjusted for the pretest from a fit",
+        "with it:"), width = 80, indent = 2, exdent = 2)
+    }
+    left_out <- if (!is.null(rs) && !is.null(x$missing_pretest)) {
+      sum(x$missing_pretest$n_without_pretest)
+    } else {
+      0L
+    }
+    note <- if (left_out > 0L) {
+      strwrap(sprintf(paste(
+        "The fit with the pretest leaves out the %d pretested participant%s with a posttest",
+        "but no pretest, whom the raw rows keep. So does the unadjusted contrast that",
+        "fit_solomon_glm() prints with missing_pretest = \"drop\", the default, which can",
+        "therefore differ from the raw row here; missing_pretest = \"indicator\" keeps them."
+      ), left_out, if (left_out == 1L) "" else "s"), width = 80, indent = 4, exdent = 4)
+    }
+    lines <- c(lines, heading,
                paste0("    ", formatC(labels, width = -max(nchar(labels))), "  ",
                       column(raw$estimate), "  [", column(raw$conf.low), ", ",
-                      column(raw$conf.high), "]"))
+                      column(raw$conf.high), "]"),
+               note)
   }
   if (x$unverifiable) {
+    # Results made since issue #143 (which hold `raw_sensitization`) say
+    # that the selection by arm cannot be checked either.
+    selection_text <- if ("raw_sensitization" %in% names(x)) {
+      paste0(", and neither can their selection by arm, which only covariates recorded in ",
+             "all groups reach", if (is.null(x$covariates)) "" else " (the covariates above)")
+    } else {
+      ""
+    }
     lines <- c(lines, wrap(paste0(
       "The unpretested groups' losses cannot be checked against baseline (Campbell, 1957, ",
-      "p. 305)", if (sum(a$groups$posttest_missing[a$groups$pretested == 1L]) == 0L) {
+      "p. 305)", selection_text,
+      if (sum(a$groups$posttest_missing[a$groups$pretested == 1L]) == 0L) {
         paste("; with only those groups losing posttests, the two centers coincide, but neither",
               "is protected. Only the delta line reaches that case: if an unpretested group's",
               "dropouts would have scored Delta above its completers, the pretest effect in its",
@@ -666,4 +878,93 @@
     )))
   }
   lines
+}
+
+# The lines of item 3 on the selection by arm (issue #143; the decision
+# record posted there, section 5), for .missing_diagnostic_lines(),
+# indented by two spaces: for each comparison, the selection by arm in
+# pretest units and in pooled pretest SD units; the bias I of the adjusted
+# Pretest x Treatment of a linear model of `y_post` that it implies when
+# both pretest conditions of each arm lost alike, in outcome and SD units,
+# with the interval that `.sensitization_interval` names, beside the What
+# Works Clearinghouse's (2022, p. 40) 0.05 SD; and the completers'
+# pretest g, with the bands of What Works Clearinghouse (2022, Table 10, p.
+# 54) as descriptions. Nothing for results made before #143.
+.selection_by_arm_lines <- function(x, digits = 2) {
+  s <- x$selection_by_arm
+  if (is.null(s) || !nrow(s)) return(character(0))
+  num <- function(v) .sens_num(v, digits)
+  wrap <- function(text) strwrap(text, width = 80, indent = 2, exdent = 2)
+  reason <- x$selection_bias_reason
+  if (identical(reason, "no_pretested_dropouts")) {
+    return(wrap(paste(
+      "Selection by arm: no pretested participant without a posttest is in the data, while",
+      "posttests are missing in the unpretested groups. The pretested dropouts' rows may",
+      "have been removed, so the selection by arm cannot be estimated, and neither it nor",
+      "the bias it implies is given. Keep a row for every randomized participant, with the",
+      "posttest missing.")))
+  }
+  kind <- .sensitization_interval
+  interval <- function(r) {
+    if (identical(kind, "none")) return("")
+    low <- r[[paste0("bias_conf_low_", kind)]]
+    high <- r[[paste0("bias_conf_high_", kind)]]
+    if (!is.finite(low) || !is.finite(high)) {
+      # Results made before the column was added had no other cause.
+      why <- if (is.null(r$slope_se)) "the standard error of b is undefined" else
+        .bias_interval_missing(r)
+      return(paste0("; no interval, as ", why))
+    }
+    sprintf("; 95%% CI %s, %s to %s", if (kind == "fixed") "treating b as fixed" else
+      "with b's sampling variance", num(low), num(high))
+  }
+  parts <- vapply(seq_len(nrow(s)), function(i) {
+    r <- s[i, ]
+    band <- if (is.na(r$g_band)) "" else sprintf(", |g| %s", r$g_band)
+    g_text <- sprintf("completers' pretest g = %s%s", num(r$g), band)
+    if (!is.finite(r$selection)) {
+      return(sprintf(paste0(
+        "%s, selection not estimable, because in an arm compared every pretested ",
+        "participant without a posttest lacks a pretest, so no bias is given; %s"),
+        r$comparison, g_text))
+    }
+    sprintf(paste0(
+      "%s, selection %s in pretest units (%s pooled pretest SD); adjusted test off by %s, %s ",
+      "outcome SD%s; %s"),
+      r$comparison, num(r$selection), num(r$selection_sd), num(r$bias), num(r$bias_sd),
+      interval(r), g_text)
+  }, "")
+  wrap(sprintf(paste(
+    "Selection by arm, the difference of the selection shifts, and the bias it implies for",
+    "the adjusted Pretest x Treatment of a linear model of y_post if both pretest conditions",
+    "lost alike within each arm (see ?fit_solomon_glm): %s. The What Works Clearinghouse",
+    "(2022, p. 40) counts %s SD of attrition bias as high, and grades baseline differences",
+    "by |g| (2022, Table 10, p. 54): 0.05 or less, above 0.05 to 0.25, and above 0.25.",
+    "These are descriptions: no test decides what is shown."
+  ), paste(parts, collapse = "; "), format(.wwc_attrition_bias)))
+}
+
+# The lines of item 6 by condition (issue #143) for one covariate (`cv`,
+# an element of `covariates_by_condition`), indented by two spaces: its
+# mean, and Hedges' g against the control, or its shares by level, among
+# the participants with a posttest in each condition within each pretest
+# condition. Nothing for results made before #143.
+.covariate_by_condition_lines <- function(cv, digits = 2) {
+  if (is.null(cv) || !nrow(cv)) return(character(0))
+  num <- function(v) .sens_num(v, digits)
+  wrap <- function(text) strwrap(text, width = 80, indent = 2, exdent = 2)
+  by_pretest <- vapply(c(1L, 0L), function(p) {
+    r <- cv[cv$pretested == p, , drop = FALSE]
+    cells <- if ("level" %in% names(r)) {
+      vapply(unique(r$condition), function(l) {
+        rl <- r[r$condition == l, , drop = FALSE]
+        sprintf("%s %s", l, .series_and(sprintf("%s %s", .pct(rl$analyzed_share, 0L), rl$level)))
+      }, "")
+    } else {
+      sprintf("%s %s%s", r$condition, num(r$mean),
+              ifelse(is.finite(r$g), sprintf(" (g = %s)", num(r$g)), ""))
+    }
+    sprintf("%s: %s", if (p == 1L) "pretested" else "unpretested", paste(cells, collapse = ", "))
+  }, "")
+  wrap(sprintf("Among those with a posttest, by condition: %s.", paste(by_pretest, collapse = "; ")))
 }

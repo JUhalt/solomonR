@@ -34,6 +34,7 @@ Byrne
 CBO
 CFI
 CGP
+CHMP
 CMD
 CRC
 Cai
@@ -60,6 +61,7 @@ Dickersin
 Donders
 Doré
 EG
+EMA
 Ebersole
 Edmonds
 Egger
@@ -76,6 +78,7 @@ Ervin
 Estimand
 Estimands
 FIRSTORDER
+Fairclough
 Farrar
 Fellingham
 Fergusson
@@ -92,6 +95,7 @@ Groenwold
 Gulliford
 Gøtzsche
 HC
+Harmonisation
 Hedges's
 Heteroskedasticity
 Higham
@@ -100,6 +104,7 @@ Holm's
 Hotelling's
 Hróbjartsson
 Hu
+ICH
 II's
 Imbens
 Isager
@@ -328,11 +333,14 @@ dplyr's
 dr
 edu
 educsci
+ema
 eprint
 eric
 estimand
 estimands
 et
+eu
+europa
 evaluasie
 factorially
 familywise
@@ -342,12 +350,14 @@ ggplot
 git's
 glm
 glmj
+harmonised
 hdl
 heteroskedastic
 heteroskedasticity
 hta
 htm
 https
+ich
 ies
 ijasp
 ije
@@ -447,6 +457,7 @@ variabilities
 vorming
 wwc
 www
+xbar
 α
 ε
 θ

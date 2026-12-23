@@ -96,6 +96,15 @@
   }
 }
 
+# The caption line of a plot of a fit whose Pretest x Treatment comes from
+# the model without the pretest (issue #143): it is not the difference of
+# the two treatment effects drawn beside it. "" for any other fit.
+.unadjusted_caption <- function(fit) {
+  if (!.unadjusted_primary(fit)) return("")
+  paste0("\nPretest x Treatment comes from the model without the pretest (sensitization_contrast =\n",
+         "\"unadjusted\"), so it is not the difference between the two treatment effects drawn.")
+}
+
 # Describe the reference distribution from the df column.
 .reference_label <- function(df) {
   if (is.null(df) || all(is.infinite(df))) return("normal reference")
@@ -122,6 +131,11 @@
 #' (Satterthwaite, 1946; Welch, 1947) or van Engelenburg's (1999)
 #' large-sample Wald inference. Contrasts a model does not estimate are
 #' omitted and named in the caption rather than drawn as zero.
+#'
+#' For a fit with `sensitization_contrast = "unadjusted"` (issue #143), the
+#' Pretest x Treatment row comes from the model without the pretest, so it
+#' is not the difference between the two treatment effects drawn, and the
+#' caption says so.
 #'
 #' @section Designs with several treatments:
 #' For a fit from [fit_solomon_glm()] with several treatments and a control,
@@ -247,7 +261,8 @@ plot_solomon_effects <- function(fit, bounds = NULL, alpha = 0.05) {
     caption <- paste0(caption, "\nNot estimated by this model: ",
                       paste(omitted, collapse = ", "), ".")
   }
-  caption <- paste0(caption, .hc3_no_interval_caption(fit$hc3_leverage, undefined))
+  caption <- paste0(caption, .hc3_no_interval_caption(fit$hc3_leverage, undefined),
+                    .unadjusted_caption(fit))
 
   p <- ggplot2::ggplot(eff, ggplot2::aes(x = estimate, y = contrast))
   tost_layer <- NULL
@@ -422,7 +437,8 @@ utils::globalVariables("comparison")
     caption <- paste0(caption, "\nNot estimated by this model: ",
                       paste(omitted, collapse = "; "), ".")
   }
-  caption <- paste0(caption, .hc3_no_interval_caption(fit$hc3_leverage, no_interval, "; "))
+  caption <- paste0(caption, .hc3_no_interval_caption(fit$hc3_leverage, no_interval, "; "),
+                    .unadjusted_caption(fit))
 
   p <- ggplot2::ggplot(eff, ggplot2::aes(x = estimate, y = comparison))
   tost_layer <- NULL

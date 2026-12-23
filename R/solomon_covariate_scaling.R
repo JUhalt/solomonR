@@ -413,7 +413,7 @@
 # with are the fit's.
 .standardized_model <- function(fit) {
   .fit_model(stats::formula(fit$model), .standardized_frame(fit$data, fit$covariate_scaling),
-             fit$family, .is_negbin(fit$family), quiet = TRUE,
+             fit$family, .theta_estimated(fit), quiet = TRUE,
              contrasts = fit$model$contrasts)
 }
 

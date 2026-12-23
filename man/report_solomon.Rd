@@ -15,7 +15,10 @@ control, unpretested treatment, unpretested control); \code{prespecified},
 \code{TRUE} or \code{FALSE} for whether the sensitization analysis was
 pre-specified; \code{plan}, the \code{\link[=analysis_plan_solomon]{analysis_plan_solomon()}} result the study
 registered, which sets \code{prespecified} from the plan's confirmatory
-contrasts; \code{measurement}, one description of the measurement
+contrasts (the report of a fit of \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, or of a test of
+its Pretest x Treatment by \code{\link[=perm_solomon]{perm_solomon()}} or \code{\link[=equivalence_solomon]{equivalence_solomon()}},
+stops when the plan's \code{sensitization_contrast} is not that of the
+fit); \code{measurement}, one description of the measurement
 procedure or one per group; and \code{assignment}, \code{"random"} or
 \code{"nonrandom"}. For a design with k treatments, \code{randomized} (and
 \code{measurement}, when given per group) has one entry for each of the
@@ -35,7 +38,9 @@ An object of class \code{solomon_report}, a list with:
 \itemize{
 \item \code{method}, \code{results}, and \code{design}: character vectors of sentences.
 \item \code{table}: a data frame of the values that the sentences report. For
-most fits it is the \code{effects} table of the fit, and for
+most fits it is the \code{effects} table of the fit, with, for a fit with
+a pretest, a row for each contrast that the report gives beside it,
+such as \verb{Pretest x Treatment, unadjusted} (issue #143), and for
 \code{\link[=fit_solomon_classic]{fit_solomon_classic()}} it is the rows of that table for the tests on
 the path. For the other results, such as \code{\link[=perm_solomon]{perm_solomon()}},
 \code{\link[=equivalence_solomon]{equivalence_solomon()}}, and a four-group \code{\link[=solomon_from_summary]{solomon_from_summary()}}
@@ -166,7 +171,19 @@ shown to have been equivalent (Campbell & Stanley, 1963/1966, pp. 12,
 25). Solomon's three-group design (\code{\link[=fit_solomon_1949]{fit_solomon_1949()}}) has one
 unpretested group and so no such comparison; its report says instead
 that the pretest mean inferred for Control Group II assumes an
-equivalence of the groups that cannot be checked.
+equivalence of the groups that cannot be checked. When a posttest is
+missing and the Pretest x Treatment adjusted and unadjusted for the
+pretest disagree (see "Which test is right" in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}), the
+report says that the data cannot tell which test's assumption holds, even
+when every unpretested participant has a posttest: a comparison of groups
+without a pretest is open to selection bias and remains suspect without
+random assignment (Campbell, 1957, p. 305).
+
+The report of a \code{\link[=baseline_solomon]{baseline_solomon()}} comparison gives the t test of the
+pretest difference only when the comparison was made with \code{assignment = "nonrandom"}; that help page gives the reason. If \code{design$assignment} is
+given too, it must be the same, or the report stops with an error. A
+comparison saved by an earlier version, which did not record the
+assignment, gets the test only when \code{design$assignment} is \code{"nonrandom"}.
 
 \strong{What the report does not decide.} It states results; it does not
 interpret them. Whether the analysis was pre-specified must be supplied,
@@ -189,6 +206,10 @@ Rao, S. M. (2018). Journal article reporting standards for quantitative
 research in psychology: The APA Publications and Communications Board task
 force report. \emph{American Psychologist, 73}(1), 3–25.
 https://doi.org/10.1037/amp0000191
+
+Campbell, D. T. (1957). Factors relevant to the validity of experiments in
+social settings. \emph{Psychological Bulletin, 54}(4), 297–312.
+https://doi.org/10.1037/h0040950
 
 Campbell, D. T., & Stanley, J. C. (1966). \emph{Experimental and
 quasi-experimental designs for research}. Rand McNally. (Original work
