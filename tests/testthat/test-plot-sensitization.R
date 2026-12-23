@@ -397,6 +397,25 @@ test_that("the alternative text gives each mean and the interaction", {
 })
 
 
+test_that("with several treatments the unadjusted test is named in the subtitle (#143)", {
+
+  fit <- function(...) {
+    suppressWarnings(fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
+                                     control = "Control", data = mai2020, ...))
+  }
+  un <- fit(sensitization_contrast = "unadjusted")
+  # It is the test of the model without the pretest.
+  without <- suppressWarnings(fit_solomon_glm(post_behavior, condition, pretested,
+                                              control = "Control",
+                                              data = mai2020[!is.na(mai2020$post_behavior), ]))
+  expect_identical(plot_sensitization(un)$labels$subtitle,
+                   sub("Condition:", "Condition, unadjusted:",
+                       plot_sensitization(without)$labels$subtitle, fixed = TRUE))
+  expect_match(plot_sensitization(fit())$labels$subtitle, "^Pretest x Condition: F")
+  expect_match(plot_sensitization(without)$labels$subtitle, "^Pretest x Condition: F")
+})
+
+
 test_that("the text of the figures of the contrasts fits at 7 inches (U3, S7)", {
 
   several <- mai2020

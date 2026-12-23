@@ -595,7 +595,9 @@ plot_sensitization <- function(fit, bounds = NULL, alpha = 0.05, show_observed =
   level <- format(100 * fit$conf_level)
   name <- if (unadjusted) "Pretest x Treatment, unadjusted" else "Pretest x Treatment"
   subtitle <- if (several) {
-    .minus_numbers(.ngroup_omnibus_text(fit))
+    # With the unadjusted contrast, so is the omnibus test (issue #143).
+    text <- .minus_numbers(.ngroup_omnibus_text(fit))
+    if (unadjusted) sub("Pretest x Condition", "Pretest x Condition, unadjusted", text, fixed = TRUE) else text
   } else {
     sens <- fit$effects[fit$effects$contrast == "Pretest x Treatment", ]
     if (.hc3_no_interval(fit, sens)) {
