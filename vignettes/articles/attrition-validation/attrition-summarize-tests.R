@@ -493,6 +493,20 @@ expect("a failed check 3 in part A: no measure, test, or count of failures of th
          identical(rule_row(d, "D6", "glm"), "not decided: rule D8 withholds a part it covers") && identical(rule_row(d, "D6", "mmrm"), "the print gives I-fixed") &&
          identical(rule_row(d, "D4", "M6"), "not decided: rule D8 withholds a part it covers") && identical(rule_row(d, "D4", "part C"), "not triggered") &&
          any(b$performance$part == "B") && !any(grepl("^void", d$verdict)))
+bad3_all <- base_agreement
+for (i in c(6L, 34L, 42L)) {
+  k <- which(bad3_all$scenario == i & bad3_all$item == item_of(i, "c3", "estimate"))[7L]
+  bad3_all$package[k] <- bad3_all$package[k] + 1
+}
+b <- run(agreement = bad3_all)
+d <- b$decisions
+tests <- d[d$rule %in% c("B", "L", "C", "D7") & !is.na(d$scenario), ]
+rules <- d[grepl("^D[1-7]$", d$rule) & is.na(d$scenario), ]
+expect("a failed check 3 in each of parts A, B, and C: part D's measures, 24 tests of rule B, and 16 of D7 remain, and D1 to D7 are not decided",
+       identical(names(b), names(base)) && identical(unique(b$performance$part), "D") && all(tests$part == "D") &&
+         identical(c(table(tests$rule)), c(B = 24L, D7 = 16L)) && !any(b$failures$part %in% c("A", "B", "C")) &&
+         sum(d$rule == "D8") == 3L && all(grepl("the E1 shortcut is abandoned", d$verdict[d$rule == "D8"], fixed = TRUE)) &&
+         setequal(rules$rule, paste0("D", 1:7)) && all(rules$verdict == "not decided: rule D8 withholds a part it covers"))
 
 # ---- What a code-testing run and the gate may show --------------------------------------------------------------------------------------------
 
@@ -504,7 +518,11 @@ for (purpose in c("test", "gate")) {
   expect(paste0("a ", purpose, " run stops at a failed check of any number, and names the scenario"),
          fails_with(run(agreement = bad2, purpose = purpose), "(scenarios 34)") && fails_with(run(agreement = bad3, purpose = purpose), "3. equivariance"))
 }
-expect("no agreement rows at all stop a code-testing run", fails_with(run(agreement = NULL, purpose = "test"), "Agreement check failed"))
+expect("no agreement rows at all stop every summary, and the message says so",
+       all(vapply(c("test", "gate", "study"), function(p) {
+         fails_with(run(agreement = NULL, purpose = p), "the run has no agreement rows") &&
+           fails_with(run(agreement = base_agreement[0, ], purpose = p), "the run has no agreement rows")
+       }, TRUE)))
 kind <- function(text) which(startsWith(pre$check, text))
 expect("the summary needs the preflight, with its 115 checks of the targets, 21 of the posted values, and 4 of the packages, all passed",
        nrow(pre) == 140L && fails_with(check_preflight(NULL), "are missing") &&

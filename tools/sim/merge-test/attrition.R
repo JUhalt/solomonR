@@ -31,9 +31,9 @@
 # that the summary takes both of its paths for warnings.
 #
 # Preflight. The table of plan/preflight.csv, which the summary requires,
-# with the protocol's 115 checks of the targets and one other, made up as
-# passed. The preflight itself is not run: it draws data and calls the
-# package's functions.
+# with its 140 checks (the protocol's 115 of the targets, 21 of the posted
+# values, and 4 of the packages), made up as passed. The preflight itself is
+# not run: it draws data and calls the package's functions.
 
 merge_test_pattern <- local({
   made_up <- "made up for tools/sim/merge-test.R"

@@ -28,7 +28,8 @@
 # made on exactly the replications that the protocol names; when it was
 # skipped although no fit that it needs had failed; and when a scenario
 # made no finite comparison at all. A code-testing run and the timing gate
-# stop at any failed check. In the study run, a failed check 1, 2, or 4 is a
+# stop at any failed check, and every summary stops if the run has no
+# agreement row at all. In the study run, a failed check 1, 2, or 4 is a
 # defect (rule D1) that voids every verdict of decisions.csv but those of
 # D1 and D8, and a failed check 3 withholds every measure of its part (rule
 # D8).
@@ -69,7 +70,8 @@ failed_material <- 0.05
 reference_bias_sd <- 0.05      # the descriptive share of |I-hat| (What Works Clearinghouse, 2022)
 # A target counts as 0 for rule L below this value. The targets that the
 # protocol states as 0 are computed with q0, a rate rounded to six decimals,
-# so some come out at about 1e-8; the smallest other judged target is 0.009.
+# so some differ from 0, by at most 1.7e-9; the smallest other judged target
+# is 0.0088.
 zero_target <- 1e-5
 
 # ---- Inputs ---------------------------------------------------------------------------------
@@ -621,8 +623,10 @@ test_B <- function(x, sc) {
   finish_test(x, computed)
 }
 # Rules L and C: exact binomial tests of the rate of rejection, or of the
-# intervals that miss the population I, against .05 and .075.
+# intervals that miss the population I, against .05 and .075. Neither has a
+# test in part D, so there is none where rule D8 withholds parts A to C.
 test_rate <- function(x, lower = nominal_rate, upper = material_rate) {
+  if (is.null(x) || !nrow(x)) return(NULL)
   computed <- x$n > 0
   x$statistic <- ifelse(computed, x$count / x$n, NA_real_)
   x$target <- lower
@@ -828,16 +832,20 @@ summarize_attrition <- function(results, agreement, failures, scenarios, info, p
   sc <- scenarios
   check_preflight(preflight)
   if (is.null(results)) stop("The run has no results.", call. = FALSE)
+  # Every replication stores its agreement rows, also for comparisons that
+  # were not made.
+  if (is.null(agreement) || !nrow(agreement)) {
+    stop("Agreement check failed: the run has no agreement rows, so no comparison can be judged.", call. = FALSE)
+  }
   runs <- check_results(results)
   if (!identical(runs$scenario, sc$scenario)) stop("The results lack a scenario of the plan.", call. = FALSE)
   one <- function(j) sc[j, , drop = FALSE]
   # The agreement rows of each scenario, which the harness binds in the
   # order of scenario.
-  n_agreement <- if (is.null(agreement)) 0L else nrow(agreement)
-  where <- if (n_agreement) split(seq_len(n_agreement), factor(agreement$scenario, sc$scenario)) else NULL
+  where <- split(seq_len(nrow(agreement)), factor(agreement$scenario, sc$scenario))
   items <- do.call(rbind, lapply(seq_len(nrow(sc)), function(j) {
     v <- scenario_values(results, runs$first[j], runs$last[j], one(j))
-    i <- if (is.null(where)) integer() else where[[j]]
+    i <- where[[j]]
     agreement_items(if (length(i)) agreement[i, , drop = FALSE], one(j), v)
   }))
   agreement_out <- agreement_summary(items, preflight, study_run)

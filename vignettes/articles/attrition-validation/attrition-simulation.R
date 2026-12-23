@@ -609,15 +609,19 @@ check_names <- c(c1 = "1. identity", c2 = "2. package = study", c3 = "3. equivar
 # them; the package takes its estimate from the proportions themselves. So
 # the estimate is compared with the proportions, the standard error with
 # MU's, and the p-value and the limits with those that this estimate and
-# MU's standard error give. Treatment | pretested, for which the protocol
-# names the proportions only, is compared in its estimate.
+# MU's standard error give. These are values of the element's row. MU's own
+# stored estimate, p-value, and limits, of which rule B judges the estimate,
+# are then compared with no second computation in part D; in parts A to C,
+# check 2 compares them with the element. Treatment | pretested, for which
+# the protocol names the proportions only, is compared in its estimate.
 # [Reading] Check 3: "every estimate" is every contrast that the study
 # stores for MA and MU, the pretest effects at the observed center included,
 # and I-hat and the shifts are those of the new element.
 # [Reading] Check 4: "the first replication of every part A scenario in
-# which a pretested group lost a posttest" is replication 1. Its chance of
-# no such loss is at most .67^100, below 1e-17, and the summary fails the
-# check if it was not made.
+# which a pretested group lost a posttest" is replication 1. Every
+# mechanism keeps .6707 of each pretested group, so the chance of no such
+# loss is at most .6707^100, below 1e-17, and the summary fails the check if
+# it was not made.
 rows_of_effects <- c("estimate", "std_error", "p_value", "conf_low", "conf_high")
 agreement_layout <- function(s) {
   one <- function(check, made, needs, quantity, method = "", center = "", occasion = "", comparison = "",
