@@ -221,7 +221,11 @@ test_that("no dashed line runs through the label of offset 0 (T1, T2)", {
     list(tp = tipping_line(tp, deltas, 3.4, 0.25, 4), at = 2.4, side = "right"),
     list(tp = tipping_line(tp, 0:10, 3.4, 0.25, 3.5), at = 0.4, side = "left"),
     list(tp = tipping_line(tp, -10:0, 3.4, -0.25, 3.5), at = -0.4, side = "right"),
-    list(tp = tipping_line(tp, -2:10, 3.4, 0.25, 3.5), at = 0.4, side = "left")
+    list(tp = tipping_line(tp, -2:10, 3.4, 0.25, 3.5), at = 0.4, side = "left"),
+    # Room on both sides: the one with more offsets, so that the panel is not
+    # widened for the label.
+    list(tp = tipping_line(tp, 0:10, 3.4, 0.25, 5), at = 6.4, side = "right"),
+    list(tp = tipping_line(tp, -10:0, 3.4, -0.25, 5), at = -6.4, side = "left")
   )
   for (case in cases) {
     p <- plot_tipping_point(case$tp)

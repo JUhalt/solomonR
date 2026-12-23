@@ -322,13 +322,19 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
   .analysis_minus(vapply(x, function(v) format(signif(v, digits), digits = digits), character(1)))
 }
 
-# The rows of the key below the panels: as few as fit the width of the figure.
-# Each entry takes its label, a key 17.28 points wide, and two gaps of 5.5
-# points.
+# The rows of the key below the panels: as few as fit a figure 7 inches wide
+# less its margins. An entry takes its label, a key 17.28 points wide, and a
+# gap of 5.5 points before the label and before the next entry. The average
+# width of a character that .figure_text_chars() assumes is that of prose;
+# digits and the minus sign are wider, so the labels are measured with their
+# widths in DejaVu Sans, the widest of the usual default fonts: 0.636 em for a
+# digit, 0.838 for a minus sign, and 0.318 for a point.
 .power_key_rows <- function(labels, series) {
-  width <- function(text, size) nchar(text) * 0.55 * size
-  room <- 72 * .figure_text_width - width(series, .figure_subtitle_size) - 11
-  each <- max(width(labels, .figure_caption_size)) + 17.28 + 11
+  em <- vapply(strsplit(labels, ""), function(x) {
+    sum(ifelse(x == "\u2212", 0.838, ifelse(x == ".", 0.318, 0.636)))
+  }, numeric(1))
+  each <- max(em) * .figure_caption_size * 72.27 / 72 + 17.28 + 11
+  room <- 7 * 72.27 - 11 - 0.6 * nchar(series) * .figure_subtitle_size * 72.27 / 72
   ceiling(length(labels) / max(1, floor(room / each)))
 }
 

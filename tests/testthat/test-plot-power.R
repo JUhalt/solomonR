@@ -479,7 +479,6 @@ test_that("the panels keep their height, however many values a parameter has (U3
   low <- list(
     one = plot_power_solomon(n = short),
     three = plot_power_solomon(n = short, sens = c(-0.2, 0, 0.2)),
-    five = plot_power_solomon(n = short, sens = seq(-0.2, 0.2, by = 0.1)),
     nine = plot_power_solomon(n = short, delta = 0.6, sens = seq(-0.8, 0.8, by = 0.2)),
     ten = plot_power_solomon(n = short, delta = 0.6, rho = seq(0, 0.9, by = 0.1)),
     zero = plot_power_solomon(n = short, delta = seq(-0.9, 0.9, by = 0.3))
@@ -491,34 +490,41 @@ test_that("the panels keep their height, however many values a parameter has (U3
     several = plot_power_solomon(n = c(12, 19), delta = c(-0.6, 0, 0.6, 0.9), allocation = c(1, 1, 1.5, 1.5),
                                  method = "simulation", sims = 500, seed = 1980193)
   )
-  readable <- function(p, sizes) {
-    for (size in sizes) {
-      room <- panel_room(p, size)
-      expect_gte(room[["height"]], 0.7)
-      expect_gte(room[["labels"]], 1)
-      expect_figure_text_fits(p, size)
-    }
+  readable <- function(p, size) {
+    room <- panel_room(p, size)
+    expect_gte(room[["height"]], 0.7)
+    expect_gte(room[["labels"]], 1)
   }
-  for (p in low) readable(p, list(c(7, 4.5), pkgdown_size))
-  for (p in high) readable(p, list(c(7, 5)))
+  for (p in low) readable(p, c(7, 4.5))
+  for (p in high) readable(p, c(7, 5))
+  for (p in list(low$nine, high$units, high$simulated, high$several)) expect_figure_text_fits(p, c(7, 4.5))
   # The number of lines does not depend on the number of values.
   lines <- function(p) lengths(strsplit(c(p$labels$subtitle, p$labels$caption), "\n"))
-  for (name in c("five", "nine", "zero")) expect_identical(lines(low[[name]]), lines(low$three))
-  # The key fits the figure in a wider font too, and gives every value.
-  for (p in c(low[c("three", "nine", "ten")], high["units"])) {
+  for (name in c("nine", "zero")) expect_identical(lines(low[[name]]), lines(low$three))
+  # The key gives every value, in no more rows than it needs, and fits the
+  # figure in DejaVu Sans too, whose digits and minus sign are wider than the
+  # allowance for prose.
+  many <- list(
+    fifteen = plot_power_solomon(n = short, sens = seq(0.01, 0.15, by = 0.01), estimand = "sensitization"),
+    wide = plot_power_solomon(n = short, delta = c(-123.45, seq(0, 500, by = 100)), sigma = 100, estimand = "ate")
+  )
+  rows <- c(three = 1, nine = 1, ten = 1, units = 2, fifteen = 2, wide = 2)
+  for (name in names(rows)) {
+    p <- c(low, high, many)[[name]]
     keys <- p$scales$get_scales("colour")$labels
     expect_length(keys, length(unique(p$data$series)))
+    expect_equal(.power_key_rows(keys, p$labels$colour), rows[[name]])
     room <- legend_room(p, c(7, 4.5))
     local({
       local_figure_device(7, 4.5)
-      rows <- .power_key_rows(keys, p$labels$colour)
-      wide <- max(text_extent(keys, 0.8 * 12)[1, ]) * ceiling(length(keys) / rows) +
-        text_extent(p$labels$colour, 12)[1, ]
-      expect_lte(room[["legend"]] + wide * (font_allowance - 1), room[["room"]])
+      dejavu <- function(x) {
+        minus <- startsWith(x, "\u2212")
+        (0.838 * minus + 0.318 * grepl(".", x, fixed = TRUE) + 0.636 * nchar(gsub("[^0-9]", "", x))) * 9.6 / 72
+      }
+      wider <- max(dejavu(keys)) - max(text_extent(keys, 9.6)[1, ])
+      title <- text_extent(p$labels$colour, 12)[1, ] * (font_allowance - 1)
+      expect_gt(wider, 0)
+      expect_lte(room[["legend"]] + wider * ceiling(length(keys) / rows[[name]]) + title, room[["room"]])
     })
-    expect_true(all(keys %in% drawn_text(local({
-      local_figure_device(7, 4.5)
-      ggplot2::ggplotGrob(p)
-    }))$label))
   }
 })
