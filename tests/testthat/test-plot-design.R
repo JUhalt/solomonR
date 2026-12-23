@@ -8,7 +8,9 @@ summary_layer <- function(p) {
   layers <- Filter(function(l) "text" %in% names(l$data), p$layers)
   if (length(layers) == 0L) return(NULL)
   d <- layers[[1]]$data
-  d[order(as.character(d$row)), ]
+  # The first group first. The levels run from the bottom of the figure up;
+  # by name, "Group 10" comes before "Group 1:" in the C collation.
+  d[order(d$row, decreasing = TRUE), ]
 }
 
 
