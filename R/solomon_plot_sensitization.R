@@ -227,9 +227,10 @@
 .cell_mean_label <- function(fit) {
   link <- stats::family(fit$model)$link
   identity <- identical(link, "identity")
-  label <- if (identity) "posttest mean" else "mean"
+  logit <- identical(link, "logit")
+  label <- if (identity) "posttest mean" else if (logit) "log odds" else "mean"
   if (.fit_adjusts(fit) || "log_exposure" %in% names(fit$data)) label <- paste("adjusted", label)
-  paste0(.capitalize(label), if (!identity) sprintf(" (%s link scale)", link))
+  paste0(.capitalize(label), if (!identity && !logit) sprintf(" (%s link scale)", link))
 }
 
 # Model-adjusted cell means of a solomon_ngroup fit, with intervals, in the
@@ -333,10 +334,14 @@
 #' Pretest sensitization figure
 #'
 #' `r lifecycle::badge("stable")`
-#' Draws the Pretest x Treatment interaction that the Solomon design exists to
-#' test: model-adjusted posttest means for the four groups, with confidence
-#' intervals, joined within each pretest condition so that sensitization
-#' appears as lines that are not parallel.
+#' Draws the model-adjusted posttest means of the groups as two lines, one
+#' with a pretest and one without, across the control and the treatments, so
+#' that sensitization appears as lines that are not parallel. Use it to see
+#' the pattern of the means: readers identified interactions more rapidly in
+#' line graphs than in bar graphs (Peebles & Ali, 2015). It does not show how
+#' certain the interaction is, because no interval of a mean tests it.
+#' [plot_solomon_estimation()] draws the interval of the Pretest x Treatment
+#' contrast itself, and any equivalence bounds.
 #'
 #' The treatment effect among pretested participants is adjusted for the
 #' pretest, so the sensitization contrast that [fit_solomon_glm()], by
@@ -363,7 +368,7 @@
 #' what each handling assumes. Because neither model has a
 #' treatment-by-pretest-score term, the difference of differences among these
 #' adjusted means equals the fitted Pretest x Treatment estimate exactly.
-#' Observed cell means are shown as hollow points for comparison. They are
+#' Observed cell means are shown as crosses for comparison. They are
 #' the means of the participants the model analyzed, so that they leave
 #' out those the fit left out, such as pretested participants without a
 #' pretest under `missing_pretest = "drop"`.
@@ -376,7 +381,7 @@
 #' indicator, so what is said above of the pretest center and of
 #' participants without a pretest does not apply to this figure, and
 #' without covariates or an exposure its means are the observed means of the
-#' participants analyzed. The hollow points are also those participants' means.
+#' participants analyzed. The crosses are also those participants' means.
 #'
 #' Intervals for the adjusted means use the covariance matrix and reference
 #' distribution of the model whose means are drawn:
@@ -386,13 +391,20 @@
 #'   The means of a model whose link is not the identity, such as a binomial
 #'   model with the logit link, a Poisson model, or a Gaussian model with a
 #'   log link, are shown on the link scale, which the y axis names, and the
-#'   observed means, on the outcome's scale, are not drawn;
+#'   observed means, on the outcome's scale, are not drawn. With a pretest
+#'   score, the caption names the contrasts among the drawn means that do not
+#'   compare like with like, for which [equivalence_solomon()] warns (Daniel et
+#'   al., 2021);
 #' - for [fit_solomon_ml()], t with the residual degrees of freedom of the
 #'   cell's pretest condition under its default Satterthwaite inference (the
 #'   Welch-Satterthwaite degrees of freedom of Satterthwaite, 1946, and Welch,
 #'   1947, reduce to these for a single condition), or the normal
 #'   distribution under van Engelenburg's (1999) large-sample Wald inference
 #'   (`inference = "wald"`).
+#'
+#' With cluster-robust (CR2) standard errors, each mean has its own degrees
+#' of freedom, and the caption names the means with fewer than 4, where
+#' Tipton (2015) advises that p-values not be trusted.
 #'
 #' The sensitization estimate and interval in the subtitle are taken unchanged
 #' from the fit. Under HC3, a mean or a test that depends on a participant
@@ -402,11 +414,11 @@
 #' @section Designs with several treatments:
 #' For a fit from [fit_solomon_glm()] with several treatments and a control,
 #' the figure shows the model-adjusted mean of every condition with and
-#' without a pretest, adjusted as above, with one line for each condition,
-#' the control first. Pretest sensitization appears as a treatment line that
-#' is not parallel to the control line: for each treatment, the difference of
-#' differences between its means and the control's equals its fitted
-#' Pretest x Treatment estimate. The subtitle reports the omnibus
+#' without a pretest, adjusted as above, the control first, as for one
+#' treatment. Pretest sensitization to a treatment appears as a gap between
+#' the two lines that is not the gap at the control: for each treatment, the
+#' difference between the two gaps equals its fitted Pretest x Treatment
+#' estimate. The subtitle reports the omnibus
 #' Pretest x Condition test of the fit, which asks whether pretesting changes
 #' the effect of any treatment. `bounds` is not available for these fits; test
 #' equivalence one comparison at a time with [equivalence_solomon()].
@@ -427,14 +439,29 @@
 #' @param alpha Significance level for the equivalence test when `bounds` is
 #'   supplied. Default is 0.05.
 #' @param show_observed Logical; if `TRUE` (default), overlay the observed
-#'   cell means of the participants the model analyzed as hollow points.
+#'   cell means of the participants the model analyzed as crosses, under the
+#'   adjusted means.
 #'
-#' @return A ggplot object.
+#' @return A ggplot object, with alternative text made from the numbers
+#'   ([ggplot2::get_alt_text()]).
 #'
 #' @references
+#' Daniel, R., Zhang, J., & Farewell, D. (2021). Making apples from oranges:
+#' Comparing noncollapsible effect estimators and their standard errors after
+#' adjustment for different covariate sets. *Biometrical Journal, 63*(3),
+#' 528–557. https://doi.org/10.1002/bimj.201900297
+#'
+#' Peebles, D., & Ali, N. (2015). Expert interpretation of bar and line graphs:
+#' The role of graphicacy in reducing the effect of graph format. *Frontiers
+#' in Psychology, 6*, Article 1673. https://doi.org/10.3389/fpsyg.2015.01673
+#'
 #' Satterthwaite, F. E. (1946). An approximate distribution of estimates of
 #' variance components. *Biometrics Bulletin, 2*(6), 110–114.
 #' https://doi.org/10.2307/3002019
+#'
+#' Tipton, E. (2015). Small sample adjustments for robust variance estimation
+#' with meta-regression. *Psychological Methods, 20*(3), 375–393.
+#' https://doi.org/10.1037/met0000011
 #'
 #' van Engelenburg, G. (1999). *Statistical analysis for the Solomon four-group
 #' design* (Research Report 99-06). University of Twente. ERIC.
@@ -444,7 +471,8 @@
 #' different population variances are involved. *Biometrika, 34*(1–2), 28–35.
 #' https://doi.org/10.1093/biomet/34.1-2.28
 #'
-#' @seealso [equivalence_solomon()], [plot_solomon_effects()]
+#' @seealso [plot_solomon_estimation()], [plot_solomon_effects()],
+#'   [equivalence_solomon()]
 #'
 #' @examples
 #' fit <- with(solomon_example, fit_solomon_glm(y_post, treat, pretested, y_pre))
@@ -465,113 +493,8 @@ plot_sensitization <- function(fit, bounds = NULL, alpha = 0.05, show_observed =
   if (!inherits(fit, c("solomon_glm", "solomon_ml", "solomon_ngroup"))) {
     stop("`fit` must come from fit_solomon_glm() or fit_solomon_ml().", call. = FALSE)
   }
-
-  # With `sensitization_contrast = "unadjusted"` the primary Pretest x
-  # Treatment is the contrast unadjusted for the pretest (issue #143): the
-  # plot shows the cell means of the model without the pretest, whose
-  # interaction it is, and says so. That model is refitted to the
-  # participants the fit analyzed, so the observed means are theirs.
-  note <- NULL
-  hollow <- "observed cell means"
-  if (identical(fit$sensitization_check$contrast, "unadjusted")) {
-    fit <- .unadjusted_refit(fit)
-    note <- paste0("\nPretest x Treatment: unadjusted for the pretest (sensitization_contrast = ",
-                   "\"unadjusted\");\nthe means are not adjusted for the pretest.")
-    hollow <- "observed cell means of the participants analyzed"
-  }
-
-  if (inherits(fit, "solomon_ngroup")) {
-    p <- .plot_ngroup_sensitization(fit, bounds, show_observed, hollow)
-    if (!is.null(note)) p <- p + ggplot2::labs(caption = paste0(p$labels$caption, note))
-    return(p)
-  }
-
-  cells <- .sensitization_cells(fit)
-  adjusted <- cells$adjusted
-  adjusted$treatment <- factor(ifelse(adjusted$treat == 1L, "Treatment", "Control"),
-                               levels = c("Control", "Treatment"))
-  adjusted$condition <- factor(ifelse(adjusted$pretested == 1L, "Pretested", "Unpretested"),
-                               levels = c("Pretested", "Unpretested"))
-
-  sens <- fit$effects[fit$effects$contrast == "Pretest x Treatment", ]
-  level <- format(100 * fit$conf_level)
-  subtitle <- if (.hc3_no_interval(fit, sens)) {
-    # Its HC3 standard error is undefined (issue #173).
-    sprintf("Pretest x Treatment: %s (no interval, as its HC3 standard error is undefined)",
-            formatC(sens$estimate, format = "f", digits = 2))
-  } else {
-    sprintf(
-      "Pretest x Treatment: %s (%s%% CI %s to %s)",
-      formatC(sens$estimate, format = "f", digits = 2), level,
-      formatC(sens$conf.low, format = "f", digits = 2),
-      formatC(sens$conf.high, format = "f", digits = 2)
-    )
-  }
-
-  # The center of the pretested groups' means, and the other center when
-  # the two differ (issue #135).
-  adjustment <- .sensitization_adjustment(fit, cells$pretest_mean)
-  # The inference, with its sources, goes on its own line, as in
-  # plot_solomon_effects(), so that each line fits a figure of ordinary width.
-  caption <- sprintf(
-    "%s.\n%s%% intervals; %s.\nInference: %s.",
-    adjustment, level, .reference_label(adjusted$df), cells$inference
-  )
-  # The cells whose HC3 standard error is undefined (issue #173).
-  no_interval <- .hc3_no_interval(fit, adjusted)
-  caption <- paste0(caption, .hc3_no_interval_caption(
-    fit$hc3_leverage,
-    paste0(adjusted$condition, ", ", tolower(adjusted$treatment))[no_interval], "; "
-  ))
-
-  dodge <- ggplot2::position_dodge(width = 0.15)
-  p <- ggplot2::ggplot(
-    adjusted,
-    ggplot2::aes(x = treatment, y = estimate, colour = condition, group = condition)
-  ) +
-    ggplot2::geom_line(position = dodge) +
-    ggplot2::geom_errorbar(ggplot2::aes(ymin = conf.low, ymax = conf.high),
-                           width = 0.1, position = dodge) +
-    ggplot2::geom_point(size = 3, position = dodge)
-
-  if (isTRUE(show_observed) && !cells$link_scale) {
-    observed <- stats::aggregate(y ~ treat + pretested, data = cells$observed, FUN = mean)
-    observed$treatment <- factor(ifelse(observed$treat == 1L, "Treatment", "Control"),
-                                 levels = c("Control", "Treatment"))
-    observed$condition <- factor(ifelse(observed$pretested == 1L, "Pretested", "Unpretested"),
-                                 levels = c("Pretested", "Unpretested"))
-    p <- p + ggplot2::geom_point(
-      data = observed,
-      ggplot2::aes(x = treatment, y = y, colour = condition, group = condition),
-      shape = 21, fill = "white", size = 2.5, position = dodge, inherit.aes = FALSE
-    )
-    caption <- paste0(caption, "\nHollow points: ", hollow, ".")
-  }
-
-  if (!is.null(bounds)) {
-    tost <- equivalence_solomon(fit, bounds = bounds, alpha = alpha)
-    caption <- paste0(
-      caption, "\nEquivalence test with bounds ",
-      format(tost$bounds[["lower"]]), " to ", format(tost$bounds[["upper"]]),
-      " (", .scale_label(tost$scale), "): ", tost$outcome, "."
-    )
-  }
-
-  if (!is.null(note)) caption <- paste0(caption, note)
-
-  p +
-    ggplot2::labs(x = NULL, y = cells$y_label, colour = NULL, title = "Pretest sensitization",
-                  subtitle = subtitle, caption = caption) +
-    ggplot2::theme_minimal(base_size = 12) +
-    ggplot2::theme(legend.position = "bottom")
-}
-
-# plot_sensitization() for a design with several treatments: one line for
-# each condition, the control first, across the pretest conditions.
-.plot_ngroup_sensitization <- function(fit, bounds, show_observed,
-                                       hollow = "observed cell means") {
-
-  if (!is.null(bounds)) {
+  several <- inherits(fit, "solomon_ngroup")
+  if (several && !is.null(bounds)) {
     stop(
       "`bounds` is not available for a design with several treatments. Test ",
       "equivalence for one comparison at a time with ",
@@ -579,58 +502,175 @@ plot_sensitization <- function(fit, bounds = NULL, alpha = 0.05, show_observed =
       call. = FALSE
     )
   }
+  .check_tost_alpha(alpha)
 
-  cells <- .ngroup_sensitization_cells(fit)
-  conditions <- fit$conditions$condition
-  control <- conditions[fit$conditions$role == "control"]
-  pretest_status <- function(pretested) {
-    factor(ifelse(pretested == 1L, "Pretested", "Unpretested"),
-           levels = c("Pretested", "Unpretested"))
+  # With `sensitization_contrast = "unadjusted"` the primary Pretest x
+  # Treatment is the contrast unadjusted for the pretest (issue #143): the
+  # plot shows the cell means of the model without the pretest, whose
+  # interaction it is, and says so. That model is refitted to the
+  # participants the fit analyzed, so the observed means are theirs.
+  unadjusted <- .unadjusted_primary(fit)
+  if (unadjusted) fit <- .unadjusted_refit(fit)
+
+  cells <- if (several) .ngroup_sensitization_cells(fit) else .sensitization_cells(fit)
+  treatments <- if (several) fit$conditions$condition else c("Control", "Treatment")
+  statuses <- c("Pretested", "Unpretested")
+  # `treatment` and `condition` as factors: the axis and the lines.
+  labelled <- function(d) {
+    d$treatment <- factor(if (several) d$treat else treatments[d$treat + 1L], levels = treatments)
+    d$condition <- factor(ifelse(d$pretested == 1L, statuses[1], statuses[2]), levels = statuses)
+    d
+  }
+  adjusted <- labelled(cells$adjusted)
+  observed <- if (isTRUE(show_observed) && !cells$link_scale) {
+    labelled(stats::aggregate(y ~ treat + pretested, data = cells$observed, FUN = mean))
   }
 
-  adjusted <- cells$adjusted
-  adjusted$treatment <- factor(adjusted$treat, levels = conditions)
-  adjusted$condition <- pretest_status(adjusted$pretested)
+  text <- .sensitization_text(fit, cells, adjusted, unadjusted, several, bounds, alpha)
 
-  level <- format(100 * fit$conf_level)
-  # The center of the pretested groups' means, and the other center when
-  # the two differ (issue #135).
-  adjustment <- .sensitization_adjustment(fit, cells$pretest_mean)
-  caption <- sprintf(
-    "%s.\n%s%% intervals: %s; %s.\nSensitization: a treatment line not parallel to the %s line.",
-    adjustment, level, cells$inference, .reference_label(adjusted$df), control
-  )
-  # The cells whose HC3 standard error is undefined (issue #173).
-  no_interval <- .hc3_no_interval(fit, adjusted)
-  caption <- paste0(caption, .hc3_no_interval_caption(
-    fit$hc3_leverage, paste0(adjusted$condition, ", ", adjusted$treat)[no_interval], "; "
-  ))
-
-  dodge <- ggplot2::position_dodge(width = 0.3)
+  # The two lines are pretest statuses, not conditions, so they take the
+  # colors that follow those of a control and a treatment in the other
+  # figures, each with a shape and a line type of its own.
+  take <- function(values) stats::setNames(values[3:4], statuses)
+  four <- c("Control", "Treatment", statuses)
+  dodge <- ggplot2::position_dodge(width = if (several) 0.3 else 0.15)
   p <- ggplot2::ggplot(
     adjusted,
-    ggplot2::aes(x = condition, y = estimate, colour = treatment, group = treatment)
+    ggplot2::aes(x = treatment, y = estimate, colour = condition, group = condition)
   ) +
-    ggplot2::geom_line(position = dodge) +
-    ggplot2::geom_errorbar(ggplot2::aes(ymin = conf.low, ymax = conf.high),
-                           width = 0.1, position = dodge) +
-    ggplot2::geom_point(size = 3, position = dodge)
-
-  if (isTRUE(show_observed) && !cells$link_scale) {
-    observed <- stats::aggregate(y ~ treat + pretested, data = cells$observed, FUN = mean)
-    observed$treatment <- factor(observed$treat, levels = conditions)
-    observed$condition <- pretest_status(observed$pretested)
+    ggplot2::geom_line(ggplot2::aes(linetype = condition), position = dodge)
+  if (!is.null(observed)) {
+    # Under the adjusted means, on which the lines and intervals are.
     p <- p + ggplot2::geom_point(
       data = observed,
-      ggplot2::aes(x = condition, y = y, colour = treatment, group = treatment),
-      shape = 21, fill = "white", size = 2.5, position = dodge, inherit.aes = FALSE
+      ggplot2::aes(x = treatment, y = y, colour = condition, group = condition,
+                   alpha = "Observed mean of those analyzed"),
+      shape = 4, size = 3.2, stroke = 1, position = dodge, inherit.aes = FALSE,
+      show.legend = c(alpha = TRUE, colour = FALSE)
     )
-    caption <- paste0(caption, "\nHollow points: ", hollow, ".")
+  }
+  # The two keys of the means, "Adjusted" or "Mean" before "Observed" in the
+  # order of the alphabet.
+  mapping <- if (is.null(observed)) {
+    ggplot2::aes(shape = condition, fill = condition)
+  } else if (startsWith(cells$y_label, "Adjusted")) {
+    ggplot2::aes(shape = condition, fill = condition, alpha = "Adjusted mean")
+  } else {
+    ggplot2::aes(shape = condition, fill = condition, alpha = "Mean of the model")
+  }
+  p <- p +
+    ggplot2::geom_errorbar(ggplot2::aes(ymin = conf.low, ymax = conf.high),
+                           width = 0.1, position = dodge, show.legend = FALSE) +
+    ggplot2::geom_point(mapping, size = 3, position = dodge) +
+    ggplot2::scale_colour_manual(values = take(.solomon_palette(four)), drop = FALSE,
+                                 aesthetics = c("colour", "fill")) +
+    ggplot2::scale_shape_manual(values = take(.solomon_shapes(four)), drop = FALSE) +
+    ggplot2::scale_linetype_manual(values = stats::setNames(c("solid", "22"), statuses),
+                                   drop = FALSE) +
+    ggplot2::scale_x_discrete(
+      labels = function(x) .wrap_labels(x, max(10L, 64L %/% length(treatments)))
+    ) +
+    ggplot2::scale_y_continuous(labels = .analysis_minus_labels)
+  if (!is.null(observed)) {
+    p <- p + ggplot2::scale_alpha_manual(
+      values = c(1, 1), name = NULL,
+      guide = ggplot2::guide_legend(
+        order = 2, override.aes = list(shape = c(16, 4), linetype = 0, fill = "black")
+      )
+    )
+  }
+  first <- function() ggplot2::guide_legend(order = 1)
+  p +
+    ggplot2::guides(colour = first(), fill = first(), shape = first(), linetype = first()) +
+    ggplot2::labs(x = NULL, y = cells$y_label, colour = NULL, fill = NULL, shape = NULL,
+                  linetype = NULL, title = "Pretest sensitization",
+                  subtitle = text$subtitle, caption = text$caption, alt = text$alt) +
+    .figure_theme() +
+    ggplot2::theme(legend.position = "bottom")
+}
+
+# The subtitle, the caption, and the alternative text of plot_sensitization(),
+# for the fit whose means are drawn.
+.sensitization_text <- function(fit, cells, adjusted, unadjusted, several, bounds, alpha) {
+  level <- format(100 * fit$conf_level)
+  name <- if (unadjusted) "Pretest x Treatment, unadjusted" else "Pretest x Treatment"
+  subtitle <- if (several) {
+    .minus_numbers(.ngroup_omnibus_text(fit))
+  } else {
+    sens <- fit$effects[fit$effects$contrast == "Pretest x Treatment", ]
+    if (.hc3_no_interval(fit, sens)) {
+      # Its HC3 standard error is undefined (issue #173).
+      sprintf("%s: %s (no interval, as its HC3 standard error is undefined)", name,
+              .num(sens$estimate))
+    } else {
+      sprintf("%s: %s (%s%% CI %s to %s)", name, .num(sens$estimate), level,
+              .num(sens$conf.low), .num(sens$conf.high))
+    }
   }
 
-  p +
-    ggplot2::labs(x = NULL, y = cells$y_label, colour = NULL, title = "Pretest sensitization",
-                  subtitle = .ngroup_omnibus_text(fit), caption = caption) +
-    ggplot2::theme_minimal(base_size = 12) +
-    ggplot2::theme(legend.position = "bottom")
+  condition <- as.character(adjusted$treatment)
+  cell <- paste0(adjusted$condition, ", ", if (several) condition else tolower(condition))
+  no_interval <- .hc3_no_interval(fit, adjusted)
+  small <- is.finite(adjusted$df) & adjusted$df < 4
+  mean_name <- .uncapitalized(sub(" \\(.*$", "", sub("posttest ", "", cells$y_label)))
+  flagged <- c("Pretest x Treatment", .solomon_pretest_order)
+  flagged <- flagged[.link_scale_flags(fit, flagged)]
+
+  caption <- c(
+    # The center of the pretested groups' means, and the other center when
+    # the two differ (issue #135).
+    paste0(.minus_numbers(.sensitization_adjustment(fit, cells$pretest_mean)), "."),
+    sprintf("%s%% confidence intervals of each %s; %s.", level, mean_name,
+            .cell_reference_label(adjusted$df)),
+    # The inference, with its sources, goes on its own line, as in
+    # plot_solomon_effects().
+    sprintf("Inference: %s.", cells$inference),
+    if (any(small)) {
+      sprintf(paste("Below 4 df, where Tipton (2015) advises not to trust the test that an interval",
+                    "inverts: %s."), paste(cell[small], collapse = "; "))
+    },
+    # The cells whose HC3 standard error is undefined (issue #173).
+    if (any(no_interval)) {
+      sub("^\n", "", .hc3_no_interval_caption(fit$hc3_leverage, cell[no_interval], "; "))
+    },
+    if (several) {
+      sprintf(paste("Sensitization to a treatment: a gap between the lines unlike the gap at %s;",
+                    "plot_solomon_estimation() draws its interval."), levels(adjusted$treatment)[1])
+    } else {
+      "Sensitization: lines that are not parallel; plot_solomon_estimation() draws its interval."
+    },
+    if (unadjusted) {
+      paste("Pretest x Treatment: unadjusted for the pretest (sensitization_contrast =",
+            "\"unadjusted\"); the means are not adjusted for the pretest.")
+    },
+    if (length(flagged)) .link_scale_text(fit, flagged),
+    if (!is.null(bounds)) {
+      tost <- equivalence_solomon(fit, bounds = bounds, alpha = alpha)
+      sprintf("Equivalence test with bounds %s to %s (%s): %s.",
+              .minus(format(tost$bounds[["lower"]])), .minus(format(tost$bounds[["upper"]])),
+              .scale_label(tost$scale), tost$outcome)
+    }
+  )
+  digits <- .text_digits(c(adjusted$estimate, adjusted$conf.low, adjusted$conf.high), 2L)
+  each <- ifelse(
+    is.finite(adjusted$conf.low),
+    sprintf("%s: %s, %s%% CI %s to %s", cell, .num(adjusted$estimate, digits), level,
+            .num(adjusted$conf.low, digits), .num(adjusted$conf.high, digits)),
+    sprintf("%s: %s, no interval", cell, .num(adjusted$estimate, digits))
+  )
+  list(
+    subtitle = .wrap_figure_text(subtitle, 12),
+    caption = .wrap_figure_text(caption, .figure_caption_size),
+    alt = sprintf("Line plot of the %ss, one line with a pretest and one without. %s. %s.",
+                  sub("odds$", "odds value", mean_name), paste(each, collapse = "; "), subtitle)
+  )
+}
+
+# The reference distribution of the means' intervals: their df, or the range
+# of them when they differ from mean to mean.
+.cell_reference_label <- function(df) {
+  if (!.df_by_row(df)) return(.reference_label(df))
+  range <- unique(formatC(range(df[is.finite(df)]), format = "f", digits = 1))
+  if (length(range) == 1L) sprintf("t reference, %s df", range) else
+    sprintf("t reference, df from %s to %s", range[1], range[2])
 }

@@ -118,6 +118,7 @@ test_that("the subtitle reports the fitted sensitization estimate and interval",
     formatC(sens$conf.low, format = "f", digits = 2),
     formatC(sens$conf.high, format = "f", digits = 2)
   )
+  expected <- gsub("-", "\u2212", expected, fixed = TRUE)
   expect_equal(p$labels$subtitle, expected)
   expect_match(p$labels$caption, sprintf("t reference, %s df", fit$effects$df[1]))
 })
@@ -129,7 +130,7 @@ test_that("equivalence bounds report the outcome of equivalence_solomon()", {
   p <- plot_sensitization(fit, bounds = 5)
   tost <- equivalence_solomon(fit, bounds = 5)
 
-  expect_match(p$labels$caption, "Equivalence test with bounds -5 to 5", fixed = TRUE)
+  expect_match(p$labels$caption, "Equivalence test with bounds \u22125 to 5", fixed = TRUE)
   expect_match(p$labels$caption, tost$outcome, fixed = TRUE)
   expect_error(plot_sensitization(fit, bounds = c(2, 4)), "lower < 0 < upper")
 })
@@ -139,17 +140,17 @@ test_that("observed cell means are overlaid for comparison", {
 
   fit <- example_fit()
   p <- plot_sensitization(fit)
-  hollow <- Filter(function(l) identical(l$aes_params$shape, 21), p$layers)
-  expect_length(hollow, 1L)
+  crosses <- cross_layers(p)
+  expect_length(crosses, 1L)
 
   observed <- stats::aggregate(y_post ~ treat + pretested, data = solomon_example, FUN = mean)
-  plotted <- hollow[[1]]$data
+  plotted <- crosses[[1]]$data
   plotted <- plotted[order(plotted$pretested, plotted$treat), ]
   observed <- observed[order(observed$pretested, observed$treat), ]
   expect_equal(plotted$y, observed$y_post)
 
   quiet <- plot_sensitization(fit, show_observed = FALSE)
-  expect_length(Filter(function(l) identical(l$aes_params$shape, 21), quiet$layers), 0L)
+  expect_length(cross_layers(quiet), 0L)
 })
 
 
@@ -163,7 +164,7 @@ test_that("binomial fits are shown on the link scale with a normal reference", {
   )
   p <- plot_sensitization(fit)
 
-  expect_equal(p$labels$y, "Adjusted mean (logit link scale)")
+  expect_equal(p$labels$y, "Adjusted log odds")
   expect_match(p$labels$caption, "normal reference")
   sens <- fit$effects$estimate[fit$effects$contrast == "Pretest x Treatment"]
   expect_equal(adjusted_difference(p), sens, tolerance = 1e-10)
@@ -266,7 +267,7 @@ test_that("each caption line fits a figure of ordinary width", {
   p <- plot_sensitization(ml_fit("satterthwaite"))
   expect_identical(
     strsplit(p$labels$caption, "\n", fixed = TRUE)[[1]][2:3],
-    c("95% intervals; t reference, contrast-specific df.",
+    c("95% confidence intervals of each adjusted mean; t reference, df from 57.0 to 58.0.",
       "Inference: maximum likelihood; Satterthwaite inference (Satterthwaite, 1946; Welch, 1947).")
   )
 })
@@ -276,10 +277,10 @@ test_that("ML fits show observed means and equivalence bounds", {
 
   fit <- ml_fit("wald")
   p <- plot_sensitization(fit, bounds = 5)
-  hollow <- Filter(function(l) identical(l$aes_params$shape, 21), p$layers)
-  expect_length(hollow, 1L)
+  crosses <- cross_layers(p)
+  expect_length(crosses, 1L)
   observed <- stats::aggregate(y_post ~ treat + pretested, data = solomon_example, FUN = mean)
-  plotted <- hollow[[1]]$data
+  plotted <- crosses[[1]]$data
   plotted <- plotted[order(plotted$pretested, plotted$treat), ]
   observed <- observed[order(observed$pretested, observed$treat), ]
   expect_equal(plotted$y, observed$y_post)
@@ -296,4 +297,101 @@ test_that("unsupported and outdated fits are refused with a clear message", {
   old <- ml_fit("wald")
   old$inference_parts <- NULL
   expect_error(plot_sensitization(old), "earlier version of solomonR")
+})
+
+
+# ---- The changes of issue #198 (rows S3 to S7 of the figures record) -----------
+
+legend_labels <- function(p, aesthetic) {
+  ggplot2::ggplot_build(p)$plot$scales$get_scales(aesthetic)$get_labels()
+}
+
+test_that("observed means are crosses under the adjusted means, with a key of their own (S3)", {
+
+  p <- plot_sensitization(example_fit())
+  geom <- vapply(p$layers, function(l) class(l$geom)[1], "")
+  cross <- which(vapply(p$layers, function(l) identical(l$aes_params$shape, 4), NA))
+  expect_length(cross, 1L)
+  expect_lt(cross, max(which(geom == "GeomPoint")))
+  expect_lt(cross, which(geom == "GeomErrorbar"))
+  expect_identical(legend_labels(p, "alpha"), c("Adjusted mean", "Observed mean of those analyzed"))
+  # Without the observed means there is one kind of mean and no such key.
+  expect_null(plot_sensitization(example_fit(), show_observed = FALSE)$scales$get_scales("alpha"))
+})
+
+
+test_that("a link scale with a pretest score is explained without bounds, by contrast (S4)", {
+
+  d <- transform(solomon_example, passed = as.integer(y_post > 55), visits = round(y_post / 10))
+  caption <- function(...) {
+    fit <- suppressWarnings(fit_solomon_glm(..., data = d))
+    gsub("\n", " ", expect_no_warning(plot_sensitization(fit))$labels$caption)
+  }
+  logit <- caption(passed, treat, pretested, y_pre, family = binomial())
+  expect_match(logit, "Pretest x Treatment compares a treatment effect conditional on the pretest",
+               fixed = TRUE)
+  expect_match(logit, "each adjusted log odds", fixed = TRUE)
+  # On the log link only the pretest effects do not compare like with like.
+  log_link <- caption(visits, treat, pretested, y_pre, family = poisson())
+  expect_match(log_link, "a pretest effect compares a fitted mean at the mean pretest", fixed = TRUE)
+  expect_no_match(log_link, "Pretest x Treatment compares", fixed = TRUE)
+  expect_no_match(caption(passed, treat, pretested, family = binomial()), "compares", fixed = TRUE)
+  expect_no_match(caption(y_post, treat, pretested, y_pre), "compares", fixed = TRUE)
+})
+
+
+test_that("the figure points to the interval of the interaction (S5)", {
+
+  expect_match(plot_sensitization(example_fit())$labels$caption,
+               "plot_solomon_estimation() draws its interval", fixed = TRUE)
+})
+
+
+test_that("each line has a color, a shape, and a line type of its own (S6)", {
+
+  p <- plot_sensitization(example_fit())
+  for (aesthetic in c("colour", "shape", "linetype")) {
+    values <- p$scales$get_scales(aesthetic)$palette(2L)
+    expect_identical(names(values), c("Pretested", "Unpretested"), info = aesthetic)
+    expect_equal(anyDuplicated(unname(values)), 0L, info = aesthetic)
+  }
+  # Not the colors of a control and a treatment in the other figures.
+  expect_false(any(p$scales$get_scales("colour")$palette(2L) %in%
+                     .solomon_palette(c("Control", "Treatment"))))
+})
+
+
+test_that("CR2 means with fewer than 4 df are named (S7)", {
+
+  few <- function(per_group) {
+    d <- solomon_example
+    d$group <- paste(d$treat, d$pretested,
+                     stats::ave(d$treat, d$treat, d$pretested, FUN = seq_along) %% per_group)
+    plot_sensitization(fit_solomon_glm(y_post, treat, pretested, y_pre, robust = "CR2",
+                                       cluster = group, data = d))
+  }
+  p <- few(4)
+  expect_true(all(p$data$df < 4))
+  expect_match(gsub("\n", " ", p$labels$caption), paste(
+    "Below 4 df, where Tipton (2015) advises not to trust the test that an interval inverts:",
+    "Pretested, control; Pretested, treatment;"), fixed = TRUE)
+  enough <- few(8)
+  expect_true(all(enough$data$df > 4))
+  expect_no_match(enough$labels$caption, "Tipton", fixed = TRUE)
+})
+
+
+test_that("alpha is checked without bounds (S7)", {
+  expect_error(plot_sensitization(example_fit(), alpha = 2), "alpha")
+  expect_error(plot_sensitization(example_fit(), alpha = NA_real_), "alpha")
+})
+
+
+test_that("the alternative text gives each mean and the interaction", {
+
+  fit <- example_fit()
+  p <- plot_sensitization(fit)
+  alt <- ggplot2::get_alt_text(p)
+  expect_match(alt, p$labels$subtitle, fixed = TRUE)
+  for (i in 1:4) expect_match(alt, sprintf(": %.2f, 95%% CI", p$data$estimate[i]), fixed = TRUE)
 })

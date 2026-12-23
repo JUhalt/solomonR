@@ -128,7 +128,7 @@ test_that("plot_sensitization() names the link scale of a Gaussian log-link fit 
   # The observed means, on the outcome's scale, are not drawn beside means
   # on the log scale.
   expect_length(p$layers, 3L)
-  expect_no_match(p$labels$caption, "Hollow points")
+  expect_length(cross_layers(p), 0L)
 
   # An identity link keeps the outcome's scale, whatever the family.
   identity <- fit_solomon_glm(y_post, treat, pretested, y_pre, data = solomon_example)
@@ -154,7 +154,7 @@ test_that("plot_sensitization()'s observed means leave out those the fit dropped
     fit_solomon_glm(y_post, treat, pretested, y_pre, missing_pretest = "drop", data = d)
   )
   p <- plot_sensitization(fit)
-  observed <- p$layers[[4]]$data
+  observed <- cross_layers(p)[[1]]$data
   analyzed <- !is.na(d$y_post) & (d$pretested == 0 | !is.na(d$y_pre))
   for (i in seq_len(nrow(observed))) {
     rows <- analyzed & d$treat == observed$treat[i] & d$pretested == observed$pretested[i]
@@ -173,7 +173,7 @@ test_that("plot_sensitization()'s observed means with several treatments are of 
     fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
                     control = "Control", missing_pretest = "drop", data = d)
   )
-  observed <- plot_sensitization(fit)$layers[[4]]$data
+  observed <- cross_layers(plot_sensitization(fit))[[1]]$data
   analyzed <- !is.na(d$post_behavior) & (d$pretested == 0 | !is.na(d$pre_behavior))
   for (i in seq_len(nrow(observed))) {
     rows <- analyzed & d$condition == observed$treat[i] & d$pretested == observed$pretested[i]

@@ -613,9 +613,9 @@ test_that("plot_sensitization() names the means and the test without an interval
   d <- lev_data()
   fit <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
   p <- plot_sensitization(fit)
-  expect_identical(p$labels$subtitle,
-                   "Pretest x Treatment: -1.50 (no interval, as its HC3 standard error is undefined)")
-  expect_match(p$labels$caption, paste0(
+  expect_identical(gsub("\n", " ", p$labels$subtitle),
+                   "Pretest x Treatment: \u22121.50 (no interval, as its HC3 standard error is undefined)")
+  expect_match(gsub("\n", " ", p$labels$caption), paste0(
     "No interval, as the HC3 standard error is undefined (leverage 1 for participant 3): ",
     "Pretested, control; Pretested, treatment."
   ), fixed = TRUE)
@@ -628,7 +628,8 @@ test_that("plot_sensitization() names the means and the test without an interval
   p6 <- plot_sensitization(fit6)
   expect_identical(p6$labels$subtitle,
                    "Pretest x Condition: no result, as a standard error it needs is undefined")
-  expect_match(p6$labels$caption, "(leverage 1 for participant 3): Pretested, Control; ",
+  expect_match(gsub("\n", " ", p6$labels$caption),
+               "(leverage 1 for participant 3): Pretested, Control; ",
                fixed = TRUE)
 
   # With model-based standard errors, the subtitle gives the interval.

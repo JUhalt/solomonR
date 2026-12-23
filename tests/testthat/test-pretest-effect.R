@@ -417,13 +417,13 @@ test_that("the scale is named in the print, the report, and the figures", {
   expect_warning(p_l <- plot_solomon_effects(logit, bounds = 0.5),
                  class = "solomonR_link_scale_warning")
   expect_identical(p_l$labels$x, "Estimate (log odds ratio scale)")
-  expect_match(p_l$labels$caption, "(-0.5 to 0.5) on the log odds ratio scale", fixed = TRUE)
+  expect_match(p_l$labels$caption, "(\u22120.5 to 0.5) on the log odds ratio scale", fixed = TRUE)
   p_p <- plot_solomon_effects(poisson, bounds = 0.3)
   expect_identical(p_p$labels$x, "Estimate (log rate ratio scale)")
   expect_match(plot_solomon_effects(gaussian, bounds = 5)$labels$caption,
-               "(-5 to 5) in outcome units", fixed = TRUE)
+               "(\u22125 to 5) in outcome units", fixed = TRUE)
   s_l <- suppressWarnings(plot_sensitization(logit, bounds = 0.5))
-  expect_match(s_l$labels$caption, "bounds -0.5 to 0.5 (log odds ratio scale)", fixed = TRUE)
+  expect_match(s_l$labels$caption, "bounds \u22120.5 to 0.5 (log odds ratio scale)", fixed = TRUE)
 
   # The model report names the scale and cautions about the pretest effects.
   r_l <- report_solomon(logit)
