@@ -161,18 +161,60 @@ test_that("nothing is said when no participant is lost to the exposure", {
   expect_null(r$value$missing_pretest_exposure_covariate)
 })
 
-test_that("a participant whose condition or pretesting is missing is in no group and no count", {
-  # As the help says. The model leaves them out with or without an exposure.
+test_that("a participant whose condition or pretesting is missing is in no group and none of these counts", {
+  # As the help says. The model leaves them out with an exposure or without,
+  # and no warning says so. 5 is pretested and 65 is not.
   for (what in c("treat", "pretested")) {
-    for (exposure in c(TRUE, FALSE)) {
-      d <- me_data()
-      d[[what]] <- me_na(d[[what]], 5)
-      if (!exposure) d$days <- me_na(d$days, 5)
-      r <- me_capture(me_fit(d))
-      expect_identical(stats::nobs(r$value$model), 119L)
-      expect_identical(r$classes, character(0))
-      expect_identical(r$value$n_missing_exposure, me_counts(rep(0, 4)))
+    for (row in c(5, 65)) {
+      for (exposure in c(TRUE, FALSE)) {
+        d <- me_data()
+        d[[what]] <- me_na(d[[what]], row)
+        if (!exposure) d$days <- me_na(d$days, row)
+        r <- me_capture(me_fit(d))
+        expect_identical(stats::nobs(r$value$model), 119L)
+        expect_identical(r$classes, character(0))
+        expect_identical(r$value$n_missing_exposure, me_counts(rep(0, 4)))
+        expect_identical(r$value$missing_pretest_exposure_rows, integer(0))
+        # Only the pretested participant without a condition is counted
+        # elsewhere: their pretest is among the observed ones.
+        counted <- what == "treat" && row == 5
+        expect_identical(r$value$pretest_n[["observed"]], if (counted) 60L else
+          if (row == 5) 59L else 60L)
+        expect_identical(r$value$pretest_n[["analyzed"]], if (row == 5) 59L else 60L)
+        expect_equal(r$value$pretest_mean_observed,
+                     mean(d$y_pre[d$pretested %in% 1L]), tolerance = 1e-12)
+        expect_identical(grepl("(60 participants, 1 not analyzed)", me_print(r$value), fixed = TRUE),
+                         counted)
+        expect_identical(grepl("60 participants, 1 of them not analyzed", me_results(r$value),
+                               fixed = TRUE), counted)
+        expect_identical(grepl("not analyzed", me_print(r$value)), counted)
+      }
+    }
+  }
+})
+
+test_that("a pretested participant without a condition or a pretest is in the pretest's warning only", {
+  for (six in c(FALSE, TRUE)) {
+    d <- if (six) me_six() else me_data()
+    row <- which(d$pretested == 1L)[5]
+    d$y_pre <- me_na(d$y_pre, row)
+    d$days <- me_na(d$days, row)
+    q <- d
+    q$treat[row] <- NA
+    control <- if (six) "Control"
+    for (handling in c("drop", "indicator")) {
+      r <- me_capture(me_fit(q, missing_pretest = handling, control = control))
+      expect_identical(r$classes, me_pre)
+      expect_match(r$messages[[me_pre]], "^1 pretested participant\\(s\\) have missing pretest scores")
+      expect_identical(sum(r$value$n_missing_exposure), 0L)
       expect_identical(r$value$missing_pretest_exposure_rows, integer(0))
+      expect_identical(sum(r$value$n_missing_pretest), 0L)
+      expect_identical(r$value$pretest_n[["observed"]], sum(d$pretested) - 1L)
+      # Without a value for `pretested` too, not even there.
+      q2 <- q
+      q2$pretested[row] <- NA
+      expect_identical(me_capture(me_fit(q2, missing_pretest = handling, control = control))$classes,
+                       character(0))
     }
   }
 })

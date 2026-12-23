@@ -2447,7 +2447,8 @@
 #                whose unpretested arms form a static-group comparison;
 #   left_out     optional character: sentences that follow the numbers
 #                analyzed, on participants left out for a missing
-#                covariate (issue #193); NULL for none.
+#                covariate (issue #193) or a missing exposure (issue
+#                #206); NULL for none.
 # The solomon_steyn handler is .report_steyn() in R/solomon_steyn.R; it is
 # called through a wrapper because that file is collated after this one.
 .report_handlers <- list(

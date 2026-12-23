@@ -1218,9 +1218,7 @@ every group, the pretest effects still move, with either
 not (derivations and simulations; issue #206).
 
 Each participant left out who has a posttest, and whose condition and
-pretesting are recorded, is counted once. (One whose condition or
-pretesting is missing belongs to no group. The model leaves them out too,
-without a warning, and no number counts them.) One who lacks the exposure
+pretesting are recorded, is counted once. One who lacks the exposure
 and a covariate is counted here, not in \code{n_missing_covariate}. A
 pretested participant who lacks the exposure and
 the pretest is counted, under \code{missing_pretest = "drop"}, with the
@@ -1235,6 +1233,15 @@ numbers in the data (the first 10, and how many more);
 \code{missing_pretest_exposure_rows} returns all of those row numbers.
 \code{missing_pretest_exposure_covariate} gives how many of them lack a
 covariate as well, and the warnings, the print, and the report say so.
+
+A participant whose condition or pretesting is missing belongs to no
+group. The model leaves them out too, with no warning that says so, and
+they are in none of the numbers above. When \code{y_pre} is given, a pretested
+participant whose condition is missing is counted elsewhere. One with a
+pretest is among the pretested participants not analyzed, whose number
+the print and the report give with the pretest center, and their pretest
+is in \code{pretest_mean_observed}. One without a pretest is in the number that
+the warning on missing pretests gives.
 }
 
 \section{Covariates}{
