@@ -288,26 +288,47 @@ neither show sensitization nor rule out sensitization as large as 5 points.
 "Inconclusive" is a legitimate and informative result; it tells readers that
 a larger study would be needed to settle the question.
 
-The sensitization itself is easiest to see in the group means.
-`plot_sensitization()` draws model-adjusted means, so the difference between
-the two lines' rises from control to treatment is exactly the Pretest x
-Treatment estimate above. Hollow points show the observed means:
+## See the data and the answers together
 
-```{r sensitization-plot, fig.width = 6, fig.height = 4, fig.alt = "Model-adjusted posttest means of the control and treatment groups, one line for pretested and one for unpretested participants, with 95% intervals and the observed means as hollow points. The pretested line rises from 54.5 to 56.2 and the unpretested line from 51.1 to 54.7. The caption reports the equivalence test of the interaction with bounds of −5 to 5, which is inconclusive; the bounds are not drawn."}
-plot_sensitization(fit, bounds = 5)
+`plot_solomon_estimation()` draws the participants beside every contrast of
+the fit, each with its own interval:
+
+```{r estimation-plot, fig.width = 7, fig.height = 6.8, fig.alt = ggplot2::get_alt_text(estimation_figure)}
+estimation_figure <- plot_solomon_estimation(fit, bounds = 5)
+estimation_figure
 ```
 
-A forest plot shows the four treatment contrasts at once, with the
-equivalence bounds shaded on the sensitization row:
+Panel A has a point for each participant. The pretested participants'
+posttests are moved to the mean pretest, where the model compares the
+groups, so that each bar is both the model's adjusted mean and the mean of
+its points. Panel B has the three questions in three blocks. In the last
+block, Pretest x Treatment is written out as the difference between the two
+treatment effects and between the two pretest effects, with the bounds
+shaded and the 90% interval of the equivalence test as a thick bar.
 
-```{r effects-plot, fig.width = 7, fig.height = 3.8, fig.alt = "Forest plot of the four Solomon contrasts with 95% intervals; the sensitization row adds the shaded equivalence bounds and the 90% interval of the equivalence test as a thick bar."}
-plot_solomon_effects(fit, bounds = 5)
+*What to read from it:* whether the interval of a row excludes zero, how wide
+it is, and whether the thick bar lies within the bounds. *What not to read
+from it:* sensitization from the two treatment effects. That one of them
+excludes zero and the other does not is no evidence that they differ
+(Gelman & Stern, 2006); the sensitization row tests that. The bars of panel A
+have no intervals because no test of the fit is about one group's mean.
+
+The figure is laid out for a width of 7 inches, and `attr(estimation_figure,
+"height_in")` gives the height it needs, for `ggplot2::ggsave()` or
+`fig.height`.
+
+`plot_sensitization()` draws the same adjusted means as lines, which show
+the pattern of the interaction at a glance: with sensitization, the lines are
+not parallel. It cannot show whether that departure is more than chance,
+because the intervals are of the means. Crosses are the observed means:
+
+```{r sensitization-plot, fig.width = 7, fig.height = 4.5, fig.alt = ggplot2::get_alt_text(lines_figure)}
+lines_figure <- plot_sensitization(fit)
+lines_figure
 ```
 
-The thin bars are the fit's 95% intervals. On the sensitization row, the
-thick bar is the 90% interval that the equivalence test uses (Lakens,
-2017). It extends beyond the shaded band, so these data cannot rule out
-sensitization as large as 5 points.
+`plot_solomon_effects()` draws panel B's treatment contrasts alone, for a
+report with less room.
 
 ## Step 5: Check how the conclusions depend on the analysis
 
@@ -458,6 +479,10 @@ them, on the [References](https://juhalt.github.io/solomonR/articles/references.
 Campbell, D. T., & Stanley, J. C. (1966). *Experimental and
 quasi-experimental designs for research*. Rand McNally. (Original work
 published 1963)
+
+Gelman, A., & Stern, H. (2006). The difference between "significant" and
+"not significant" is not itself statistically significant. *The American
+Statistician, 60*(4), 328–331. https://doi.org/10.1198/000313006X152649
 
 Hayes, A. F., & Cai, L. (2007). Using heteroskedasticity-consistent standard
 error estimators in OLS regression: An introduction and software

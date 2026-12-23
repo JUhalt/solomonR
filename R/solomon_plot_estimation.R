@@ -94,7 +94,10 @@ utils::globalVariables(c("yy", "x0", "xend", "yend", "kept"))
 #' [ggplot2::ggsave()], or round it up for `fig.height` in a document. At the
 #' default height of most documents the rows run into each other. With
 #' several treatments, `pretest_effects = FALSE` makes the figure lower. Before
-#' ggplot2 4.0.0 the two panels have the same height, so allow more.
+#' ggplot2 4.0.0 the two panels have the same height, so allow more. The
+#' figures of this page on the package's website would have one height for
+#' all, so they are not drawn there; `vignette("getting-started", package =
+#' "solomonR")` shows the figure at its size.
 #'
 #' @section Relation to other figures:
 #' Estimation plots that show the data beside a difference between
@@ -142,7 +145,8 @@ utils::globalVariables(c("yy", "x0", "xend", "yend", "kept"))
 #' https://doi.org/10.32614/RJ-2017-046
 #'
 #' Calin-Jageman, R. (2026). *esci: Estimation statistics with confidence
-#' intervals* \[R package\]. https://CRAN.R-project.org/package=esci
+#' intervals* (Version 1.0.10) \[R package\].
+#' https://doi.org/10.32614/CRAN.package.esci
 #'
 #' Daniel, R., Zhang, J., & Farewell, D. (2021). Making apples from oranges:
 #' Comparing noncollapsible effect estimators and their standard errors after
@@ -163,9 +167,18 @@ utils::globalVariables(c("yy", "x0", "xend", "yend", "kept"))
 #' SIGCHI Conference on Human Factors in Computing Systems* (pp. 203–212).
 #' Association for Computing Machinery. https://doi.org/10.1145/1753326.1753357
 #'
+#' Ho, J. W., Lian, K. S., Castillo, A. R., Wang, Z., Liao, J. Y., Low, F., &
+#' Tumkaya, T. (2025). *dabestr: Data analysis using bootstrap-coupled
+#' estimation* (Version 2025.3.15) \[R package\].
+#' https://doi.org/10.32614/CRAN.package.dabestr
+#'
 #' Lakens, D. (2017). Equivalence tests: A practical primer for t tests,
 #' correlations, and meta-analyses. *Social Psychological and Personality
 #' Science, 8*(4), 355–362. https://doi.org/10.1177/1948550617697177
+#'
+#' Lüdecke, D. (2018). ggeffects: Tidy data frames of marginal effects from
+#' regression models. *Journal of Open Source Software, 3*(26), Article 772.
+#' https://doi.org/10.21105/joss.00772
 #'
 #' Nieuwenhuis, S., Forstmann, B. U., & Wagenmakers, E.-J. (2011). Erroneous
 #' analyses of interactions in neuroscience: A problem of significance.
@@ -185,7 +198,7 @@ utils::globalVariables(c("yy", "x0", "xend", "yend", "kept"))
 #'   [plot_sensitization()] for the adjusted means as lines, and
 #'   [plot_solomon_means()] for the observed scores.
 #'
-#' @examples
+#' @examplesIf !identical(Sys.getenv("IN_PKGDOWN"), "true")
 #' fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, data = solomon_demo)
 #' p <- plot_solomon_estimation(fit)
 #' p

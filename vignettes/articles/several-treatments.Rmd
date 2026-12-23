@@ -154,19 +154,48 @@ check_solomon_missing(post_behavior, condition, pretested, pre_behavior,
 
 ## Plots
 
-`plot_sensitization()` shows the model's posttest means by pretest
-condition, one line per condition. Lines that are not parallel to the
-control's indicate sensitization.
+`plot_solomon_estimation()` draws the participants analyzed beside every
+contrast of every comparison, with the unadjusted p-value of each interval and
+the Holm-adjusted p-value in parentheses where it differs:
 
-```{r plot-sens, fig.width = 7, fig.height = 4.5, fig.alt = "Model-based posttest means with and without a pretest for relapse prevention, goal setting, and control."}
-plot_sensitization(fit)
+```{r plot-estimation, fig.width = 7, fig.height = 8.7, fig.alt = ggplot2::get_alt_text(estimation_figure)}
+estimation_figure <- plot_solomon_estimation(fit)
+estimation_figure
 ```
 
-`plot_solomon_effects()` shows the four contrasts of every comparison with
-their confidence intervals:
+Read each interval with the unadjusted p-value, which is its own test. No
+interval matches the adjusted p-value, so an interval that excludes zero can
+stand beside an adjusted p-value above .05. The figure has 12 rows, and the
+number at the right of panel A shows how many of each group are missing
+from them.
 
-```{r plot-effects, fig.width = 7, fig.height = 5, fig.alt = "Estimates and confidence intervals of the four Solomon contrasts for each treatment against the control."}
-plot_solomon_effects(fit)
+For the fit of all pairwise comparisons, the rows of a treatment against the
+control keep that treatment's color, and the comparison of the two treatments
+is black. Without the pretest effects the figure is lower:
+
+```{r plot-pairwise, fig.width = 7, fig.height = 9, fig.alt = ggplot2::get_alt_text(pairwise_figure)}
+pairwise_figure <- plot_solomon_estimation(pairwise, pretest_effects = FALSE)
+pairwise_figure
+```
+
+`plot_sensitization()` shows the model's posttest means as two lines, with a
+pretest and without one, across the conditions. Sensitization to a treatment
+is a gap between the lines there that differs from the gap at the control.
+The lines between two treatments mean nothing in themselves; the conditions
+have no order.
+
+```{r plot-sens, fig.width = 7, fig.height = 4.5, fig.alt = ggplot2::get_alt_text(lines_figure)}
+lines_figure <- plot_sensitization(fit)
+lines_figure
+```
+
+`plot_solomon_effects()` shows the four contrasts of every comparison, by
+contrast rather than by question, so that the treatments are compared within
+each panel:
+
+```{r plot-effects, fig.width = 7, fig.height = 5, fig.alt = ggplot2::get_alt_text(effects_figure)}
+effects_figure <- plot_solomon_effects(fit)
+effects_figure
 ```
 
 ## Planned comparisons: a factorial design

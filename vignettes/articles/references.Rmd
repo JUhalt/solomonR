@@ -608,6 +608,10 @@ Bennett, S., Parpia, T., Hayes, R., & Cousens, S. (2002). Methods for the
 analysis of incidence rates in cluster randomized trials. *International
 Journal of Epidemiology, 31*(4), 839–846. https://doi.org/10.1093/ije/31.4.839
 
+Breheny, P., & Burchett, W. (2017). Visualization of regression models
+using visreg. *The R Journal, 9*(2), 56–71.
+https://doi.org/10.32614/RJ-2017-046
+
 Brown, M. B., & Forsythe, A. B. (1974). Robust tests for the equality of
 variances. *Journal of the American Statistical Association, 69*(346),
 364–367. https://doi.org/10.1080/01621459.1974.10482955
@@ -616,6 +620,10 @@ Byrne, B. M., Shavelson, R. J., & Muthén, B. (1989). Testing for the
 equivalence of factor covariance and mean structures: The issue of partial
 measurement invariance. *Psychological Bulletin, 105*(3), 456–466.
 https://doi.org/10.1037/0033-2909.105.3.456
+
+Calin-Jageman, R. (2026). *esci: Estimation statistics with confidence
+intervals* (Version 1.0.10) [R package].
+https://doi.org/10.32614/CRAN.package.esci
 
 Cameron, A. C., & Trivedi, P. K. (2013). *Regression analysis of count data*
 (2nd ed.). Cambridge University Press.
@@ -702,6 +710,11 @@ https://www.ema.europa.eu/en/documents/scientific-guideline/guideline-adjustment
 
 Fitzmaurice, G. M., Laird, N. M., & Ware, J. H. (2011). *Applied longitudinal
 analysis* (2nd ed.). Wiley. https://doi.org/10.1002/9781119513469
+
+Fox, J., & Weisberg, S. (2018). Visualizing fit and lack of fit in complex
+regression models with predictor effect plots and partial residuals.
+*Journal of Statistical Software, 87*(9), 1–27.
+https://doi.org/10.18637/jss.v087.i09
 
 Gail, M. H., Mark, S. D., Carroll, R. J., Green, S. B., & Pee, D. (1996). On
 design considerations and randomization-based inference for community
@@ -799,6 +812,11 @@ Hedges, L. V. (1981). Distribution theory for Glass's estimator of effect
 size and related estimators. *Journal of Educational Statistics, 6*(2),
 107–128. https://doi.org/10.3102/10769986006002107
 
+Heer, J., & Bostock, M. (2010). Crowdsourcing graphical perception: Using
+Mechanical Turk to assess visualization design. In *Proceedings of the
+SIGCHI Conference on Human Factors in Computing Systems* (pp. 203–212).
+Association for Computing Machinery. https://doi.org/10.1145/1753326.1753357
+
 Henry, L., & Wickham, H. (2026). *lifecycle: Manage the life cycle of
 your package functions* (Version 1.0.5) [R package].
 https://doi.org/10.32614/CRAN.package.lifecycle
@@ -806,6 +824,11 @@ https://doi.org/10.32614/CRAN.package.lifecycle
 Higham, N. J. (2002). *Accuracy and stability of numerical algorithms* (2nd
 ed.). Society for Industrial and Applied Mathematics.
 https://doi.org/10.1137/1.9780898718027
+
+Ho, J. W., Lian, K. S., Castillo, A. R., Wang, Z., Liao, J. Y., Low, F., &
+Tumkaya, T. (2025). *dabestr: Data analysis using bootstrap-coupled
+estimation* (Version 2025.3.15) [R package].
+https://doi.org/10.32614/CRAN.package.dabestr
 
 Holm, S. (1979). A simple sequentially rejective multiple test procedure.
 *Scandinavian Journal of Statistics, 6*(2), 65–70.
@@ -950,6 +973,10 @@ Long, J. S., & Ervin, L. H. (2000). Using heteroscedasticity consistent
 standard errors in the linear regression model. *The American Statistician,
 54*(3), 217–224. https://doi.org/10.1080/00031305.2000.10474549
 
+Lüdecke, D. (2018). ggeffects: Tidy data frames of marginal effects from
+regression models. *Journal of Open Source Software, 3*(26), Article 772.
+https://doi.org/10.21105/joss.00772
+
 Lundberg, I., Johnson, R., & Stewart, B. M. (2021). What is your estimand?
 Defining the target quantity connects statistical evidence to theory.
 *American Sociological Review, 86*(3), 532–565.
@@ -1077,6 +1104,10 @@ https://doi.org/10.17226/12955
 > line of `fit_solomon_glm()`
 > ([#135](https://github.com/JUhalt/solomonR/issues/135)).
 
+Nieuwenhuis, S., Forstmann, B. U., & Wagenmakers, E.-J. (2011). Erroneous
+analyses of interactions in neuroscience: A problem of significance.
+*Nature Neuroscience, 14*(9), 1105–1107. https://doi.org/10.1038/nn.2886
+
 Nosek, B. A., Ebersole, C. R., DeHaven, A. C., & Mellor, D. T. (2018). The
 preregistration revolution. *Proceedings of the National Academy of Sciences,
 115*(11), 2600–2606. https://doi.org/10.1073/pnas.1708274114
@@ -1086,8 +1117,8 @@ figures and presentations that are friendly to colorblind people*. J*Fly.
 https://jfly.uni-koeln.de/color/
 
 > A set of colors chosen to be told apart by readers with color vision
-> deficiencies. *In solomonR:* the colors of the conditions in the figures
-> of the data ([#198](https://github.com/JUhalt/solomonR/issues/198)).
+> deficiencies. *In solomonR:* the colors of the conditions and of the curves
+> in the figures ([#198](https://github.com/JUhalt/solomonR/issues/198)).
 
 Payton, M. E., Greenstone, M. H., & Schenker, N. (2003). Overlapping
 confidence intervals or standard error intervals: What do they mean in terms
@@ -1098,6 +1129,10 @@ https://doi.org/10.1093/jis/3.1.34
 > conservative test than one at the .05 level. *In solomonR:* the subtitle
 > of `plot_solomon_means()`, which says that its intervals test no contrast
 > ([#198](https://github.com/JUhalt/solomonR/issues/198)).
+
+Peebles, D., & Ali, N. (2015). Expert interpretation of bar and line graphs:
+The role of graphicacy in reducing the effect of graph format. *Frontiers
+in Psychology, 6*, Article 1673. https://doi.org/10.3389/fpsyg.2015.01673
 
 Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be
 zero: Calculating exact p-values when permutations are randomly drawn.
@@ -1295,6 +1330,11 @@ https://doi.org/10.1037/1082-989X.9.2.164
 Stouffer, S. A., Suchman, E. A., DeVinney, L. C., Star, S. A., & Williams,
 R. M., Jr. (1949). *The American soldier: Adjustment during army life* (Vol.
 1). Princeton University Press.
+
+Strassburger, K., & Bretz, F. (2008). Compatible simultaneous lower
+confidence bounds for the Holm procedure and other Bonferroni-based closed
+tests. *Statistics in Medicine, 27*(24), 4914–4927.
+https://doi.org/10.1002/sim.3338
 
 Tierney, N., & Cook, D. (2023). Expanding tidy data principles to
 facilitate missing data exploration, visualization and assessment of
