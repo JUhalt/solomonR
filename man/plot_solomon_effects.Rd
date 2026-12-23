@@ -4,7 +4,7 @@
 \alias{plot_solomon_effects}
 \title{Forest plot of the Solomon contrasts}
 \usage{
-plot_solomon_effects(fit, bounds = NULL, alpha = 0.05)
+plot_solomon_effects(fit, bounds = NULL, alpha = 0.05, pretest_effects = FALSE)
 }
 \arguments{
 \item{fit}{A fit from \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, \code{\link[=fit_solomon_ml]{fit_solomon_ml()}},
@@ -19,9 +19,15 @@ contrast, drawn as a shaded band on that row with the TOST interval
 \item{alpha}{Significance level of each one-sided test when \code{bounds} is
 supplied, as in \code{\link[=equivalence_solomon]{equivalence_solomon()}}. The thick interval has
 confidence level 1 - 2 \code{alpha}. Default is 0.05.}
+
+\item{pretest_effects}{Logical; if \code{TRUE}, also draw the pretest effects of
+the fit (see \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}): among treated participants, among
+controls, and their average. Default is \code{FALSE}. (The default in
+\code{\link[=plot_solomon_estimation]{plot_solomon_estimation()}} is \code{TRUE}.)}
 }
 \value{
-A ggplot object.
+A ggplot object, with alternative text made from the numbers
+(\code{\link[ggplot2:get_alt_text]{ggplot2::get_alt_text()}}).
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#stable}{\figure{lifecycle-stable.svg}{options: alt='[Stable]'}}}{\strong{[Stable]}}
@@ -29,7 +35,8 @@ Plots the four Solomon contrasts from a fitted model: the average
 treatment effect across pretest conditions, the Pretest x Treatment
 sensitization contrast, and the treatment effects among pretested and
 unpretested participants, each with its confidence interval and a
-reference line at zero.
+reference line at zero. \code{\link[=plot_solomon_estimation]{plot_solomon_estimation()}} draws the same
+contrasts beside the participants, with their numbers.
 }
 \details{
 Estimates and intervals are taken unchanged from the fitted object, so the
@@ -38,12 +45,23 @@ confidence level, the reference distribution, and the inference the model
 used. For \code{\link[=fit_solomon_ml]{fit_solomon_ml()}}, that is its default Satterthwaite inference
 (Satterthwaite, 1946; Welch, 1947) or van Engelenburg's (1999)
 large-sample Wald inference. Contrasts a model does not estimate are
-omitted and named in the caption rather than drawn as zero.
+omitted and named in the caption rather than drawn as zero. When the
+degrees of freedom differ from contrast to contrast, as with
+cluster-robust (CR2) standard errors, each row gives its own.
+
+The label of Pretest x Treatment writes it out as the treatment effect
+with a pretest minus the one without. Its interval, not the gap between
+the two effects, shows whether they differ: without any sensitization, one
+of the two is often significant and the other not, so that comparing
+their significance misleads (Gelman & Stern, 2006). On the scale of a link,
+a dagger marks the contrasts that do not compare like with like when the
+fit has a pretest score, for which \code{\link[=equivalence_solomon]{equivalence_solomon()}} warns (Daniel et
+al., 2021).
 
 For a fit with \code{sensitization_contrast = "unadjusted"} (issue #143), the
 Pretest x Treatment row comes from the model without the pretest, so it
 is not the difference between the two treatment effects drawn, and the
-caption says so.
+caption says so. Its label then writes no difference.
 }
 \section{Designs with several treatments}{
 
@@ -57,8 +75,9 @@ With \code{bounds}, the band and the equivalence interval are drawn on every
 Pretest x Treatment row, and the caption gives each comparison's TOST
 outcome, not adjusted for the other comparisons.
 
-The pretest effects of the fit (see \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}) are not drawn;
-the figure shows the four treatment contrasts.
+With \code{pretest_effects = TRUE}, the pretest effects have a panel each, with
+one row for each condition. The figure then has seven panels and needs a
+height of about 8 inches for two treatments and more for more.
 }
 
 \section{Equivalence bounds}{
@@ -68,7 +87,7 @@ With \code{bounds}, the Pretest x Treatment row shows the two one-sided tests
 \code{alpha} interval, the 90\% interval when \code{alpha = 0.05}, lies inside the
 bounds (Schuirmann, 1987; Lakens, 2017), so that interval is drawn as a
 thick bar inside the thin \code{conf_level} interval of the fit, over a shaded
-band at the bounds. The thin interval is the one the fit reports for the
+band whose edges, at the bounds, are dashed lines. The thin interval is the one the fit reports for the
 test against zero; a 95\% interval can cross a bound when the 90\% interval
 does not, and the contrast is still statistically equivalent. The caption
 states both confidence levels, the scale of the bounds, and the TOST
@@ -95,6 +114,15 @@ plot_solomon_effects(fit6)
 
 }
 \references{
+Daniel, R., Zhang, J., & Farewell, D. (2021). Making apples from oranges:
+Comparing noncollapsible effect estimators and their standard errors after
+adjustment for different covariate sets. \emph{Biometrical Journal, 63}(3),
+528–557. https://doi.org/10.1002/bimj.201900297
+
+Gelman, A., & Stern, H. (2006). The difference between "significant" and
+"not significant" is not itself statistically significant. \emph{The American
+Statistician, 60}(4), 328–331. https://doi.org/10.1198/000313006X152649
+
 Holm, S. (1979). A simple sequentially rejective multiple test procedure.
 \emph{Scandinavian Journal of Statistics, 6}(2), 65–70.
 https://www.jstor.org/stable/4615733

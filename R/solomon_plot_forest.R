@@ -188,3 +188,35 @@ utils::globalVariables(c("at", "tost.low", "tost.high", "shape", "fill", "xmin",
   if (!.df_by_row(df)) return(rep("", length(df)))
   ifelse(is.finite(df), paste0(", df ", sub("\\.0$", "", formatC(df, format = "f", digits = 1))), "")
 }
+
+# Alternative text of a forest: `lead`, every row under its name `named` with
+# its interval, the outcome of each equivalence test, whose rows are
+# `tested`, and one sentence of pattern (Lundgard & Satyanarayan, 2022):
+# which intervals exclude zero. `word` is what an interval is called.
+.forest_alt <- function(lead, named, rows, level, tost = NULL, tested = NULL, word = "CI",
+                        digits = .text_digits(c(rows$estimate, rows$conf.low, rows$conf.high), 2L)) {
+  num <- function(x) .num(x, digits)
+  none <- !(is.finite(rows$conf.low) & is.finite(rows$conf.high))
+  each <- ifelse(none, sprintf("%s: %s, no interval", named, num(rows$estimate)),
+                 sprintf("%s: %s, %s%% %s %s to %s", named, num(rows$estimate), level, word,
+                         num(rows$conf.low), num(rows$conf.high)))
+  excludes <- named[!none & (rows$conf.low > 0 | rows$conf.high < 0)]
+  paste(c(
+    lead,
+    paste0(paste(each, collapse = "; "), "."),
+    if (!is.null(tost)) {
+      sprintf("Equivalence test of %s.",
+              paste(sprintf("%s: %s", named[tested], tost$outcome), collapse = "; "))
+    },
+    if (length(excludes)) {
+      sprintf("Intervals that exclude zero: %s.", paste(excludes, collapse = ", "))
+    } else {
+      "No interval excludes zero."
+    }
+  ), collapse = " ")
+}
+
+# The height of a row for a label of `lines` lines, where a row of one line
+# has the height 1. In plot_solomon_estimation() that is 0.245 inches, of
+# which a line takes 0.6 (9.3 points, 0.95 * 1.2 apart).
+.forest_row_height <- function(lines) pmax(1, 0.6 * lines + 0.3)

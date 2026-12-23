@@ -862,7 +862,8 @@ utils::globalVariables("bar")
       if (scale == "outcome units") (if (a$kind == "binary") "proportion" else "posttest") else scale
     ),
     caption = caption,
-    alt = .estimation_alt(a, b, named, tost, level, bootstrap, no_interval, num)
+    alt = .forest_alt(.estimation_alt_lead(a$kind), named, rows, level, tost, tost$row,
+                      if (bootstrap) "interval" else "CI", b$digits)
   )
 }
 
@@ -887,7 +888,7 @@ utils::globalVariables("bar")
 # Where the model compares the pretested participants: the center in the
 # words of plot_sensitization() (.sensitization_adjustment()), which give
 # the other center when the two differ.
-.center_phrase <- function(fit) {
+.estimation_center <- function(fit) {
   if (inherits(fit, "solomon_ml")) return(sprintf("the mean pretest (%s)", .num(fit$pretest_mean)))
   text <- .sensitization_adjustment(fit, fit$pretest_mean)
   text <- gsub("\n", " ", sub("\\.\nPretested participants kept.*$", "", text))
@@ -957,7 +958,7 @@ utils::globalVariables("bar")
 # What panel A draws for a linear model: where its points were moved to, or,
 # without points, where its bars are.
 .moved_text <- function(fit, individuals, pretest, covariates) {
-  center <- if (pretest) .center_phrase(fit)
+  center <- if (pretest) .estimation_center(fit)
   if (!individuals) {
     at <- c(if (covariates) "all groups at the covariates' means",
             if (pretest) paste("pretested groups at", center))
@@ -1064,45 +1065,22 @@ utils::globalVariables("bar")
           .adjust_label(fit$adjust), paste(across, collapse = ", "))
 }
 
-# Alternative text: every row with its interval, the outcome of the
-# equivalence test, and one sentence of pattern (Lundgard & Satyanarayan,
-# 2022): which intervals exclude zero.
-.estimation_alt <- function(a, b, named, tost, level, bootstrap, no_interval, num) {
-  rows <- b$rows
-  each <- ifelse(
-    no_interval, sprintf("%s: %s, no interval", named, num(rows$estimate)),
-    sprintf("%s: %s, %s%% %s %s to %s", named, num(rows$estimate), level,
-            if (bootstrap) "interval" else "CI", num(rows$conf.low), num(rows$conf.high))
-  )
-  excludes <- named[!no_interval & (rows$conf.low > 0 | rows$conf.high < 0)]
+# What panel A shows, for the alternative text, which begins with it.
+.estimation_alt_lead <- function(kind) {
   what <- switch(
-    a$kind, summary = "the mean and standard deviation of each group",
+    kind, summary = "the mean and standard deviation of each group",
     binary = "the observed proportion of each group",
     raw = "the observed scores of the participants analyzed",
     "the participants analyzed, around the adjusted mean of each group"
   )
-  paste(c(
-    sprintf(paste0("Solomon estimation plot in two panels: %s, and the estimates with their ",
-                   "intervals."), what),
-    paste0(paste(each, collapse = "; "), "."),
-    if (!is.null(tost)) {
-      sprintf("Equivalence test of %s.",
-              paste(sprintf("%s: %s", named[tost$row], tost$outcome), collapse = "; "))
-    },
-    if (length(excludes)) {
-      sprintf("Intervals that exclude zero: %s.", paste(excludes, collapse = ", "))
-    } else {
-      "No interval excludes zero."
-    }
-  ), collapse = " ")
+  sprintf(paste0("Solomon estimation plot in two panels: %s, and the estimates with their ",
+                 "intervals."), what)
 }
 
 
 # ---- Layout --------------------------------------------------------------------
 
-# The height of a row, in units of .estimation_unit inches, for a label of
-# `lines` lines: a line takes 0.6 of a unit (9.3 points, 0.95 * 1.2 apart).
-.estimation_row_height <- function(lines) pmax(1, 0.6 * lines + 0.3)
+# The inches of a row of height 1.
 .estimation_unit <- 0.245
 
 # The place of every row, from the top down: panel A below -1000, where no
@@ -1111,7 +1089,7 @@ utils::globalVariables("bar")
 .estimation_layout <- function(cells, rows, text) {
   lines <- function(left, right) {
     count <- function(x) lengths(strsplit(paste0(x, " "), "\n", fixed = TRUE))
-    .estimation_row_height(pmax(count(left), count(right)))
+    .forest_row_height(pmax(count(left), count(right)))
   }
   below <- function(top, height) top - cumsum(height) + height / 2
   height_a <- lines(text$left_a, text$right_a)
