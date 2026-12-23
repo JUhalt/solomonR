@@ -396,6 +396,9 @@ test_that("a label does not break between df and its number (E3)", {
 
   expect_identical(.marked_label("RP vs Control", ", df 5.9 \u2020", 34L), "RP vs Control, df 5.9 \u2020")
   expect_identical(.marked_label("RP vs Control", "", 34L), "RP vs Control")
+  # ", df" has room on the first line, and its number has not.
+  expect_identical(.marked_label("Goal setting vs No treatment", ", df 16.3", 34L),
+                   "Goal setting vs No treatment,\ndf 16.3")
   d <- mai2020
   d$group <- paste(d$condition, d$pretested, seq_len(nrow(d)) %% 4)
   d$condition <- c(Control = "Waiting-list control", RP = "Relapse prevention", GS = "Exercise")[d$condition]
