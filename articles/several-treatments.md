@@ -22,12 +22,19 @@ This article shows how to analyze such a design with solomonR:
 
 ``` r
 
-plot_solomon_design(treatments = 2)
+design_plot <- plot_solomon_design(treatments = 2)
+design_plot
 ```
 
-![Schematic of a Solomon six-group design: two treatments and a control,
-each with and without a
-pretest.](several-treatments_files/figure-html/design-1.png)
+![Schematic of a Solomon six-group design. Each row is a group: R is
+random assignment, O an observation, and X1 and X2 the treatments, in
+the order randomized, pretest, treatment, posttest. Group 1: pretested,
+treatment 1: R, O, X1, O. Group 2: pretested, treatment 2: R, O, X2, O.
+Group 3: pretested, control: R, O, none, O. Group 4: unpretested,
+treatment 1: R, none, X1, O. Group 5: unpretested, treatment 2: R, none,
+X2, O. Group 6: unpretested, control: R, none, none, O. Half of the
+groups are pretested; every group has a
+posttest.](several-treatments_files/figure-html/design-1.png)
 
 The example is the study of Mai et al. (2020), bundled as `mai2020`.
 Participants were randomly assigned to relapse prevention (`RP`), goal

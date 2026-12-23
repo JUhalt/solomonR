@@ -193,11 +193,19 @@ group that is empty or too small to estimate its variability:
 
 ``` r
 
-plot_solomon_design(y_post, treat, pretested, data = solomon_example)
+design_plot <- plot_solomon_design(y_post, treat, pretested, data = solomon_example)
+design_plot
 ```
 
-![Diagram of the four Solomon groups, showing each group's size and
-posttest mean.](getting-started_files/figure-html/design-plot-1.png)
+![Schematic of a Solomon four-group design. Each row is a group: R is
+random assignment, O an observation, and X the treatment, in the order
+randomized, pretest, treatment, posttest. Group 1: pretested, treatment:
+R, O, X, O; n = 30; posttest mean 56.23. Group 2: pretested, control: R,
+O, none, O; n = 30; posttest mean 54.50. Group 3: unpretested,
+treatment: R, none, X, O; n = 30; posttest mean 54.73. Group 4:
+unpretested, control: R, none, none, O; n = 30; posttest mean 51.10. The
+groups have 30 participants
+each.](getting-started_files/figure-html/design-plot-1.png)
 
 ## Step 2: See how the design was analyzed historically
 

@@ -51,7 +51,9 @@ that way gives wrong groups if it is later used with dplyr.
 `plot_solomon()` draws the four-group design only. For a design with
 several treatments, use
 [`plot_solomon_means()`](https://juhalt.github.io/solomonR/reference/plot_solomon_means.md)
-with `control`.
+with `control`. Its table holds the same means and n as
+[`plot_solomon_means()`](https://juhalt.github.io/solomonR/reference/plot_solomon_means.md)
+draws.
 
 The pretested groups are drawn on the left and the unpretested groups on
 the right, each labeled by its own codes: `"Pre"` or `"Un"` from

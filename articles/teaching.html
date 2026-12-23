@@ -157,8 +157,9 @@ testing with the treatment;</li>
 combined effect of maturation and history.</li>
 </ul>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_solomon_design.html">plot_solomon_design</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="teaching_files/figure-html/lesson1-design-1.png" class="r-plt" alt="The four groups of the Solomon design: pretest, treatment, and posttest for each." width="700"></p>
+<code class="sourceCode R"><span><span class="va">design_plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_solomon_design.html">plot_solomon_design</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">design_plot</span></span></code></pre></div>
+<p><img src="teaching_files/figure-html/lesson1-design-1.png" class="r-plt" alt="Schematic of a Solomon four-group design. Each row is a group: R is random assignment, O an observation, and X the treatment, in the order randomized, pretest, treatment, posttest. Group 1: pretested, treatment: R, O, X, O. Group 2: pretested, control: R, O, none, O. Group 3: unpretested, treatment: R, none, X, O. Group 4: unpretested, control: R, none, none, O. Half of the groups are pretested; every group has a posttest." width="700"></p>
 <p><strong>Exercise 1.</strong> Using <code>solomon_example</code>,
 compute the four posttest means. Then say which difference of means
 estimates each of these:</p>

@@ -373,8 +373,9 @@ responses (White &amp; Thompson, 2005; Little &amp; Rubin, 2019).</p>
 (1963/1966), shows each group’s size and posttest mean, and flags any
 group that is empty or too small to estimate its variability:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_solomon_design.html">plot_solomon_design</a></span><span class="op">(</span><span class="va">y_post</span>, <span class="va">treat</span>, <span class="va">pretested</span>, data <span class="op">=</span> <span class="va">solomon_example</span><span class="op">)</span></span></code></pre></div>
-<p><img src="getting-started_files/figure-html/design-plot-1.png" class="r-plt" alt="Diagram of the four Solomon groups, showing each group's size and posttest mean." width="768"></p>
+<code class="sourceCode R"><span><span class="va">design_plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_solomon_design.html">plot_solomon_design</a></span><span class="op">(</span><span class="va">y_post</span>, <span class="va">treat</span>, <span class="va">pretested</span>, data <span class="op">=</span> <span class="va">solomon_example</span><span class="op">)</span></span>
+<span><span class="va">design_plot</span></span></code></pre></div>
+<p><img src="getting-started_files/figure-html/design-plot-1.png" class="r-plt" alt="Schematic of a Solomon four-group design. Each row is a group: R is random assignment, O an observation, and X the treatment, in the order randomized, pretest, treatment, posttest. Group 1: pretested, treatment: R, O, X, O; n = 30; posttest mean 56.23. Group 2: pretested, control: R, O, none, O; n = 30; posttest mean 54.50. Group 3: unpretested, treatment: R, none, X, O; n = 30; posttest mean 54.73. Group 4: unpretested, control: R, none, none, O; n = 30; posttest mean 51.10. The groups have 30 participants each." width="768"></p>
 </div>
 <div class="section level2">
 <h2 id="step-2-see-how-the-design-was-analyzed-historically">Step 2: See how the design was analyzed historically<a class="anchor" aria-label="anchor" href="#step-2-see-how-the-design-was-analyzed-historically"></a>

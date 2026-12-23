@@ -779,7 +779,8 @@ leaves out a participant with a missing covariate without saying so —
 
 [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
 leaves out a participant with a missing exposure without saying so —
-[\#206](https://github.com/JUhalt/solomonR/issues/206)
+[\#206](https://github.com/JUhalt/solomonR/issues/206); merged in [PR
+\#208](https://github.com/JUhalt/solomonR/pull/208)
 
 [`marginal_solomon()`](https://juhalt.github.io/solomonR/reference/marginal_solomon.md)
 and

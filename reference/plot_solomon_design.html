@@ -114,7 +114,9 @@ part of the experiment rather than missing data.</p>
 <span>  control <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  treatments <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  x <span class="op">=</span> <span class="fu">deprecated</span><span class="op">(</span><span class="op">)</span></span>
+<span>  x <span class="op">=</span> <span class="fu">deprecated</span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  cluster <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  id <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -139,8 +141,10 @@ when <code>y_post</code> is given.</p></dd>
 
 
 <dt id="arg-fit">fit<a class="anchor" aria-label="anchor" href="#arg-fit"></a></dt>
-<dd><p>Optional fit from <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>, used instead of
-<code>y_post</code>, <code>treat</code>, and <code>pretested</code>.</p></dd>
+<dd><p>Optional fit from <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code> or <code><a href="fit_solomon_ml.html">fit_solomon_ml()</a></code>,
+used instead of <code>y_post</code>, <code>treat</code>, and <code>pretested</code>. Other results do not
+hold the participants and are refused with an error of class
+<code>solomonR_figure_fit_error</code>.</p></dd>
 
 
 <dt id="arg-control">control<a class="anchor" aria-label="anchor" href="#arg-control"></a></dt>
@@ -164,6 +168,16 @@ strings (<code>y_post = "post"</code>).</p></dd>
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#deprecated" class="external-link"><img src="figures/lifecycle-deprecated.svg" alt="[Deprecated]"></a> Use <code>y_post</code> or <code>fit</code>.</p></dd>
 
+
+<dt id="arg-cluster">cluster<a class="anchor" aria-label="anchor" href="#arg-cluster"></a></dt>
+<dd><p>Optional cluster identifiers, one for each row of the data
+given as <code>y_post</code>, <code>treat</code>, and <code>pretested</code>. A fit brings its own.</p></dd>
+
+
+<dt id="arg-id">id<a class="anchor" aria-label="anchor" href="#arg-id"></a></dt>
+<dd><p>Optional participant identifiers, one for each row of those
+data, used only to refuse data in which a participant has several rows.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -172,18 +186,61 @@ on, from the bottom, on a continuous y scale labeled with the groups.
 In the plot's data, <code>row</code> is a factor of the group labels whose levels
 run from the bottom row to the top, so <code>as.integer(row)</code> is a group's
 position. A layer added by group label maps <code>y</code> to that position, for
-example <code>y = match(label, levels(p$data$row))</code> for a plot <code>p</code>.</p>
+example <code>y = match(label, levels(p$data$row))</code> for a plot <code>p</code>. Its
+alternative text, which <code><a href="https://ggplot2.tidyverse.org/reference/get_alt_text.html" class="external-link">ggplot2::get_alt_text()</a></code> returns, gives every
+row in words, with its numbers.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Called with no data, the function draws the generic schematic used for
 teaching. Given data or a fitted model, it labels each group with its size
-and posttest mean. Groups with no participants, or with fewer than two
-observed posttest scores, are flagged, using the same rule as
-<code><a href="validate_solomon.html">validate_solomon()</a></code>. Each row of the data is counted as one
-participant: the function cannot tell rows that repeat a participant
-(long data, with one row per occasion) from different participants, so
-give one row per participant (issue #198).</p>
+and posttest mean, or, for an outcome scored 0/1, with the proportion and
+its counts, as in "proportion .70 (51/73)". Groups with no participants, or
+with fewer than two observed posttest scores, are flagged, using the same
+rule as <code><a href="validate_solomon.html">validate_solomon()</a></code>. So is a group with two observed posttest
+scores or more of which fewer than two are in its mean, because the others
+have no cluster ID or, for a fit, were not analyzed; the caption then gives
+both numbers.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="who-is-counted">Who is counted<a class="anchor" aria-label="anchor" href="#who-is-counted"></a></h2>
+
+
+<p>Each group's label gives the participants in the data and, where some of
+them are not in the mean, how many are: "n = 35; 24 analyzed". Trial
+reports are asked for both numbers in each group (Hopewell et al., 2025;
+Schulz et al., 2010). For data, those in the mean have a posttest ("24
+posttests"); for a fit, they are the participants the model analyzed, the
+counts of <code><a href="report_solomon.html">report_solomon()</a></code>, and the caption gives the reasons for the
+others. When some pretested participants have no pretest score, the number
+who have one stands under the pretest O of each pretested group ("30 of
+35"). For a count model with an exposure, the means are of the counts as
+observed, and the caption says so. Participants whose treatment or pretest
+assignment is missing belong to no group; the caption gives their number.</p>
+<p>With <code>cluster</code>, or a fit made with <code>cluster</code>, the label gives the number of
+clusters too, "6 clusters, n = 60", as reports of cluster randomized trials
+should (Campbell et al., 2012). These are the clusters of all the
+participants in the group, while <code><a href="plot_solomon_means.html">plot_solomon_means()</a></code> counts those with a
+participant in the mean. R (clusters) marks a design in which each
+cluster is in one group only. The function takes this to mean that whole
+clusters were assigned to the groups; the data cannot show it, because
+clusters formed after the participants were assigned, such as therapy
+groups, look the same. When a participant has a posttest but no cluster ID,
+and so is not in the mean, the label gives the n of the mean ("mean of 27:
+55.48") in place of the number of posttests. In designs with eight groups or
+more, whose rows are low, the caption says what the notes under the
+symbols would. With ten groups or more, whose labels have one line, "4
+clusters, 22 of 24" gives the participants in the mean, of those in the
+group.</p>
+<p>Each row of the data is counted as one participant. The function cannot
+tell rows that repeat a participant (long data, with one row per occasion)
+from different participants without <code>id</code>; with it, such data are refused
+with an error of class <code>solomonR_long_data_error</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="layout">Layout<a class="anchor" aria-label="anchor" href="#layout"></a></h2>
+
+
 <p>The key and the caption are broken into lines for a figure at least 7
 inches wide. The group sizes and means are given the width they need
 beside the schematic, so that they are not cut off at the edge of the
@@ -200,7 +257,9 @@ pretesting, giving 2(k + 1) groups: six for two treatments and eight for
 three (Steyn, 2009). The rows run in the order solomonR uses for these
 designs: the pretested treatment groups, the pretested control group, then
 the unpretested groups in the same order. With two or more treatments, X1,
-X2, and so on mark the treatments, and the subtitle gives the key.</p>
+X2, and so on mark the treatments, and the subtitle gives the key. Long
+condition names are set on two lines; with ten groups or more, the rows
+have the marks of the key ("Group 1: pretested, X1") in their place.</p>
 <p>To draw such a design, give a fit from <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code> with several
 treatments, or data with <code>treat</code> as a factor or character vector of
 conditions and the control named by <code>control</code>. For the teaching schematic
@@ -212,6 +271,19 @@ without data, give <code>treatments</code>: the number of treatments
     <p>Campbell, D. T., &amp; Stanley, J. C. (1966). <em>Experimental and
 quasi-experimental designs for research</em>. Rand McNally. (Original work
 published 1963)</p>
+<p>Campbell, M. K., Piaggio, G., Elbourne, D. R., Altman, D. G., &amp; CONSORT
+Group. (2012). Consort 2010 statement: Extension to cluster randomised
+trials. <em>BMJ, 345</em>, Article e5661. https://doi.org/10.1136/bmj.e5661</p>
+<p>Hopewell, S., Chan, A.-W., Collins, G. S., Hróbjartsson, A., Moher, D.,
+Schulz, K. F., Tunn, R., Aggarwal, R., Berkwits, M., Berlin, J. A.,
+Bhandari, N., Butcher, N. J., Campbell, M. K., Chidebe, R. C. W.,
+Elbourne, D., Farmer, A., Fergusson, D. A., Golub, R. M., Goodman, S. N.,
+. . . Boutron, I. (2025). CONSORT 2025 explanation and elaboration:
+Updated guideline for reporting randomised trials. <em>BMJ, 389</em>, Article
+e081124. https://doi.org/10.1136/bmj-2024-081124</p>
+<p>Schulz, K. F., Altman, D. G., Moher, D., &amp; CONSORT Group. (2010). CONSORT
+2010 statement: Updated guidelines for reporting parallel group randomised
+trials. <em>BMJ, 340</em>, Article c332. https://doi.org/10.1136/bmj.c332</p>
 <p>Solomon, R. L. (1949). An extension of control group design. <em>Psychological
 Bulletin, 46</em>(2), 137–150. https://doi.org/10.1037/h0062958</p>
 <p>Steyn, R. (2009). Re-designing the Solomon four-group: Can we improve on
@@ -226,12 +298,18 @@ Journal—Annual Review, 3</em>(1), 383–394. https://doi.org/10.18848/1833-187
 <span class="r-in"><span><span class="fu">plot_solomon_design</span><span class="op">(</span><span class="va">y_post</span>, <span class="va">treat</span>, <span class="va">pretested</span>, data <span class="op">=</span> <span class="va">solomon_example</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="plot_solomon_design-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># From a fit: how many participants the model analyzed.</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="fit_solomon_glm.html">fit_solomon_glm</a></span><span class="op">(</span><span class="va">post_behavior</span>, <span class="va">condition</span>, <span class="va">pretested</span>, <span class="va">pre_behavior</span>,</span></span>
+<span class="r-in"><span>                       control <span class="op">=</span> <span class="st">"Control"</span>, data <span class="op">=</span> <span class="va">mai2020</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">plot_solomon_design</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="plot_solomon_design-3.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># A six-group design: two treatments and a control.</span></span></span>
 <span class="r-in"><span><span class="fu">plot_solomon_design</span><span class="op">(</span>treatments <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="plot_solomon_design-3.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="plot_solomon_design-4.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu">plot_solomon_design</span><span class="op">(</span><span class="va">post_behavior</span>, <span class="va">condition</span>, <span class="va">pretested</span>,</span></span>
 <span class="r-in"><span>                    control <span class="op">=</span> <span class="st">"Control"</span>, data <span class="op">=</span> <span class="va">mai2020</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="plot_solomon_design-4.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="plot_solomon_design-5.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

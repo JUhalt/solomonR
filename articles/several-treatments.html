@@ -135,8 +135,9 @@ crossed factorially;</li>
 <h2 id="the-design">The design<a class="anchor" aria-label="anchor" href="#the-design"></a>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_solomon_design.html">plot_solomon_design</a></span><span class="op">(</span>treatments <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
-<p><img src="several-treatments_files/figure-html/design-1.png" class="r-plt" alt="Schematic of a Solomon six-group design: two treatments and a control, each with and without a pretest." width="672"></p>
+<code class="sourceCode R"><span><span class="va">design_plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_solomon_design.html">plot_solomon_design</a></span><span class="op">(</span>treatments <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">design_plot</span></span></code></pre></div>
+<p><img src="several-treatments_files/figure-html/design-1.png" class="r-plt" alt="Schematic of a Solomon six-group design. Each row is a group: R is random assignment, O an observation, and X1 and X2 the treatments, in the order randomized, pretest, treatment, posttest. Group 1: pretested, treatment 1: R, O, X1, O. Group 2: pretested, treatment 2: R, O, X2, O. Group 3: pretested, control: R, O, none, O. Group 4: unpretested, treatment 1: R, none, X1, O. Group 5: unpretested, treatment 2: R, none, X2, O. Group 6: unpretested, control: R, none, none, O. Half of the groups are pretested; every group has a posttest." width="672"></p>
 <p>The example is the study of Mai et al. (2020), bundled as
 <code>mai2020</code>. Participants were randomly assigned to relapse
 prevention (<code>RP</code>), goal setting (<code>GS</code>), or a

@@ -150,8 +150,8 @@ An object of class `solomon_mmrm`, a list with:
   their pretest was missing (see Details).
 
 - `pretest` (whether pretest scores were supplied) and `data` (the
-  design indicators of each participant), which solomonR's own functions
-  use.
+  design indicators of each participant, and whether they were analyzed:
+  with a posttest at some occasion), which solomonR's own functions use.
 
 - `sensitization_check`: with `y_pre`, Pretest x Treatment adjusted and
   unadjusted for the pretest (issue \#143), a list with `estimates` (at

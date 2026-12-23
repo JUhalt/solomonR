@@ -429,6 +429,10 @@ pretested participants who have a posttest but lack both the pretest
 and the exposure (empty when there are none), and
 <code>missing_pretest_exposure_covariate</code>: how many of these lack a
 covariate as well; both <code>NULL</code> without <code>exposure</code> or without <code>y_pre</code>.</p></li>
+<li><p><code>condition_names</code>: when <code>control</code> named the control, the names of the
+two conditions, the control first; otherwise <code>NULL</code>. The figures of
+the data, such as <code><a href="plot_solomon_means.html">plot_solomon_means()</a></code>, use them. Outside the
+stable interface.</p></li>
 <li><p><code>robust</code>, <code>family</code>, <code>cluster</code> (the cluster of each participant), and
 <code>n_clusters</code>: the settings used. The last two are <code>NULL</code> without
 <code>cluster</code>.</p></li>
@@ -510,8 +514,8 @@ several treatments"): <code>"AHT, HC2 (Pustejovsky &amp; Tipton, 2018)"</code>,
 <code>"chi-square, model-based"</code>, or
 <code>"AHT, CR2 (Pustejovsky &amp; Tipton, 2018)"</code>. <code>df2</code> is usually not a
 whole number for an AHT test, and is <code>Inf</code> for a chi-square test.</p></li>
-<li><p><code>conditions</code>: the control and the treatments, with their model
-terms (<code>condition</code>, <code>role</code>, and <code>term</code>).</p></li>
+<li><p><code>conditions</code>, in place of <code>condition_names</code>: the control and the
+treatments, with their model terms (<code>condition</code>, <code>role</code>, and <code>term</code>).</p></li>
 <li><p><code>weights</code>: the weights of each comparison over the conditions, one
 row for each comparison.</p></li>
 <li><p><code>adjust</code>: the adjustment of the p-values.</p></li>

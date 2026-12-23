@@ -280,20 +280,30 @@ Test F compares change scores between the two pretested groups.
 classic$tests$F$result
 ```
 
-The change being compared is visible in the pretested groups’ pretest
-and posttest means.
+The change being compared is that of the two pretested groups.
 [`plot_solomon_change()`](https://juhalt.github.io/solomonR/reference/plot_solomon_change.md)
-shows them beside the unpretested groups, which are observed at posttest
-only:
+joins the two scores of each participant, and the two means of each
+group, beside the unpretested groups, which are observed at posttest
+only. The intervals are of each mean and say nothing of the change
+itself, which Test F compares:
 
 ``` r
 
-with(solomon_example, plot_solomon_change(y_post, treat, pretested, y_pre))
+change_plot <- plot_solomon_change(y_post, treat, pretested, y_pre,
+                                   data = solomon_example)
+change_plot
 ```
 
-![Pretest and posttest means of the two pretested groups, beside the
-posttest means of the two unpretested
-groups.](classic-solomon_files/figure-html/change-plot-1.png)
+![Pretest-to-posttest change in a Solomon design: means with 95%
+confidence intervals, and each participant's scores. Pretested
+treatment: pretest 49.63 \[45.34, 53.93\], posttest 56.23 \[51.72,
+60.75\] (n = 30); Pretested control: pretest 49.57 \[45.82, 53.31\],
+posttest 54.50 \[51.17, 57.83\] (n = 30); Unpretested treatment:
+posttest 54.73 \[51.93, 57.54\] (n = 30); Unpretested control: posttest
+51.10 \[47.60, 54.60\] (n = 30). The unpretested groups have no pretest
+by design. From pretest to posttest, the mean rises by 6.60 in the
+pretested treatment group and rises by 4.93 in the pretested control
+group.](classic-solomon_files/figure-html/change-plot-1.png)
 
 ### Test G: repeated-measures formulation
 

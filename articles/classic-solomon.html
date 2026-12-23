@@ -419,12 +419,16 @@ while adjusting posttest scores for the pretest.</p>
 <p>Test F compares change scores between the two pretested groups.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">classic</span><span class="op">$</span><span class="va">tests</span><span class="op">$</span><span class="cn">F</span><span class="op">$</span><span class="va">result</span></span></code></pre></div>
-<p>The change being compared is visible in the pretested groups’ pretest
-and posttest means. <code><a href="../reference/plot_solomon_change.html">plot_solomon_change()</a></code> shows them beside
-the unpretested groups, which are observed at posttest only:</p>
+<p>The change being compared is that of the two pretested groups.
+<code><a href="../reference/plot_solomon_change.html">plot_solomon_change()</a></code> joins the two scores of each
+participant, and the two means of each group, beside the unpretested
+groups, which are observed at posttest only. The intervals are of each
+mean and say nothing of the change itself, which Test F compares:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">solomon_example</span>, <span class="fu"><a href="../reference/plot_solomon_change.html">plot_solomon_change</a></span><span class="op">(</span><span class="va">y_post</span>, <span class="va">treat</span>, <span class="va">pretested</span>, <span class="va">y_pre</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="classic-solomon_files/figure-html/change-plot-1.png" class="r-plt" alt="Pretest and posttest means of the two pretested groups, beside the posttest means of the two unpretested groups." width="672"></p>
+<code class="sourceCode R"><span><span class="va">change_plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_solomon_change.html">plot_solomon_change</a></span><span class="op">(</span><span class="va">y_post</span>, <span class="va">treat</span>, <span class="va">pretested</span>, <span class="va">y_pre</span>,</span>
+<span>                                   data <span class="op">=</span> <span class="va">solomon_example</span><span class="op">)</span></span>
+<span><span class="va">change_plot</span></span></code></pre></div>
+<p><img src="classic-solomon_files/figure-html/change-plot-1.png" class="r-plt" alt="Pretest-to-posttest change in a Solomon design: means with 95% confidence intervals, and each participant's scores. Pretested treatment: pretest 49.63 [45.34, 53.93], posttest 56.23 [51.72, 60.75] (n = 30); Pretested control: pretest 49.57 [45.82, 53.31], posttest 54.50 [51.17, 57.83] (n = 30); Unpretested treatment: posttest 54.73 [51.93, 57.54] (n = 30); Unpretested control: posttest 51.10 [47.60, 54.60] (n = 30). The unpretested groups have no pretest by design. From pretest to posttest, the mean rises by 6.60 in the pretested treatment group and rises by 4.93 in the pretested control group." width="672"></p>
 </div>
 <div class="section level3">
 <h3 id="test-g-repeated-measures-formulation">Test G: repeated-measures formulation<a class="anchor" aria-label="anchor" href="#test-g-repeated-measures-formulation"></a>

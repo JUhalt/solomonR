@@ -38,11 +38,17 @@ strengths:
 
 ``` r
 
-plot_solomon_design()
+design_plot <- plot_solomon_design()
+design_plot
 ```
 
-![The four groups of the Solomon design: pretest, treatment, and
-posttest for each.](teaching_files/figure-html/lesson1-design-1.png)
+![Schematic of a Solomon four-group design. Each row is a group: R is
+random assignment, O an observation, and X the treatment, in the order
+randomized, pretest, treatment, posttest. Group 1: pretested, treatment:
+R, O, X, O. Group 2: pretested, control: R, O, none, O. Group 3:
+unpretested, treatment: R, none, X, O. Group 4: unpretested, control: R,
+none, none, O. Half of the groups are pretested; every group has a
+posttest.](teaching_files/figure-html/lesson1-design-1.png)
 
 **Exercise 1.** Using `solomon_example`, compute the four posttest
 means. Then say which difference of means estimates each of these:

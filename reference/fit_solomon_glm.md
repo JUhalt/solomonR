@@ -358,6 +358,12 @@ An object of class `solomon_glm`, a list with:
   `missing_pretest_exposure_covariate`: how many of these lack a
   covariate as well; both `NULL` without `exposure` or without `y_pre`.
 
+- `condition_names`: when `control` named the control, the names of the
+  two conditions, the control first; otherwise `NULL`. The figures of
+  the data, such as
+  [`plot_solomon_means()`](https://juhalt.github.io/solomonR/reference/plot_solomon_means.md),
+  use them. Outside the stable interface.
+
 - `robust`, `family`, `cluster` (the cluster of each participant), and
   `n_clusters`: the settings used. The last two are `NULL` without
   `cluster`.
@@ -467,8 +473,8 @@ For a design with several treatments, an object of class
   `"AHT, CR2 (Pustejovsky & Tipton, 2018)"`. `df2` is usually not a
   whole number for an AHT test, and is `Inf` for a chi-square test.
 
-- `conditions`: the control and the treatments, with their model terms
-  (`condition`, `role`, and `term`).
+- `conditions`, in place of `condition_names`: the control and the
+  treatments, with their model terms (`condition`, `role`, and `term`).
 
 - `weights`: the weights of each comparison over the conditions, one row
   for each comparison.

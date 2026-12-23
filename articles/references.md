@@ -685,6 +685,16 @@ Cameron, A. C., & Trivedi, P. K. (2013). *Regression analysis of count
 data* (2nd ed.). Cambridge University Press.
 <https://doi.org/10.1017/CBO9781139013567>
 
+Campbell, M. K., Piaggio, G., Elbourne, D. R., Altman, D. G., & CONSORT
+Group. (2012). Consort 2010 statement: Extension to cluster randomised
+trials. *BMJ, 345*, Article e5661. <https://doi.org/10.1136/bmj.e5661>
+
+> Asks reports of cluster randomized trials for the numbers of clusters
+> as well as of participants in each group. *In solomonR:* the labels of
+> [`plot_solomon_design()`](https://juhalt.github.io/solomonR/reference/plot_solomon_design.md)
+> for data with clusters
+> ([\#198](https://github.com/JUhalt/solomonR/issues/198)).
+
 Carpenter, J. R., Bartlett, J. W., Morris, T. P., Wood, A. M.,
 Quartagno, M., & Kenward, M. G. (2023). *Multiple imputation and its
 application* (2nd ed.). Wiley. <https://doi.org/10.1002/9781119756118>
@@ -720,6 +730,18 @@ Cro, S., Carpenter, J. R., & Kenward, M. G. (2019). Information-anchored
 sensitivity analysis: Theory and application. *Journal of the Royal
 Statistical Society Series A: Statistics in Society, 182*(2), 623–645.
 <https://doi.org/10.1111/rssa.12423>
+
+Cumming, G., Fidler, F., & Vaux, D. L. (2007). Error bars in
+experimental biology. *The Journal of Cell Biology, 177*(1), 7–11.
+<https://doi.org/10.1083/jcb.200611141>
+
+> Eight rules of advice on error bars, among them: say what they are and
+> give n (Rules 1 and 2), and do not read the change within a group from
+> the intervals of its repeated measures (Rule 8). *In solomonR:* the
+> captions of the figures of the data, and the sentence of
+> [`plot_solomon_change()`](https://juhalt.github.io/solomonR/reference/plot_solomon_change.md)
+> that its intervals are not for the change
+> ([\#198](https://github.com/JUhalt/solomonR/issues/198)).
 
 Cumming, G., & Finch, S. (2001). A primer on the understanding, use, and
 calculation of confidence intervals that are based on central and
@@ -1018,6 +1040,17 @@ estimand? Defining the target quantity connects statistical evidence to
 theory. *American Sociological Review, 86*(3), 532–565.
 <https://doi.org/10.1177/00031224211004187>
 
+Lundgard, A., & Satyanarayan, A. (2022). Accessible visualization via
+natural language descriptions: A four-level model of semantic content.
+*IEEE Transactions on Visualization and Computer Graphics, 28*(1),
+1073–1083. <https://doi.org/10.1109/TVCG.2021.3114770>
+
+> In a study with 30 blind and 90 sighted readers, the blind readers
+> ranked descriptions of a chart’s statistics and of its trends as the
+> most useful. *In solomonR:* the alternative text of the figures of the
+> data, which gives every estimate and one sentence on the pattern
+> ([\#198](https://github.com/JUhalt/solomonR/issues/198)).
+
 MacKinnon, J. G., & White, H. (1985). Some heteroskedasticity-consistent
 covariance matrix estimators with improved finite sample properties.
 *Journal of Econometrics, 29*(3), 305–325.
@@ -1140,6 +1173,27 @@ Nosek, B. A., Ebersole, C. R., DeHaven, A. C., & Mellor, D. T. (2018).
 The preregistration revolution. *Proceedings of the National Academy of
 Sciences, 115*(11), 2600–2606. <https://doi.org/10.1073/pnas.1708274114>
 
+Okabe, M., & Ito, K. (2008). *Color universal design (CUD): How to make
+figures and presentations that are friendly to colorblind people*.
+J\*Fly. <https://jfly.uni-koeln.de/color/>
+
+> A set of colors chosen to be told apart by readers with color vision
+> deficiencies. *In solomonR:* the colors of the conditions in the
+> figures of the data
+> ([\#198](https://github.com/JUhalt/solomonR/issues/198)).
+
+Payton, M. E., Greenstone, M. H., & Schenker, N. (2003). Overlapping
+confidence intervals or standard error intervals: What do they mean in
+terms of statistical significance? *Journal of Insect Science, 3*,
+Article 34. <https://doi.org/10.1093/jis/3.1.34>
+
+> Judging a difference by whether two 95% intervals overlap is a far
+> more conservative test than one at the .05 level. *In solomonR:* the
+> subtitle of
+> [`plot_solomon_means()`](https://juhalt.github.io/solomonR/reference/plot_solomon_means.md),
+> which says that its intervals test no contrast
+> ([\#198](https://github.com/JUhalt/solomonR/issues/198)).
+
 Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be
 zero: Calculating exact p-values when permutations are randomly drawn.
 *Statistical Applications in Genetics and Molecular Biology, 9*(1),
@@ -1252,6 +1306,16 @@ procedure and the power approach for assessing the equivalence of
 average bioavailability. *Journal of Pharmacokinetics and
 Biopharmaceutics, 15*(6), 657–680. <https://doi.org/10.1007/BF01068419>
 
+Schulz, K. F., Altman, D. G., Moher, D., & CONSORT Group. (2010).
+CONSORT 2010 statement: Updated guidelines for reporting parallel group
+randomised trials. *BMJ, 340*, Article c332.
+<https://doi.org/10.1136/bmj.c332>
+
+> Asks for the numbers assigned and analyzed in each group. *In
+> solomonR:* the labels of
+> [`plot_solomon_design()`](https://juhalt.github.io/solomonR/reference/plot_solomon_design.md)
+> ([\#198](https://github.com/JUhalt/solomonR/issues/198)).
+
 Seaman, S., Galati, J., Jackson, D., & Carlin, J. (2013). What is meant
 by “missing at random”? *Statistical Science, 28*(2), 257–268.
 <https://doi.org/10.1214/13-STS415>
@@ -1344,6 +1408,17 @@ Stouffer, S. A., Suchman, E. A., DeVinney, L. C., Star, S. A., &
 Williams, R. M., Jr. (1949). *The American soldier: Adjustment during
 army life* (Vol. 1). Princeton University Press.
 
+Tierney, N., & Cook, D. (2023). Expanding tidy data principles to
+facilitate missing data exploration, visualization and assessment of
+imputations. *Journal of Statistical Software, 105*(7), 1–31.
+<https://doi.org/10.18637/jss.v105.i07>
+
+> Draws missing values below the observed ones, 10% under the minimum,
+> so that they are seen (pp. 2 and 7). *In solomonR:* the band of
+> missing scores in
+> [`plot_solomon_change()`](https://juhalt.github.io/solomonR/reference/plot_solomon_change.md)
+> ([\#198](https://github.com/JUhalt/solomonR/issues/198)).
+
 Tipton, E. (2015). Small sample adjustments for robust variance
 estimation with meta-regression. *Psychological Methods, 20*(3),
 375–393. <https://doi.org/10.1037/met0000011>
@@ -1394,6 +1469,20 @@ Experimental Social Psychology, 67*, 2–12.
 Venables, W. N., & Ripley, B. D. (2002). *Modern applied statistics with
 S* (4th ed.). Springer. <https://doi.org/10.1007/978-0-387-21706-2>
 
+Weissgerber, T. L., Milic, N. M., Winham, S. J., & Garovic, V. D.
+(2015). Beyond bar and line graphs: Time for a new data presentation
+paradigm. *PLOS Biology, 13*(4), Article e1002128.
+<https://doi.org/10.1371/journal.pbio.1002128>
+
+> A review of 703 articles in physiology, with the advice to show the
+> data points, above all in small samples, because different data can
+> have the same means and error bars. *In solomonR:* the participants’
+> scores, drawn by default in
+> [`plot_solomon_means()`](https://juhalt.github.io/solomonR/reference/plot_solomon_means.md)
+> and
+> [`plot_solomon_change()`](https://juhalt.github.io/solomonR/reference/plot_solomon_change.md)
+> ([\#198](https://github.com/JUhalt/solomonR/issues/198)).
+
 Welch, B. L. (1947). The generalization of “Student’s” problem when
 several different population variances are involved. *Biometrika,
 34*(1–2), 28–35. <https://doi.org/10.1093/biomet/34.1-2.28>
@@ -1441,7 +1530,17 @@ statistical inference. *Journal of the American Statistical Association,
 
 > The score interval for a proportion. *In solomonR:* the intervals of
 > [`plot_solomon_means()`](https://juhalt.github.io/solomonR/reference/plot_solomon_means.md)
-> for a 0/1 outcome, which stay within 0 and 1
+> and
+> [`plot_solomon_change()`](https://juhalt.github.io/solomonR/reference/plot_solomon_change.md)
+> for an outcome scored 0/1, which stay within 0 and 1
+> ([\#198](https://github.com/JUhalt/solomonR/issues/198)).
+
+World Wide Web Consortium. (2024). *Web content accessibility guidelines
+(WCAG) 2.2* (W3C Recommendation). <https://www.w3.org/TR/WCAG22/>
+
+> Success criterion 1.4.1: color is not the only visual means of
+> conveying information. *In solomonR:* each condition of the figures of
+> the data has a shape as well as a color
 > ([\#198](https://github.com/JUhalt/solomonR/issues/198)).
 
 Wu, J., & Ding, P. (2021). Randomization tests for weak null hypotheses
@@ -1489,6 +1588,20 @@ Probability, 1*(2), 9–24. <https://doi.org/10.14419/ijasp.v1i2.908>
 > [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
 > gives for the small-sample omnibus tests of a design with several
 > treatments ([\#45](https://github.com/JUhalt/solomonR/issues/45)).
+
+Zhang, S., Heck, P. R., Meyer, M. N., Chabris, C. F., Goldstein, D. G.,
+& Hofman, J. M. (2023). An illusion of predictability in scientific
+results: Even experts confuse inferential uncertainty and outcome
+variability. *Proceedings of the National Academy of Sciences, 120*(33),
+Article e2302491120. <https://doi.org/10.1073/pnas.2302491120>
+
+> Three experiments, in which medical providers, data scientists, and
+> faculty who saw only standard errors overestimated effects. In the
+> second and third, data scientists and faculty who also saw the
+> individual scores gave estimates closer to the truth. *In solomonR:*
+> the participants’ scores, drawn by default in
+> [`plot_solomon_means()`](https://juhalt.github.io/solomonR/reference/plot_solomon_means.md)
+> ([\#198](https://github.com/JUhalt/solomonR/issues/198)).
 
 Zhao, A., & Ding, P. (2024). To adjust or not to adjust? Estimating the
 average treatment effect in randomized experiments with missing
