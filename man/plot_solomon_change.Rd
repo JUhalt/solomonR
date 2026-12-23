@@ -37,7 +37,8 @@ the level of \code{fit}.}
 
 \item{control}{The control condition, when \code{treat} is a factor or
 character vector. With two conditions the figure is the same as with a
-0/1 \code{treat}.}
+0/1 \code{treat}; with \code{show_individuals = FALSE}, its legend and its caption
+have the conditions' own names.}
 
 \item{data}{Optional data frame. When supplied, the other data arguments
 are looked up in it first, as bare column names (\code{y_post = post}) or as
@@ -100,7 +101,11 @@ caption gives the n of the means and says whose scores they leave out.
 Both occasions share one scale. When one of them is scored 0/1 and the
 other is not, as for a pretest score and a posttest passed or failed, the
 lines do not show an amount of change, and the caption says so. For such
-data, \code{\link[=plot_solomon_means]{plot_solomon_means()}} shows the posttest on its own scale.
+data, \code{\link[=plot_solomon_means]{plot_solomon_means()}} shows the posttest on its own scale. Other
+differences of scale, such as a count of events after a questionnaire score,
+cannot be recognized in the numbers: the lines and the alternative text then
+show a difference that is not an amount of change. For a fit of a count
+model, the alternative text says so.
 
 A change reading of this figure applies only to the pretested groups. The
 Solomon contrasts the package reports compare posttests, adjusting for the

@@ -24,8 +24,10 @@
 #' observed means of the participants the model analyzed, the counts are those
 #' of [report_solomon()], and a participant with a posttest whom the model did
 #' not analyze is drawn as an open point. The caption counts, by reason, those
-#' who were not analyzed. The means of a count model with an exposure are of
-#' the counts as observed, not of rates, and the caption says so.
+#' who were not analyzed, and those who belong to no group because their
+#' treatment or pretest assignment is missing. The means of a count model with
+#' an exposure are of the counts as observed, not of rates, and the caption
+#' says so.
 #'
 #' @section Intervals:
 #' The intervals are of each mean. They do not test any contrast: two groups
@@ -58,7 +60,9 @@
 #' * `solomonR_summary_data_error` when every group has a single score, as in
 #'   a table of group means: analyze such a table with
 #'   [solomon_from_summary()];
-#' * `solomonR_empty_group_error` when a group has no observed posttest;
+#' * `solomonR_empty_group_error` when a group has no participant whose
+#'   posttest can enter its mean, with the reason: no participants, no observed
+#'   posttest, or, with `cluster`, no cluster IDs;
 #' * `solomonR_long_data_error` when `id` shows that participants have more
 #'   than one row (long data, with one row per occasion). Without `id`, such
 #'   rows cannot be told from different participants, and each is counted as
@@ -184,7 +188,7 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
   .check_flag(show_individuals, "show_individuals")
 
   cells <- .solomon_cell_table(people, adjusted = FALSE)
-  .stop_empty_groups(cells, fun)
+  .stop_empty_groups(people, cells, fun)
   rows <- people$rows
   conditions <- people$conditions
   # A 0/1 outcome is drawn as proportions with Wilson intervals, whose limits
@@ -246,7 +250,8 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
         size = look$size, alpha = look$alpha, stroke = look$stroke, inherit.aes = FALSE
       )
     }
-    p <- p + point_layer(transform(points, fill = ifelse(analyzed, as.character(arm), "open")))
+    points$fill <- ifelse(points$analyzed, as.character(points$arm), .open_fill(conditions))
+    p <- p + point_layer(points)
   }
   p <- p +
     ggplot2::geom_errorbar(ggplot2::aes(ymin = lo, ymax = hi), width = 0.1,
@@ -261,8 +266,8 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
     .figure_y_scale(drawn, drawn[1] - below, binary, low = stacked) +
     ggplot2::scale_colour_manual(values = .solomon_palette(conditions), guide = "none",
                                  drop = FALSE) +
-    ggplot2::scale_fill_manual(values = c(.solomon_palette(conditions), open = "white"),
-                               guide = "none", drop = FALSE) +
+    ggplot2::scale_fill_manual(values = .solomon_fills(conditions), guide = "none",
+                               drop = FALSE) +
     ggplot2::scale_shape_manual(values = .solomon_shapes(conditions), guide = "none",
                                 drop = FALSE) +
     ggplot2::labs(
@@ -409,8 +414,9 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
           "plot_sensitization() draws the adjusted means.")
   }
   without <- .no_interval_text(paste(tolower(agg$condition), agg$arm), agg$no_interval)
+  counted <- c(counted, .unassigned_text(people))
   c(marks, paste(c(.interval_method(agg, binary, clustered), without), collapse = " "),
-    counted, .exposure_note(people$fit), adjusted)
+    if (length(counted)) paste(counted, collapse = " "), .exposure_note(people$fit), adjusted)
 }
 
 # Whether a fit adjusts the means, for a pretest or a covariate. An exposure
@@ -454,7 +460,8 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
     "Posttest ", what, "s", if (!is.null(outcome)) paste0(" of ", outcome),
     " in the ", .count_word(nrow(agg)), " groups of a Solomon design, with ",
     format(100 * conf_level), "% confidence intervals of each ", what,
-    if (!is.null(points)) " and a point for each participant", ". ",
+    if (!is.null(points)) " and a point for each participant",
+    if (!is.null(points) && nrow(points) < nrow(people$rows)) " with a posttest", ". ",
     paste(c(each("Pretested"), each("Unpretested"), pattern, .exposure_note(people$fit)),
           collapse = " ")
   )

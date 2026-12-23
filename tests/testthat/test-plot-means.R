@@ -72,6 +72,10 @@ test_that("a fit gives the means of the participants it analyzed (row N1)", {
     expect_identical(points$fill == "open", !points$analyzed)
     drawn <- ggplot2::ggplot_build(p)$data[[1]]
     expect_identical(drawn$fill == "white", !points$analyzed)
+    expect_match(one_line(p$labels$caption), paste(
+      "^Points: participants with a posttest \\(filled: analyzed; open: not analyzed\\).",
+      "Diamonds: means of the filled points."
+    ))
     # Filled points average to the drawn mean.
     expect_equal(as.numeric(tapply(drawn$y[points$analyzed],
                                    paste(drawn$PANEL, points$arm)[points$analyzed], mean)),
@@ -124,6 +128,16 @@ test_that("fits of the other classes are drawn or refused with their reason (row
   expect_error(means_plot(fit = six), "not both")
   expect_error(plot_solomon_means(), "Give the data")
   expect_error(plot_solomon_means(solomon_example$y_post), "`treat` and `pretested` are required")
+
+  # An object of another class by position is refused for its class, as with
+  # `fit`: it was said to lack `treat` and `pretested`.
+  linear <- stats::lm(y_post ~ treat, solomon_example)
+  for (draw in list(plot_solomon_means, plot_solomon_change, plot_solomon_design)) {
+    expect_error(draw(linear), "cannot draw an object of class \"lm\"", fixed = TRUE,
+                 class = "solomonR_figure_fit_error")
+  }
+  # A data frame is not a result.
+  expect_error(plot_solomon_means(solomon_example), "`treat` and `pretested` are required")
 })
 
 
@@ -292,6 +306,25 @@ test_that("empty groups and long data are refused (row N4)", {
                                   data = m),
                "unpretested GS", class = "solomonR_empty_group_error")
 
+  # A group whose posttests are observed and whose cluster IDs are missing
+  # was said to have no posttest.
+  d <- solomon_example
+  d$class <- paste(d$treat, d$pretested, rep(1:5, 24))
+  first <- d$treat == 1 & d$pretested == 1
+  d$class[first] <- NA
+  refused <- function(d) {
+    conditionMessage(expect_error(means_plot(d, cluster = class),
+                                  class = "solomonR_empty_group_error"))
+  }
+  expect_match(refused(d), paste(
+    "participants with a posttest and a cluster ID in every group.",
+    "Without: pretested treatment (30 without a cluster ID)."
+  ), fixed = TRUE)
+  d$y_post[which(first)[1:12]] <- NA
+  expect_match(refused(d), "(12 without a posttest and 18 without a cluster ID)", fixed = TRUE)
+  d$y_post[first] <- NA
+  expect_match(refused(d), "pretested treatment (no posttest)", fixed = TRUE)
+
   # Two rows for each participant.
   long <- rbind(solomon_example, solomon_example)
   long$id <- rep(seq_len(nrow(solomon_example)), 2)
@@ -299,6 +332,59 @@ test_that("empty groups and long data are refused (row N4)", {
                class = "solomonR_long_data_error")
   long$row <- seq_len(nrow(long))
   expect_identical(sum(means_plot(long, id = row)$data$n), nrow(long))
+})
+
+
+test_that("an open point is open whatever the conditions are called (rows N1 and C2)", {
+
+  # "open" was also the fill value of the points left out of a mean, so with a
+  # condition of that name they were filled, and the caption said open.
+  d <- solomon_example
+  d$arm <- ifelse(d$treat == 1, "open", "closed")
+  d$y_pre[1:4] <- NA
+  fills <- function(p) {
+    k <- which(vapply(p$layers, function(l) "fill" %in% names(l$mapping), NA))
+    ggplot2::layer_data(p, k)$fill
+  }
+  for (names in list(c("closed", "open"), c("open", "closed"))) {
+    fit <- suppressWarnings(fit_solomon_glm(y_post, arm, pretested, y_pre, control = names[1],
+                                            data = d))
+    p <- plot_solomon_means(fit)
+    expect_identical(sum(fills(p) == "white"), 4L)
+    expect_identical(fills(p) == "white", !participants_of(p)$analyzed)
+    p <- plot_solomon_change(fit)
+    expect_identical(sum(fills(p) == "white"), 4L)
+    # The means alone: an open point for each unpretested group, both.
+    p <- plot_solomon_change(fit, show_individuals = FALSE)
+    expect_identical(fills(p) == "white", p$data$design == "unpretested")
+    expect_identical(sum(fills(p) == "white"), 2L)
+  }
+})
+
+
+test_that("participants in no group are counted in the caption (row U1)", {
+
+  d <- solomon_example
+  d$treat[1:2] <- NA
+  d$pretested[40] <- NA
+  note <- "Not counted: 3 participants with a missing treatment or pretest assignment."
+  fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, data = d)
+  figures <- list(
+    means_plot(d), plot_solomon_means(fit), plot_solomon_change(fit),
+    plot_solomon_change(y_post, treat, pretested, y_pre, data = d),
+    plot_solomon_change(y_post, treat, pretested, y_pre, data = d, show_individuals = FALSE),
+    plot_solomon_design(y_post, treat, pretested, data = d), plot_solomon_design(fit)
+  )
+  for (p in figures) expect_match(one_line(p$labels$caption), note, fixed = TRUE)
+  expect_identical(sum(figures[[1]]$data$n_data), 117L)
+  # validate_solomon() counts the same participants.
+  checked <- suppressWarnings(validate_solomon(y_post, treat, pretested, y_pre, data = d))
+  expect_match(paste(checked$issues$message, collapse = " "),
+               "3 participant(s) have missing treatment or pretest assignment", fixed = TRUE)
+  d$treat[1:2] <- 1
+  expect_match(one_line(means_plot(d)$labels$caption), "Not counted: 1 participant with",
+               fixed = TRUE)
+  expect_no_match(means_plot()$labels$caption, "Not counted")
 })
 
 
@@ -361,7 +447,30 @@ test_that("the figure of a count model with an exposure says that its means are 
 })
 
 
-test_that("each condition has its colour and shape in every figure (row U2)", {
+test_that("the numbers of the axes have minus signs (row U7)", {
+
+  d <- solomon_example
+  d$y_post <- d$y_post - 55
+  d$y_pre <- d$y_pre - 55
+  minus <- intToUtf8(0x2212)
+  axis <- function(p) {
+    scale <- ggplot2::ggplot_build(p)$layout$panel_params[[1]]$y
+    text <- scale$get_labels()[!is.na(scale$get_breaks())]
+    data.frame(text = text, below = scale$get_breaks()[!is.na(scale$get_breaks())] < 0)
+  }
+  for (p in list(means_plot(d), means_plot(d, show_individuals = FALSE),
+                 plot_solomon_change(y_post, treat, pretested, y_pre, data = d),
+                 plot_solomon_change(y_post, treat, pretested, y_pre, data = d,
+                                     show_individuals = FALSE))) {
+    numbers <- axis(p)
+    expect_true(any(numbers$below))
+    expect_identical(startsWith(numbers$text, minus), numbers$below)
+    expect_false(any(grepl("-", numbers$text, fixed = TRUE)))
+  }
+})
+
+
+test_that("each condition has its colour and shape (row U2)", {
 
   look <- function(p) {
     b <- ggplot2::ggplot_build(p)$data[[1]]
@@ -401,6 +510,11 @@ test_that("the alternative text gives every estimate (row U6)", {
                                 number(s$lo[i]), number(s$hi[i]), s$n[i]), fixed = TRUE)
     }
   }
+  # A participant without a posttest has no point.
+  expect_match(ggplot2::get_alt_text(figures[[1]]), "and a point for each participant. Pretested",
+               fixed = TRUE)
+  expect_match(ggplot2::get_alt_text(figures[[3]]),
+               "and a point for each participant with a posttest. Pretested", fixed = TRUE)
   # One sentence on the pattern, from the drawn means.
   alt <- ggplot2::get_alt_text(figures[[1]])
   s <- figures[[1]]$data

@@ -88,8 +88,10 @@ treatment or several) or \code{fit_solomon_ml()}. With a fit, the means are the
 observed means of the participants the model analyzed, the counts are those
 of \code{\link[=report_solomon]{report_solomon()}}, and a participant with a posttest whom the model did
 not analyze is drawn as an open point. The caption counts, by reason, those
-who were not analyzed. The means of a count model with an exposure are of
-the counts as observed, not of rates, and the caption says so.
+who were not analyzed, and those who belong to no group because their
+treatment or pretest assignment is missing. The means of a count model with
+an exposure are of the counts as observed, not of rates, and the caption
+says so.
 }
 \section{Intervals}{
 
@@ -126,7 +128,9 @@ error of class
 \item \code{solomonR_summary_data_error} when every group has a single score, as in
 a table of group means: analyze such a table with
 \code{\link[=solomon_from_summary]{solomon_from_summary()}};
-\item \code{solomonR_empty_group_error} when a group has no observed posttest;
+\item \code{solomonR_empty_group_error} when a group has no participant whose
+posttest can enter its mean, with the reason: no participants, no observed
+posttest, or, with \code{cluster}, no cluster IDs;
 \item \code{solomonR_long_data_error} when \code{id} shows that participants have more
 than one row (long data, with one row per occasion). Without \code{id}, such
 rows cannot be told from different participants, and each is counted as

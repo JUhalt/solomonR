@@ -32,7 +32,9 @@ of the figures record.
 * **One count of the participants.** The figures of the data and
   `report_solomon()` now count from one table: the participants in the data,
   those analyzed, and those not analyzed by the first reason that applies (no
-  posttest; pretested without a pretest; no covariate; no cluster ID).
+  posttest; pretested without a pretest; no covariate; no cluster ID; no
+  exposure). The caption also gives the number of participants whose
+  treatment or pretest assignment is missing, who belong to no group.
 * **A fit in every figure.** `plot_solomon_means()` and
   `plot_solomon_change()` take `fit`, as `plot_solomon_design()` does, from
   `fit_solomon_glm()` or `fit_solomon_ml()`. They then draw the participants
@@ -66,10 +68,13 @@ of the figures record.
 * **Two scales, or an exposure.** When only one of the pretest and the
   posttest is scored 0/1, `plot_solomon_change()` says that the lines do not
   show an amount of change. For a count model with an exposure, the figures
-  say that their means are of the counts, without the exposure.
+  say that their means are of the counts, without the exposure. The
+  alternative text of `plot_solomon_change()` says of a count model that the
+  difference is an amount of change only if the pretest is a count too.
 * **The means alone.** With `show_individuals = FALSE`, the caption of
   `plot_solomon_change()` gives the n of each mean and the number of
-  participants whose pretests the pretest means leave out.
+  participants whose pretests the pretest means leave out. Like the legend,
+  it has the names of two conditions given with `control`.
 * **Names.** `plot_solomon_means()` keeps the names of two conditions given
   with `control`, and names the outcome on its axis, on several lines when
   the name is long. A fit from `fit_solomon_glm()` with `control` holds the
@@ -81,12 +86,15 @@ of the figures record.
   numbers, with every mean and interval, which
   `fig.alt = ggplot2::get_alt_text(p)` gives to a document. The vignettes
   use it.
-* **Refusals.** `plot_solomon_means()` stops when a group has no posttest
-  (class `solomonR_empty_group_error`); before, it left the group's place
-  empty without a word. The three figures refuse, with `id`, data in which a
-  participant has several rows (`solomonR_long_data_error`), and results
-  that do not hold the participants, such as fits from summary statistics or
-  `fit_solomon_mmrm()` (`solomonR_figure_fit_error`), with the reason.
+* **Refusals.** `plot_solomon_means()` stops when a group has nobody in its
+  mean, with the reason, such as no posttest or no cluster ID (class
+  `solomonR_empty_group_error`); before, it left the group's place empty
+  without a word. `plot_solomon_design()` flags such a group, and says when
+  its posttests are observed but not in the mean. The three figures refuse,
+  with `id`, data in which a participant has several rows
+  (`solomonR_long_data_error`), and results that do not hold the
+  participants, such as fits from summary statistics or `fit_solomon_mmrm()`
+  (`solomonR_figure_fit_error`), with the reason.
 * New arguments come after the existing ones, so calls by position work as
   before: `fit`, `cluster`, `id`, and `show_individuals` in
   `plot_solomon_means()`; `fit` and `id` in `plot_solomon_change()`; and

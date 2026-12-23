@@ -131,7 +131,10 @@
 #' and posttest mean, or, for an outcome scored 0/1, with the proportion and
 #' its counts, as in "proportion .70 (51/73)". Groups with no participants, or
 #' with fewer than two observed posttest scores, are flagged, using the same
-#' rule as [validate_solomon()].
+#' rule as [validate_solomon()]. So is a group with two observed posttest
+#' scores or more of which fewer than two are in its mean, because the others
+#' have no cluster ID or, for a fit, were not analyzed; the caption then gives
+#' both numbers.
 #'
 #' @section Who is counted:
 #' Each group's label gives the participants in the data and, where some of
@@ -143,7 +146,8 @@
 #' others. When some pretested participants have no pretest score, the number
 #' who have one stands under the pretest O of each pretested group ("30 of
 #' 35"). For a count model with an exposure, the means are of the counts as
-#' observed, and the caption says so.
+#' observed, and the caption says so. Participants whose treatment or pretest
+#' assignment is missing belong to no group; the caption gives their number.
 #'
 #' With `cluster`, or a fit made with `cluster`, the label gives the number of
 #' clusters too, "6 clusters, n = 60", as reports of cluster randomized trials
@@ -448,7 +452,8 @@ plot_solomon_design <- function(y_post = NULL, treat = NULL, pretested = NULL,
         hjust = 0, size = .solomon_design_summary_size,
         lineheight = .solomon_design_summary_lineheight, inherit.aes = FALSE
       ) +
-      ggplot2::scale_colour_manual(values = c(ok = "grey20", sparse = "darkorange3", empty = "firebrick"),
+      ggplot2::scale_colour_manual(values = c(ok = "grey20", sparse = "darkorange3",
+                                              few = "darkorange3", empty = "firebrick"),
                                    guide = "none")
   }
 
@@ -459,7 +464,10 @@ plot_solomon_design <- function(y_post = NULL, treat = NULL, pretested = NULL,
 # #198): how many participants are in the data, how many of them the mean
 # comes from, and the mean, or, for a 0/1 outcome, the proportion with its
 # counts. With clusters, the number of clusters comes first (Campbell et
-# al., 2012). `status` flags the groups that validate_solomon() flags.
+# al., 2012). `status` flags the groups that validate_solomon() flags, as
+# "empty" or "sparse" (fewer than two observed posttests), and, as "few", a
+# group with two observed posttests or more of which fewer than two are in
+# its mean.
 .solomon_design_summaries <- function(people, counts, groups, n_rows) {
   two_lines <- .solomon_design_summary_lines(n_rows) == 2L
   binary <- .design_binary(people)
@@ -499,19 +507,26 @@ plot_solomon_design <- function(y_post = NULL, treat = NULL, pretested = NULL,
                          ifelse(long, "posttest mean ", "mean "))),
            .num(counts$mean))
   }
+  status <- ifelse(counts$n_analyzed < 2L, "few", "ok")
+  status[.posttests_observed(counts) < 2L] <- "sparse"
+  status[counts$n == 0L] <- "empty"
   out <- data.frame(
     row = factor(groups$label, levels = rev(groups$label)),
     n = counts$n, n_observed = counts$n_analyzed, mean = counts$mean,
-    status = ifelse(counts$n == 0L, "empty", ifelse(counts$n_analyzed < 2L, "sparse", "ok")),
-    stringsAsFactors = FALSE
+    status = status, stringsAsFactors = FALSE
   )
   out$text <- ifelse(
     out$status == "empty", "n = 0 (empty group)",
     paste0(size, if (two_lines) "\n" else "; ", mean,
-           ifelse(out$status == "sparse", " (sparse)", ""))
+           ifelse(out$status == "sparse", " (sparse)",
+                  ifelse(out$status == "few", " (flagged)", "")))
   )
   out
 }
+
+# The observed posttests of each group. A participant without one is counted
+# under that reason, whatever else is missing (.not_analyzed_reasons).
+.posttests_observed <- function(counts) counts$n - counts$no_posttest
 
 # Notes under the symbols of the schematic: "(clusters)" under R when whole
 # clusters were assigned, and the number with a pretest score under the O of
@@ -548,9 +563,9 @@ plot_solomon_design <- function(y_post = NULL, treat = NULL, pretested = NULL,
                            function(g) length(unique(g)) == 1L))
 }
 
-# The caption: the flagged groups with the rule; who the means leave out;
-# and what the notes in the schematic say. NULL when there is nothing to
-# say.
+# The caption: the flagged groups with the rule that flags them; who the
+# means leave out; and what the notes in the schematic say. NULL when there
+# is nothing to say.
 .solomon_design_caption <- function(people, counts, summaries, cells) {
   wrap <- function(text) .wrap_figure_text(text, .figure_caption_size)
   lines <- character()
@@ -564,9 +579,20 @@ plot_solomon_design <- function(y_post = NULL, treat = NULL, pretested = NULL,
                c(rep(";", length(flagged) - 1L), ".")),
         .figure_caption_size
       ),
-      wrap(paste("At least two observed posttest scores per group are needed to",
-                 "estimate within-group variability."))
+      if (any(summaries$status %in% c("empty", "sparse"))) {
+        wrap(paste("At least two observed posttest scores per group are needed to",
+                   "estimate within-group variability."))
+      }
     )
+    few <- which(summaries$status == "few")
+    if (length(few)) {
+      lines <- c(lines, wrap(paste0(
+        "Fewer than two of the observed posttests are in the ",
+        if (.design_binary(people)) "proportion" else "mean", ": ",
+        .series_and(sprintf("%d of %d in Group %d", counts$n_analyzed[few],
+                            .posttests_observed(counts)[few], few)), "."
+      )))
+    }
   }
   left_out <- .not_analyzed_text(counts)
   if (!is.null(left_out)) {
@@ -576,6 +602,8 @@ plot_solomon_design <- function(y_post = NULL, treat = NULL, pretested = NULL,
       left_out, "."
     )))
   }
+  unassigned <- .unassigned_text(people)
+  if (!is.null(unassigned)) lines <- c(lines, wrap(unassigned))
   some <- which(counts$n_analyzed < counts$n)
   if (!is.null(people$rows$cluster) && length(some) &&
       .solomon_design_summary_lines(nrow(counts)) == 1L) {
@@ -595,7 +623,8 @@ plot_solomon_design <- function(y_post = NULL, treat = NULL, pretested = NULL,
       "%d of %d in Group %d", counts$n_pretest[few], counts$n[few], few
     )), ".")))
   }
-  if (!is.null(people$rows$cluster)) {
+  # Without a single cluster ID, nothing is known of the clusters.
+  if (any(!is.na(people$rows$cluster))) {
     lines <- c(lines, wrap(if (.clusters_assigned(people)) {
       paste0(if (any(cells$note == "(clusters)")) "R (clusters)" else "R",
              ": each cluster is in one group only, as when whole clusters are assigned.")

@@ -77,7 +77,10 @@ teaching. Given data or a fitted model, it labels each group with its size
 and posttest mean, or, for an outcome scored 0/1, with the proportion and
 its counts, as in "proportion .70 (51/73)". Groups with no participants, or
 with fewer than two observed posttest scores, are flagged, using the same
-rule as \code{\link[=validate_solomon]{validate_solomon()}}.
+rule as \code{\link[=validate_solomon]{validate_solomon()}}. So is a group with two observed posttest
+scores or more of which fewer than two are in its mean, because the others
+have no cluster ID or, for a fit, were not analyzed; the caption then gives
+both numbers.
 }
 \section{Who is counted}{
 
@@ -90,7 +93,8 @@ counts of \code{\link[=report_solomon]{report_solomon()}}, and the caption gives
 others. When some pretested participants have no pretest score, the number
 who have one stands under the pretest O of each pretested group ("30 of
 35"). For a count model with an exposure, the means are of the counts as
-observed, and the caption says so.
+observed, and the caption says so. Participants whose treatment or pretest
+assignment is missing belong to no group; the caption gives their number.
 
 With \code{cluster}, or a fit made with \code{cluster}, the label gives the number of
 clusters too, "6 clusters, n = 60", as reports of cluster randomized trials

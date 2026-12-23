@@ -50,7 +50,11 @@
 #' Both occasions share one scale. When one of them is scored 0/1 and the
 #' other is not, as for a pretest score and a posttest passed or failed, the
 #' lines do not show an amount of change, and the caption says so. For such
-#' data, [plot_solomon_means()] shows the posttest on its own scale.
+#' data, [plot_solomon_means()] shows the posttest on its own scale. Other
+#' differences of scale, such as a count of events after a questionnaire score,
+#' cannot be recognized in the numbers: the lines and the alternative text then
+#' show a difference that is not an amount of change. For a fit of a count
+#' model, the alternative text says so.
 #'
 #' A change reading of this figure applies only to the pretested groups. The
 #' Solomon contrasts the package reports compare posttests, adjusting for the
@@ -107,7 +111,8 @@
 #'   the level of `fit`.
 #' @param control The control condition, when `treat` is a factor or
 #'   character vector. With two conditions the figure is the same as with a
-#'   0/1 `treat`.
+#'   0/1 `treat`; with `show_individuals = FALSE`, its legend and its caption
+#'   have the conditions' own names.
 #' @param data Optional data frame. When supplied, the other data arguments
 #'   are looked up in it first, as bare column names (`y_post = post`) or as
 #'   strings (`y_post = "post"`).
@@ -236,6 +241,19 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
 # statement, "Pretested treatment" and "Pretested RP" (row C5).
 .change_group_names <- function(people) .capitalized(people$cells$group)
 
+# The names of the groups in the text of the figure, for the names `group` of
+# .change_group_names(). Those are the same but in the figure of the means
+# alone when `control` names two conditions: its legend has the user's names,
+# so its text has "Pretested Waitlist" for "Pretested control".
+.change_shown_names <- function(people, group, show_individuals) {
+  group <- as.character(group)
+  if (show_individuals || !people$coded ||
+      identical(people$conditions, c("Control", "Treatment"))) return(group)
+  cells <- people$cells
+  shown <- paste(ifelse(cells$pretested == 1L, "Pretested", "Unpretested"), cells$condition)
+  shown[match(group, .change_group_names(people))]
+}
+
 # One row for each score a participant could have: a pretest for the
 # pretested and a posttest for everyone. The unpretested groups have no
 # pretest by design (Solomon, 1949), so they have no row for one. `used` is
@@ -328,7 +346,8 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
     scores$x[k] <- scores$x[k] + .spread(seq_len(sum(k)), 0.14)
   }
   observed <- scores[seen, , drop = FALSE]
-  observed$fill <- ifelse(observed$used, as.character(observed$condition), "open")
+  observed$fill <- ifelse(observed$used, as.character(observed$condition),
+                          .open_fill(conditions))
   both <- observed$person %in% observed$person[duplicated(observed$person)]
   lines <- observed[both, , drop = FALSE]
   absent <- scores[!seen, , drop = FALSE]
@@ -339,10 +358,14 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
   drawn <- range(c(observed$score, summaries$lo, summaries$hi, summaries$mean), na.rm = TRUE)
   if (binary) drawn <- c(0, 1)
   span <- if (diff(drawn) > 0) diff(drawn) else 1
-  row <- span * if (stacked) 0.17 else 0.085
   # From the top: a gap, the band of missing scores if any is missing, and
-  # the numbers of scores.
-  top <- drawn[1] - 0.06 * span
+  # the numbers of scores. Panels one above the other are low, so there each
+  # takes a larger share; the gap keeps the "Missing" of the axis apart from
+  # the lowest number (judgment; test-plot-change.R measures both at 7 by 6
+  # inches).
+  row <- span * if (stacked) 0.17 else 0.085
+  numbers <- span * if (stacked) 0.19 else 0.085
+  top <- drawn[1] - span * if (stacked && nrow(absent)) 0.12 else 0.06
   band <- c(top - row, top)
   if (nrow(absent)) {
     u <- (seq_len(nrow(absent)) * 0.7548776662) %% 1
@@ -425,10 +448,13 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
       breaks = 1:2, labels = if (k1 > 4L) c("Pre", "Post") else levels(scores$time),
       expand = ggplot2::expansion()
     ) +
-    .figure_y_scale(drawn, top - row, binary,
-                    extra = if (nrow(absent)) c(Missing = mean(band))) +
+    .figure_y_scale(drawn, top - numbers, binary,
+                    extra = if (nrow(absent)) c(Missing = mean(band)), low = stacked) +
+    # In a figure lower than the help page asks for, the n labels can reach
+    # just below their panel; they are not cut there.
+    ggplot2::coord_cartesian(clip = "off", default = TRUE) +
     ggplot2::scale_colour_manual(values = colours, guide = "none", drop = FALSE) +
-    ggplot2::scale_fill_manual(values = c(colours, open = "white"), guide = "none",
+    ggplot2::scale_fill_manual(values = .solomon_fills(conditions), guide = "none",
                                drop = FALSE) +
     ggplot2::scale_shape_manual(values = .solomon_shapes(conditions), guide = "none",
                                 drop = FALSE) +
@@ -468,7 +494,7 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
   conditions <- people$conditions
   colours <- .solomon_palette(conditions)
   summaries$fill <- ifelse(summaries$design == "pretested", as.character(summaries$condition),
-                           "open")
+                           .open_fill(conditions))
   dodge <- ggplot2::position_dodge(width = if (length(conditions) > 2L) 0.3 else 0.2)
   # The lines get every group, so that they are dodged as the points are and
   # each line ends at its group's points; a group drawn at posttest only has
@@ -502,7 +528,7 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
     ) +
     ggplot2::scale_shape_manual(values = .solomon_shapes(conditions), limits = conditions,
                                 breaks = present, labels = legend) +
-    ggplot2::scale_fill_manual(values = c(colours, open = "white"), guide = "none") +
+    ggplot2::scale_fill_manual(values = .solomon_fills(conditions), guide = "none") +
     .figure_theme() +
     ggplot2::theme(legend.position = "bottom")
 }
@@ -512,6 +538,13 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
 # the scores.
 .change_scales_differ <- function(summaries) {
   length(unique(attr(summaries, "binary"))) > 1L
+}
+
+# Whether a fit is of a count model. Its posttest is a count, whatever the
+# pretest is: the scores do not say whether a pretest of whole numbers is a
+# count of the same kind, so the text states the condition.
+.fit_of_counts <- function(fit) {
+  inherits(fit, c("solomon_glm", "solomon_ngroup")) && .is_count_family(stats::family(fit$model))
 }
 
 # The n of each group's means, "30", "20 of 30", or, where the two occasions
@@ -537,7 +570,8 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
   size <- if (length(unique(n)) == 1L) {
     sprintf("n = %s in each mean.", n[1])
   } else if (length(n) <= 8L) {
-    paste0("n of the means: ", paste(.uncapitalized(names(n)), n, collapse = "; "), ".")
+    shown <- .uncapitalized(.change_shown_names(people, names(n), FALSE))
+    paste0("n of the means: ", paste(shown, n, collapse = "; "), ".")
   } else {
     sprintf("n of the means: %d to %d.", min(summaries$n), max(summaries$n))
   }
@@ -556,6 +590,7 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
 # the participants without a score; and the groups drawn at posttest only.
 .change_caption <- function(people, scores, summaries, level, show_individuals) {
   fit <- people$fit
+  shown <- function(group) .change_shown_names(people, group, show_individuals)
   seen <- !is.na(scores$score)
   post <- scores$time == "Posttest"
   pretested <- people$cells$pretested[scores$cell] == 1L
@@ -599,7 +634,7 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
     paste(c(
       method,
       .no_interval_text(paste(tolower(summaries$time), "of",
-                              .uncapitalized(as.character(summaries$group))),
+                              .uncapitalized(shown(summaries$group))),
                         summaries$no_interval),
       "The intervals are for each mean, not for the change.",
       if (.change_scales_differ(summaries)) {
@@ -631,7 +666,8 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
       analyzed <- sum(people$rows$analyzed)
       paste0("The model analyzed ", if (analyzed == nrow(people$rows)) "all " else
         paste0(analyzed, " of "), nrow(people$rows), " participants.")
-    }
+    },
+    .unassigned_text(people)
   )
 
   at_posttest <- setdiff(
@@ -641,14 +677,16 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
   n_at <- summaries$n[match(at_posttest, summaries$group)]
   untraced <- if (length(at_posttest)) {
     one <- length(at_posttest) == 1L
-    paste0(.series_and(sprintf("%s (n = %d)", at_posttest, n_at)),
+    paste0(.series_and(sprintf("%s (n = %d)", shown(at_posttest), n_at)),
            if (one) " has" else " have", " no participant with both scores, so no pretest mean.")
   }
   absent <- setdiff(.change_group_names(people), as.character(summaries$group))
   c(if (length(marks)) paste(marks, collapse = " "), intervals,
     paste(c(by_design, missing), collapse = " "),
     untraced,
-    if (length(absent)) paste0("No posttest in: ", .series_and(tolower(absent)), "."))
+    if (length(absent)) {
+      paste0("No posttest in: ", .series_and(.uncapitalized(shown(absent))), ".")
+    })
 }
 
 # Alternative text: every mean with its interval, and one sentence on the
@@ -658,6 +696,7 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
   exposure <- .exposure_note(people$fit)
   n <- .change_group_n(summaries)
   groups <- names(n)
+  shown <- stats::setNames(.change_shown_names(people, groups, show_individuals), groups)
   at <- function(g, t) summaries[summaries$group == g & summaries$time == t, , drop = FALSE]
   text <- vapply(groups, function(g) {
     parts <- vapply(levels(summaries$time), function(t) {
@@ -665,7 +704,7 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
       if (!nrow(s)) return("")
       paste(tolower(t), .estimate_text(s$mean, s$lo, s$hi, value))
     }, "")
-    paste0(g, ": ", paste(parts[nzchar(parts)], collapse = ", "), " (n = ", n[[g]], ")")
+    paste0(shown[[g]], ": ", paste(parts[nzchar(parts)], collapse = ", "), " (n = ", n[[g]], ")")
   }, "")
   change <- vapply(groups, function(g) {
     if (!nrow(at(g, "Pretest"))) return(NA_real_)
@@ -678,8 +717,11 @@ plot_solomon_change <- function(y_post = NULL, treat = NULL, pretested = NULL,
   } else if (length(change)) {
     paste0(" From pretest to posttest, the mean ", .series_and(sprintf(
       "%s by %s in the %s group", ifelse(change >= 0, "rises", "falls"),
-      value(abs(change)), .uncapitalized(names(change))
-    )), ".")
+      value(abs(change)), .uncapitalized(shown[names(change)])
+    )), ".", if (.fit_of_counts(people$fit)) {
+      paste(" The posttest is a count, so this is an amount of change only if the pretest is a",
+            "count of the same kind.")
+    })
   }
   paste0(
     "Pretest-to-posttest change in a Solomon design: means with ", format(100 * level),

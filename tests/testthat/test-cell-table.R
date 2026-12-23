@@ -462,6 +462,18 @@ test_that("each condition has its own colour and shape, the control first (row U
 })
 
 
+test_that("the fill of an open point is no condition's name (rows N1 and C2)", {
+
+  expect_identical(.open_fill(c("Control", "Treatment")), "open")
+  for (conditions in list(c("Control", "A"), c("open", "closed"), c("open.1", "open", "A"))) {
+    fills <- .solomon_fills(conditions)
+    expect_identical(anyDuplicated(names(fills)), 0L)
+    expect_identical(fills[conditions], .solomon_palette(conditions))
+    expect_identical(fills[[.open_fill(conditions)]], "white")
+  }
+})
+
+
 test_that("points are spread without random numbers", {
 
   set.seed(1980306)
@@ -484,6 +496,7 @@ test_that("figure numbers have a minus sign and no negative zero (row U7)", {
   minus <- intToUtf8(0x2212)
   expect_identical(.num(c(-0.154, -0.001, 12.345, NA)), c(paste0(minus, "0.15"), "0.00", "12.35", "NA"))
   expect_identical(.prop(c(0.6986, 1)), c(".70", "1.00"))
+  expect_identical(.figure_break_labels(c(-10, 0, 5)), c(paste0(minus, "10"), "0", "5"))
 })
 
 

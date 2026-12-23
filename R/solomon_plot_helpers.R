@@ -60,7 +60,9 @@
 #   cluster    the cluster ID, as character, or NULL
 #   analyzed   whether the analysis used the participant
 #   reason     why not, one of names(.not_analyzed_reasons), NA if analyzed
-# and, beside the rows, the design. For data there is no model, so a
+# and, beside the rows, the design. A row whose treatment or pretest
+# assignment is missing belongs to no group and is in no count; `unassigned`
+# is the number of them, for the caption. For data there is no model, so a
 # participant is analyzed when the mean of the posttests can use them: they
 # have a posttest and, with `cluster`, a cluster ID.
 .solomon_participants <- function(cond, pretested, y, y_pre = NULL, cluster = NULL) {
@@ -110,7 +112,8 @@
   }
   structure(
     list(rows = rows[!is.na(in_cell), , drop = FALSE], cells = cells,
-         conditions = conditions, coded = coded, fit = fit),
+         conditions = conditions, coded = coded, fit = fit,
+         unassigned = sum(is.na(in_cell))),
     class = "solomon_participants"
   )
 }
@@ -357,15 +360,25 @@
   .series_and(sprintf("%d %s", as.integer(counts), .not_analyzed_reasons[names(counts)]))
 }
 
+# The rows in no group, in one sentence for a caption, or NULL when there are
+# none. validate_solomon() and check_solomon_missing() count them too.
+.unassigned_text <- function(people) {
+  n <- people$unassigned
+  if (!n) return(NULL)
+  sprintf("Not counted: %d %s with a missing treatment or pretest assignment.", n,
+          if (n == 1L) "participant" else "participants")
+}
+
 
 # ---- What a figure is given ----------------------------------------------------
 
 # The fit a figure is given, as `fit` or by position as its first argument,
 # or NULL for data. `taken` names the other arguments that were given and
-# that a fit already holds.
+# that a fit already holds. An object of another class given by position, such
+# as an lm() fit, is refused as one given as `fit` is.
 .figure_fit <- function(y_post, fit, fun, taken = character()) {
   is_result <- function(x) {
-    is.list(x) && !is.data.frame(x) && any(startsWith(class(x), "solomon_"))
+    is.object(x) && !is.data.frame(x) && (is.list(x) || (isS4(x) && !is.numeric(x)))
   }
   if (is_result(y_post)) {
     if (!is.null(fit)) stop("Supply the fit once, as `fit`.", call. = FALSE)
@@ -420,18 +433,25 @@
 }
 
 # Stops when a group has no participant to draw (row N4): an empty place in
-# the figure says nothing of why it is empty.
-.stop_empty_groups <- function(cells, fun) {
-  empty <- cells$n_analyzed == 0L
-  if (!any(empty)) return(invisible(NULL))
-  why <- ifelse(cells$n[empty] == 0L, "no participants", "no posttest")
+# the figure says nothing of why it is empty. The message gives the reason of
+# each such group: no participants, no posttest, or the count of each reason,
+# as for a group whose cluster IDs are missing though its posttests are not.
+.stop_empty_groups <- function(people, cells, fun) {
+  empty <- which(cells$n_analyzed == 0L)
+  if (!length(empty)) return(invisible(NULL))
+  why <- vapply(empty, function(i) {
+    if (cells$n[i] == 0L) "no participants" else
+      if (cells$no_posttest[i] == cells$n[i]) "no posttest" else .not_analyzed_text(cells[i, ])
+  }, "")
+  needs <- if (!is.null(people$fit)) "participants the model analyzed" else
+    paste0("participants with a posttest", if (!is.null(people$rows$cluster)) " and a cluster ID")
   stop(structure(
     class = c("solomonR_empty_group_error", "error", "condition"),
     list(
       message = paste0(
-        "`", fun, "` needs participants with a posttest in every group. Without: ",
+        "`", fun, "` needs ", needs, " in every group. Without: ",
         paste(sprintf("%s (%s)", cells$group[empty], why), collapse = "; "),
-        ". plot_solomon_design() marks the empty groups of a design."
+        ". plot_solomon_design() draws such a design and flags these groups."
       ),
       call = NULL
     )
@@ -665,6 +685,18 @@
 # another colour, and no two of 40 conditions share both.
 .solomon_shapes <- function(conditions) {
   stats::setNames(rep_len(c(21L, 24L, 22L, 23L, 25L), length(conditions)), conditions)
+}
+
+# The fills of the points, for a manual scale: the colour of each condition,
+# named by it, and white for a point that is not in a mean, whose fill value
+# is .open_fill(). The value is "open", or "open.1" where a condition is
+# called "open": the name would otherwise stand twice in the scale, and the
+# open points would take the colour of that condition.
+.solomon_fills <- function(conditions) {
+  c(.solomon_palette(conditions), stats::setNames("white", .open_fill(conditions)))
+}
+.open_fill <- function(conditions) {
+  utils::tail(make.unique(c(as.character(conditions), "open")), 1L)
 }
 
 # Offsets that spread points of the scores `y` over plus and minus `width`,

@@ -97,6 +97,19 @@ test_that("the participants' scores are drawn by default, joined within a partic
   expect_identical(as.integer(table(lines$person)), rep(2L, 60))
   one <- solomon_example[lines$person[1], ]
   expect_setequal(lines$score[lines$person == lines$person[1]], c(one$y_pre, one$y_post))
+  # So do the lines as drawn: 60 of them, 30 in each pretested panel, each from
+  # one participant's pretest to the same participant's posttest.
+  drawn <- ggplot2::layer_data(p, k)
+  drawn <- drawn[order(drawn$PANEL, drawn$group, drawn$x), ]
+  ends <- split(drawn$y, paste(drawn$PANEL, drawn$group))
+  expect_identical(unname(lengths(ends)), rep(2L, 60))
+  pair <- function(pre, post) sort(paste(pre, post))
+  for (panel in 1:2) {
+    seen <- ends[startsWith(names(ends), paste0(panel, " "))]
+    group <- solomon_example[solomon_example$pretested == 1 & solomon_example$treat == panel - 1, ]
+    expect_identical(pair(vapply(seen, `[`, 0, 1L), vapply(seen, `[`, 0, 2L)),
+                     pair(group$y_pre, group$y_post))
+  }
   # They stand between the two means, which stay on the ticks.
   drawn <- p$data
   expect_true(all(points$x > 1.1 & points$x < 1.9))
@@ -218,6 +231,11 @@ test_that("missing scores are drawn and counted (row C2)", {
   expect_match(one_line(p$labels$caption),
                "78 of 211 participants have no posttest, 44 of the 118 pretested among them.",
                fixed = TRUE)
+  expect_match(one_line(p$labels$caption), paste(
+    "Filled points are in the means; open points are not: pretests of participants without a",
+    "posttest."), fixed = TRUE)
+  k <- which(vapply(p$layers, function(l) "fill" %in% names(l$mapping), NA))
+  expect_identical(ggplot2::layer_data(p, k)$fill == "white", !points$used)
   # Their pretests are open and the others filled.
   pretests <- points[points$time == "Pretest", ]
   dropout <- is.na(mai2020$post_behavior)[mai2020$pretested == 1]
@@ -283,7 +301,9 @@ test_that("a fit gives the participants it analyzed (row C5)", {
     expect_equal(s$n[s$time == "Posttest"], .solomon_cell_table(fit)$n_analyzed)
     expect_match(one_line(p$labels$caption),
                  sprintf("The model analyzed %d of 120 participants.", sum(used)), fixed = TRUE)
-    expect_match(one_line(p$labels$caption), "participants the model did not analyze", fixed = TRUE)
+    expect_match(one_line(p$labels$caption), paste(
+      "Filled points are in the means; open points are not: participants the model did not",
+      "analyze."), fixed = TRUE)
   }
   expect_equal(plot_solomon_change(fit = fit)$data, p$data)
 
@@ -344,6 +364,85 @@ test_that("the groups have the names of report_solomon() (row C5)", {
   for (g in levels(six$data$group)) {
     expect_match(text, sub("^U", "u", sub("^P", "p", g)), fixed = TRUE)
   }
+})
+
+
+test_that("the text of the means alone has the names of its legend (rows C3 and C5)", {
+
+  d <- solomon_example
+  d$arm <- ifelse(d$treat == 1, "Program", "Waitlist")
+  d$y_post[1:3] <- NA
+  d$y_pre[d$treat == 0 & d$pretested == 1] <- NA
+  named <- function(...) {
+    plot_solomon_change(y_post, arm, pretested, y_pre, control = "Waitlist", data = d, ...)
+  }
+  p <- named(show_individuals = FALSE)
+  legend <- ggplot2::get_guide_data(p, "colour")$.label
+  expect_identical(legend, c("Waitlist", "Program"))
+  caption <- one_line(p$labels$caption)
+  expect_match(caption, paste(
+    "^n of the means: pretested Program 27 of 30; pretested Waitlist 30; unpretested Program 30;",
+    "unpretested Waitlist 30."))
+  expect_match(caption, "Pretested Waitlist (n = 30) has no participant with both scores",
+               fixed = TRUE)
+  alt <- ggplot2::get_alt_text(p)
+  expect_match(alt, "Pretested Program: pretest ", fixed = TRUE)
+  expect_match(alt, "in the pretested Program group", fixed = TRUE)
+  expect_no_match(paste(caption, alt), "treatment|control")
+  # The plot's data keep the names of report_solomon(), and so do the panels
+  # and their caption.
+  expect_identical(levels(p$data$group), levels(change_plot()$data$group))
+  expect_match(one_line(named()$labels$caption), "Pretested control (n = 30) has no participant",
+               fixed = TRUE)
+  # An absent group, and a group without an interval.
+  d <- d[!(d$arm == "Program" & d$pretested == 0), ]
+  d <- d[!(d$arm == "Waitlist" & d$pretested == 0) | seq_len(nrow(d)) == nrow(d), ]
+  caption <- one_line(named(show_individuals = FALSE)$labels$caption)
+  expect_match(caption, "No posttest in: unpretested Program.", fixed = TRUE)
+  expect_match(caption, "No interval: posttest of unpretested Waitlist (one participant).",
+               fixed = TRUE)
+})
+
+
+test_that("each condition has its colour and shape in the panels too (row U2)", {
+
+  look <- function(p) {
+    k <- which(vapply(p$layers, function(l) "fill" %in% names(l$mapping), NA))
+    drawn <- ggplot2::layer_data(p, k)
+    unique(data.frame(condition = as.character(p$layers[[k]]$data$condition),
+                      colour = drawn$colour, shape = drawn$shape))
+  }
+  four <- look(change_plot())
+  expect_identical(nrow(four), 2L)
+  expect_identical(four$shape[match(c("Control", "Treatment"), four$condition)], c(21L, 24L))
+  six <- look(mai_change())
+  at <- match(c("Control", "RP", "GS"), six$condition)
+  expect_identical(nrow(six), 3L)
+  expect_identical(six$colour[at], c("#0072B2", "#D55E00", "#009E73"))
+  expect_identical(six$shape[at], c(21L, 24L, 22L))
+  # The same as in the figure of the means alone.
+  alone <- mai_change(show_individuals = FALSE)
+  drawn <- ggplot2::layer_data(alone, which(geoms_of(alone) == "GeomPoint"))
+  k <- match(as.character(alone$data$condition), six$condition)
+  expect_identical(drawn$shape, six$shape[k])
+  expect_identical(drawn$colour, six$colour[k])
+})
+
+
+test_that("the alternative text of a count model says when a change is one (row U6)", {
+
+  d <- solomon_example
+  d$count <- withr::with_seed(1980360, stats::rpois(nrow(d), 3 + d$treat))
+  note <- paste("The posttest is a count, so this is an amount of change only if the pretest is a",
+                "count of the same kind.")
+  for (family in list(stats::poisson(), "negative_binomial")) {
+    fit <- suppressWarnings(fit_solomon_glm(count, treat, pretested, y_pre, family = family,
+                                            data = d))
+    expect_match(ggplot2::get_alt_text(plot_solomon_change(fit)), note, fixed = TRUE)
+  }
+  expect_no_match(ggplot2::get_alt_text(change_plot()), "count")
+  fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, data = d)
+  expect_no_match(ggplot2::get_alt_text(plot_solomon_change(fit)), "count")
 })
 
 
@@ -557,6 +656,19 @@ test_that("the labels of the change figure have room at 7 inches (row U3)", {
   }
   text <- cases[[5]][[1]]$layers[[which(geoms_of(cases[[5]][[1]]) == "GeomText")]]$data
   expect_true("135/250" %in% text$label)
+  # The numbers of the y axis and "Missing" are apart (their digits are 0.096
+  # inches high, 0.11 in a larger font), and the n labels are in their panel,
+  # at the height the help page gives.
+  p <- cases[[6]][[1]]
+  scale <- ggplot2::ggplot_build(p)$layout$panel_params[[1]]$y
+  breaks <- sort(scale$get_breaks())
+  room <- figure_label_room(p, c(7, 6))
+  expect_gte(length(breaks), 3L)
+  expect_gt(min(diff(breaks)) / diff(scale$continuous_range) * room[["panel"]], 0.11)
+  expect_gt(room[["below"]], 0.02)
+  # In a lower figure the labels are not cut at the edge of their panel.
+  expect_identical(p$coordinates$clip, "off")
+  expect_silent(p + ggplot2::coord_cartesian(ylim = c(0, 80)))
   # More than three conditions: the pretested groups above the unpretested.
   layout <- ggplot2::ggplot_build(cases[[6]][[1]])$layout$layout
   expect_identical(layout$ROW, rep(1:2, each = 6))

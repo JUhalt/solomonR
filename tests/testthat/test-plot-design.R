@@ -319,6 +319,60 @@ test_that("clusters are counted, and R says when they were assigned (row D2)", {
                fixed = TRUE)
   expect_no_match(paste(s$text, ggplot2::get_alt_text(p), collapse = " "), "27 posttests")
 
+  # A group whose posttests are observed and whose cluster IDs are missing: it
+  # is flagged for what it lacks, not for the posttests that it has.
+  # validate_solomon() does not call it sparse.
+  rule <- "At least two observed posttest scores per group are needed"
+  few <- "Fewer than two of the observed posttests are in the mean:"
+  figure <- function(d) {
+    p <- plot_solomon_design(score, treat, pretested, data = d, cluster = class)
+    list(text = summary_layer(p)$text, status = summary_layer(p)$status,
+         caption = one_line(p$labels$caption))
+  }
+  d <- design_clusters()
+  first <- which(d$treat == 1 & d$pretested == 1)
+  d$class[first] <- NA
+  p <- figure(d)
+  expect_identical(p$status, c("few", "ok", "ok", "ok"))
+  expect_identical(p$text[1], "0 clusters, n = 32\nmean of 0: NA (flagged)")
+  expect_match(p$caption, "^Flagged: Group 1: pretested, treatment. Fewer than two")
+  expect_match(p$caption, paste(few, "0 of 32 in Group 1. Not in the means: 32 without a cluster ID."),
+               fixed = TRUE)
+  expect_no_match(p$caption, rule)
+  checked <- suppressWarnings(validate_solomon(score, treat, pretested, cluster = class, data = d))
+  expect_false("sparse_cell" %in% checked$issues$check)
+  # One participant in the mean, of 20 posttests.
+  d$class[first[1]] <- "a"
+  d$score[first[-(1:20)]] <- NA
+  p <- figure(d)
+  expect_identical(p$status[1], "few")
+  expect_match(p$caption, paste(few, "1 of 20 in Group 1."), fixed = TRUE)
+  # One posttest: the rule of validate_solomon(). Both rules, each for its own.
+  d$score[first[-1]] <- NA
+  d$class[d$treat == 0 & d$pretested == 0] <- NA
+  p <- figure(d)
+  expect_identical(p$status, c("sparse", "ok", "ok", "few"))
+  expect_match(p$caption, rule, fixed = TRUE)
+  expect_match(p$caption, paste(few, "0 of 32 in Group 4."), fixed = TRUE)
+  checked <- suppressWarnings(validate_solomon(score, treat, pretested, cluster = class, data = d))
+  sparse <- checked$issues$message[checked$issues$check == "sparse_cell"]
+  expect_match(sparse, "in: [^;]*\\. At least two per cell")
+  # No cluster ID at all: nothing is said of the clusters.
+  d <- design_clusters()
+  d$class <- NA
+  p <- figure(d)
+  expect_match(p$caption, "0 of 32 in Group 1, 0 of 32 in Group 2, 0 of 32 in Group 3, and 0 of 32",
+               fixed = TRUE)
+  expect_no_match(p$caption, "whole clusters")
+  # A fit that analyzed one participant of a group.
+  d <- design_clusters()
+  d$age <- replace(d$score, first[-1], NA)
+  fit <- suppressWarnings(fit_solomon_glm(score, treat, pretested, covariates = age,
+                                          robust = "none", data = d))
+  p <- plot_solomon_design(fit)
+  expect_identical(summary_layer(p)$status, c("few", "ok", "ok", "ok"))
+  expect_match(one_line(p$labels$caption), paste(few, "1 of 32 in Group 1."), fixed = TRUE)
+
   # Participants assigned within clusters: the clusters were not assigned.
   d <- design_clusters()
   d$class <- rep(1:8, 16)
