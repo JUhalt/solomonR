@@ -90,6 +90,8 @@ of the figures record.
   `fig.alt = ggplot2::get_alt_text(p)` gives to a document. The numbers
   have at least two decimals, and more where the scores are small or the
   means close together. The vignettes use it.
+* **Small means.** `plot_solomon_design()` draws the means with more than two
+  decimals when every mean is below 1, as in 0.794, before 0.79.
 * **Refusals.** `plot_solomon_means()` stops when a group has nobody in its
   mean, with the reason, such as no posttest or no cluster ID (class
   `solomonR_empty_group_error`); before, it left the group's place empty

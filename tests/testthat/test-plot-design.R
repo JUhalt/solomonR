@@ -524,6 +524,12 @@ test_that("what a fit holds is refused beside it, and NULL is not given (rows N1
   }
   # `fit` is the fourth argument of the design figure.
   expect_equal(plot_solomon_design(NULL, NULL, NULL, fit)$data, plot_solomon_design(fit)$data)
+  # A wrapper without defaults, whose own arguments are left out.
+  for (plot in list(plot_solomon_design, plot_solomon_means, plot_solomon_change)) {
+    bare <- function(x, treat, pretested, ...) plot(x, treat, pretested, ...)
+    expect_equal(ggplot2::get_alt_text(bare(fit)), ggplot2::get_alt_text(plot(fit)))
+    expect_error(bare(fit, solomon_example$treat), "leave `treat` unset", fixed = TRUE)
+  }
 })
 
 

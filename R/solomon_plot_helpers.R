@@ -378,10 +378,12 @@
 
 # The names, of the arguments `args` of a figure whose frame is `frame`, that
 # were given. NULL is the default of each, so an argument that is NULL was
-# not given: a wrapper can pass its own NULL defaults on. An expression that
-# fails, such as the name of a column without `data`, was given.
+# not given: a wrapper can pass its own NULL defaults on. Nor was one that a
+# wrapper passes on without having received it. An expression that fails,
+# such as the name of a column without `data`, was given.
 .given_args <- function(args, frame) {
   given <- vapply(args, function(a) {
+    if (eval(call("missing", as.name(a)), frame)) return(FALSE)
     tryCatch(!is.null(get(a, envir = frame, inherits = FALSE)), error = function(e) TRUE)
   }, NA)
   args[given]

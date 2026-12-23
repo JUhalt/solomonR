@@ -403,7 +403,7 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
            else if (binary) "Not in the proportions: " else "Not in the means: ",
            left_out, ".")
   }
-  adjusted <- if (.fit_adjusts(people$fit)) {
+  adjusted <- if (.figure_adjusts(people$fit)) {
     paste(if (binary) "The proportions" else "The means",
           "are as observed, not adjusted as in the model;",
           "plot_sensitization() draws the adjusted means.")
@@ -415,8 +415,9 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
 }
 
 # Whether a fit adjusts the means, for a pretest or a covariate. An exposure
-# is not one; .exposure_note() is for it.
-.fit_adjusts <- function(fit) {
+# is not one; .exposure_note() is for it. Unlike .fit_adjusts(), it also takes
+# NULL, for data, and a fit of fit_solomon_ml().
+.figure_adjusts <- function(fit) {
   if (is.null(fit)) return(FALSE)
   if (inherits(fit, "solomon_ml")) return(TRUE)
   terms <- if (inherits(fit, "solomon_ngroup")) c("condition", fit$conditions$term)
