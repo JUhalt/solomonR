@@ -397,7 +397,12 @@ test_that("the curves of a varying parameter differ in line type and shape, not 
   drawn <- function(geom) built[[which(vapply(p$layers, function(l) class(l$geom)[1], character(1)) == geom)[1]]]
   expect_length(unique(drawn("GeomLine")$linetype), 3L)
   expect_length(unique(drawn("GeomPoint")$shape), 3L)
-  expect_length(unique(drawn("GeomLine")$colour), 3L)
+  # In the colors of the other figures.
+  expect_setequal(drawn("GeomLine")$colour, unname(.solomon_palette(c("a", "b", "c"))))
+  simulated <- plot_power_solomon(n = c(10, 20), delta = c(0.2, 0.8), estimand = "ate",
+                                  method = "simulation", sims = 10, seed = 1980610)
+  band <- ggplot2::layer_data(simulated, which(vapply(simulated$layers, function(l) class(l$geom)[1], "") == "GeomRibbon"))
+  expect_setequal(band$fill, unname(.solomon_palette(c("a", "b"))))
   # In the order of the values, with a true minus sign.
   local_figure_device(7, 5)
   keys <- drawn_text(ggplot2::ggplotGrob(p))$label

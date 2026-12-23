@@ -97,7 +97,7 @@ says so.
 
 The intervals are of each mean. They do not test any contrast: two groups
 can differ at the .05 level while their 95\% intervals overlap (Payton et
-al., 2003). For the contrasts, see \code{\link[=plot_solomon_effects]{plot_solomon_effects()}}. The caption
+al., 2003). For the contrasts, see \code{\link[=plot_solomon_estimation]{plot_solomon_estimation()}}. The caption
 names the method:
 \itemize{
 \item t with n - 1 degrees of freedom, for scores.

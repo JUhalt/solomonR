@@ -241,7 +241,10 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
     key <- ggplot2::guide_legend(nrow = .power_key_rows(key_labels, series), byrow = TRUE)
     p <- p +
       ggplot2::guides(colour = key, shape = key, linetype = key) +
-      ggplot2::scale_colour_discrete(labels = key_labels) +
+      # The Okabe-Ito colors of the other figures (row U2 of issue #198); the
+      # line type and the shape tell the curves apart without them.
+      ggplot2::scale_colour_manual(values = .solomon_palette(key_levels), labels = key_labels,
+                                   aesthetics = c("colour", "fill")) +
       ggplot2::scale_shape_manual(values = rep_len(c(16, 17, 15, 18, 1, 2, 0, 5), k), labels = key_labels) +
       ggplot2::scale_linetype_manual(
         values = rep_len(c("solid", "longdash", "dotdash", "dashed", "twodash", "dotted"), k), labels = key_labels
