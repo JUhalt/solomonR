@@ -512,15 +512,22 @@ Later work turned from the test sequence to the design’s purpose:
 | One model for all the groups, with the pretest as a covariate where it was given; robust standard errors; for several treatments, omnibus tests and Holm-adjusted comparisons | Newman et al. (1990); the inference and the extension to several treatments from contemporary practice (see the methods guide) | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | recommended |
 
 [`plot_classic_flow()`](https://juhalt.github.io/solomonR/reference/plot_classic_flow.md)
-draws each version of the sequence:
+draws each version of the sequence, with the tests after which it stops
+when they are significant, and gives its experiment-wise Type I error
+rate in the package’s replication:
 
 ``` r
 
-plot_classic_flow(flow = "1995")
+flow_1995 <- plot_classic_flow(flow = "1995")
+flow_1995
 ```
 
-![The historical Tests A-I decision sequence in its 1995 version,
-without Test D.](history_files/figure-html/flows-1.png)
+![Decision tree of the historical Tests A to I, 1995 version. If Test A,
+the Pretest x Treatment interaction, is significant, Tests B and C
+follow; if not, Tests E (or F or G), H, and I follow, each run only if
+the one before it is not significant. A significant Test E or H ends the
+sequence with an effect
+detected.](history_files/figure-html/flows-1.png)
 
 All works cited in solomonR are listed, with notes on how the package
 uses them, on the

@@ -127,15 +127,18 @@ line marks the target power, and each curve is annotated with the design
 
 
 <dl><dt id="arg-n">n<a class="anchor" aria-label="anchor" href="#arg-n"></a></dt>
-<dd><p>Sizes of the smallest cell to plot. Other cells follow
-<code>allocation</code>.</p></dd>
+<dd><p>Sizes of the smallest cell to plot, at least two whole numbers.
+Other cells follow <code>allocation</code>.</p></dd>
 
 
 <dt id="arg-delta-sens-rho">delta, sens, rho<a class="anchor" aria-label="anchor" href="#arg-delta-sens-rho"></a></dt>
 <dd><p>Treatment effect among unpretested participants,
 sensitization, and pretest-posttest correlation, as in <code><a href="power_solomon.html">power_solomon()</a></code>.
 At most one of them may have more than one value; that one is shown by
-color.</p></dd>
+color, line type, and the shape of the points. Curves with the same power
+lie on top of each other, and the caption says so. <code>rho</code> must be strictly
+between -1 and 1: at either limit the pretest predicts the posttest
+exactly, and the power for the pretested groups is not defined.</p></dd>
 
 
 <dt id="arg-sigma">sigma<a class="anchor" aria-label="anchor" href="#arg-sigma"></a></dt>
@@ -162,7 +165,8 @@ color.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
-<dd><p><code>"analytic"</code> (default) or <code>"simulation"</code>.</p></dd>
+<dd><p><code>"analytic"</code> (default) or <code>"simulation"</code>, for the curves and
+the planned designs.</p></dd>
 
 
 <dt id="arg-sims">sims<a class="anchor" aria-label="anchor" href="#arg-sims"></a></dt>
@@ -180,13 +184,44 @@ color.</p></dd>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Curves use the normal-theory power calculations validated for
-<code><a href="power_solomon.html">power_solomon()</a></code> by default. With <code>method = "simulation"</code>, each point is
-the rejection rate of the package's own GLM test from <code><a href="power_solomon.html">power_solomon()</a></code>,
-shown with a band of two Monte Carlo standard errors.</p>
+<code><a href="power_solomon.html">power_solomon()</a></code> by default, and are drawn through every whole number of
+participants (or 200 of them, for a wider range), with points at the sizes
+in <code>n</code>. They start at the smallest planned design when it is smaller than
+every size in <code>n</code>. With <code>method = "simulation"</code>, each point is the rejection
+rate of the package's own GLM test from <code><a href="power_solomon.html">power_solomon()</a></code>, shown with a band
+of two Monte Carlo standard errors, and the lines join the points.</p>
+<p>The crosses come from <code><a href="plan_solomon.html">plan_solomon()</a></code> with the same method as the curves,
+and for simulated curves with the same <code>sims</code> and <code>seed</code>. No design larger
+than the largest size in <code>n</code> is considered. With one curve in each panel,
+the caption names the estimands whose target is not reached by then; with
+several, it says what a curve without a cross means. A cross on a simulated
+curve can lie a little off the straight line between two points, and stands
+to the left of the curve when the planned design is smaller than every size
+in <code>n</code>. The search of <code><a href="plan_solomon.html">plan_solomon()</a></code> starts at the design that normal
+theory gives and considers none smaller, so a simulated curve can reach the
+target at a size below its cross, or without any design planned within the
+sizes plotted. The caption says so in the second case.</p>
 <p>Power differs sharply between estimands: the sensitization contrast has
 four times the sampling variance of the average treatment effect, so its
 curve rises far more slowly. The figure is faceted by estimand to keep that
 difference visible.</p>
+<p><strong>True effects of 0.</strong> When the true effect of an estimand is 0, as that of
+the sensitization contrast is with the default <code>sens = 0</code>, the rate of
+significant results is not power but the Type I error rate of the test,
+whatever the sample size. The panel says so, and no design is planned for
+it. To see the power for sensitization, give <code>sens</code> the smallest value that
+would matter. Effects of less than 1e-8 of <code>sigma</code> count as 0: only rounding
+leaves them, as in <code>seq(-0.3, 0.3, by = 0.1)</code>.</p>
+<p>The subtitle gives the planning values, with <code>delta</code> and <code>sens</code> also in
+posttest standard deviations (divided by <code>sigma</code>) unless <code>sigma</code> is 1, when
+the two are the same. Of three or more values it gives the smallest and the
+largest, and the key gives them all. The alternative text of the figure
+(<code><a href="https://ggplot2.tidyverse.org/reference/get_alt_text.html" class="external-link">ggplot2::get_alt_text()</a></code>) gives the power at the smallest and the largest
+size, and the planned size, for every curve.</p>
+<p><strong>Size of the figure.</strong> The figure is laid out to be drawn at least 7 inches
+wide and 4.5 inches high, as in the vignettes. Draw it 5 inches high or more
+when it has several curves in each panel or simulated curves: the key and
+the longer caption take height from the panels.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

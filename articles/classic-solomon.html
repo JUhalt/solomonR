@@ -319,14 +319,21 @@ tests actually reached by the historical decision sequence with
 without having been <strong>reached</strong> under the historical
 conditional procedure.</p>
 <p><code><a href="../reference/plot_classic_flow.html">plot_classic_flow()</a></code> draws the conditional sequence as a
-decision tree and highlights the route these data took, with the p-value
-of each test reached:</p>
+decision tree and highlights the route these data took. Each box names a
+test and what it estimates, and the boxes of the tests reached give the
+test statistic, its degrees of freedom, and its p-value. The arrows to
+“Stop: effect detected” mark the tests after which the sequence ends
+when they are significant:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_classic_flow.html">plot_classic_flow</a></span><span class="op">(</span><span class="va">classic</span><span class="op">)</span></span></code></pre></div>
-<p><img src="classic-solomon_files/figure-html/classic-flow-1.png" class="r-plt" alt="Decision tree of the historical Test A to I sequence, with the path taken by the example data highlighted." width="672"></p>
+<code class="sourceCode R"><span><span class="va">flow</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_classic_flow.html">plot_classic_flow</a></span><span class="op">(</span><span class="va">classic</span><span class="op">)</span></span>
+<span><span class="va">flow</span></span></code></pre></div>
+<p><img src="classic-solomon_files/figure-html/classic-flow-1.png" class="r-plt" alt="Decision tree of the historical Tests A to I, 1988 version. If Test A, the Pretest x Treatment interaction, is significant, Tests B and C follow; if not, Tests D, E (or F or G), H, and I follow, each run only if the one before it is not significant. A significant Test D, E, or H ends the sequence with an effect detected. Highlighted path: Test A: 2 x 2 ANOVA, Pretest x Treatment: F(1, 116) = 0.29, p = .589; Test D: 2 x 2 ANOVA, ATE (avg over pretest): F(1, 116) = 2.34, p = .129; Test E: ANCOVA, Treatment | pretested: F(1, 57) = 0.59, p = .444; Test H: posttest only, Treatment | unpretested: t(58) = 1.66, p = .103; Test I: Stouffer's z, Walton Braver &amp; Braver (1988): z = 1.69, p = .090. Historical pathway: no treatment test in the selected A-I sequence reaches the specified alpha level." width="672"></p>
 <p>The caption repeats the caution discussed below: the sequence ending
 in Test I is kept for teaching and replication, not as a recommended
-analysis.</p>
+analysis. It also gives the sequence’s experiment-wise Type I error rate
+in the package’s replication of the published studies, .137 for tests at
+the .05 level (see “Error rates and the published replication” in
+<code><a href="../reference/fit_solomon_classic.html">?fit_solomon_classic</a></code>).</p>
 </div>
 <div class="section level2">
 <h2 id="tests-a-d-the-four-group-posttest-model">Tests A-D: the four-group posttest model<a class="anchor" aria-label="anchor" href="#tests-a-d-the-four-group-posttest-model"></a>

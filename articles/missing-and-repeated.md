@@ -338,25 +338,29 @@ tp$tipping
 tp$tipping_sd
 #> negative positive 
 #> -1.19644       NA
-plot_tipping_point(tp)
+tp_figure <- plot_tipping_point(tp)
+tp_figure
 ```
 
-![Pooled average treatment effect with its 95% confidence band as the
-offset added to the imputed treatment-group posttests goes from −25 to
-+10 points, about −2.4 to +1.0 pooled within-group standard deviations
-of the observed posttests. The effect falls as the offset falls. A
-dashed line marks −12.5 points, the offset at which it is no longer
-statistically significant at the .05 level; hollow points mark the
-offsets with p of .05 or
-more.](missing-and-repeated_files/figure-html/tipping-1.png)
+![Line plot of the pooled estimate of ATE (avg over pretest), with its
+95% confidence band, against the offset added to the imputed posttests
+(pretested treatment, unpretested treatment). At offset 0, missing at
+random, the estimate is 6.48, 95% CI \[3.21, 9.76\], p \< .001. The
+estimate rises in a straight line from −0.34 at an offset of −25 to 9.21
+at 10. It is no longer significant at the .05 level at an offset of
+about −11.2 (−1.07 SD), marked by a dashed
+line.](missing-and-repeated_files/figure-html/tipping-1.png)
 
-`tp$tipping` gives the smallest offsets, in points, at which the
-conclusion about the average treatment effect changes, and
-`tp$tipping_sd` gives them in standard deviations of the observed
-posttests (`NA` means the conclusion did not change within the range
-tried). Here the effect would lose its statistical significance only if
-the missing treatment-group posttests were about 1.2 standard deviations
-lower than the imputation model predicts. Whether such an offset is
+`tp$tipping` gives the smallest offsets tried, in points, at which the
+conclusion about the average treatment effect differs from the one at
+offset 0, and `tp$tipping_sd` gives them in standard deviations of the
+observed posttests (`NA` means the conclusion did not change within the
+range tried). Here the effect has lost its statistical significance when
+the missing treatment-group posttests are 12.5 points, or 1.2 standard
+deviations, lower than the imputation model predicts. The change itself
+lies between that offset and the one tried before it, 10 points lower;
+the dashed line of the figure marks where the lower confidence limit
+reaches 0, and the caption gives its value. Whether such an offset is
 plausible is a substantive judgment. White et al. (2011) advise
 specifying sensitivity analyses in detail before the unblinded data are
 seen, and

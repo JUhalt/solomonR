@@ -195,8 +195,9 @@ analytic rows).</p></li>
 <li><p><code>target_power</code> and <code>alpha</code>: the target power and the significance
 level.</p></li>
 <li><p><code>note</code>: an explanation, where one is needed.</p></li>
-</ul><p>Estimands whose true effect is zero, or whose target is not reached by
-<code>max_n</code>, return <code>NA</code> sizes with an explanatory note. The planning values
+</ul><p>Estimands whose true effect is zero (less than 1e-8 of <code>sigma</code>, which only
+rounding leaves), or whose target is not reached by <code>max_n</code>, return <code>NA</code>
+sizes with an explanatory note. The planning values
 are kept in the attribute <code>settings</code>, which <code><a href="analysis_plan_solomon.html">analysis_plan_solomon()</a></code>
 reads. The table describes a planned study, with true effects and no
 estimates, so its column of contrasts is <code>estimand</code> and it is not an

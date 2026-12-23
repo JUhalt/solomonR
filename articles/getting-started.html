@@ -540,15 +540,21 @@ points with 80% power:</p>
 the question the design exists to answer. <code><a href="../reference/plan_solomon.html">?plan_solomon</a></code>
 also shows how to trade pretested against unpretested participants when
 pretesting is costly.</p>
-<p>Power curves show the same planning problem across sample sizes. Each
-cross marks the design <code><a href="../reference/plan_solomon.html">plan_solomon()</a></code> returns for the
-target:</p>
+<p>Power curves show the same planning problem across sample sizes, here
+with a treatment effect of 5 points among unpretested participants and
+sensitization of 5 points. Each cross marks the design
+<code><a href="../reference/plan_solomon.html">plan_solomon()</a></code> returns for the target; the one for
+sensitization (Pretest x Treatment) is the design planned above:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_power_solomon.html">plot_power_solomon</a></span><span class="op">(</span></span>
-<span>  n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">150</span>, by <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>, delta <span class="op">=</span> <span class="fl">5</span>, sens <span class="op">=</span> <span class="fl">0</span>, rho <span class="op">=</span> <span class="fl">0.6</span>, sigma <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>  estimand <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ate"</span>, <span class="st">"pretested"</span>, <span class="st">"unpretested"</span><span class="op">)</span>, target <span class="op">=</span> <span class="fl">0.90</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p><img src="getting-started_files/figure-html/power-curves-1.png" class="r-plt" alt="Power curves for the average treatment effect and the two simple treatment effects across sample sizes, with crosses marking the designs that reach 90% power." width="768"></p>
+<code class="sourceCode R"><span><span class="va">power_curves</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_power_solomon.html">plot_power_solomon</a></span><span class="op">(</span></span>
+<span>  n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">150</span>, by <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>, delta <span class="op">=</span> <span class="fl">5</span>, sens <span class="op">=</span> <span class="fl">5</span>, rho <span class="op">=</span> <span class="fl">0.6</span>, sigma <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>  target <span class="op">=</span> <span class="fl">0.80</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">power_curves</span></span></code></pre></div>
+<p><img src="getting-started_files/figure-html/power-curves-1.png" class="r-plt" alt="Power curves against the number of participants in the smallest cell, one panel for each Solomon estimand (alpha = .05). ATE (avg over pretest): power goes from .72 at 10 to &gt; .99 at 150 and reaches .80 at 12. Pretest x Treatment: power goes from .14 at 10 to .92 at 150 and reaches .80 at 104. Treatment | pretested: power goes from .75 at 10 to &gt; .99 at 150 and reaches .80 at 12. Treatment | unpretested: power goes from .19 at 10 to .99 at 150 and reaches .80 at 64." width="768"></p>
+<p>With <code>sens = 0</code>, the panel for sensitization would not
+show power: the true effect would be 0, and the figure would label the
+flat line at .05 as the Type I error rate of the test.</p>
 </div>
 <div class="section level2">
 <h2 id="step-4-ask-whether-sensitization-is-negligible">Step 4: Ask whether sensitization is negligible<a class="anchor" aria-label="anchor" href="#step-4-ask-whether-sensitization-is-negligible"></a>

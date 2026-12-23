@@ -512,14 +512,18 @@ tp_sens <- with(rp, tipping_point_solomon(post_behavior, treat, pretested, pre_b
 tp_sens$tipping_sd
 #> negative positive 
 #>     -0.3       NA
-plot_tipping_point(tp_sens)
+tp_sens_figure <- plot_tipping_point(tp_sens)
+tp_sens_figure
 ```
 
-![Pooled Pretest x Treatment contrast with its confidence band as the
-offset added to the imputed posttests of the pretested
-relapse-prevention group goes from minus to plus one pooled within-group
-standard
-deviation.](worked-example_files/figure-html/tipping-sens-1.png)
+![Line plot of the pooled estimate of Pretest x Treatment, with its 95%
+confidence band, against the offset added to the imputed posttests
+(pretested treatment). At offset 0, missing at random, the estimate is
+−0.283, 95% CI \[−0.597, 0.030\], p = .076. The estimate rises in a
+straight line from −0.403 at an offset of −0.383 to −0.163 at 0.383. It
+becomes significant at the .05 level at an offset of about −0.0976
+(−0.25 SD), marked by a dashed
+line.](worked-example_files/figure-html/tipping-sens-1.png)
 
 Assuming missing at random, the contrast is not significant (p = .076).
 It would be significant at the .05 level if the missing posttests of the
@@ -528,6 +532,11 @@ lower on the scale than the imputation model predicts. No higher offset
 in the range changes the conclusion. The same analysis for the pretested
 control group (groups = 2), where 23 of 50 posttests are missing,
 changes the conclusion at +0.2 standard deviations.
+
+These are the first offsets tried, in steps of 0.1 standard deviations,
+at which the conclusion differs from the one under missing at random;
+the dashed line of the figure marks where the confidence limit reaches
+0, between two of them.
 
 Whether departures of these sizes are plausible is a substantive
 judgment, and White et al. (2011) advise specifying sensitivity analyses

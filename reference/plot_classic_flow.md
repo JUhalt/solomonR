@@ -39,13 +39,33 @@ A ggplot object.
 
 ## Details
 
-Given a fitted classic analysis, the tests it visited are highlighted
-with their p-values, following the fit's recorded path exactly, and the
-caption gives its conclusion.
+The arrows to "Stop: effect detected" mark the tests after which the
+sequence ends when they are significant: Tests D, E (or F or G), and H
+in the 1988 sequence, Tests E and H in the 1995 revision, and only Test
+D in the 1990 amendment. Test I is the last test, whatever its result.
+
+Each box names a test and what it estimates, in the terms of
+[`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md).
+Given a fitted classic analysis, the boxes of the tests it visited are
+shaded, with thicker borders and arrows, and give the test statistic,
+its degrees of freedom, and its p-value, following the fit's recorded
+path exactly; the caption gives its conclusion. With an
+`alpha_allocation`, each box also gives the significance level of its
+test.
+
+The caption gives the experiment-wise Type I error rate of the sequence
+drawn: the probability that at least one of the tests run is significant
+when there is no effect. The rates come from the package's replication
+of the published studies, with normal data, 30 participants per group,
+Test E, and every test at .05 or at the levels of the allocation (see
+"Error rates and the published replication" in
+[`fit_solomon_classic()`](https://juhalt.github.io/solomonR/reference/fit_solomon_classic.md)).
 
 The figure is laid out to be drawn at least 7 inches wide and 4.5 inches
 high, as in the vignettes and on the package website; its caption and
-subtitle are broken into lines for that width.
+subtitle are broken into lines for that width. Its alternative text
+([`ggplot2::get_alt_text()`](https://ggplot2.tidyverse.org/reference/get_alt_text.html))
+describes the sequence and gives the numbers of the tests visited.
 
 The figure is a teaching and replication aid, not a recommended
 workflow. Sawilowsky et al. (1994) found that the conditional sequence

@@ -151,20 +151,37 @@ been **reached** under the historical conditional procedure.
 
 [`plot_classic_flow()`](https://juhalt.github.io/solomonR/reference/plot_classic_flow.md)
 draws the conditional sequence as a decision tree and highlights the
-route these data took, with the p-value of each test reached:
+route these data took. Each box names a test and what it estimates, and
+the boxes of the tests reached give the test statistic, its degrees of
+freedom, and its p-value. The arrows to “Stop: effect detected” mark the
+tests after which the sequence ends when they are significant:
 
 ``` r
 
-plot_classic_flow(classic)
+flow <- plot_classic_flow(classic)
+flow
 ```
 
-![Decision tree of the historical Test A to I sequence, with the path
-taken by the example data
-highlighted.](classic-solomon_files/figure-html/classic-flow-1.png)
+![Decision tree of the historical Tests A to I, 1988 version. If Test A,
+the Pretest x Treatment interaction, is significant, Tests B and C
+follow; if not, Tests D, E (or F or G), H, and I follow, each run only
+if the one before it is not significant. A significant Test D, E, or H
+ends the sequence with an effect detected. Highlighted path: Test A: 2 x
+2 ANOVA, Pretest x Treatment: F(1, 116) = 0.29, p = .589; Test D: 2 x 2
+ANOVA, ATE (avg over pretest): F(1, 116) = 2.34, p = .129; Test E:
+ANCOVA, Treatment \| pretested: F(1, 57) = 0.59, p = .444; Test H:
+posttest only, Treatment \| unpretested: t(58) = 1.66, p = .103; Test I:
+Stouffer's z, Walton Braver & Braver (1988): z = 1.69, p = .090.
+Historical pathway: no treatment test in the selected A-I sequence
+reaches the specified alpha
+level.](classic-solomon_files/figure-html/classic-flow-1.png)
 
 The caption repeats the caution discussed below: the sequence ending in
 Test I is kept for teaching and replication, not as a recommended
-analysis.
+analysis. It also gives the sequence’s experiment-wise Type I error rate
+in the package’s replication of the published studies, .137 for tests at
+the .05 level (see “Error rates and the published replication” in
+[`?fit_solomon_classic`](https://juhalt.github.io/solomonR/reference/fit_solomon_classic.md)).
 
 ## Tests A-D: the four-group posttest model
 

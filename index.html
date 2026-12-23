@@ -278,7 +278,7 @@
 <span><span class="va">perm</span></span></code></pre></div>
 <p>Treatment labels are permuted <strong>within the pretested and unpretested strata</strong>, preserving the Solomon design.</p>
 <p>The test uses an HC3-studentized statistic and a finite Monte Carlo correction for the permutation p-value.</p>
-<p>The permutation distribution can also be visualized:</p>
+<p>The permutation distribution can also be visualized, with both tails that the p-value counts filled:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/plot_perm.html">plot_perm</a></span><span class="op">(</span><span class="va">perm</span><span class="op">)</span></span></code></pre></div>
 <p>Randomization inference should reflect the design that actually generated the treatment assignments. For fits with a <code>cluster</code> variable, <code><a href="reference/perm_solomon.html">perm_solomon()</a></code> permutes whole clusters. It uses covariate-adjusted cluster-level summaries, with exact enumeration when the design is small (Gail et al., 1996; Hayes &amp; Moulton, 2017).</p>

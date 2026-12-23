@@ -108,9 +108,10 @@ A data frame with one row for each estimand, in the columns:
 
 - `note`: an explanation, where one is needed.
 
-Estimands whose true effect is zero, or whose target is not reached by
-`max_n`, return `NA` sizes with an explanatory note. The planning values
-are kept in the attribute `settings`, which
+Estimands whose true effect is zero (less than 1e-8 of `sigma`, which
+only rounding leaves), or whose target is not reached by `max_n`, return
+`NA` sizes with an explanatory note. The planning values are kept in the
+attribute `settings`, which
 [`analysis_plan_solomon()`](https://juhalt.github.io/solomonR/reference/analysis_plan_solomon.md)
 reads. The table describes a planned study, with true effects and no
 estimates, so its column of contrasts is `estimand` and it is not an

@@ -83,16 +83,23 @@ A study powered only for the treatment effect is usually underpowered
 for the question the Solomon design exists to answer.
 
 [`plot_power_solomon()`](https://juhalt.github.io/solomonR/reference/plot_power_solomon.md)
-shows the power curves behind the plan:
+shows the power curves behind the plan, with a cross at the design
+planned for each question:
 
 ``` r
 
-plot_power_solomon(delta = 0.30, sens = 0.26, rho = 0.5, n = seq(20, 420, by = 40))
+power_figure <- plot_power_solomon(delta = 0.30, sens = 0.26, rho = 0.5, n = seq(20, 420, by = 40))
+power_figure
 ```
 
-![Power curves for each Solomon estimand across sample sizes per group,
-for a treatment effect of 0.30 and sensitization of 0.26 standard
-deviations.](planning_files/figure-html/power-plot-1.png)
+![Power curves against the number of participants in the smallest cell,
+one panel for each Solomon estimand (alpha = .05). ATE (avg over
+pretest): power goes from .53 at 20 to \> .99 at 420 and reaches .80 at
+38. Pretest x Treatment: power goes from .09 at 20 to .81 at 420 and
+reaches .80 at 407. Treatment \| pretested: power goes from .51 at 20 to
+\> .99 at 420 and reaches .80 at 39. Treatment \| unpretested: power
+goes from .15 at 20 to .99 at 420 and reaches .80 at
+176.](planning_files/figure-html/power-plot-1.png)
 
 ## How much the plan depends on the correlation
 
@@ -195,7 +202,7 @@ draft <- analysis_plan_solomon(
 cat(head(draft$text, 12), sep = "\n")
 #> # Analysis plan for a Solomon four-group study
 #> 
-#> Drafted with solomonR 0.8.2.9000 on 2026-12-22. Edit every section before registering it; text in square brackets is for the researcher to complete. The sections follow van 't Veer and Giner-Sorolla's (2016) template, and each names the SPIRIT 2013 item it answers (Chan et al., 2013).
+#> Drafted with solomonR 0.8.2.9000 on 2026-12-23. Edit every section before registering it; text in square brackets is for the researcher to complete. The sections follow van 't Veer and Giner-Sorolla's (2016) template, and each names the SPIRIT 2013 item it answers (Chan et al., 2013).
 #> 
 #> ## 1. Hypotheses (SPIRIT 12)
 #> 

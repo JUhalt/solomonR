@@ -757,10 +757,16 @@ both arms constant has an infinite statistic: it is used, and it counts
 as at least as extreme as any other. The help page,
 <code><a href="../reference/perm_solomon.html">?perm_solomon</a></code>, gives the rules for ties and for such
 permutations.</p>
-<p>The null distribution can be visualized with:</p>
+<p>The null distribution can be visualized with
+<code><a href="../reference/plot_perm.html">plot_perm()</a></code>. The test is two-sided, so dashed lines mark
+plus and minus the observed statistic, and the filled bars beyond them
+hold the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">x</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">e</mi></mrow></msub><annotation encoding="application/x-tex">B_{\mathrm{extreme}}</annotation></semantics></math>
+statistics that the p-value counts:</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_perm.html">plot_perm</a></span><span class="op">(</span><span class="va">perm</span><span class="op">)</span></span></code></pre></div>
-<p><img src="glm-solomon_files/figure-html/perm-plot-1.png" class="r-plt" alt="Histogram of the permutation distribution of the test statistic, with the observed value marked." width="672"></p>
+<code class="sourceCode R"><span><span class="va">perm_figure</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_perm.html">plot_perm</a></span><span class="op">(</span><span class="va">perm</span><span class="op">)</span></span>
+<span><span class="va">perm_figure</span></span></code></pre></div>
+<p><img src="glm-solomon_files/figure-html/perm-plot-1.png" class="r-plt" alt="Histogram of 1000 permuted studentized statistics for ATE (avg over pretest), from −3.42 to 3.49. Dashed lines mark the observed value, 1.68, and the same value with the opposite sign. 9.6% of the permuted statistics (96) are at least as extreme and are filled, so the permutation p-value is .097." width="672"></p>
 <p>Randomization inference is justified by the assignment mechanism, not
 merely by a small sample size. If treatment was randomized at the
 cluster level, permutation must likewise occur at the cluster level. For

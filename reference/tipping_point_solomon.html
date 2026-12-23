@@ -204,9 +204,9 @@ deviations), and then the pooled result in the columns of
 <code>statistic</code>, <code>df</code>, <code>p.value</code>, <code>conf.low</code>, and <code>conf.high</code>, followed
 by <code>significant</code> (whether <code>p.value</code> is below <code>alpha</code>).</p></li>
 <li><p><code>tipping</code>: the smallest negative and positive offsets at which the
-conclusion differs from the one under MAR, <code>NA</code> when it does not
-change within the range; and <code>tipping_sd</code>, the same in standard
-deviations.</p></li>
+conclusion differs from the one under MAR (see "What counts as a
+change"), <code>NA</code> when it does not change within the range; and
+<code>tipping_sd</code>, the same in standard deviations.</p></li>
 <li><p><code>conf_level</code>: the confidence level of the intervals, 1 - <code>alpha</code>.</p></li>
 <li><p><code>contrast</code>, <code>groups</code> (the groups shifted), <code>alpha</code>, <code>m</code>, <code>seed</code>, and
 <code>robust</code>: the settings used.</p></li>
@@ -228,6 +228,12 @@ departures from missing at random. Offsets in the treatment groups
 between the pretested and unpretested groups, for example in the
 pretested treatment group alone (<code>groups = 1</code>), bear on the sensitization
 contrast.</p>
+<p><strong>What counts as a change.</strong> The conclusion is one of three: the
+confidence interval of the contrast lies above 0, lies below 0, or includes
+0. An estimate that is significant on the other side of 0 is therefore a
+change, as is one that gains or loses its significance. With offsets far
+apart, the estimate can go from one side of 0 to the other between two of
+them, without a nonsignificant offset in between.</p>
 <p><strong>The pretest center.</strong> The contrasts followed are the treatment
 contrasts, which do not depend on the pretest center of
 <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>. As in <code><a href="fit_solomon_mi.html">fit_solomon_mi()</a></code>, the imputations embody the

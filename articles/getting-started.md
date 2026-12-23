@@ -385,23 +385,34 @@ question the design exists to answer.
 also shows how to trade pretested against unpretested participants when
 pretesting is costly.
 
-Power curves show the same planning problem across sample sizes. Each
-cross marks the design
+Power curves show the same planning problem across sample sizes, here
+with a treatment effect of 5 points among unpretested participants and
+sensitization of 5 points. Each cross marks the design
 [`plan_solomon()`](https://juhalt.github.io/solomonR/reference/plan_solomon.md)
-returns for the target:
+returns for the target; the one for sensitization (Pretest x Treatment)
+is the design planned above:
 
 ``` r
 
-plot_power_solomon(
-  n = seq(10, 150, by = 5), delta = 5, sens = 0, rho = 0.6, sigma = 10,
-  estimand = c("ate", "pretested", "unpretested"), target = 0.90
+power_curves <- plot_power_solomon(
+  n = seq(10, 150, by = 10), delta = 5, sens = 5, rho = 0.6, sigma = 10,
+  target = 0.80
 )
+power_curves
 ```
 
-![Power curves for the average treatment effect and the two simple
-treatment effects across sample sizes, with crosses marking the designs
-that reach 90%
-power.](getting-started_files/figure-html/power-curves-1.png)
+![Power curves against the number of participants in the smallest cell,
+one panel for each Solomon estimand (alpha = .05). ATE (avg over
+pretest): power goes from .72 at 10 to \> .99 at 150 and reaches .80 at
+12. Pretest x Treatment: power goes from .14 at 10 to .92 at 150 and
+reaches .80 at 104. Treatment \| pretested: power goes from .75 at 10 to
+\> .99 at 150 and reaches .80 at 12. Treatment \| unpretested: power
+goes from .19 at 10 to .99 at 150 and reaches .80 at
+64.](getting-started_files/figure-html/power-curves-1.png)
+
+With `sens = 0`, the panel for sensitization would not show power: the
+true effect would be 0, and the figure would label the flat line at .05
+as the Type I error rate of the test.
 
 ## Step 4: Ask whether sensitization is negligible
 

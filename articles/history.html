@@ -754,11 +754,13 @@ treatments from contemporary practice (see the methods guide)</td>
 </tr>
 </tbody>
 </table>
-<p><code><a href="../reference/plot_classic_flow.html">plot_classic_flow()</a></code> draws each version of the
-sequence:</p>
+<p><code><a href="../reference/plot_classic_flow.html">plot_classic_flow()</a></code> draws each version of the sequence,
+with the tests after which it stops when they are significant, and gives
+its experiment-wise Type I error rate in the package’s replication:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_classic_flow.html">plot_classic_flow</a></span><span class="op">(</span>flow <span class="op">=</span> <span class="st">"1995"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="history_files/figure-html/flows-1.png" class="r-plt" alt="The historical Tests A-I decision sequence in its 1995 version, without Test D." width="768"></p>
+<code class="sourceCode R"><span><span class="va">flow_1995</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_classic_flow.html">plot_classic_flow</a></span><span class="op">(</span>flow <span class="op">=</span> <span class="st">"1995"</span><span class="op">)</span></span>
+<span><span class="va">flow_1995</span></span></code></pre></div>
+<p><img src="history_files/figure-html/flows-1.png" class="r-plt" alt="Decision tree of the historical Tests A to I, 1995 version. If Test A, the Pretest x Treatment interaction, is significant, Tests B and C follow; if not, Tests E (or F or G), H, and I follow, each run only if the one before it is not significant. A significant Test E or H ends the sequence with an effect detected." width="768"></p>
 <p>All works cited in solomonR are listed, with notes on how the package
 uses them, on the <a href="references.html">References</a> page.</p>
 </div>

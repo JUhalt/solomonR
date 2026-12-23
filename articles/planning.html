@@ -219,10 +219,11 @@ effect, whatever the correlation and allocation
 effect is usually underpowered for the question the Solomon design
 exists to answer.</p>
 <p><code><a href="../reference/plot_power_solomon.html">plot_power_solomon()</a></code> shows the power curves behind the
-plan:</p>
+plan, with a cross at the design planned for each question:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_power_solomon.html">plot_power_solomon</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">0.30</span>, sens <span class="op">=</span> <span class="fl">0.26</span>, rho <span class="op">=</span> <span class="fl">0.5</span>, n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">420</span>, by <span class="op">=</span> <span class="fl">40</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="planning_files/figure-html/power-plot-1.png" class="r-plt" alt="Power curves for each Solomon estimand across sample sizes per group, for a treatment effect of 0.30 and sensitization of 0.26 standard deviations." width="672"></p>
+<code class="sourceCode R"><span><span class="va">power_figure</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_power_solomon.html">plot_power_solomon</a></span><span class="op">(</span>delta <span class="op">=</span> <span class="fl">0.30</span>, sens <span class="op">=</span> <span class="fl">0.26</span>, rho <span class="op">=</span> <span class="fl">0.5</span>, n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">420</span>, by <span class="op">=</span> <span class="fl">40</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">power_figure</span></span></code></pre></div>
+<p><img src="planning_files/figure-html/power-plot-1.png" class="r-plt" alt="Power curves against the number of participants in the smallest cell, one panel for each Solomon estimand (alpha = .05). ATE (avg over pretest): power goes from .53 at 20 to &gt; .99 at 420 and reaches .80 at 38. Pretest x Treatment: power goes from .09 at 20 to .81 at 420 and reaches .80 at 407. Treatment | pretested: power goes from .51 at 20 to &gt; .99 at 420 and reaches .80 at 39. Treatment | unpretested: power goes from .15 at 20 to .99 at 420 and reaches .80 at 176." width="672"></p>
 </div>
 <div class="section level2">
 <h2 id="how-much-the-plan-depends-on-the-correlation">How much the plan depends on the correlation<a class="anchor" aria-label="anchor" href="#how-much-the-plan-depends-on-the-correlation"></a>
@@ -309,7 +310,7 @@ Veer and Giner-Sorolla’s (2016) preregistration template:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">draft</span><span class="op">$</span><span class="va">text</span>, <span class="fl">12</span><span class="op">)</span>, sep <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # Analysis plan for a Solomon four-group study</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Drafted with solomonR 0.8.2.9000 on 2026-12-22. Edit every section before registering it; text in square brackets is for the researcher to complete. The sections follow van 't Veer and Giner-Sorolla's (2016) template, and each names the SPIRIT 2013 item it answers (Chan et al., 2013).</span></span>
+<span><span class="co">#&gt; Drafted with solomonR 0.8.2.9000 on 2026-12-23. Edit every section before registering it; text in square brackets is for the researcher to complete. The sections follow van 't Veer and Giner-Sorolla's (2016) template, and each names the SPIRIT 2013 item it answers (Chan et al., 2013).</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; ## 1. Hypotheses (SPIRIT 12)</span></span>
 <span><span class="co">#&gt; </span></span>

@@ -93,6 +93,10 @@ An object of class `solomon_perm`, a list with:
 
 - `level`: the level permuted, `"participant"` or `"cluster"`.
 
+- `scale`: the scale of the estimate, such as `"outcome units"` or
+  `"log odds ratio"`. Clustered fits compare cluster-level residuals,
+  which are in outcome units for every model.
+
 - `estimate`: the estimated contrast.
 
 - `z_obs`: the observed statistic (the contrast itself when

@@ -561,16 +561,24 @@ other. The help page,
 [`?perm_solomon`](https://juhalt.github.io/solomonR/reference/perm_solomon.md),
 gives the rules for ties and for such permutations.
 
-The null distribution can be visualized with:
+The null distribution can be visualized with
+[`plot_perm()`](https://juhalt.github.io/solomonR/reference/plot_perm.md).
+The test is two-sided, so dashed lines mark plus and minus the observed
+statistic, and the filled bars beyond them hold the
+$`B_{\mathrm{extreme}}`$ statistics that the p-value counts:
 
 ``` r
 
-plot_perm(perm)
+perm_figure <- plot_perm(perm)
+perm_figure
 ```
 
-![Histogram of the permutation distribution of the test statistic, with
-the observed value
-marked.](glm-solomon_files/figure-html/perm-plot-1.png)
+![Histogram of 1000 permuted studentized statistics for ATE (avg over
+pretest), from −3.42 to 3.49. Dashed lines mark the observed value,
+1.68, and the same value with the opposite sign. 9.6% of the permuted
+statistics (96) are at least as extreme and are filled, so the
+permutation p-value is
+.097.](glm-solomon_files/figure-html/perm-plot-1.png)
 
 Randomization inference is justified by the assignment mechanism, not
 merely by a small sample size. If treatment was randomized at the

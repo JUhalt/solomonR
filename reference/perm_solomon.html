@@ -183,6 +183,9 @@ statistic").</p></dd>
 <li><p><code>statistic</code>: the statistic permuted, <code>"studentized"</code> or
 <code>"difference"</code>.</p></li>
 <li><p><code>level</code>: the level permuted, <code>"participant"</code> or <code>"cluster"</code>.</p></li>
+<li><p><code>scale</code>: the scale of the estimate, such as <code>"outcome units"</code> or
+<code>"log odds ratio"</code>. Clustered fits compare cluster-level residuals,
+which are in outcome units for every model.</p></li>
 <li><p><code>estimate</code>: the estimated contrast.</p></li>
 <li><p><code>z_obs</code>: the observed statistic (the contrast itself when
 <code>statistic = "difference"</code>); <code>Inf</code> when the observed labels give an

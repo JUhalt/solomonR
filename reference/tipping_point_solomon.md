@@ -105,9 +105,9 @@ An object of class `solomon_tipping`, a list with:
   `significant` (whether `p.value` is below `alpha`).
 
 - `tipping`: the smallest negative and positive offsets at which the
-  conclusion differs from the one under MAR, `NA` when it does not
-  change within the range; and `tipping_sd`, the same in standard
-  deviations.
+  conclusion differs from the one under MAR (see "What counts as a
+  change"), `NA` when it does not change within the range; and
+  `tipping_sd`, the same in standard deviations.
 
 - `conf_level`: the confidence level of the intervals, 1 - `alpha`.
 
@@ -137,6 +137,13 @@ departures from missing at random. Offsets in the treatment groups
 differ between the pretested and unpretested groups, for example in the
 pretested treatment group alone (`groups = 1`), bear on the
 sensitization contrast.
+
+**What counts as a change.** The conclusion is one of three: the
+confidence interval of the contrast lies above 0, lies below 0, or
+includes 0. An estimate that is significant on the other side of 0 is
+therefore a change, as is one that gains or loses its significance. With
+offsets far apart, the estimate can go from one side of 0 to the other
+between two of them, without a nonsignificant offset in between.
 
 **The pretest center.** The contrasts followed are the treatment
 contrasts, which do not depend on the pretest center of
