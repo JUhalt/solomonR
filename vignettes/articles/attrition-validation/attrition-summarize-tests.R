@@ -196,6 +196,14 @@ lay <- layouts[[11]]
 gone <- c(3L, 17L)
 r11$status[r11$row == 2 & r11$rep %in% gone] <- status_codes[["error"]]
 r11$estimate[r11$row == 2 & r11$rep %in% gone] <- NA
+# Intervals that miss on each side: below the value and above it.
+sides <- which(r11$row == 2 | r11$row %in% which(lay$interval == "I-delta"))
+ends_below <- sides[r11$rep[sides] %in% c(5L, 9L, 12L)]
+starts_above <- sides[r11$rep[sides] %in% c(6L, 30L)]
+r11$conf_low[ends_below] <- -9
+r11$conf_high[ends_below] <- -8
+r11$conf_low[starts_above] <- 8
+r11$conf_high[starts_above] <- 9
 v <- scenario_values(r11, 1L, nrow(r11), s)
 one <- scenario_measures(s, v, judged[[11]])
 y <- r11[r11$row == 2 & !r11$rep %in% gone, ]
@@ -211,7 +219,8 @@ expect("departure: the mean less the target, over the replications that gave the
 expect("bias: the mean less the true value", near(value("bias"), mean(y$estimate)) && value("bias", "truth") == 0)
 rate <- mean(y$p_value < .05)
 expect("rejection rate and its MCSE", near(value("rejection_rate"), rate) && near(value("rejection_rate", "mcse"), sqrt(rate * (1 - rate) / n)))
-expect("coverage of the true value", near(value("coverage"), mean(y$conf_low <= 0 & 0 <= y$conf_high)))
+expect("coverage of the true value, with misses on each side",
+       near(value("coverage"), mean(y$conf_low <= 0 & 0 <= y$conf_high)) && mean(y$conf_high < 0) >= 3 / n && mean(y$conf_low > 0) >= 2 / n)
 expect("empirical SE", near(value("empirical_se"), sd(y$estimate)) && near(value("empirical_se", "mcse"), sd(y$estimate) / sqrt(2 * (n - 1))))
 ms <- sqrt(mean(y$std_error^2))
 loo <- vapply(seq_len(n), function(i) sqrt(mean(y$std_error[-i]^2)), 0)
@@ -309,10 +318,12 @@ d <- verdicts(22L, rejecting(rows_at(22, "MA", contrast_pxt)))
 expect("a material level failure of the adjusted contrast in M5: the first row of D5 alone", identical(triggered(d), "D5 rule L, all parts"))
 d <- verdicts(43L, rejecting(rows_at(43, "MU", contrast_pxt)))
 expect("part D's rejection rates are not judged", length(triggered(d)) == 0L)
-missing_I <- function(rows) { x <- base_results; x$conf_low[rows] <- 9; x }
+missing_I <- function(rows, column = "conf_low", value = 9) { x <- base_results; x[[column]][rows] <- value; x }
 d <- verdicts(33L, missing_I(rows_at(33, type = "bias", comparison = "T2 vs C", interval = "I-fixed")))
 expect("I-fixed departs in part B: the glm prints I-delta, the mixed model still I-fixed",
        identical(rule_row(d, "D6", "glm"), "the print gives I-delta") && identical(rule_row(d, "D6", "mmrm"), "the print gives I-fixed"))
+d <- verdicts(33L, missing_I(rows_at(33, type = "bias", comparison = "T2 vs C", interval = "I-fixed"), "conf_high", -9))
+expect("an interval that ends below I misses it too", identical(rule_row(d, "D6", "glm"), "the print gives I-delta"))
 d <- verdicts(33L, missing_I(rows_at(33, type = "bias", comparison = "T2 vs C", interval = "I-delta")))
 expect("I-delta alone departs: the print keeps I-fixed, the adopted method", identical(rule_row(d, "D6", "glm"), "the print gives I-fixed"))
 d <- verdicts(41L, missing_I(rows_at(41, type = "bias", occasion = "2")))
