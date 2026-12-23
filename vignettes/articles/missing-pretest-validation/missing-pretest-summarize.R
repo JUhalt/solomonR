@@ -74,18 +74,29 @@ family_C3 <- 460
 
 # Stops, naming the scenario and the replication, if a status is not one of
 # the codes replicate() writes or a replication does not fill its layout. It
-# counts nothing. It returns the run-length encoding of the scenario column,
-# with the number of replications of each scenario (`reps`), which the rest
-# of the summary reuses rather than pass over the 2 x 10^8 rows of a study
-# run again.
-check_results <- function(results, sc) {
-  bad <- which(!results$status %in% status_codes)
-  if (length(bad)) {
-    i <- bad[[1L]]
-    stop("Status ", results$status[i], " in scenario ", results$scenario[i], ", replication ", results$rep[i],
-         " is not one of the codes of replicate().", call. = FALSE)
-  }
-  r <- rle(results$scenario)
+# counts nothing. It returns the run-length encoding of the scenario column
+# (as rle() gives it), with the number of replications of each scenario
+# (`reps`), which the rest of the summary reuses rather than pass over the
+# 2 x 10^8 rows of a study run again. It reads the rows in blocks: on the
+# whole columns, rle() alone would make copies of 3 GB beside the 6 GB of
+# the results.
+check_results <- function(results, sc, block = 1e5) {
+  n <- nrow(results)
+  runs <- lapply(seq.int(1, by = block, length.out = ceiling(n / block)), function(from) {
+    i <- seq.int(from, min(from + block - 1, n))
+    bad <- which(!results$status[i] %in% status_codes)
+    if (length(bad)) {
+      i <- i[[bad[[1L]]]]
+      stop("Status ", results$status[i], " in scenario ", results$scenario[i], ", replication ", results$rep[i],
+           " is not one of the codes of replicate().", call. = FALSE)
+    }
+    rle(results$scenario[i])
+  })
+  # A scenario whose rows lie in two or more blocks is one run.
+  values <- unlist(lapply(runs, `[[`, "values"))
+  first <- c(TRUE, diff(values) != 0L)
+  lengths <- tapply(unlist(lapply(runs, `[[`, "lengths")), cumsum(first), sum)
+  r <- structure(list(lengths = as.integer(lengths), values = values[first]), class = "rle")
   if (anyDuplicated(r$values) || is.unsorted(r$values)) {
     stop("The results are not in the order of scenario and replication.", call. = FALSE)
   }

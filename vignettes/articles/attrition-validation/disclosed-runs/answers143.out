@@ -1,0 +1,17 @@
+== D7, test-based: smallest count of failed replications with p < .05/C
+R 5000: documented at >= 80 (share 0.0160), material at >= 313 (share 0.0626); P(material | .05) 4.4e-05; P(material | .065) 0.76, .07 0.98; P(documented | .01) 5.2e-05, .02 0.98
+R 4000: documented at >= 67 (share 0.0168), material at >= 256 (share 0.0640); P(material | .05) 5.3e-05; P(material | .065) 0.61, .07 0.94; P(documented | .01) 5.5e-05, .02 0.94
+R 3000: documented at >= 54 (share 0.0180), material at >= 199 (share 0.0663); P(material | .05) 5.0e-05; P(material | .065) 0.39, .07 0.79; P(documented | .01) 4.6e-05, .02 0.80
+R 2000: documented at >= 40 (share 0.0200), material at >= 141 (share 0.0705); P(material | .05) 4.1e-05; P(material | .065) 0.17, .07 0.48; P(documented | .01) 4.8e-05, .02 0.52
+D7 as posted, true share .01, R 5000: P(observed share > .01) = 0.462
+Fit-failure tests per tier: 100; if no true share exceeds .05, P(any material fit failure) <= 0.0056; with the family's .05: 0.0556
+
+== Preflight with part C at rho = .8 added (15 families)
+checks 115; per check 6.33e-05; P(any false stop) 0.0073 (bound 0.0073)
+before: 105 checks, P 0.0066
+
+== Part C projection at R = 5,000 (timing143.out: both mixed models 1.4675 s at n = 50, 0.6150 s at n = 200)
+all four scenarios at the n = 200 time 3.4 h, at the n = 50 time 8.2 h; actual mix 5.8 h
+with a third mixed model (the comparator inside fit_solomon_mmrm()), taken at half the two fits' time: 8.7 h
+part A 3.3, part B 1.1, part C 8.7, part D 2.0 (actual mix); total 15.1 single-process laptop hours
+runner worker-hours at 0.5 to 1 times a busy laptop worker (3 to 5 times single-process): 23 to 76; with 1.3: 30 to 98; over 64 workers 1.5 h at most
