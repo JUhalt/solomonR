@@ -401,6 +401,9 @@
     statistic = statistic,
     level = "cluster",
     design = design,
+    # The Stage 1 scores are observed minus expected outcomes (per unit of
+    # exposure for rates), so the contrast is in outcome units for every link.
+    scale = "outcome units",
     estimate = observed$estimate,
     z_obs = observed$stat,
     p_perm = p_perm,

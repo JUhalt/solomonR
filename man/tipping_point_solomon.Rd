@@ -66,9 +66,9 @@ deviations), and then the pooled result in the columns of
 \code{statistic}, \code{df}, \code{p.value}, \code{conf.low}, and \code{conf.high}, followed
 by \code{significant} (whether \code{p.value} is below \code{alpha}).
 \item \code{tipping}: the smallest negative and positive offsets at which the
-conclusion differs from the one under MAR, \code{NA} when it does not
-change within the range; and \code{tipping_sd}, the same in standard
-deviations.
+conclusion differs from the one under MAR (see "What counts as a
+change"), \code{NA} when it does not change within the range; and
+\code{tipping_sd}, the same in standard deviations.
 \item \code{conf_level}: the confidence level of the intervals, 1 - \code{alpha}.
 \item \code{contrast}, \code{groups} (the groups shifted), \code{alpha}, \code{m}, \code{seed}, and
 \code{robust}: the settings used.
@@ -102,6 +102,13 @@ departures from missing at random. Offsets in the treatment groups
 between the pretested and unpretested groups, for example in the
 pretested treatment group alone (\code{groups = 1}), bear on the sensitization
 contrast.
+
+\strong{What counts as a change.} The conclusion is one of three: the
+confidence interval of the contrast lies above 0, lies below 0, or includes
+0. An estimate that is significant on the other side of 0 is therefore a
+change, as is one that gains or loses its significance. With offsets far
+apart, the estimate can go from one side of 0 to the other between two of
+them, without a nonsignificant offset in between.
 
 \strong{The pretest center.} The contrasts followed are the treatment
 contrasts, which do not depend on the pretest center of

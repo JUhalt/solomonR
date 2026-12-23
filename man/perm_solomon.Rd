@@ -64,6 +64,9 @@ An object of class \code{solomon_perm}, a list with:
 \item \code{statistic}: the statistic permuted, \code{"studentized"} or
 \code{"difference"}.
 \item \code{level}: the level permuted, \code{"participant"} or \code{"cluster"}.
+\item \code{scale}: the scale of the estimate, such as \code{"outcome units"} or
+\code{"log odds ratio"}. Clustered fits compare cluster-level residuals,
+which are in outcome units for every model.
 \item \code{estimate}: the estimated contrast.
 \item \code{z_obs}: the observed statistic (the contrast itself when
 \code{statistic = "difference"}); \code{Inf} when the observed labels give an

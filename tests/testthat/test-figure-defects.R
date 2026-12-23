@@ -191,9 +191,9 @@ test_that("plot_classic_flow() gives a p-value below .001 as p < .001 (W5)", {
     if (is.null(t$result$p.value)) NA_real_ else as.numeric(t$result$p.value[1])
   }, numeric(1)), na.rm = TRUE), 0.001)
   p <- plot_classic_flow(fit)
-  i <- which(vapply(p$layers, function(l) class(l$geom)[1], character(1)) == "GeomLabel")
+  i <- which(vapply(p$layers, function(l) class(l$geom)[1], character(1)) == "GeomRect")
   labels <- p$layers[[i[1]]]$data$label
-  expect_true(any(grepl("(p < .001)", labels, fixed = TRUE)))
+  expect_true(any(grepl(", p < .001", labels, fixed = TRUE)))
   expect_false(any(grepl("0.000", labels, fixed = TRUE)))
 })
 
@@ -458,25 +458,71 @@ test_that("the vignette alt texts describe what their figures draw (W8)", {
   expect_match(alt, paste("\u22120.61 (95% CI \u22121.08 to \u22120.15), the treatment effect among",
                           "pretested participants minus the treatment effect among unpretested",
                           "participants."), fixed = TRUE)
-  # The offsets run over the deltas of the chunk, -25 to 10 points, not
-  # one standard deviation either way.
-  alt <- vignette_alt(file.path("articles", "missing-and-repeated.Rmd"), "tipping")
-  expect_match(alt, "from \u221225 to +10 points", fixed = TRUE)
-  expect_no_match(alt, "one standard deviation", fixed = TRUE)
-  # In standard deviations: the offsets over the pooled within-group SD of
-  # the observed posttests, the scale tipping_point_solomon() reports, of
-  # the data of the vignette's chunk mi-data.
-  d <- simulate_solomon(n = 50, delta = 5, sens = 0, pretest_effect = 2, rho = 0.6,
-                        sigma = 10, mean = 50, digits = 0, seed = 2082)
-  p_missing <- ifelse(d$pretested == 1, stats::plogis(-1.4 - 0.08 * (d$y_pre - 50)), 0.2)
-  d$y_post[withr::with_seed(2083, stats::runif(nrow(d))) < p_missing] <- NA
-  obs <- d[!is.na(d$y_post), ]
-  cell <- paste(obs$treat, obs$pretested)
-  sd_pooled <- sqrt(sum((obs$y_post - stats::ave(obs$y_post, cell))^2) /
-                      (nrow(obs) - length(unique(cell))))
-  sd_units <- formatC(c(-25, 10) / sd_pooled, format = "f", digits = 1)
-  expect_match(alt, sprintf("about \u2212%s to +%s pooled within-group standard deviations",
-                            sub("^-", "", sd_units[1]), sd_units[2]), fixed = TRUE)
-  # The tipping offset of the chunk, tp$tipping, drawn as the dashed line.
-  expect_match(alt, "dashed line marks \u221212.5 points", fixed = TRUE)
+})
+
+test_that("getting-started draws the power for sensitization, with the design planned above it (W4)", {
+  path <- testthat::test_path("..", "..", "vignettes", "getting-started.Rmd")
+  testthat::skip_if_not(file.exists(path), "the vignettes are not beside the tests")
+  lines <- readLines(path, encoding = "UTF-8", warn = FALSE)
+  run <- function(label) {
+    start <- grep(paste0("^```\\{r ", label, "[,}]"), lines)
+    expect_length(start, 1L)
+    end <- min(grep("^```$", lines)[grep("^```$", lines) > start])
+    eval(parse(text = lines[(start + 1L):(end - 1L)]), new.env(parent = environment(plan_solomon)))
+  }
+  plan <- run("plan-sensitization")
+  expect_identical(plan$estimand, "Pretest x Treatment")
+  p <- run("power-curves")
+  # A panel of power, not of Type I error rates.
+  expect_true("Pretest x Treatment" %in% levels(p$data$estimand))
+  expect_identical(p$labels$y, "Power")
+  expect_gt(max(p$data$power[p$data$estimand == "Pretest x Treatment"]), 0.80)
+  points <- Filter(function(l) class(l$geom)[1] == "GeomPoint", p$layers)
+  crosses <- points[[length(points)]]$data
+  expect_identical(crosses$n[crosses$estimand == "Pretest x Treatment"], plan$n1)
+})
+
+test_that("the analysis figures of the vignettes use the alt text made from their numbers (U6)", {
+  # plot_perm(), plot_tipping_point(), plot_classic_flow(), and
+  # plot_power_solomon() write their alternative text from what they draw, so
+  # a chunk that draws one passes it on, and no text can be out of date.
+  root <- testthat::test_path("..", "..", "vignettes")
+  testthat::skip_if_not(dir.exists(file.path(root, "articles")), "the vignettes are not beside the tests")
+  draws <- "plot_(perm|tipping_point|classic_flow|power_solomon)\\("
+  checked <- 0L
+  for (file in list.files(root, "[.]Rmd$", recursive = TRUE, full.names = TRUE)) {
+    lines <- readLines(file, encoding = "UTF-8", warn = FALSE)
+    fence <- grep("^```", lines)
+    for (start in grep("^```\\{r", lines)) {
+      body <- lines[seq_len(min(fence[fence > start]) - 1L)][-seq_len(start)]
+      if (!any(grepl(draws, body)) || grepl("eval = FALSE", lines[start], fixed = TRUE)) next
+      checked <- checked + 1L
+      figure <- sub(paste0("^([[:alnum:]_.]+) <- ", draws, ".*"), "\\1", grep(draws, body, value = TRUE)[1])
+      expect_match(lines[start], sprintf("fig.alt = ggplot2::get_alt_text(%s)", figure), fixed = TRUE,
+                   info = file)
+      expect_true(figure %in% body, info = file)
+    }
+  }
+  expect_gte(checked, 7L)
+})
+
+test_that("the study template passes on the alt text of its tipping-point figure (U6)", {
+  # test-analysis-plan.R renders it as it stands, without missing posttests and
+  # so without this figure. A few offsets and imputations are enough here.
+  skip_on_cran()
+  skip_if_not_installed("rmarkdown")
+  skip_if_not(rmarkdown::pandoc_available())
+  dir <- withr::local_tempdir()
+  path <- file.path(dir, "study.Rmd")
+  rmarkdown::draft(path, template = "solomon-study", package = "solomonR", edit = FALSE)
+  lines <- readLines(path, encoding = "UTF-8")
+  data <- grep("^d <- solomon_example", lines)
+  call <- grep("groups = plan$settings$tipping_groups, seed = 1", lines, fixed = TRUE)
+  expect_true(length(data) == 1L && length(call) == 1L)
+  lines[data] <- "d <- solomon_example; d$y_post[c(3, 40, 75, 100)] <- NA"
+  lines[call] <- sub("seed = 1", "deltas = c(-5, 5), m = 5, seed = 1", lines[call], fixed = TRUE)
+  writeLines(enc2utf8(lines), path, useBytes = TRUE)
+  out <- rmarkdown::render(path, quiet = TRUE, envir = new.env())
+  html <- paste(readLines(out, warn = FALSE, encoding = "UTF-8"), collapse = " ")
+  expect_match(html, "alt=\"Line plot of the pooled estimate of ATE (avg over pretest)", fixed = TRUE)
 })

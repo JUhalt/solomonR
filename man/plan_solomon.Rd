@@ -71,8 +71,9 @@ level.
 \item \code{note}: an explanation, where one is needed.
 }
 
-Estimands whose true effect is zero, or whose target is not reached by
-\code{max_n}, return \code{NA} sizes with an explanatory note. The planning values
+Estimands whose true effect is zero (less than 1e-8 of \code{sigma}, which only
+rounding leaves), or whose target is not reached by \code{max_n}, return \code{NA}
+sizes with an explanatory note. The planning values
 are kept in the attribute \code{settings}, which \code{\link[=analysis_plan_solomon]{analysis_plan_solomon()}}
 reads. The table describes a planned study, with true effects and no
 estimates, so its column of contrasts is \code{estimand} and it is not an

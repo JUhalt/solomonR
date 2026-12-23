@@ -125,14 +125,22 @@ A test can be **calculated** for teaching or inspection without having
 been **reached** under the historical conditional procedure.
 
 `plot_classic_flow()` draws the conditional sequence as a decision tree and
-highlights the route these data took, with the p-value of each test reached:
+highlights the route these data took. Each box names a test and what it
+estimates, and the boxes of the tests reached give the test statistic, its
+degrees of freedom, and its p-value. The arrows to "Stop: effect detected"
+mark the tests after which the sequence ends when they are significant:
 
-```{r classic-flow, fig.width = 7, fig.height = 5.5, fig.alt = "Decision tree of the historical Test A to I sequence, with the path taken by the example data highlighted."}
-plot_classic_flow(classic)
+```{r classic-flow, fig.width = 7, fig.height = 5.5, fig.alt = ggplot2::get_alt_text(flow)}
+flow <- plot_classic_flow(classic)
+flow
 ```
 
 The caption repeats the caution discussed below: the sequence ending in
 Test I is kept for teaching and replication, not as a recommended analysis.
+It also gives the sequence's experiment-wise Type I error rate in the
+package's replication of the published studies, .137 for tests at the .05
+level (see "Error rates and the published replication" in
+`?fit_solomon_classic`).
 
 ## Tests A-D: the four-group posttest model
 

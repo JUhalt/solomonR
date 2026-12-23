@@ -85,10 +85,12 @@ the average treatment effect, whatever the correlation and allocation
 (`?plan_solomon`). A study powered only for the treatment effect is usually
 underpowered for the question the Solomon design exists to answer.
 
-`plot_power_solomon()` shows the power curves behind the plan:
+`plot_power_solomon()` shows the power curves behind the plan, with a cross
+at the design planned for each question:
 
-```{r power-plot, fig.width = 7, fig.height = 4.5, fig.alt = "Power curves for each Solomon estimand across sample sizes per group, for a treatment effect of 0.30 and sensitization of 0.26 standard deviations."}
-plot_power_solomon(delta = 0.30, sens = 0.26, rho = 0.5, n = seq(20, 420, by = 40))
+```{r power-plot, fig.width = 7, fig.height = 4.5, fig.alt = ggplot2::get_alt_text(power_figure)}
+power_figure <- plot_power_solomon(delta = 0.30, sens = 0.26, rho = 0.5, n = seq(20, 420, by = 40))
+power_figure
 ```
 
 ## How much the plan depends on the correlation

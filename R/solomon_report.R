@@ -2250,8 +2250,13 @@
               sub("^0", "", format(fit$alpha)), side)
     } else {
       row <- r[r$delta == tp, ]
-      sprintf("Its statistical significance at alpha = %s changed at an offset of %s (%s SD), where the estimate was %s, %s.",
-              sub("^0", "", format(fit$alpha)), .apa_num(tp, digits),
+      # Significant at both offsets: the estimate has the opposite sign.
+      change <- if (base$significant && row$significant) {
+        "It was statistically significant at alpha = %s with the opposite sign at an offset of %s (%s SD), where the estimate was %s, %s."
+      } else {
+        "Its statistical significance at alpha = %s changed at an offset of %s (%s SD), where the estimate was %s, %s."
+      }
+      sprintf(change, sub("^0", "", format(fit$alpha)), .apa_num(tp, digits),
               .apa_num(fit$tipping_sd[[side]], 2), .apa_num(row$estimate, digits),
               .apa_p(row$p.value, md))
     })

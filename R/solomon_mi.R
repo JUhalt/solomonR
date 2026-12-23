@@ -563,6 +563,13 @@ print.solomon_mi <- function(x, digits = 3, ...) {
 #' pretested treatment group alone (`groups = 1`), bear on the sensitization
 #' contrast.
 #'
+#' **What counts as a change.** The conclusion is one of three: the
+#' confidence interval of the contrast lies above 0, lies below 0, or includes
+#' 0. An estimate that is significant on the other side of 0 is therefore a
+#' change, as is one that gains or loses its significance. With offsets far
+#' apart, the estimate can go from one side of 0 to the other between two of
+#' them, without a nonsignificant offset in between.
+#'
 #' **The pretest center.** The contrasts followed are the treatment
 #' contrasts, which do not depend on the pretest center of
 #' [fit_solomon_glm()]. As in [fit_solomon_mi()], the imputations embody the
@@ -608,9 +615,9 @@ print.solomon_mi <- function(x, digits = 3, ...) {
 #'     `statistic`, `df`, `p.value`, `conf.low`, and `conf.high`, followed
 #'     by `significant` (whether `p.value` is below `alpha`).
 #'   - `tipping`: the smallest negative and positive offsets at which the
-#'     conclusion differs from the one under MAR, `NA` when it does not
-#'     change within the range; and `tipping_sd`, the same in standard
-#'     deviations.
+#'     conclusion differs from the one under MAR (see "What counts as a
+#'     change"), `NA` when it does not change within the range; and
+#'     `tipping_sd`, the same in standard deviations.
 #'   - `conf_level`: the confidence level of the intervals, 1 - `alpha`.
 #'   - `contrast`, `groups` (the groups shifted), `alpha`, `m`, `seed`, and
 #'     `robust`: the settings used.
@@ -731,14 +738,7 @@ tipping_point_solomon <- function(y_post, treat, pretested, y_pre = NULL,
                     stringsAsFactors = FALSE)
   res <- .effects_table(res, keys = c("delta", "delta_sd"))
 
-  base <- res$significant[res$delta == 0]
-  first_change <- function(side) {
-    r <- res[side, , drop = FALSE]
-    r <- r[order(abs(r$delta)), , drop = FALSE]
-    hit <- which(r$significant != base)
-    if (length(hit)) r$delta[hit[1L]] else NA_real_
-  }
-  tipping <- c(negative = first_change(res$delta < 0), positive = first_change(res$delta > 0))
+  tipping <- .tipping_change(res)
 
   structure(
     list(
@@ -761,6 +761,24 @@ tipping_point_solomon <- function(y_post, treat, pretested, y_pre = NULL,
     ),
     class = "solomon_tipping"
   )
+}
+
+# The conclusion at each offset of a tipping-point analysis: 1 or -1 when the
+# interval lies above or below 0, and 0 when it includes 0.
+.tipping_conclusion <- function(r) ifelse(r$significant, sign(r$estimate), 0)
+
+# The first offset tried in each direction whose conclusion is not the one at
+# offset 0, NA where there is none. A significant estimate of the other sign is
+# another conclusion: comparing the significance alone passes over a reversal
+# between two offsets (review 1 of the analysis figures, issue #198).
+.tipping_change <- function(r) {
+  conclusion <- .tipping_conclusion(r)
+  base <- conclusion[r$delta == 0]
+  first <- function(side) {
+    changed <- r$delta[sign(r$delta) == side & conclusion != base]
+    if (length(changed)) changed[which.min(abs(changed))] else NA_real_
+  }
+  c(negative = first(-1), positive = first(1))
 }
 
 .mi_missing_table <- function(d) {
@@ -797,6 +815,9 @@ print.solomon_tipping <- function(x, digits = 3, ...) {
     tp <- x$tipping[[side]]
     cat(if (is.na(tp)) {
       sprintf("No change in the conclusion over the %s offsets tried.\n", side)
+    } else if (base$significant && r$significant[r$delta == tp]) {
+      sprintf("The conclusion reverses at an offset of %s (%s SD): significant, with the opposite sign.\n",
+              format(round(tp, digits)), format(round(x$tipping_sd[[side]], 2)))
     } else {
       sprintf("The conclusion changes at an offset of %s (%s SD).\n",
               format(round(tp, digits)), format(round(x$tipping_sd[[side]], 2)))
@@ -811,7 +832,49 @@ print.solomon_tipping <- function(x, digits = 3, ...) {
 #' Plots the pooled estimate of a Solomon contrast, with its confidence
 #' interval, against the offset added to the imputed posttests, from
 #' [tipping_point_solomon()]. Dashed lines mark the offsets at which the
-#' conclusion changes.
+#' conclusion changes, and a dotted line marks offset 0, where the posttests
+#' are assumed to be missing at random (MAR). The upper axis gives the offsets
+#' in pooled within-group standard deviations of the observed posttests.
+#'
+#' @details
+#' **Where the dashed lines stand.** `tipping$tipping` is the first offset
+#' *tried* at which the conclusion differs from the one under MAR, so the
+#' change itself lies between that offset and the one tried before it. The
+#' conclusion changes where a confidence limit reaches 0, and the dashed line
+#' stands where that limit does, by linear interpolation between those two
+#' offsets. The caption names the two offsets and the interpolated value. When
+#' the estimate is significant at both offsets with opposite signs, both
+#' limits reach 0 between them; each has a dashed line, and the caption says
+#' that the conclusion reverses.
+#'
+#' **Where the label "MAR" stands.** Beside the dotted line, on the side with
+#' more offsets, unless a dashed line there is so near that it would run through
+#' the label. With a dashed line that near on both sides there is no room for
+#' the label, and only the caption says what the dotted line is.
+#'
+#' **Why a straight line.** Every offset uses the same imputation draws, so
+#' the completed posttests of imputation *k* are \eqn{y_k + \delta v}{y_k +
+#' delta v}, where *v* is 1 for an imputed posttest of a shifted group and 0
+#' otherwise. Each contrast is a linear function of the posttests, so each
+#' estimate, and their mean, is exactly linear in the offset \eqn{\delta}{delta}.
+#' The confidence limits are not. The slope is the same in every imputation, so
+#' the between-imputation variance does not depend on the offset, but the
+#' within-imputation variance is a quadratic function of it, and the degrees of
+#' freedom change with both. The interpolated crossing is therefore an
+#' approximation, better the closer the offsets tried are to each other. In 40
+#' simulated data sets it was within 0.001 standard deviations of the exact
+#' crossing with offsets 0.1 standard deviations apart, the default spacing,
+#' and within 0.01 with offsets 0.5 apart. In 20 more data sets each, the
+#' error was at most 0.004 with offsets 1 standard deviation apart and 0.023
+#' with offsets 2 apart, reversals included.
+#'
+#' **Monte Carlo error.** The crossing also carries the error of a finite
+#' number of imputations, which is often larger (see
+#' [tipping_point_solomon()], "Common random numbers").
+#'
+#' The alternative text of the figure (`ggplot2::get_alt_text()`) gives the
+#' estimate, its interval, and its p-value under MAR, the estimates at the
+#' first and last offsets, and the offsets at which the conclusion changes.
 #'
 #' @param tipping A result from [tipping_point_solomon()].
 #' @return A ggplot object.
@@ -829,24 +892,214 @@ plot_tipping_point <- function(tipping) {
     stop("`tipping` must come from tipping_point_solomon().", call. = FALSE)
   }
   r <- tipping$results
-  marks <- tipping$tipping[!is.na(tipping$tipping)]
+  crossings <- .tipping_crossings(tipping)
+  mar <- .tipping_mar_label(r$delta, crossings$crossing)
+  level <- format(100 * (1 - tipping$alpha))
+  groups <- if (length(tipping$groups) == 4L) "all four groups" else paste(tipping$groups, collapse = ", ")
   p <- ggplot2::ggplot(r, ggplot2::aes(x = delta, y = estimate)) +
     ggplot2::geom_ribbon(ggplot2::aes(ymin = conf.low, ymax = conf.high), alpha = 0.2) +
-    ggplot2::geom_line() +
-    ggplot2::geom_point(ggplot2::aes(shape = significant)) +
     ggplot2::geom_hline(yintercept = 0, colour = "grey40") +
+    ggplot2::geom_vline(xintercept = 0, linetype = "dotted", colour = "grey40") +
+    (if (!is.na(mar$hjust)) {
+      ggplot2::annotate("text", x = 0, y = Inf, label = "MAR", hjust = mar$hjust, vjust = 1.4, size = 3.3)
+    }) +
+    # A line through one offset would only give a message of ggplot2.
+    (if (nrow(r) > 1L) ggplot2::geom_line()) +
+    ggplot2::geom_point(ggplot2::aes(shape = significant)) +
     ggplot2::scale_shape_manual(values = c(`FALSE` = 1, `TRUE` = 19),
                                 labels = c(`FALSE` = "No", `TRUE` = "Yes"),
-                                name = sprintf("p < %s", format(tipping$alpha))) +
-    ggplot2::labs(
-      x = sprintf("Offset added to imputed posttests (%s)", paste(tipping$groups, collapse = ", ")),
-      y = tipping$contrast, title = "Tipping-point analysis",
-      subtitle = sprintf("Pooled estimates with %s%% intervals; m = %d per offset",
-                         format(100 * (1 - tipping$alpha)), tipping$m)
+                                name = sprintf("p < %s", sub("^0", "", format(tipping$alpha)))) +
+    ggplot2::scale_x_continuous(
+      labels = .analysis_minus_labels, expand = ggplot2::expansion(mult = mar$expand),
+      sec.axis = ggplot2::sec_axis(~ . / tipping$sd, labels = .analysis_minus_labels,
+                                   name = "Offset in SDs of the observed posttests")
     ) +
-    ggplot2::theme_minimal(base_size = 12)
-  if (length(marks)) {
-    p <- p + ggplot2::geom_vline(xintercept = marks, linetype = "dashed")
+    ggplot2::scale_y_continuous(labels = .analysis_minus_labels) +
+    ggplot2::labs(
+      # The title of the axis is centered on the panel, which is narrower than
+      # the figure by the y axis and the key.
+      x = .wrap_figure_text(sprintf("Offset added to the imputed posttests, in posttest units (%s)", groups),
+                            .figure_subtitle_size, 5.3),
+      y = "Pooled estimate (posttest units)",
+      title = .wrap_figure_text(paste("Tipping-point analysis:", tipping$contrast), 14.4),
+      subtitle = .wrap_figure_text(
+        sprintf("Pooled (Rubin) %s%% confidence intervals; m = %d imputations per offset", level, tipping$m),
+        .figure_subtitle_size
+      ),
+      # A no-break space keeps the words around it on one line.
+      caption = gsub("\u00a0", " ", fixed = TRUE,
+                     .wrap_figure_text(.tipping_caption(tipping, crossings), .figure_caption_size)),
+      alt = .tipping_alt(tipping, crossings, groups, level)
+    ) +
+    ggplot2::theme_minimal(base_size = 12) +
+    .analysis_text_theme()
+  # A ribbon through one offset has no width.
+  if (nrow(r) == 1L) {
+    p <- p + ggplot2::geom_linerange(ggplot2::aes(ymin = conf.low, ymax = conf.high))
+  }
+  if (nrow(crossings)) {
+    p <- p + ggplot2::geom_vline(xintercept = crossings$crossing, linetype = "dashed")
   }
   p
+}
+
+# Where the label of offset 0 stands: `hjust`, NA for no label, and `expand`,
+# the space left and right of the offsets as a share of their range (ggplot2's
+# default is 0.05). The label and its gaps take 0.4 of the 5 inches the offsets
+# have in a figure 7 inches wide, less than a tenth of their range. So a side
+# has room when no dashed line stands within a tenth of the range (m2 of review
+# 2 of the analysis figures, issue #198), and of two such sides the one with
+# more offsets is taken. Where the panel ends too near, as with offsets in one
+# direction only, it is widened.
+.tipping_mar_label <- function(delta, crossing) {
+  need <- 0.1 * diff(range(delta))
+  offsets <- c(right = max(delta), left = -min(delta))
+  nearest <- c(right = min(crossing[crossing > 0], Inf), left = min(-crossing[crossing < 0], Inf))
+  side <- names(which.max(offsets[nearest >= need]))
+  expand <- c(left = 0.05, right = 0.05)
+  if (!length(side)) return(list(hjust = NA_real_, expand = unname(expand)))
+  if (need > 0) expand[side] <- max(0.05, (need - offsets[[side]]) / diff(range(delta)))
+  list(hjust = if (side == "right") -0.2 else 1.2, expand = unname(expand))
+}
+
+# Where the conclusion of a tipping-point analysis changes, one row for each
+# limit that reaches 0 on the way: `before`, the last offset tried with the
+# conclusion under MAR; `after`, the first with another; `limit`, the
+# confidence limit that reaches 0 between them; `crossing`, where a straight
+# line between its two values does (T1 of issue #198); and `reversed`, whether
+# the estimate is significant at both offsets, with opposite signs. A contrast
+# is significant when its interval excludes 0, so between a significant and a
+# nonsignificant offset exactly one limit passes 0: the lower one when the
+# significant estimate is positive. In a reversal both do, first the one
+# nearer to 0 at `before`. The change is found from `results`, so an object
+# saved before a reversal counted as one is drawn right too.
+.tipping_crossings <- function(tipping) {
+  r <- tipping$results
+  change <- .tipping_change(r)
+  rows <- lapply(change[!is.na(change)], function(after) {
+    outward <- r[sign(r$delta) %in% c(0, sign(after)), , drop = FALSE]
+    outward <- outward[order(abs(outward$delta)), , drop = FALSE]
+    i <- match(after, outward$delta)
+    pair <- outward[c(i - 1L, i), ]
+    reversed <- all(pair$significant)
+    limits <- c("conf.low", "conf.high")
+    if (pair$estimate[pair$significant][1] < 0) limits <- rev(limits)
+    if (!reversed) limits <- limits[1]
+    do.call(rbind, lapply(limits, function(limit) {
+      value <- pair[[limit]]
+      data.frame(before = pair$delta[1], after = after, limit = limit,
+                 crossing = pair$delta[1] + diff(pair$delta) * value[1] / (value[1] - value[2]),
+                 reversed = reversed)
+    }))
+  })
+  if (!length(rows)) {
+    return(data.frame(before = numeric(0), after = numeric(0), limit = character(0),
+                      crossing = numeric(0), reversed = logical(0)))
+  }
+  out <- do.call(rbind, rows)
+  row.names(out) <- NULL
+  out
+}
+
+# Offsets in the text of the figure: three significant digits, more for
+# numbers of 1,000 and above.
+.tipping_offset <- function(x) {
+  .analysis_minus(trimws(formatC(x, digits = 3, format = "fg", big.mark = ",")))
+}
+
+# The rows of .tipping_crossings() by direction, in their order.
+.tipping_by_direction <- function(crossings) {
+  split(crossings, factor(crossings$after, unique(crossings$after)))
+}
+
+.tipping_caption <- function(tipping, crossings) {
+  r <- tipping$results
+  sds <- function(x) sprintf("%s SD", .analysis_number(x / tipping$sd))
+  change <- if (nrow(crossings)) {
+    # The line is where the limit reaches 0; the offsets are those tried on
+    # either side of it. The parenthesis is shorter than a line and is kept on
+    # one, by no-break spaces.
+    each <- vapply(.tipping_by_direction(crossings), function(x) {
+      within <- sprintf("(%s; %sbetween %s and %s, the offsets tried)", paste(sds(x$crossing), collapse = " and "),
+                        if (nrow(x) > 1L) "both " else "", .tipping_offset(x$before[1]), .tipping_offset(x$after[1]))
+      paste(paste(.tipping_offset(x$crossing), collapse = " and "), gsub(" ", "\u00a0", within, fixed = TRUE))
+    }, character(1))
+    turned <- unique(crossings[crossings$reversed, c("before", "after")])
+    c(
+      sprintf("Dashed line%s: a confidence limit reaches 0, and the conclusion changes, at about %s, by linear interpolation.",
+              if (nrow(crossings) > 1L) "s" else "", paste(each, collapse = " and ")),
+      sprintf("The conclusion reverses between %s and %s: significant at both, with opposite signs.",
+              .tipping_offset(turned$before), .tipping_offset(turned$after))
+    )
+  } else if (nrow(r) == 1L) {
+    "Only offset 0 was tried: the figure does not show when the conclusion would change."
+  } else {
+    sprintf("The conclusion is the same at every offset tried, from %s to %s (%s to %s).",
+            .tipping_offset(min(r$delta)), .tipping_offset(max(r$delta)),
+            .analysis_number(min(r$delta) / tipping$sd), sds(max(r$delta)))
+  }
+  c(
+    change,
+    "Dotted line: offset 0, which assumes that posttests are missing at random (MAR).",
+    "Near a boundary, the conclusion can depend on the seed at small m: raise m or compare seeds.",
+    if (!is.null(tipping$missing)) {
+      miss <- tipping$missing
+      paste0("Missing posttests: ",
+             paste(sprintf("%s %d of %d (%.0f%%)", miss$group, as.integer(miss$missing),
+                           as.integer(miss$n), 100 * miss$proportion), collapse = "; "), ".")
+    }
+  )
+}
+
+# The alternative text. The estimates are linear in the offset, so the three
+# given here, at the first offset, at 0, and at the last, give all of them.
+.tipping_alt <- function(tipping, crossings, groups, level) {
+  r <- tipping$results
+  mar <- r[r$delta == 0, ]
+  first <- r[1, ]
+  last <- r[nrow(r), ]
+  # Two decimals, or more when the posttests are in small units.
+  number <- function(x) .analysis_number(x, max(2, 2 - floor(log10(tipping$sd))))
+  under_mar <- sprintf("At offset 0, missing at random, the estimate is %s, %s%% CI [%s, %s], %s.",
+                       number(mar$estimate), level, number(mar$conf.low), number(mar$conf.high),
+                       .apa_p(mar$p.value, md = FALSE))
+  if (nrow(r) == 1L) {
+    return(paste(
+      sprintf("Point plot of the pooled estimate of %s, with its %s%% confidence interval, at offset 0, the only one tried.",
+              tipping$contrast, level),
+      under_mar
+    ))
+  }
+  trend <- if (abs(last$estimate - first$estimate) < 1e-8 * max(1, abs(first$estimate))) {
+    "does not change"
+  } else {
+    paste(if (last$estimate > first$estimate) "rises" else "falls", "in a straight line")
+  }
+  alpha <- sub("^0", "", format(tipping$alpha))
+  paste(c(
+    sprintf(paste0(
+      "Line plot of the pooled estimate of %s, with its %s%% confidence band, against the offset added ",
+      "to the imputed posttests (%s)."
+    ), tipping$contrast, level, groups),
+    under_mar,
+    sprintf("The estimate %s from %s at an offset of %s to %s at %s.", trend, number(first$estimate),
+            .tipping_offset(first$delta), number(last$estimate), .tipping_offset(last$delta)),
+    if (nrow(crossings)) {
+      vapply(.tipping_by_direction(crossings), function(x) {
+        at <- paste(sprintf("%s (%s SD)", .tipping_offset(x$crossing), .analysis_number(x$crossing / tipping$sd)),
+                    collapse = " and ")
+        if (x$reversed[1]) {
+          sprintf(paste("At offsets of %s and %s it is significant at the %s level with opposite signs;",
+                        "dashed lines mark where its confidence limits reach 0 between them, at about %s."),
+                  .tipping_offset(x$before[1]), .tipping_offset(x$after[1]), alpha, at)
+        } else {
+          sprintf("It %s significant at the %s level at an offset of about %s, marked by a dashed line.",
+                  if (mar$significant) "is no longer" else "becomes", alpha, at)
+        }
+      }, character(1))
+    } else {
+      sprintf("The p-value is %s at every offset tried.",
+              if (mar$significant) paste("below", alpha) else paste(alpha, "or more"))
+    }
+  ), collapse = " ")
 }
