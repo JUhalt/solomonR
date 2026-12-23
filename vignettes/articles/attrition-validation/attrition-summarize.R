@@ -468,14 +468,14 @@ scenario_measures <- function(s, v, judged) {
     emit(pxt, "power_E1", rate, rate_mcse(rate, b$n), b$n)
   }
   # Descriptive quantities.
-  described <- function(contrast, measure, f) {
+  described <- function(contrast, measure, f, note = "") {
     i <- which(lay$type == "data" & lay$contrast == contrast)
     x <- v$estimate[i, , drop = FALSE]
     ok <- is.finite(x)
     r <- f(x, ok)
     label <- lay[i, row_label, drop = FALSE]
     label$method <- "MA"
-    add(performance_rows(s, label, measure, r$value, r$mcse, rowSums(ok)))
+    add(performance_rows(s, label, measure, r$value, r$mcse, rowSums(ok), note = note))
   }
   share <- function(flag) function(x, ok) {
     p <- rowSums(flag(x) & ok, na.rm = TRUE) / rowSums(ok)
@@ -485,7 +485,11 @@ scenario_measures <- function(s, v, judged) {
     described("bias_sd", "share_I_at_least_0.05_SD", share(function(x) abs(x) >= reference_bias_sd))
   }
   below <- share(function(x) x < alpha_test)
-  described("loss_test_p", "rejection_rate_loss_by_arm", below)
+  # [Reading] With two treatments, the element's test of loss by arm is
+  # Fisher's test of a table of three conditions, whose p-value the package
+  # simulates (decision record, section 5).
+  described("loss_test_p", "rejection_rate_loss_by_arm", below,
+            if (s$k > 1L) "the package's p-value is simulated from 10,000 tables, with a seed of its own" else "")
   described("equal_shifts_p", "rejection_rate_equal_shifts", below)
   described("g", "mean_g", function(x, ok) { r <- row_stats(x, ok); list(value = r$mean, mcse = r$sd / sqrt(r$n)) })
   described("g", "sd_g", function(x, ok) { r <- row_stats(x, ok); list(value = r$sd, mcse = r$sd / sqrt(2 * pmax(r$n - 1, 0))) })

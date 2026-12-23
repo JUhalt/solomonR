@@ -297,7 +297,9 @@ warning_classes <- function(s) {
 # all its participants; each shift with its standard error; I-hat in SD
 # units; the completers' pretest g; the p-values of Fisher's test of loss by
 # arm and of the Wald test of equal shifts; and the completers of each
-# group.
+# group. With two treatments the package simulates the p-value of the first
+# test (10,000 tables, a seed of its own, and the session's random-number
+# state restored).
 group_labels <- function(s) {
   as.vector(outer(c("pretested", "unpretested"), arm_labels(s), function(p, a) paste(a, p)))
 }

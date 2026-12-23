@@ -175,6 +175,9 @@ expect("the performance table has every measure of the protocol",
 expect("the performance table names what each rule judges: 526, 274, 96, and 100 rows",
        identical(as.integer(table(base$performance$role)[c("judged by rule B", "judged by rule L", "judged by rule C", "judged by rule D7")]),
                  c(526L, 274L, 96L, 100L)))
+expect("with two treatments, the loss test's rate says that the package simulates its p-value",
+       { p <- base$performance[base$performance$measure == "rejection_rate_loss_by_arm", ]
+         nrow(p) >= 50L && identical(grepl("simulated from 10,000 tables", p$mcse_note, fixed = TRUE), p$part == "B") })
 expect("the pretest effects at the observed center are reported and not judged",
        { p <- base$performance[base$performance$center == "observed", ]; nrow(p) > 0L && all(p$role == "described") })
 expect("no agreement row fails, and the study run gives the number of comparisons",
