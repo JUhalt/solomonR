@@ -47,7 +47,8 @@
 #' standard error, or, for `statistic = "difference"`, the contrast itself
 #' and its scale, such as outcome units or log odds ratios. An object saved
 #' by an earlier version of solomonR does not record the scale, and its axis
-#' says "scale of the fit".
+#' says "scale of the fit". A contrast is given with as many decimals as show
+#' three significant digits of the largest one in the figure, and at least two.
 #'
 #' The alternative text of the figure (`ggplot2::get_alt_text()`) gives the
 #' observed statistic, the counts, and the p-value.
@@ -89,6 +90,7 @@ plot_perm <- function(perm) {
   p_value <- if (is.null(perm$p_perm)) counted_p else perm$p_perm
 
   difference <- identical(perm$statistic, "difference")
+  digits <- if (difference) .perm_digits(c(z, z_obs)) else 2
   used <- sprintf(if (exact) "all %d allocations" else "%d permutations", length(z))
   # The smallest p-value the enumeration can give (P3 of issue #198): the
   # share of the allocations tied with the most extreme one. The cluster
@@ -104,7 +106,7 @@ plot_perm <- function(perm) {
     # A permutation p-value is never 0, so a p below .001 is given as
     # "p < .001", as the package's reports give it (W5 of issue #198).
     sprintf("Observed %s %s%s, permutation %s (%s)", if (difference) "contrast" else "z",
-            if (is.finite(z_obs)) "= " else "", .analysis_number(z_obs), .apa_p(p_value, md = FALSE),
+            if (is.finite(z_obs)) "= " else "", .analysis_number(z_obs, digits), .apa_p(p_value, md = FALSE),
             used),
     if (exact) sprintf("Smallest attainable %s", .apa_p(min_p, md = FALSE))
   )
@@ -168,7 +170,7 @@ plot_perm <- function(perm) {
         "Contrast divided by its standard error, under permutation"
       },
       y = "Count",
-      alt = .perm_alt(perm, z, z_obs, counted, p_value, exact, min_p)
+      alt = .perm_alt(perm, z, z_obs, counted, p_value, exact, min_p, digits)
     ) +
     ggplot2::theme_minimal(base_size = 12) +
     .analysis_text_theme()
@@ -189,6 +191,14 @@ plot_perm <- function(perm) {
   out <- formatC(x, format = "f", digits = digits, big.mark = ",")
   out <- sub("^-(0(\\.0*)?)$", "\\1", out)
   .analysis_minus(sub("Inf", "infinite", out, fixed = TRUE))
+}
+
+# Decimals of the contrasts in plot_perm(): enough for three significant
+# digits of the largest finite one, at least two. In small outcome units two
+# would print every contrast as 0.00.
+.perm_digits <- function(x) {
+  largest <- max(abs(x[is.finite(x)]), 0)
+  if (largest > 0) max(2, 2 - floor(log10(largest))) else 2
 }
 
 # Axis labels with a true minus sign, otherwise as ggplot2 writes them.
@@ -289,7 +299,7 @@ plot_perm <- function(perm) {
 
 # The alternative text of plot_perm(): the numbers of the figure and one
 # sentence on its pattern.
-.perm_alt <- function(perm, z, z_obs, counted, p_value, exact, min_p) {
+.perm_alt <- function(perm, z, z_obs, counted, p_value, exact, min_p, digits) {
   m <- length(z)
   finite <- z[is.finite(z)]
   share <- 100 * mean(counted)
@@ -303,14 +313,15 @@ plot_perm <- function(perm) {
       "Histogram of %d permuted %s%s%s.", m, statistic,
       if (is.null(perm$contrast)) "" else sprintf(" for %s", perm$contrast),
       if (length(finite)) {
-        sprintf(", from %s to %s", .analysis_number(min(finite)), .analysis_number(max(finite)))
+        sprintf(", from %s to %s", .analysis_number(min(finite), digits),
+                .analysis_number(max(finite), digits))
       } else {
         ", none of them finite"
       }
     ),
     if (is.finite(z_obs)) {
       sprintf("Dashed lines mark the observed value, %s, and the same value with the opposite sign.",
-              .analysis_number(z_obs))
+              .analysis_number(z_obs, digits))
     } else {
       "The observed statistic is infinite, so no line marks it."
     },

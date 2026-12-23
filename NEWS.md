@@ -23,8 +23,8 @@ of a Solomon study use.
   under MAR and the first with another. The line stood at the first offset
   tried after the change, up to one step too far from 0. The caption names
   both offsets. A second axis gives the offsets in standard deviations, a
-  dotted line marks offset 0 (MAR), and the caption gives the missing
-  posttests of each group.
+  dotted line marks offset 0 (missing at random, MAR), and the caption gives
+  the missing posttests of each group.
 * `tipping_point_solomon()` passed over a reversal (bug fix). When the
   estimate was significant at one offset tried and significant with the
   opposite sign at the next, no offset tried was nonsignificant, and
@@ -45,11 +45,15 @@ of a Solomon study use.
 * `plot_power_solomon()` labels a panel whose true effect is 0, such as that
   of the sensitization contrast under the default `sens = 0`, "Type I error
   rate (true effect 0)" instead of power. The caption names the estimands
-  whose target is not reached within the sizes plotted, the subtitle gives
-  `sigma` and the effects in standard deviations, analytic curves are drawn
+  whose target is not reached within the sizes plotted or, with several curves
+  in each panel, says what a curve without a cross means. The subtitle gives
+  `sigma` and the effects in standard deviations. Analytic curves are drawn
   through every size instead of joining the points, and several curves differ
   in line type and shape as well as in color, with a note where some of them
-  coincide.
+  coincide. The help page gives the size to draw the figure at.
+* `plot_power_solomon()` could lose a point, and with it a stretch of the
+  curve, where the power is 1 but for rounding: the normal-theory power was
+  computed up to 3e-11 above 1, outside the axis. It is now at most 1.
 * `plot_power_solomon(method = "simulation")` marked the designs of the
   normal-theory plan on simulated curves. Its crosses now come from
   `plan_solomon(method = "simulation")` with the same `sims` and `seed`. In

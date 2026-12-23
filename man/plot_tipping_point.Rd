@@ -32,6 +32,11 @@ the estimate is significant at both offsets with opposite signs, both
 limits reach 0 between them; each has a dashed line, and the caption says
 that the conclusion reverses.
 
+\strong{Where the label "MAR" stands.} Beside the dotted line, on the side with
+more offsets, unless a dashed line there is so near that it would run through
+the label. With a dashed line that near on both sides there is no room for
+the label, and only the caption says what the dotted line is.
+
 \strong{Why a straight line.} Every offset uses the same imputation draws, so
 the completed posttests of imputation \emph{k} are \eqn{y_k + \delta v}{y_k +
 delta v}, where \emph{v} is 1 for an imputed posttest of a shifted group and 0

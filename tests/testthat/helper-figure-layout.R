@@ -202,6 +202,21 @@ drawn_lines <- function(grob) {
   sum(vapply(children, drawn_lines, integer(1)))
 }
 
+# Height, in inches, of one panel of `p` drawn at `size`, and the distance
+# between neighbouring labels of its y axis as a share of the line height of
+# their text (1.2 times its size, 0.8 of the base size). Below 1 the labels
+# touch or lie on top of each other, which a check of the width of the text
+# does not see (review 2 of the analysis figures, issue #198).
+panel_room <- function(p, size) {
+  local_figure_device(size[1], size[2])
+  g <- ggplot2::ggplotGrob(p)
+  geometry <- figure_geometry(g, size[1], size[2])
+  height <- geometry$heights[min(g$layout$t[grepl("^panel", g$layout$name)])]
+  y <- ggplot2::ggplot_build(p)$layout$panel_params[[1]]$y
+  breaks <- sort(y$get_breaks()[!is.na(y$get_breaks())])
+  c(height = height, labels = min(diff(breaks)) / diff(y$continuous_range) * height / (1.2 * 0.8 * 12 / 72))
+}
+
 # Width, in inches, of the legends of a plot, and of the figure inside its
 # margins.
 legend_room <- function(p, size) {

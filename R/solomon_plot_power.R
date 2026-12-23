@@ -19,14 +19,15 @@
 #'
 #' The crosses come from [plan_solomon()] with the same method as the curves,
 #' and for simulated curves with the same `sims` and `seed`. No design larger
-#' than the largest size in `n` is considered; the caption names the
-#' estimands whose target is not reached by then. A cross on a simulated curve
-#' can lie a little off the straight line between two points, and stands to the
-#' left of the curve when the planned design is smaller than every size in `n`.
-#' The search of [plan_solomon()] starts at the design that normal theory gives
-#' and considers none smaller, so a simulated curve can reach the target at a
-#' size below its cross, or without any design planned within the sizes plotted.
-#' The caption says so in the second case.
+#' than the largest size in `n` is considered. With one curve in each panel,
+#' the caption names the estimands whose target is not reached by then; with
+#' several, it says what a curve without a cross means. A cross on a simulated
+#' curve can lie a little off the straight line between two points, and stands
+#' to the left of the curve when the planned design is smaller than every size
+#' in `n`. The search of [plan_solomon()] starts at the design that normal
+#' theory gives and considers none smaller, so a simulated curve can reach the
+#' target at a size below its cross, or without any design planned within the
+#' sizes plotted. The caption says so in the second case.
 #'
 #' Power differs sharply between estimands: the sensitization contrast has
 #' four times the sampling variance of the average treatment effect, so its
@@ -42,9 +43,16 @@
 #' leaves them, as in `seq(-0.3, 0.3, by = 0.1)`.
 #'
 #' The subtitle gives the planning values, with `delta` and `sens` also in
-#' posttest standard deviations (divided by `sigma`). The alternative text of
-#' the figure (`ggplot2::get_alt_text()`) gives the power at the smallest and
-#' the largest size, and the planned size, for every curve.
+#' posttest standard deviations (divided by `sigma`) unless `sigma` is 1, when
+#' the two are the same. Of three or more values it gives the smallest and the
+#' largest, and the key gives them all. The alternative text of the figure
+#' (`ggplot2::get_alt_text()`) gives the power at the smallest and the largest
+#' size, and the planned size, for every curve.
+#'
+#' **Size of the figure.** The figure is laid out to be drawn at least 7 inches
+#' wide and 4.5 inches high, as in the vignettes. Draw it 5 inches high or more
+#' when it has several curves in each panel or simulated curves: the key and
+#' the longer caption take height from the panels.
 #'
 #' @param n Sizes of the smallest cell to plot, at least two whole numbers.
 #'   Other cells follow `allocation`.
@@ -122,7 +130,11 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
 
   labels <- unname(.plan_estimands[estimand])
   # The key of each curve, in the order of its values.
-  keys <- if (is.na(series)) rep("all", nrow(values)) else format(values[[series]])
+  keys <- if (is.na(series)) {
+    rep("all", nrow(values))
+  } else {
+    format(values[[series]], digits = .power_digits(values[[series]], 7L))
+  }
   key_levels <- if (is.na(series)) "all" else keys[order(values[[series]])]
 
   curve_at <- function(sizes) {
@@ -224,7 +236,9 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
   if (several) {
     k <- length(key_levels)
     key_labels <- .analysis_minus(trimws(key_levels))
+    key <- ggplot2::guide_legend(nrow = .power_key_rows(key_labels, series), byrow = TRUE)
     p <- p +
+      ggplot2::guides(colour = key, shape = key, linetype = key) +
       ggplot2::scale_colour_discrete(labels = key_labels) +
       ggplot2::scale_shape_manual(values = rep_len(c(16, 17, 15, 18, 1, 2, 0, 5), k), labels = key_labels) +
       ggplot2::scale_linetype_manual(
@@ -246,12 +260,14 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
       y = if (any(effects$zero)) "Power, or\nType I error rate" else "Power",
       colour = if (several) series, shape = if (several) series, linetype = if (several) series,
       title = "Power for Solomon estimands",
-      subtitle = .fill_figure_text(.power_settings(values, sigma), .figure_subtitle_size, sep = "; ", split = TRUE),
+      subtitle = .fill_figure_text(.power_settings(values, sigma), .figure_subtitle_size, sep = "; "),
       caption = .power_caption(method, sims, alpha, allocation, target, planned, series, max(n), hidden),
       alt = .power_alt(curves, planned, target, series, effects, values, method, alpha)
     ) +
     ggplot2::theme_minimal(base_size = 12) +
-    ggplot2::theme(legend.position = "bottom") +
+    # The key stands close to the panels and the caption, which need the height.
+    ggplot2::theme(legend.position = "bottom", legend.margin = ggplot2::margin(),
+                   legend.box.spacing = ggplot2::unit(5.5, "pt")) +
     .analysis_text_theme()
 }
 
@@ -291,8 +307,30 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
   sort(unique(as.integer(n)))
 }
 
-# A planning value as it is given, with a true minus sign.
-.power_value <- function(x) .analysis_minus(vapply(x, function(v) format(signif(v, 6)), character(1)))
+# The fewest significant digits, `digits` or more, at which the values of a
+# parameter differ. No two of them are equal to 12 digits.
+.power_digits <- function(x, digits = 6L) {
+  x <- unique(x)
+  while (digits < 15L && anyDuplicated(signif(x, digits))) digits <- digits + 1L
+  digits
+}
+
+# A planning value as it is given, with a true minus sign and as many digits
+# as tell the values `among` which it stands apart.
+.power_value <- function(x, among = x) {
+  digits <- .power_digits(among)
+  .analysis_minus(vapply(x, function(v) format(signif(v, digits), digits = digits), character(1)))
+}
+
+# The rows of the key below the panels: as few as fit the width of the figure.
+# Each entry takes its label, a key 17.28 points wide, and two gaps of 5.5
+# points.
+.power_key_rows <- function(labels, series) {
+  width <- function(text, size) nchar(text) * 0.55 * size
+  room <- 72 * .figure_text_width - width(series, .figure_subtitle_size) - 11
+  each <- max(width(labels, .figure_caption_size)) + 17.28 + 11
+  ceiling(length(labels) / max(1, floor(room / each)))
+}
 
 # A rate without its leading zero, to two decimals; values that round to 1 are
 # given as > .99. A rate below `target` that would round to it or above it, or
@@ -324,29 +362,39 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
     if (!any(zero)) return(label)
     if (all(zero)) return(paste0(label, "\nType I error rate (true effect 0)"))
     sprintf("%s\nType I error rate at %s = %s (effect 0)", label, series,
-            paste(.power_value(values[[series]][zero]), collapse = ", "))
+            paste(.power_value(values[[series]][zero], values[[series]]), collapse = ", "))
   }, character(1))
   stats::setNames(strips, labels)
 }
 
 # The planning values, one piece for each. The effects are also given in
-# posttest standard deviations.
+# posttest standard deviations, unless these are the units already. Of three or
+# more values the smallest and the largest are given: the key has them all, and
+# a list of them takes lines from the panels (review 2 of the analysis figures,
+# issue #198).
 .power_settings <- function(values, sigma) {
   given <- function(name) {
     x <- sort(unique(values[[name]]))
-    text <- sprintf("%s = %s", name, paste(.power_value(x), collapse = ", "))
-    if (name == "rho" || all(x == 0)) return(text)
-    sprintf("%s (%s SD)", text, paste(.power_value(signif(x / sigma, 3)), collapse = ", "))
+    say <- function(v) {
+      if (length(v) > 2L) return(paste(.power_value(range(v), v), collapse = " to "))
+      paste(.power_value(v), collapse = ", ")
+    }
+    text <- sprintf("%s = %s", name, say(x))
+    if (name == "rho" || sigma == 1 || all(x == 0)) return(text)
+    sprintf("%s (%s SD)", text, say(signif(x / sigma, 3)))
   }
   c(vapply(c("delta", "sens", "rho"), given, character(1), USE.NAMES = FALSE),
     paste("sigma =", .power_value(sigma)))
 }
 
 # The caption, broken into lines between its pieces, so that no label or
-# value is split unless a list of values is longer than a line: the method,
-# curves that coincide, the crosses, the simulated curves that reach the
-# target without a planned design, the targets not reached, and the true
-# effects of 0.
+# value is split: the method, curves that coincide, the crosses, the simulated
+# curves that reach the target without a planned design, the targets not
+# reached, and the true effects of 0. With one curve in each panel the
+# estimands without a cross are named, four at most. With several, the caption
+# says what a curve without a cross means: a list of them takes up to a line
+# for each estimand from panels that are low already (review 2 of the analysis
+# figures, issue #198), and the crosses show which curves have none.
 .power_caption <- function(method, sims, alpha, allocation, target, planned, series, max_n, hidden) {
   fill <- function(...) .fill_figure_text(c(...), .figure_caption_size, split = TRUE)
   basis <- if (method == "analytic") {
@@ -360,41 +408,69 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
   )
   if (hidden) caption <- paste0(caption, "\nCurves with the same power lie on top of each other.")
   if (is.null(target)) return(caption)
-  name <- function(rows) {
-    if (is.na(series)) return(as.character(rows$estimand))
-    vapply(split(rows, droplevels(rows$estimand)), function(d) {
-      sprintf("%s (%s = %s)", d$estimand[1], series, paste(.power_value(d[[series]]), collapse = ", "))
-    }, character(1))
-  }
-  listed <- function(rows) {
-    each <- name(rows)
-    paste0(each, c(rep(";", length(each) - 1L), "."))
-  }
+  goal <- .power_target(target)
   found <- !is.na(planned$n)
   missed <- !found & !planned$zero
   short <- planned[missed & is.na(planned$curve_at), , drop = FALSE]
   # plan_solomon() simulates only from the normal-theory design upward, so the
   # curve can reach the target where no design is planned.
   above <- planned[missed & !is.na(planned$curve_at), , drop = FALSE]
+  if (!is.na(series)) {
+    why <- c(
+      if (any(missed)) {
+        sprintf("%s with up to %d in the smallest cell",
+                if (method == "analytic") "target not reached" else "no such design", max_n)
+      },
+      if (any(planned$zero)) "a true effect of 0"
+    )
+    return(paste(c(
+      caption,
+      if (any(found)) {
+        c(
+          fill(sprintf(if (method == "analytic") {
+            "Crosses: smallest designs reaching the target of %s, from plan_solomon()."
+          } else {
+            "Crosses: designs from plan_solomon() whose simulated power reaches the target of %s."
+          }, goal)),
+          if (length(why)) fill(sprintf("No cross: %s.", paste(why, collapse = ", or "))),
+          if (nrow(above)) {
+            fill(sprintf("Such a curve can reach %s at sizes below the normal-theory design, where the search starts.",
+                         goal))
+          }
+        )
+      } else {
+        c(
+          if (nrow(above)) {
+            c(fill(sprintf("No design planned with up to %d in the smallest cell,", max_n),
+                   sprintf("although a simulated curve reaches %s at a size plotted.", goal)),
+              "plan_solomon() starts its search at the normal-theory design and considers none smaller.")
+          } else if (any(missed)) {
+            fill(sprintf("Target of %s not reached with up to %d in the smallest cell by any curve.", goal, max_n))
+          },
+          if (any(planned$zero)) "No design is planned for a true effect of 0."
+        )
+      }
+    ), collapse = "\n"))
+  }
+  listed <- function(rows) paste0(rows$estimand, c(rep(";", nrow(rows) - 1L), "."))
   paste(c(
     caption,
     if (any(found)) {
       if (method == "analytic") {
-        fill(sprintf("Crosses: smallest designs reaching the target of %s, from plan_solomon().", .power_target(target)))
+        fill(sprintf("Crosses: smallest designs reaching the target of %s, from plan_solomon().", goal))
       } else {
-        fill(sprintf("Crosses: designs from plan_solomon() whose simulated power reaches the target of %s;",
-                     .power_target(target)),
+        fill(sprintf("Crosses: designs from plan_solomon() whose simulated power reaches the target of %s;", goal),
              "its search starts at the normal-theory design.")
       }
     },
     if (nrow(above)) {
       c(fill(sprintf("No design planned with up to %d in the smallest cell,", max_n),
-             sprintf("although the simulated power reaches %s at a size plotted:", .power_target(target)),
+             sprintf("although the simulated power reaches %s at a size plotted:", goal),
              listed(above)),
         "plan_solomon() starts its search at the normal-theory design and considers none smaller.")
     },
     if (nrow(short)) {
-      fill(sprintf("Target of %s not reached with up to %d in the smallest cell:", .power_target(target), max_n),
+      fill(sprintf("Target of %s not reached with up to %d in the smallest cell:", goal, max_n),
            listed(short))
     },
     if (any(planned$zero)) "No design is planned for a true effect of 0."
@@ -410,7 +486,9 @@ plot_power_solomon <- function(n = seq(10, 150, by = 10),
                   curves$rho == values$rho[i], ]
     from <- .power_rate(d$power[d$n == ends[1]], target)
     to <- .power_rate(d$power[d$n == ends[2]], target)
-    who <- if (is.na(series)) "" else sprintf("at %s = %s, ", series, .power_value(values[[series]][i]))
+    who <- if (is.na(series)) "" else {
+      sprintf("at %s = %s, ", series, .power_value(values[[series]][i], values[[series]]))
+    }
     if (effects$zero[effects$estimand == label & effects$i == i]) {
       return(sprintf("%sthe true effect is 0 and the Type I error rate is %s at %d and %s at %d", who, from,
                      ends[1], to, ends[2]))

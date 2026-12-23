@@ -176,6 +176,12 @@ test_that("each box names its estimand, and a visited one its statistic, df, and
   expect_identical(flow_label(p, "I")[3], sprintf("z = %.2f, %s", i$z, .apa_p(i$p.value, md = FALSE)))
   # A test the path did not visit has none.
   expect_length(flow_label(p, "B"), 2L)
+  # With the outcome reversed, the t of Test H has the other sign.
+  expect_gt(h$statistic, 0)
+  turned <- with(solomon_example, fit_solomon_classic(-y_post, treat, pretested, -y_pre, flow = "1990"))
+  expect_equal(turned$tests$H$result$statistic, -h$statistic)
+  expect_identical(flow_label(plot_classic_flow(turned), "H")[3],
+                   sprintf("t(%.0f) = \u2212%.2f, %s", h$df, h$statistic, .apa_p(h$p.value, md = FALSE)))
 
   # The selected pretested-groups test is named.
   gain <- plot_classic_flow(classic_example(pretested_test = "gain"))
@@ -283,6 +289,23 @@ test_that("the error rates are found again from the sequences themselves (F2)", 
 })
 
 
+test_that("the caption of a 1990 flow gives p-values as the boxes do (F3)", {
+
+  fit <- classic_example(flow = "1990")
+  said <- vapply(c("E", "H", "I"), function(letter) .apa_p(fit$tests[[letter]]$result$p.value, md = FALSE), character(1))
+  expect_match(fit$conclusion, "Test E p = 0.", fixed = TRUE)
+  p <- plot_classic_flow(fit)
+  for (text in list(gsub("\n", " ", p$labels$caption), ggplot2::get_alt_text(p))) {
+    expect_match(text, sprintf("(Test E %s, Test H %s, Test I %s)", said[1], said[2], said[3]), fixed = TRUE)
+    expect_no_match(text, "p = 0", fixed = TRUE)
+  }
+  # Below .001, which the returned text can write as "p = 0.000".
+  fit$tests$H$result$p.value <- 0.0002
+  fit$conclusion <- "(Test E p = 0.500, Test H p = 0.000, Test I p = 0.600)."
+  expect_match(.classic_flow_conclusion(fit), "Test H p < .001,", fixed = TRUE)
+})
+
+
 test_that("the alt text of the flow gives the version, the numbers, and the conclusion (U6)", {
 
   expect_match(ggplot2::get_alt_text(plot_classic_flow(flow = "1995")),
@@ -292,7 +315,7 @@ test_that("the alt text of the flow gives the version, the numbers, and the conc
     fit <- classic_example(flow = flow)
     alt <- ggplot2::get_alt_text(plot_classic_flow(fit))
     expect_match(alt, paste(flow, "version"), fixed = TRUE)
-    expect_match(alt, fit$conclusion, fixed = TRUE)
+    expect_match(alt, .classic_flow_conclusion(fit), fixed = TRUE)
     for (letter in fit$path) {
       result <- fit$tests[[letter]]$result
       expect_match(alt, sprintf("Test %s: ", letter), fixed = TRUE)

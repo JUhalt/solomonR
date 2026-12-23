@@ -2,7 +2,7 @@
 # the p-value counts (P2), the smallest attainable p-value of an exact
 # enumeration (P3), infinite statistics drawn off the scale and the scale
 # named on the axis (P4), and the text rules shared by the package's figures
-# (U3, U6, U7). The seeds are 1980003 to 1980012.
+# (U3, U6, U7). The seeds are 1980003 to 1980012, and 1980192.
 
 perm_layer <- function(p, geom) {
   keep <- vapply(p$layers, function(l) class(l$geom)[1] == geom, logical(1))
@@ -69,6 +69,17 @@ test_that("the filled bars of plot_perm() hold exactly the statistics the p-valu
         "the %1$d of %2$d permuted .*; p = \\(%1$d \\+ 1\\)/\\(%2$d \\+ 1\\)", as.integer(filled),
       as.integer(m)))
     expect_true(any(bars$counted) && any(!bars$counted))
+  }
+  # The bars that count are the dark ones, as the caption says.
+  for (perm in objects[c(1, 4)]) {
+    p <- plot_perm(perm)
+    bars <- perm_bars(p)
+    drawn <- ggplot2::ggplot_build(p)$data[[1]]
+    expect_identical(nrow(drawn), nrow(bars))
+    counted <- bars$counted[match(paste(drawn$xmin, drawn$ymin), paste(bars$left, bars$bottom))]
+    light <- colSums(grDevices::col2rgb(drawn$fill) * c(0.299, 0.587, 0.114))
+    expect_lt(max(light[counted]), min(light[!counted]) - 50)
+    expect_match(p$labels$caption, "^Dark bars: ")
   }
   # A one-sided reading would count fewer: the negative tail is filled too.
   bars <- perm_bars(plot_perm(objects[[1]]))
@@ -170,6 +181,27 @@ test_that("plot_perm() draws infinite statistics off the scale, with their numbe
   local_figure_device(7, 4.5)
   expect_no_warning(ggplot2::ggplotGrob(plot_perm(only)))
   expect_identical(perm_bars(plot_perm(only))$top, 5L)
+})
+
+test_that("contrasts in small outcome units keep their digits (P4)", {
+  small <- solomon_example
+  small[c("y_pre", "y_post")] <- small[c("y_pre", "y_post")] / 1e5
+  fit <- with(small, fit_solomon_glm(y_post, treat, pretested, y_pre))
+  perm <- perm_solomon(fit, reps = 99, seed = 1980192, statistic = "difference", return_dist = TRUE)
+  largest <- max(abs(c(perm$z_perm, perm$z_obs)))
+  expect_lt(largest, 0.005)
+  p <- plot_perm(perm)
+  given <- function(x) sub("-", "\u2212", sprintf("%.*f", 2 - floor(log10(largest)), x), fixed = TRUE)
+  expect_match(p$labels$subtitle, sprintf("Observed contrast = %s, ", given(perm$z_obs)), fixed = TRUE)
+  alt <- ggplot2::get_alt_text(p)
+  expect_match(alt, sprintf("from %s to %s.", given(min(perm$z_perm)), given(max(perm$z_perm))), fixed = TRUE)
+  expect_match(alt, sprintf("mark the observed value, %s, and", given(perm$z_obs)), fixed = TRUE)
+  expect_no_match(c(p$labels$subtitle, alt), "0[.]00[^0-9]")
+  # Two decimals at least, and for a studentized statistic always.
+  expect_identical(.perm_digits(c(-250, 3, Inf)), 2)
+  expect_identical(.perm_digits(c(0, NA, Inf)), 2)
+  tiny <- modifyList(perm, list(statistic = "studentized"))
+  expect_match(plot_perm(tiny)$labels$subtitle, "Observed z = .?0[.]00, ")
 })
 
 test_that("the axis of plot_perm() names the statistic and its scale (P4)", {

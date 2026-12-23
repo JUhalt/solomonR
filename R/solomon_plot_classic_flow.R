@@ -295,13 +295,28 @@ plot_classic_flow <- function(fit = NULL, flow = c("1988", "1990", "1995")) {
     .analysis_text_theme()
 }
 
+# The fit's conclusion, with its p-values in the form the boxes give them. That
+# of the 1990 version, a returned value, writes "p = 0.763" and could write
+# "p = 0.000".
+.classic_flow_conclusion <- function(fit) {
+  text <- fit$conclusion
+  for (letter in names(fit$tests)) {
+    p <- as.numeric(fit$tests[[letter]]$result$p.value[1])
+    if (length(p) && !is.na(p)) {
+      text <- sub(sprintf("Test %s p = %.3f", letter, p), sprintf("Test %s %s", letter, .apa_p(p, md = FALSE)),
+                  text, fixed = TRUE)
+    }
+  }
+  text
+}
+
 # The caption: the fit's conclusion, the caution, and the experiment-wise
 # error rate of the sequence drawn, with the conditions it holds for.
 .classic_flow_caption <- function(fit, flow, allocation) {
   allocated <- allocation != "none"
   rate <- .classic_replicated_error[[if (allocated) allocation else flow]]
   c(
-    if (!is.null(fit)) fit$conclusion,
+    if (!is.null(fit)) .classic_flow_conclusion(fit),
     paste(
       "Teaching and replication aid, not a recommended workflow: the conditional",
       "sequence ending in Test I inflates experiment-wise Type I error",
@@ -418,5 +433,5 @@ plot_classic_flow <- function(fit = NULL, flow = c("1988", "1990", "1995")) {
   visited <- nodes[nodes$visited & nodes$node != "Stop", ]
   visited <- visited[order(match(visited$node, c("A", "B", "C", "D", "S", "H", "I"))), ]
   tests <- sprintf("%s, %s: %s", visited$name, visited$estimand, visited$statistic)
-  paste(intro, "Highlighted path:", paste0(paste(tests, collapse = "; "), "."), fit$conclusion)
+  paste(intro, "Highlighted path:", paste0(paste(tests, collapse = "; "), "."), .classic_flow_conclusion(fit))
 }

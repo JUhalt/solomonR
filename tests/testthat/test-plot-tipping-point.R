@@ -174,8 +174,73 @@ test_that("the tipping figure names its scales, the MAR offset, and the missing 
     expect_match(caption, sprintf("%s %d of %d (%.0f%%)", missing$group[i], missing$missing[i], missing$n[i],
                                   100 * missing$missing[i] / missing$n[i]), fixed = TRUE)
   }
+  # The label is spelled out.
+  expect_match(caption, "Dotted line: offset 0, which assumes that posttests are missing at random (MAR).", fixed = TRUE)
   expect_match(caption, paste("Near a boundary, the conclusion can depend on the seed at small m:",
                               "raise m or compare seeds."), fixed = TRUE)
+})
+
+# A tipping-point analysis with a given line of estimates and a constant
+# half-width of the intervals, in place of the results of `tp`.
+tipping_line <- function(tp, deltas, at0, slope, half) {
+  estimate <- at0 + slope * deltas
+  tp$results <- data.frame(
+    delta = deltas, delta_sd = deltas / tp$sd, estimate = estimate, conf.low = estimate - half,
+    conf.high = estimate + half, p.value = ifelse(abs(estimate) > half, 0.01, 0.2), significant = abs(estimate) > half
+  )
+  tp
+}
+
+# The label "MAR" of a figure drawn at `size`, in inches from the left of the
+# panel, for a wider font too; NULL if the figure has none.
+mar_label <- function(p, size) {
+  local_figure_device(size[1], size[2])
+  geometry <- figure_geometry(ggplot2::ggplotGrob(p), size[1], size[2])
+  mar <- Filter(function(l) identical(l$aes_params$label, "MAR"), p$layers)
+  range <- ggplot2::ggplot_build(p)$layout$panel_params[[1]]$x.range
+  at <- function(x) (x - range[1]) / diff(range) * geometry$panel_width
+  out <- list(lines = at(tipping_lines(p, "dashed")), width = geometry$panel_width)
+  if (length(mar)) {
+    wide <- text_extent("MAR", mar[[1]]$aes_params$size * ggplot2::.pt)[1, ] * font_allowance
+    out$left <- at(0) - mar[[1]]$aes_params$hjust * wide
+    out$right <- out$left + wide
+  }
+  out
+}
+
+test_that("no dashed line runs through the label of offset 0 (T1, T2)", {
+  tp <- tipping_fit(groups = "treatment", deltas = c(-10, 10))
+  deltas <- seq(-10, 10, by = 1)
+  # The lower limit reaches 0 at (half - at0) / slope: just right of 0, just
+  # left of it, farther off, and just right of 0 with offsets in one direction
+  # only or more of them on that side.
+  cases <- list(
+    list(tp = tipping_line(tp, deltas, 3.4, 0.25, 3.5), at = 0.4, side = "left"),
+    list(tp = tipping_line(tp, deltas, 3.4, -0.25, 3.5), at = -0.4, side = "right"),
+    list(tp = tipping_line(tp, deltas, 3.4, 0.25, 3.85), at = 1.8, side = "left"),
+    list(tp = tipping_line(tp, deltas, 3.4, 0.25, 4), at = 2.4, side = "right"),
+    list(tp = tipping_line(tp, 0:10, 3.4, 0.25, 3.5), at = 0.4, side = "left"),
+    list(tp = tipping_line(tp, -10:0, 3.4, -0.25, 3.5), at = -0.4, side = "right"),
+    list(tp = tipping_line(tp, -2:10, 3.4, 0.25, 3.5), at = 0.4, side = "left")
+  )
+  for (case in cases) {
+    p <- plot_tipping_point(case$tp)
+    expect_equal(tipping_lines(p, "dashed"), case$at)
+    for (size in list(c(7, 4.5), pkgdown_size)) {
+      label <- mar_label(p, size)
+      expect_gt(label$left, 0)
+      expect_lt(label$right, label$width)
+      expect_true(all(label$lines < label$left - 0.02 | label$lines > label$right + 0.02))
+    }
+    hjust <- Filter(function(l) identical(l$aes_params$label, "MAR"), p$layers)[[1]]$aes_params$hjust
+    expect_identical(if (hjust < 0) "right" else "left", case$side)
+  }
+  # Lines close to 0 on both sides leave no room; the caption names the line.
+  both <- tipping_line(tp, deltas, 0, 4, 2)
+  p <- plot_tipping_point(both)
+  expect_equal(tipping_lines(p, "dashed"), c(-0.5, 0.5))
+  expect_null(mar_label(p, c(7, 4.5))$left)
+  expect_match(gsub("\n", " ", p$labels$caption), "Dotted line: offset 0, ", fixed = TRUE)
 })
 
 test_that("the text of the tipping figure fits, and its alt text gives the numbers (T4, U3, U6, U7)", {
@@ -192,6 +257,11 @@ test_that("the text of the tipping figure fits, and its alt text gives the numbe
   )
   for (tp in figures) {
     p <- plot_tipping_point(tp)
+    # No parenthesis is broken over two lines.
+    rows <- strsplit(p$labels$caption, "\n")[[1]]
+    expect_identical(lengths(regmatches(rows, gregexpr("(", rows, fixed = TRUE))),
+                     lengths(regmatches(rows, gregexpr(")", rows, fixed = TRUE))))
+    expect_no_match(p$labels$caption, "\u00a0", fixed = TRUE)
     for (size in list(c(7, 4.5), pkgdown_size)) {
       expect_figure_text_fits(p, size)
       # The titles of the axes fit the figure around the panel.
@@ -210,14 +280,13 @@ test_that("the text of the tipping figure fits, and its alt text gives the numbe
           expect_gt(centre - half, 0)
           expect_lt(centre + half, size[1])
         }
-        # "MAR" stands inside the panel, whichever side of the line it is on.
-        mar <- Filter(function(l) identical(l$aes_params$label, "MAR"), p$layers)[[1]]
-        range <- ggplot2::ggplot_build(p)$layout$panel_params[[1]]$x.range
-        wide <- text_extent("MAR", mar$aes_params$size * ggplot2::.pt)[1, ] * font_allowance
-        left <- (0 - range[1]) / diff(range) * geometry$panel_width - mar$aes_params$hjust * wide
-        expect_gt(left, 0)
-        expect_lt(left + wide, geometry$panel_width)
       })
+      # "MAR" stands inside the panel, whichever side of the line it is on, and
+      # no dashed line runs through it.
+      label <- mar_label(p, size)
+      expect_gt(label$left, 0)
+      expect_lt(label$right, label$width)
+      expect_false(any(label$lines > label$left & label$lines < label$right))
     }
     alt <- ggplot2::get_alt_text(p)
     r <- tp$results
@@ -240,6 +309,11 @@ test_that("the text of the tipping figure fits, and its alt text gives the numbe
   # Offset 0 alone: an interval, and no words about offsets not tried.
   tp <- tipping_fit(deltas = 0)
   p <- plot_tipping_point(tp)
+  # ggplot2 has nothing to say about a line through one point.
+  local({
+    local_figure_device(7, 4.5)
+    expect_no_message(ggplot2::ggplotGrob(p))
+  })
   shown <- Filter(function(l) class(l$geom)[1] == "GeomLinerange", p$layers)
   expect_length(shown, 1L)
   expect_match(p$labels$caption, "^Only offset 0 was tried: ")

@@ -847,6 +847,11 @@ print.solomon_tipping <- function(x, digits = 3, ...) {
 #' limits reach 0 between them; each has a dashed line, and the caption says
 #' that the conclusion reverses.
 #'
+#' **Where the label "MAR" stands.** Beside the dotted line, on the side with
+#' more offsets, unless a dashed line there is so near that it would run through
+#' the label. With a dashed line that near on both sides there is no room for
+#' the label, and only the caption says what the dotted line is.
+#'
 #' **Why a straight line.** Every offset uses the same imputation draws, so
 #' the completed posttests of imputation *k* are \eqn{y_k + \delta v}{y_k +
 #' delta v}, where *v* is 1 for an imputed posttest of a shifted group and 0
@@ -888,24 +893,24 @@ plot_tipping_point <- function(tipping) {
   }
   r <- tipping$results
   crossings <- .tipping_crossings(tipping)
-  # The label of offset 0 stands on the side of the line that has more room:
-  # with offsets in one direction only, the other side is the panel's edge.
-  mar_right <- max(r$delta) >= -min(r$delta)
+  mar <- .tipping_mar_label(r$delta, crossings$crossing)
   level <- format(100 * (1 - tipping$alpha))
   groups <- if (length(tipping$groups) == 4L) "all four groups" else paste(tipping$groups, collapse = ", ")
   p <- ggplot2::ggplot(r, ggplot2::aes(x = delta, y = estimate)) +
     ggplot2::geom_ribbon(ggplot2::aes(ymin = conf.low, ymax = conf.high), alpha = 0.2) +
     ggplot2::geom_hline(yintercept = 0, colour = "grey40") +
     ggplot2::geom_vline(xintercept = 0, linetype = "dotted", colour = "grey40") +
-    ggplot2::annotate("text", x = 0, y = Inf, label = "MAR", hjust = if (mar_right) -0.2 else 1.2,
-                      vjust = 1.4, size = 3.3) +
-    ggplot2::geom_line() +
+    (if (!is.na(mar$hjust)) {
+      ggplot2::annotate("text", x = 0, y = Inf, label = "MAR", hjust = mar$hjust, vjust = 1.4, size = 3.3)
+    }) +
+    # A line through one offset would only give a message of ggplot2.
+    (if (nrow(r) > 1L) ggplot2::geom_line()) +
     ggplot2::geom_point(ggplot2::aes(shape = significant)) +
     ggplot2::scale_shape_manual(values = c(`FALSE` = 1, `TRUE` = 19),
                                 labels = c(`FALSE` = "No", `TRUE` = "Yes"),
                                 name = sprintf("p < %s", sub("^0", "", format(tipping$alpha)))) +
     ggplot2::scale_x_continuous(
-      labels = .analysis_minus_labels,
+      labels = .analysis_minus_labels, expand = ggplot2::expansion(mult = mar$expand),
       sec.axis = ggplot2::sec_axis(~ . / tipping$sd, labels = .analysis_minus_labels,
                                    name = "Offset in SDs of the observed posttests")
     ) +
@@ -921,7 +926,9 @@ plot_tipping_point <- function(tipping) {
         sprintf("Pooled (Rubin) %s%% confidence intervals; m = %d imputations per offset", level, tipping$m),
         .figure_subtitle_size
       ),
-      caption = .wrap_figure_text(.tipping_caption(tipping, crossings), .figure_caption_size),
+      # A no-break space keeps the words around it on one line.
+      caption = gsub("\u00a0", " ", fixed = TRUE,
+                     .wrap_figure_text(.tipping_caption(tipping, crossings), .figure_caption_size)),
       alt = .tipping_alt(tipping, crossings, groups, level)
     ) +
     ggplot2::theme_minimal(base_size = 12) +
@@ -934,6 +941,25 @@ plot_tipping_point <- function(tipping) {
     p <- p + ggplot2::geom_vline(xintercept = crossings$crossing, linetype = "dashed")
   }
   p
+}
+
+# Where the label of offset 0 stands: `hjust`, NA for no label, and `expand`,
+# the space left and right of the offsets as a share of their range (ggplot2's
+# default is 0.05). The label and its gaps take 0.4 of the 5 inches the offsets
+# have in a figure 7 inches wide, less than a tenth of their range. So a side
+# has room when no dashed line stands within a tenth of the range (m2 of review
+# 2 of the analysis figures, issue #198), and of two such sides the one with
+# more offsets is taken. Where the panel ends too near, as with offsets in one
+# direction only, it is widened.
+.tipping_mar_label <- function(delta, crossing) {
+  need <- 0.1 * diff(range(delta))
+  offsets <- c(right = max(delta), left = -min(delta))
+  nearest <- c(right = min(crossing[crossing > 0], Inf), left = min(-crossing[crossing < 0], Inf))
+  side <- names(which.max(offsets[nearest >= need]))
+  expand <- c(left = 0.05, right = 0.05)
+  if (!length(side)) return(list(hjust = NA_real_, expand = unname(expand)))
+  if (need > 0) expand[side] <- max(0.05, (need - offsets[[side]]) / diff(range(delta)))
+  list(hjust = if (side == "right") -0.2 else 1.2, expand = unname(expand))
 }
 
 # Where the conclusion of a tipping-point analysis changes, one row for each
@@ -991,11 +1017,12 @@ plot_tipping_point <- function(tipping) {
   sds <- function(x) sprintf("%s SD", .analysis_number(x / tipping$sd))
   change <- if (nrow(crossings)) {
     # The line is where the limit reaches 0; the offsets are those tried on
-    # either side of it.
+    # either side of it. The parenthesis is shorter than a line and is kept on
+    # one, by no-break spaces.
     each <- vapply(.tipping_by_direction(crossings), function(x) {
-      sprintf("%s (%s; %sbetween %s and %s, the offsets tried)",
-              paste(.tipping_offset(x$crossing), collapse = " and "), paste(sds(x$crossing), collapse = " and "),
-              if (nrow(x) > 1L) "both " else "", .tipping_offset(x$before[1]), .tipping_offset(x$after[1]))
+      within <- sprintf("(%s; %sbetween %s and %s, the offsets tried)", paste(sds(x$crossing), collapse = " and "),
+                        if (nrow(x) > 1L) "both " else "", .tipping_offset(x$before[1]), .tipping_offset(x$after[1]))
+      paste(paste(.tipping_offset(x$crossing), collapse = " and "), gsub(" ", "\u00a0", within, fixed = TRUE))
     }, character(1))
     turned <- unique(crossings[crossings$reversed, c("before", "after")])
     c(
@@ -1013,6 +1040,7 @@ plot_tipping_point <- function(tipping) {
   }
   c(
     change,
+    "Dotted line: offset 0, which assumes that posttests are missing at random (MAR).",
     "Near a boundary, the conclusion can depend on the seed at small m: raise m or compare seeds.",
     if (!is.null(tipping$missing)) {
       miss <- tipping$missing
