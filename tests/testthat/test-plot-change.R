@@ -658,10 +658,23 @@ test_that("the labels of the change figure have room at 7 inches (row U3)", {
   expect_true("135/250" %in% text$label)
   # The numbers of the y axis and "Missing" are apart (their digits are 0.096
   # inches high, 0.11 in a larger font), and the n labels are in their panel,
-  # at the height the help page gives.
-  p <- cases[[6]][[1]]
+  # at the height the help page gives: with seven long names, and with the
+  # lowest score on a number of the axis, the closest it can be to "Missing".
+  arms <- c("Wait-list control condition", "Cognitive-behavioral group therapy",
+            "Psychoeducation with telephone support", "Mindfulness", "Pharmacotherapy",
+            "Interpersonal psychotherapy", "Exercise prescription")
+  seven <- withr::with_seed(1980361, {
+    d <- expand.grid(i = 1:12, arm = arms, pretested = c(1, 0), stringsAsFactors = FALSE)
+    d$y <- round(pmin(80, pmax(20, stats::rnorm(nrow(d), 50, 10))))
+    d$x <- ifelse(d$pretested == 1, d$y, NA)
+    d$y[1:2] <- c(20, 80)
+    d$y[c(4, 30, 77)] <- NA
+    d
+  })
+  p <- plot_solomon_change(y, arm, pretested, x, control = arms[1], data = seven)
   scale <- ggplot2::ggplot_build(p)$layout$panel_params[[1]]$y
   breaks <- sort(scale$get_breaks())
+  expect_true(20 %in% breaks)
   room <- figure_label_room(p, c(7, 6))
   expect_gte(length(breaks), 3L)
   expect_gt(min(diff(breaks)) / diff(scale$continuous_range) * room[["panel"]], 0.11)
