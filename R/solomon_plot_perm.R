@@ -51,6 +51,10 @@
 #' three significant digits of the largest one in the figure, and at least two;
 #' above six decimals it is given as in 2.66e-05.
 #'
+#' **Pretest x Treatment** is adjusted for the pretest unless the fit chose
+#' `sensitization_contrast = "unadjusted"` (see [fit_solomon_glm()]). The
+#' caption and the alternative text then say so.
+#'
 #' The alternative text of the figure (`ggplot2::get_alt_text()`) gives the
 #' observed statistic, the counts, and the p-value.
 #'
@@ -161,7 +165,8 @@ plot_perm <- function(perm) {
       title = .wrap_figure_text(paste(c("Permutation test", perm$contrast), collapse = ": "), 14.4),
       subtitle = .wrap_figure_text(subtitle, .figure_subtitle_size),
       caption = .wrap_figure_text(
-        .perm_caption(perm, z_obs, counted, n_inf, exact, abs(counted_p - p_value) < 1e-8),
+        c(if (.perm_unadjusted(perm)) "The contrast is unadjusted for the pretest.",
+          .perm_caption(perm, z_obs, counted, n_inf, exact, abs(counted_p - p_value) < 1e-8)),
         .figure_caption_size
       ),
       x = if (difference) {
@@ -256,6 +261,11 @@ plot_perm <- function(perm) {
   out[tally$Freq > 0, , drop = FALSE]
 }
 
+# Whether the test used Pretest x Treatment unadjusted for the pretest, which
+# the fit's `sensitization_contrast` chose (issue #143). The contrast's name is
+# the same as that of the adjusted one, so the figure says which it is.
+.perm_unadjusted <- function(perm) identical(perm$sensitization_contrast, "unadjusted")
+
 # The caption of plot_perm(): what the filled bars and the lines are, the
 # count behind the p-value, and the infinite statistics. The formula of p is
 # left out when the object's p-value is not the one its statistics give.
@@ -316,7 +326,11 @@ plot_perm <- function(perm) {
   paste(c(
     sprintf(
       "Histogram of %d permuted %s%s%s.", m, statistic,
-      if (is.null(perm$contrast)) "" else sprintf(" for %s", perm$contrast),
+      if (is.null(perm$contrast)) {
+        ""
+      } else {
+        sprintf(" for %s%s", perm$contrast, if (.perm_unadjusted(perm)) ", unadjusted for the pretest" else "")
+      },
       if (length(finite)) {
         sprintf(", from %s to %s", number(min(finite)), number(max(finite)))
       } else {

@@ -231,6 +231,25 @@ test_that("the axis of plot_perm() names the statistic and its scale (P4)", {
                    "Contrast under permutation (scale of the fit)")
 })
 
+test_that("plot_perm() says when Pretest x Treatment is unadjusted for the pretest (#143)", {
+  draw <- function(contrast, primary) {
+    fit <- with(solomon_example, fit_solomon_glm(y_post, treat, pretested, y_pre,
+                                                 sensitization_contrast = primary))
+    plot_perm(perm_solomon(fit, contrast, reps = 99, seed = 1980012, return_dist = TRUE))
+  }
+  said <- function(p) {
+    c(caption = grepl("The contrast is unadjusted for the pretest.", gsub("\n", " ", p$labels$caption), fixed = TRUE),
+      alt = grepl("for Pretest x Treatment, unadjusted for the pretest, from", ggplot2::get_alt_text(p), fixed = TRUE))
+  }
+  unadjusted <- draw("Pretest x Treatment", "unadjusted")
+  expect_true(all(said(unadjusted)))
+  expect_figure_text_fits(unadjusted, c(7, 4.5))
+  expect_false(any(said(draw("Pretest x Treatment", "adjusted"))))
+  # Another contrast of the same fit comes from the model with the pretest.
+  other <- draw("Treatment | pretested", "unadjusted")
+  expect_no_match(c(other$labels$caption, ggplot2::get_alt_text(other)), "unadjusted")
+})
+
 test_that("the text of plot_perm() fits a 7-inch figure and its alt text gives the numbers (U3, U6, U7)", {
   fit <- with(solomon_example, fit_solomon_glm(y_post, treat, pretested, y_pre))
   perm <- perm_solomon(fit, "Pretest x Treatment", reps = 199, seed = 1980004, return_dist = TRUE)

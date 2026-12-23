@@ -64,6 +64,10 @@ says "scale of the fit". A contrast is given with as many decimals as show
 three significant digits of the largest one in the figure, and at least two;
 above six decimals it is given as in 2.66e-05.
 
+\strong{Pretest x Treatment} is adjusted for the pretest unless the fit chose
+\code{sensitization_contrast = "unadjusted"} (see \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}). The
+caption and the alternative text then say so.
+
 The alternative text of the figure (\code{ggplot2::get_alt_text()}) gives the
 observed statistic, the counts, and the p-value.
 }

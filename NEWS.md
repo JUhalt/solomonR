@@ -16,6 +16,8 @@ of a Solomon study use.
   can reach. Infinite statistics, which were only named in the caption, are
   drawn as a labeled bar off the scale, and the x axis names the statistic
   and its scale.
+  When the fit made Pretest x Treatment unadjusted for the pretest the
+  primary contrast (#143), the caption and the alternative text say so.
 * The result of `perm_solomon()` has a new element, `scale`: the scale of the
   estimate, such as `"outcome units"` or `"log odds ratio"`.
 * `plot_tipping_point()` puts its dashed line where a confidence limit reaches
