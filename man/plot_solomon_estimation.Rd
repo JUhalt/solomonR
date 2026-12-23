@@ -102,9 +102,10 @@ their scores.
 and a control. With several treatments, every comparison of the fit is
 drawn. A treatment compared with the control has that treatment's color
 and shape; any other comparison is black. The adjusted p-value is given
-in parentheses where it differs. No interval matches it, as simple
-simultaneous intervals do not exist for Holm's procedure (Strassburger &
-Bretz, 2008), so the interval drawn is that of the unadjusted test.
+in parentheses where it differs. The intervals are not adjusted: each is
+that of the unadjusted test. Intervals that match the adjusted p-values
+are easily obtained for the Bonferroni procedure but hard to derive for
+Holm's (Strassburger & Bretz, 2008).
 \item A fit of \code{\link[=fit_solomon_ml]{fit_solomon_ml()}}.
 \item A fit of \code{\link[=solomon_from_summary]{solomon_from_summary()}}, which has no participants: panel A
 then shows each group's mean, one standard deviation either way, and n.

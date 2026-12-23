@@ -163,11 +163,10 @@ estimation_figure <- plot_solomon_estimation(fit)
 estimation_figure
 ```
 
-Read each interval with the unadjusted p-value, which is its own test. No
-interval matches the adjusted p-value, so an interval that excludes zero can
-stand beside an adjusted p-value above .05. The figure has 12 rows, and the
-number at the right of panel A shows how many of each group are missing
-from them.
+Read each interval with the unadjusted p-value, which is its own test. The
+intervals are not adjusted, so an interval that excludes zero can stand beside
+an adjusted p-value above .05. The figure has 12 rows, and the number at the
+right of panel A shows how many of each group are missing from them.
 
 For the fit of all pairwise comparisons, the rows of a treatment against the
 control keep that treatment's color, and the comparison of the two treatments

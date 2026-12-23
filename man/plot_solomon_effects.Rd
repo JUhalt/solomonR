@@ -50,13 +50,14 @@ degrees of freedom differ from contrast to contrast, as with
 cluster-robust (CR2) standard errors, each row gives its own.
 
 The label of Pretest x Treatment writes it out as the treatment effect
-with a pretest minus the one without. Its interval, not the gap between
-the two effects, shows whether they differ: without any sensitization, one
-of the two is often significant and the other not, so that comparing
-their significance misleads (Gelman & Stern, 2006). On the scale of a link,
-a dagger marks the contrasts that do not compare like with like when the
-fit has a pretest score, for which \code{\link[=equivalence_solomon]{equivalence_solomon()}} warns (Daniel et
-al., 2021).
+with a pretest minus the one without and, with \code{pretest_effects = TRUE},
+also as the pretest effect with the treatment minus the one without. Its
+interval, not the gap between the two effects, shows whether they differ:
+without any sensitization, one of the two is often significant and the
+other not, so that comparing their significance misleads (Gelman & Stern,
+2006). On the scale of a link, a dagger marks the contrasts that do not
+compare like with like when the fit has a pretest score, for which
+\code{\link[=equivalence_solomon]{equivalence_solomon()}} warns (Daniel et al., 2021).
 
 For a fit with \code{sensitization_contrast = "unadjusted"} (issue #143), the
 Pretest x Treatment row comes from the model without the pretest, so it
@@ -77,7 +78,10 @@ outcome, not adjusted for the other comparisons.
 
 With \code{pretest_effects = TRUE}, the pretest effects have a panel each, with
 one row for each condition. The figure then has seven panels and needs a
-height of about 8 inches for two treatments and more for more.
+height of about 8.5 inches for two treatments. More treatments, and names
+that make labels of several lines, need more: four treatments with long
+names and cluster-robust standard errors about 10 inches, and 13 with the
+pretest effects.
 }
 
 \section{Equivalence bounds}{

@@ -381,6 +381,20 @@ test_that("CR2 means with fewer than 4 df are named (S7)", {
 })
 
 
+test_that("a mean with 4 df up to rounding error is not below 4 (S7)", {
+
+  fit <- example_fit()
+  cells <- .sensitization_cells(fit)
+  cells$adjusted$df <- c(4 - 2e-15, 4 + 4e-15, 4, 3.9)
+  local_mocked_bindings(.sensitization_cells = function(fit) cells)
+  named <- function(p) sub("^.*inverts: ([^.]*)\\..*$", "\\1", gsub("\n", " ", p$labels$caption))
+  p <- plot_sensitization(fit)
+  expect_identical(named(p), paste0(p$data$condition[4], ", ", tolower(p$data$treatment[4])))
+  cells$adjusted$df[4] <- 4
+  expect_no_match(plot_sensitization(fit)$labels$caption, "Tipton", fixed = TRUE)
+})
+
+
 test_that("alpha is checked without bounds (S7)", {
   expect_error(plot_sensitization(example_fit(), alpha = 2), "alpha")
   expect_error(plot_sensitization(example_fit(), alpha = NA_real_), "alpha")

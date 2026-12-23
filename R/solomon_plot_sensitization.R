@@ -337,9 +337,10 @@
 #' Draws the model-adjusted posttest means of the groups as two lines, one
 #' with a pretest and one without, across the control and the treatments, so
 #' that sensitization appears as lines that are not parallel. Use it to see
-#' the pattern of the means: readers identified interactions more rapidly in
-#' line graphs than in bar graphs (Peebles & Ali, 2015). It does not show how
-#' certain the interaction is, because no interval of a mean tests it.
+#' the pattern of the means. In a study of experts, readers identified
+#' interactions more rapidly in line graphs than in bar graphs, but line graphs
+#' had no overall benefit for them (Peebles & Ali, 2015). The figure does not
+#' show how certain the interaction is, because no interval of a mean tests it.
 #' [plot_solomon_estimation()] draws the interval of the Pretest x Treatment
 #' contrast itself, and any equivalence bounds.
 #'
@@ -613,7 +614,9 @@ plot_sensitization <- function(fit, bounds = NULL, alpha = 0.05, show_observed =
   condition <- as.character(adjusted$treatment)
   cell <- paste0(adjusted$condition, ", ", if (several) condition else tolower(condition))
   no_interval <- .hc3_no_interval(fit, adjusted)
-  small <- is.finite(adjusted$df) & adjusted$df < 4
+  # Clusters of one size give means whose df is a whole number up to rounding
+  # error, so df are compared as .df_by_row() compares them.
+  small <- is.finite(adjusted$df) & round(adjusted$df, 6) < 4
   mean_name <- .uncapitalized(sub(" \\(.*$", "", sub("posttest ", "", cells$y_label)))
   flagged <- c("Pretest x Treatment", .solomon_pretest_order)
   flagged <- flagged[.link_scale_flags(fit, flagged)]

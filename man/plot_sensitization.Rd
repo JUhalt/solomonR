@@ -38,9 +38,10 @@ A ggplot object, with alternative text made from the numbers
 Draws the model-adjusted posttest means of the groups as two lines, one
 with a pretest and one without, across the control and the treatments, so
 that sensitization appears as lines that are not parallel. Use it to see
-the pattern of the means: readers identified interactions more rapidly in
-line graphs than in bar graphs (Peebles & Ali, 2015). It does not show how
-certain the interaction is, because no interval of a mean tests it.
+the pattern of the means. In a study of experts, readers identified
+interactions more rapidly in line graphs than in bar graphs, but line graphs
+had no overall benefit for them (Peebles & Ali, 2015). The figure does not
+show how certain the interaction is, because no interval of a mean tests it.
 \code{\link[=plot_solomon_estimation]{plot_solomon_estimation()}} draws the interval of the Pretest x Treatment
 contrast itself, and any equivalence bounds.
 }

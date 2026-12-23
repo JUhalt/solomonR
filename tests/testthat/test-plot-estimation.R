@@ -359,6 +359,61 @@ test_that("the panel of a link scale has the observed scores and no bars", {
 })
 
 
+test_that("on the identity link the reason for no bar is not the scale", {
+
+  d <- est_data()
+  fits <- list(
+    list(suppressWarnings(fit_solomon_glm(passed, treat, pretested, family = binomial("identity"), data = d)),
+         "No bar: the model's value for each group is its observed proportion."),
+    list(suppressWarnings(fit_solomon_glm(visits, treat, pretested, family = poisson("identity"), data = d)),
+         "No bar: the model's value for each group is the mean of its scores."),
+    list(suppressWarnings(fit_solomon_glm(visits, treat, pretested, y_pre, family = poisson("identity"), data = d)),
+         "No bar: the model's values are adjusted, and the scores drawn are not.")
+  )
+  for (i in seq_along(fits)) {
+    fit <- fits[[i]][[1]]
+    p <- plot_solomon_estimation(fit)
+    expect_match(flat(p$labels$caption), fits[[i]][[2]], fixed = TRUE)
+    # What the sentence says of the model.
+    cells <- .solomon_cell_table(fit)
+    same <- isTRUE(all.equal(cells$mean, cells$adjusted, tolerance = 1e-6))
+    expect_identical(same, i < 3L)
+  }
+})
+
+
+test_that("the title and the alternative text of panel A say what it draws", {
+
+  d <- est_data()
+  counts <- suppressWarnings(fit_solomon_glm(visits, treat, pretested, y_pre, family = poisson(), data = d))
+  m <- marginal_solomon(counts, method = "delta")
+  shown <- function(...) {
+    p <- plot_solomon_estimation(...)
+    lead <- sub(", and the estimates with their intervals.*$", "", ggplot2::get_alt_text(p))
+    c(levels(p$layers[[1]]$data$panel)[1], sub("^Solomon estimation plot in two panels: ", "", lead),
+      if (is.null(panel_points(p))) "no points" else "points")
+  }
+  expect_identical(shown(est_glm()),
+                   c("A  Participants, as the model compares them",
+                     "the participants analyzed, around the adjusted mean of each group", "points"))
+  expect_identical(shown(est_glm(), show_individuals = FALSE),
+                   c("A  Adjusted mean of each group", "the adjusted mean of each group", "no points"))
+  # Without a pretest or covariates nothing is adjusted.
+  plain <- fit_solomon_glm(y_post, treat, pretested, data = d)
+  expect_identical(shown(plain)[2], "the participants analyzed, around the mean of each group")
+  expect_identical(shown(plain, show_individuals = FALSE),
+                   c("A  Mean of each group", "the mean of each group", "no points"))
+  expect_identical(shown(counts)[c(1, 3)], c("A  Observed scores of the participants analyzed", "points"))
+  expect_identical(shown(counts, show_individuals = FALSE),
+                   c("A  Observed mean of each group", "the observed mean of each group", "no points"))
+  expect_identical(shown(counts, marginal = m)[c(1, 3)],
+                   c("A  Observed counts, with the rates of marginal_solomon()", "points"))
+  expect_identical(shown(counts, marginal = m, show_individuals = FALSE),
+                   c("A  Rates of marginal_solomon()", "the rate of each group from marginal_solomon()",
+                     "no points"))
+})
+
+
 test_that("`marginal` puts both panels on the outcome's scale (tests 1 and 8)", {
 
   d <- est_data()
@@ -404,9 +459,36 @@ test_that("`marginal` puts both panels on the outcome's scale (tests 1 and 8)", 
     }
   }
   expect_match(captions$delta, "delta-method intervals from the fit's covariance (HC3", fixed = TRUE)
+  # One wording for each kind of interval (U5).
+  expect_match(captions$bootstrap, "B: 95% bootstrap percentile intervals;", fixed = TRUE)
+  for (name in c("delta", "cluster_summary", "count")) {
+    expect_match(captions[[name]], "B: 95% confidence intervals;", fixed = TRUE)
+  }
+  # The fit estimates the pretest effects; the cluster summaries do not give them.
+  expect_true(all(is.finite(clustered$effects$estimate)))
+  expect_match(captions$cluster_summary, paste("Not in the result of marginal_solomon(): Pretest effect | treated,",
+                                               "Pretest effect | control, and Pretest main effect."), fixed = TRUE)
+  expect_no_match(captions$cluster_summary, "Not estimated by this fit", fixed = TRUE)
   expect_match(captions$bootstrap, "99 cell-stratified resamples", fixed = TRUE)
   expect_match(captions$bootstrap, "does not invert the percentile interval", fixed = TRUE)
   expect_match(captions$cluster_summary, "with no adjustment for the pretest or covariates", fixed = TRUE)
+})
+
+
+test_that("`marginal` is checked at its own pretest center", {
+
+  # Missing posttests, so that the two centers differ.
+  d <- est_data()
+  d$passed[which(d$pretested == 1)[seq(2, by = 7, length.out = 7)]] <- NA
+  fit <- suppressWarnings(fit_solomon_glm(passed, treat, pretested, y_pre, family = binomial(), data = d))
+  results <- lapply(c("analyzed", "observed"), function(center) {
+    marginal_solomon(fit, method = "delta", pretest_center = center)
+  })
+  risks <- lapply(results, function(m) m$risks$risk)
+  expect_false(isTRUE(all.equal(risks[[1]], risks[[2]])))
+  for (i in 1:2) {
+    expect_setequal(panel_a(plot_solomon_estimation(fit, marginal = results[[i]]))$bar, risks[[i]])
+  }
 })
 
 
@@ -552,6 +634,19 @@ test_that("no label has a negative zero, and rounding is explained where it show
 })
 
 
+test_that("the caption says that the intervals are not adjusted, for each procedure", {
+
+  # An interval at level 1 - .05 / m does match the Bonferroni p, so the
+  # caption cannot say that none does.
+  for (adjust in c("holm", "bonferroni")) {
+    caption <- flat(plot_solomon_estimation(est_mai(adjust = adjust))$labels$caption)
+    expect_match(caption, "across the 2 treatments. The intervals are not adjusted.", fixed = TRUE)
+  }
+  expect_no_match(flat(plot_solomon_estimation(est_mai(adjust = "none"))$labels$caption), "not adjusted",
+                  fixed = TRUE)
+})
+
+
 test_that("the alternative text gives every row, the test, and the pattern (test 15)", {
 
   fit <- est_glm(data = solomon_demo)
@@ -590,6 +685,57 @@ test_that("the figure is a ggplot with no data of its own, and says how high it 
   expect_true(is.numeric(height) && length(height) == 1L && height > 5 && height < 8)
   expect_gt(attr(plot_solomon_estimation(est_mai()), "height_in"), height)
   expect_lt(attr(plot_solomon_estimation(est_glm(), pretest_effects = FALSE), "height_in"), height)
+})
+
+
+# The numbers on the x axes of a figure as it is drawn, 7 inches wide, read
+# from an uncompressed PDF file: the panel, from the top, and the left and the
+# right end of each in inches, without the spaces around it.
+drawn_numbers <- function(p) {
+  file <- withr::local_tempfile(fileext = ".pdf")
+  grDevices::pdf(file, width = 7, height = attr(p, "height_in"), compress = FALSE, useKerning = FALSE)
+  print(p)
+  grDevices::dev.off()
+  # A text is a line such as "/F2 1 Tf 10 0 0 10 121.41 118.52 Tm (-5) Tj".
+  number <- "^.* Tf .* ([0-9.]+) ([0-9.]+) Tm \\(([^0-9A-Za-z)]*)([0-9.]+)[^0-9A-Za-z)]*\\) Tj$"
+  lines <- readLines(file, warn = FALSE)
+  lines <- lines[grepl(number, lines, useBytes = TRUE)]
+  part <- function(i) sub(number, paste0("\\", i), lines, useBytes = TRUE)
+  local_figure_device(7, 7)
+  before <- vapply(part(3), nchar, 1L, type = "bytes", USE.NAMES = FALSE) - 1L
+  x <- as.numeric(part(1)) / 72 + text_extent("\u00a0", 9.6)[1, ]
+  width <- text_extent(paste0(ifelse(before > 0, "\u2212", ""), part(4)), 9.6)[1, ]
+  y <- as.numeric(part(2))
+  d <- data.frame(panel = match(y, sort(unique(y), decreasing = TRUE)), left = x, right = x + width)
+  d[order(d$panel, d$left), ]
+}
+
+test_that("the numbers of the axes have minus signs and do not run into each other", {
+
+  p <- plot_solomon_estimation(est_glm())
+  numbers <- lapply(ggplot2::ggplot_build(p)$layout$panel_params, function(x) {
+    trimws(x$x$get_labels()[!is.na(x$x$get_breaks())], whitespace = "\u00a0")
+  })
+  expect_identical(numbers[[2]], c("\u22125", "0", "5"))
+  # All of them are drawn where there is room.
+  expect_equal(as.integer(table(drawn_numbers(p)$panel)), lengths(numbers))
+
+  # Five digits beside long text: fewer, with a space between them.
+  d <- mai2020
+  d$post <- d$post_behavior * 20000
+  d$pre <- d$pre_behavior * 20000
+  d$site <- paste(d$condition, d$pretested, seq_len(nrow(d)) %% 6)
+  fit <- suppressWarnings(fit_solomon_glm(post, condition, pretested, pre, control = "Control",
+                                          robust = "CR2", cluster = site, data = d))
+  p <- plot_solomon_estimation(fit)
+  breaks <- vapply(ggplot2::ggplot_build(p)$layout$panel_params, function(x) {
+    sum(!is.na(x$x$get_breaks()))
+  }, 1L)
+  drawn <- drawn_numbers(p)
+  shown <- as.integer(table(drawn$panel))
+  expect_true(all(shown >= 2L & shown <= breaks) && any(shown < breaks))
+  gaps <- unlist(lapply(split(drawn, drawn$panel), function(x) x$left[-1] - x$right[-nrow(x)]))
+  expect_gt(min(gaps), 0.05)
 })
 
 

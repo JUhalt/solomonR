@@ -79,8 +79,8 @@ utils::globalVariables(c("at", "tost.low", "tost.high", "shape", "fill", "xmin",
 # pretest (`sensitization_contrast = "unadjusted"`, issue #143) comes from
 # another model than the effects drawn beside it, and so do the pretest
 # effects of a comparison of more than two conditions. Returns the
-# differences as text, and whether the printed numbers add up: each identity
-# is exact, and its rounded terms need not be.
+# differences as text, with the names of `pairs`, and whether the printed
+# numbers add up: each identity is exact, and its rounded terms need not be.
 .sensitization_identity <- function(estimate, pairs, digits = 2L) {
   holds <- vapply(pairs, function(v) {
     all(is.finite(c(v, estimate))) &&
@@ -98,10 +98,10 @@ utils::globalVariables(c("at", "tost.low", "tost.high", "shape", "fill", "xmin",
   list(text = text, adds_up = all(adds_up))
 }
 
-# The two pairs of a row of the effects table `eff`, for the comparison
-# `comparison` of a design with several treatments. The pretest effects of a
-# comparison are those of the condition weighted +1 and of the one weighted
-# -1; a comparison with other weights has none.
+# The two pairs, `treatment` and `pretest`, of a row of the effects table
+# `eff`, for the comparison `comparison` of a design with several treatments.
+# The pretest effects of a comparison are those of the condition weighted +1
+# and of the one weighted -1; a comparison with other weights has none.
 .identity_pairs <- function(eff, comparison = NULL, weights = NULL) {
   value <- function(contrast, where = NULL) {
     k <- eff$contrast == contrast
@@ -111,7 +111,8 @@ utils::globalVariables(c("at", "tost.low", "tost.high", "shape", "fill", "xmin",
   treatment <- c(value("Treatment | pretested", comparison),
                  value("Treatment | unpretested", comparison))
   if (is.null(comparison)) {
-    return(list(treatment, c(value("Pretest effect | treated"), value("Pretest effect | control"))))
+    return(list(treatment = treatment,
+                pretest = c(value("Pretest effect | treated"), value("Pretest effect | control"))))
   }
   pretest <- c(NA_real_, NA_real_)
   if (comparison %in% rownames(weights)) {
@@ -125,7 +126,7 @@ utils::globalVariables(c("at", "tost.low", "tost.high", "shape", "fill", "xmin",
       pretest <- c(at(pair[1]), at(pair[2]))
     }
   }
-  list(treatment, pretest)
+  list(treatment = treatment, pretest = pretest)
 }
 
 # The sentence for a caption when a printed identity does not add up.

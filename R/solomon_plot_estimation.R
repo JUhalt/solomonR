@@ -55,9 +55,10 @@ utils::globalVariables(c("yy", "x0", "xend", "yend", "kept"))
 #'   and a control. With several treatments, every comparison of the fit is
 #'   drawn. A treatment compared with the control has that treatment's color
 #'   and shape; any other comparison is black. The adjusted p-value is given
-#'   in parentheses where it differs. No interval matches it, as simple
-#'   simultaneous intervals do not exist for Holm's procedure (Strassburger &
-#'   Bretz, 2008), so the interval drawn is that of the unadjusted test.
+#'   in parentheses where it differs. The intervals are not adjusted: each is
+#'   that of the unadjusted test. Intervals that match the adjusted p-values
+#'   are easily obtained for the Bonferroni procedure but hard to derive for
+#'   Holm's (Strassburger & Bretz, 2008).
 #' - A fit of [fit_solomon_ml()].
 #' - A fit of [solomon_from_summary()], which has no participants: panel A
 #'   then shows each group's mean, one standard deviation either way, and n.
@@ -308,7 +309,10 @@ plot_solomon_estimation <- function(fit, bounds = NULL, alpha = 0.05, marginal =
       sec.axis = ggplot2::dup_axis(labels = look_up(right)),
       expand = ggplot2::expansion(add = 0.6)
     ) +
-    ggplot2::scale_x_continuous(labels = .analysis_minus_labels) +
+    # With numbers of many digits beside long text, the panels have no room
+    # for all of them.
+    ggplot2::scale_x_continuous(labels = .spaced_labels,
+                                guide = ggplot2::guide_axis(check.overlap = TRUE)) +
     do.call(ggplot2::facet_wrap, facet) +
     ggplot2::coord_cartesian(clip = "off") +
     ggplot2::labs(x = text$x_title, y = NULL, colour = NULL, shape = NULL,
@@ -361,6 +365,14 @@ plot_solomon_estimation <- function(fit, bounds = NULL, alpha = 0.05, marginal =
 .estimation_label_size <- 9.3
 .estimation_number_size <- 8.8
 .estimation_caption_size <- 8.5
+
+# The numbers of an x axis, each between two spaces. guide_axis() leaves out
+# a number that overlaps another in the font of the device, and because of the
+# spaces also one that would touch it. The grid line of the number stays. The
+# spaces are no-break spaces, which an SVG file keeps.
+.spaced_labels <- function(breaks) {
+  ifelse(is.na(breaks), NA, paste0("\u00a0", .analysis_minus_labels(breaks), "\u00a0"))
+}
 
 # Whether facet_wrap() can give each panel the height of its rows.
 .facet_space <- function() utils::packageVersion("ggplot2") >= "4.0.0"
@@ -831,6 +843,8 @@ utils::globalVariables("bar")
   }
 
   scale <- .estimation_scale(fit, marginal)
+  shown <- .estimation_shown(a$kind, individuals, !is.null(marginal),
+                             any(.estimation_adjustments(fit, a)))
   caption <- .wrap_figure_text(
     c(.estimation_caption_a(fit, marginal, a, individuals),
       .estimation_caption_b(fit, marginal, a, b, tost, alpha, scale, no_interval)),
@@ -854,15 +868,7 @@ utils::globalVariables("bar")
     left_a = left_a, right_a = right_a, left_b = left_b, right_b = right_b,
     header = sprintf("Estimate [%s%% %s], p", level, if (bootstrap) "interval" else "CI"),
     titles = titles,
-    panel_a = switch(
-      a$kind,
-      summary = "A  Published group means and standard deviations",
-      binary = if (is.null(marginal)) "A  Observed proportion in each group" else
-        "A  Observed proportions, with the risks of marginal_solomon()",
-      raw = if (is.null(marginal)) "A  Observed scores of the participants analyzed" else
-        "A  Observed counts, with the rates of marginal_solomon()",
-      "A  Participants, as the model compares them"
-    ),
+    panel_a = paste0("A  ", shown[["title"]]),
     panel_b = if (bootstrap) {
       sprintf("B  Estimates, with %s%% bootstrap percentile intervals", level)
     } else {
@@ -875,9 +881,50 @@ utils::globalVariables("bar")
       if (scale == "outcome units") (if (a$kind == "binary") "proportion" else "posttest") else scale
     ),
     caption = caption,
-    alt = .forest_alt(.estimation_alt_lead(a$kind), named, rows, level, tost, tost$row,
-                      if (bootstrap) "interval" else "CI", b$digits)
+    alt = .forest_alt(
+      sprintf("Solomon estimation plot in two panels: %s, and the estimates with their intervals.",
+              shown[["text"]]),
+      named, rows, level, tost, tost$row, if (bootstrap) "interval" else "CI", b$digits
+    )
   )
+}
+
+# What panel A shows: the title of the panel, and the words for the
+# alternative text. Without the participants' points (`individuals`), only the
+# bars or the groups' means are drawn. `adjusted` says whether the model has a
+# pretest or covariates.
+.estimation_shown <- function(kind, individuals, marginal, adjusted) {
+  say <- function(title, text) c(title = title, text = text)
+  mean <- if (adjusted) "adjusted mean" else "mean"
+  switch(
+    kind,
+    summary = say("Published group means and standard deviations",
+                  "the mean and standard deviation of each group"),
+    binary = say(if (marginal) "Observed proportions, with the risks of marginal_solomon()" else
+                   "Observed proportion in each group", "the observed proportion of each group"),
+    raw = if (individuals) {
+      say(if (marginal) "Observed counts, with the rates of marginal_solomon()" else
+            "Observed scores of the participants analyzed",
+          "the observed scores of the participants analyzed")
+    } else if (marginal) {
+      say("Rates of marginal_solomon()", "the rate of each group from marginal_solomon()")
+    } else {
+      say("Observed mean of each group", "the observed mean of each group")
+    },
+    adjusted = if (individuals) {
+      say("Participants, as the model compares them",
+          sprintf("the participants analyzed, around the %s of each group", mean))
+    } else {
+      say(sprintf("%s of each group", .capitalized(mean)), sprintf("the %s of each group", mean))
+    }
+  )
+}
+
+# What the model adjusts the groups' values for: the pretest, covariates.
+.estimation_adjustments <- function(fit, a) {
+  ml <- inherits(fit, "solomon_ml")
+  c(pretest = ml || (!is.null(a$people) && .fit_has_pretest(fit)),
+    covariates = !is.null(a$people) && !ml && length(.fit_covariates(fit)) > 0L)
 }
 
 # Row labels on lines of `chars` characters. A label that needs more than
@@ -918,9 +965,8 @@ utils::globalVariables("bar")
 .minus_numbers <- function(text) gsub("(?<![[:alnum:]])-(?=[0-9.])", "\u2212", text, perl = TRUE)
 
 .estimation_caption_a <- function(fit, marginal, a, individuals) {
-  pretest <- inherits(fit, "solomon_ml") || (!is.null(a$people) && .fit_has_pretest(fit))
-  covariates <- !is.null(a$people) && !inherits(fit, "solomon_ml") &&
-    length(.fit_covariates(fit)) > 0L
+  adjusts <- .estimation_adjustments(fit, a)
+  no_bar <- function() .no_bar_text(a$family, any(adjusts), a$kind == "binary")
   exposure <- if ("log_exposure" %in% names(fit$data)) {
     if (isTRUE(a$exposure)) " per unit of exposure" else ", which leave out the exposure"
   }
@@ -928,9 +974,9 @@ utils::globalVariables("bar")
     a$kind,
     summary = paste("Bars: the groups' means; gray lines: one standard deviation either way.",
                     "The fit holds no participants' scores."),
-    adjusted = .moved_text(fit, individuals, pretest, covariates),
+    adjusted = .moved_text(fit, individuals, adjusts[["pretest"]], adjusts[["covariates"]]),
     binary = paste("Colored marks: observed proportions, with the count behind each.",
-                   if (is.null(marginal)) .no_bar_text(a$family) else
+                   if (is.null(marginal)) no_bar() else
                      if (identical(marginal$method, "cluster_summary")) {
                        "Bars: the unweighted means of the clusters' proportions."
                      } else {
@@ -939,7 +985,7 @@ utils::globalVariables("bar")
     raw = paste(c(
       if (individuals) paste0("Points: the observed scores", exposure, ".") else
         if (is.null(marginal)) paste0("Colored marks: the means of the observed scores", exposure, "."),
-      if (is.null(marginal)) .no_bar_text(a$family) else "Bars: the model's standardized rates."
+      if (is.null(marginal)) no_bar() else "Bars: the model's standardized rates."
     ), collapse = " ")
   )
   analyzed <- if (!is.null(a$people)) {
@@ -991,12 +1037,24 @@ utils::globalVariables("bar")
          ". So each bar is the model's adjusted mean and the mean of its points.")
 }
 
-# Why panel A has no bar for a model whose values are on another scale.
-.no_bar_text <- function(family) {
-  sprintf("No bar: the model's values are %s.",
-          if (identical(family$link, "logit")) "log odds" else
-            if (identical(family$link, "identity")) "not the means of the scores" else
-              sprintf("on the scale of the %s link", family$link))
+# Why panel A has no bar for a model of proportions (`binary`), or of scores
+# on another scale than the outcome's. On the identity link the reason is
+# not the scale. A model with an intercept for each group and nothing it
+# adjusts for (`adjusted`) fits the observed mean of each group, by the score
+# equations of those intercepts. With a pretest or covariates, its values are
+# at their means, and what is drawn is not.
+.no_bar_text <- function(family, adjusted, binary) {
+  if (!identical(family$link, "identity")) {
+    return(sprintf("No bar: the model's values are %s.",
+                   if (identical(family$link, "logit")) "log odds" else
+                     sprintf("on the scale of the %s link", family$link)))
+  }
+  if (adjusted) {
+    return(sprintf("No bar: the model's values are adjusted, and the %s drawn are not.",
+                   if (binary) "proportions" else "scores"))
+  }
+  sprintf("No bar: the model's value for each group is %s.",
+          if (binary) "its observed proportion" else "the mean of its scores")
 }
 
 .estimation_caption_b <- function(fit, marginal, a, b, tost, alpha, scale, no_interval) {
@@ -1030,7 +1088,8 @@ utils::globalVariables("bar")
         sprintf("No interval is available for %s.", .series_and(none))
     },
     if (length(b$not_estimated)) {
-      sprintf("Not estimated by this fit: %s.", .series_and(b$not_estimated))
+      sprintf("%s: %s.", if (is.null(marginal)) "Not estimated by this fit" else
+        "Not in the result of marginal_solomon()", .series_and(b$not_estimated))
     },
     if (any(rows$flag)) .link_scale_text(fit, unique(rows$contrast[rows$flag]), "\u2020 "),
     if (b$unadjusted) sub("^\n", "", gsub("=\n", "= ", .unadjusted_caption(fit))),
@@ -1074,20 +1133,8 @@ utils::globalVariables("bar")
   )
   if (!length(across)) return(NULL)
   sprintf(paste("Each p is the test of its own interval; in parentheses, where it differs, the p",
-                "adjusted by %s: %s. No interval matches the adjusted p."),
+                "adjusted by %s: %s. The intervals are not adjusted."),
           .adjust_label(fit$adjust), paste(across, collapse = ", "))
-}
-
-# What panel A shows, for the alternative text, which begins with it.
-.estimation_alt_lead <- function(kind) {
-  what <- switch(
-    kind, summary = "the mean and standard deviation of each group",
-    binary = "the observed proportion of each group",
-    raw = "the observed scores of the participants analyzed",
-    "the participants analyzed, around the adjusted mean of each group"
-  )
-  sprintf(paste0("Solomon estimation plot in two panels: %s, and the estimates with their ",
-                 "intervals."), what)
 }
 
 

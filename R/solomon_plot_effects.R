@@ -138,13 +138,14 @@
 #' cluster-robust (CR2) standard errors, each row gives its own.
 #'
 #' The label of Pretest x Treatment writes it out as the treatment effect
-#' with a pretest minus the one without. Its interval, not the gap between
-#' the two effects, shows whether they differ: without any sensitization, one
-#' of the two is often significant and the other not, so that comparing
-#' their significance misleads (Gelman & Stern, 2006). On the scale of a link,
-#' a dagger marks the contrasts that do not compare like with like when the
-#' fit has a pretest score, for which [equivalence_solomon()] warns (Daniel et
-#' al., 2021).
+#' with a pretest minus the one without and, with `pretest_effects = TRUE`,
+#' also as the pretest effect with the treatment minus the one without. Its
+#' interval, not the gap between the two effects, shows whether they differ:
+#' without any sensitization, one of the two is often significant and the
+#' other not, so that comparing their significance misleads (Gelman & Stern,
+#' 2006). On the scale of a link, a dagger marks the contrasts that do not
+#' compare like with like when the fit has a pretest score, for which
+#' [equivalence_solomon()] warns (Daniel et al., 2021).
 #'
 #' For a fit with `sensitization_contrast = "unadjusted"` (issue #143), the
 #' Pretest x Treatment row comes from the model without the pretest, so it
@@ -164,7 +165,10 @@
 #'
 #' With `pretest_effects = TRUE`, the pretest effects have a panel each, with
 #' one row for each condition. The figure then has seven panels and needs a
-#' height of about 8 inches for two treatments and more for more.
+#' height of about 8.5 inches for two treatments. More treatments, and names
+#' that make labels of several lines, need more: four treatments with long
+#' names and cluster-robust standard errors about 10 inches, and 13 with the
+#' pretest effects.
 #'
 #' @section Equivalence bounds:
 #' With `bounds`, the Pretest x Treatment row shows the two one-sided tests
@@ -378,13 +382,13 @@ plot_solomon_effects <- function(fit, bounds = NULL, alpha = 0.05, pretest_effec
   labels <- if (several) own else
     paste0(contrast, ifelse(sensitization & unadjusted, ", unadjusted for the pretest", ""))
   mark <- paste0(.df_text(eff$df), ifelse(flagged, " \u2020", ""))
-  labels <- vapply(paste0(labels, mark), .wrap_labels, "", width = 34L, USE.NAMES = FALSE)
-  written <- FALSE
+  labels <- mapply(.marked_label, labels, mark, MoreArgs = list(width = 34L), USE.NAMES = FALSE)
+  written <- character()
   exact <- TRUE
   for (i in which(sensitization)) {
     each <- identities[[own[i]]]
     if (!length(each$text)) next
-    written <- TRUE
+    written <- union(written, names(each$text))
     exact <- exact && each$adds_up
     sums <- paste(each$text, "=", each$result)
     labels[i] <- if (several && length(sums) == 1L && nchar(labels[i]) + nchar(sums) < 40L) {
@@ -446,9 +450,12 @@ plot_solomon_effects <- function(fit, bounds = NULL, alpha = 0.05, pretest_effec
         .tost_caption(tost, alpha, bar = if (several) "Thick bars" else "Thick bar"),
         outcomes)
     },
-    if (several && written) {
-      paste("With each comparison of Pretest x Treatment: its effect among the pretested minus its",
-            "effect among the unpretested.")
+    if (several && length(written)) {
+      paste0("With each comparison of Pretest x Treatment: its effect among the pretested minus its ",
+             "effect among the unpretested",
+             if ("pretest" %in% written) {
+               ", and the pretest effect of its first condition minus that of its second"
+             }, ".")
     },
     paste(c(if (!exact) .rounded_identity_text,
             if (any(sensitization) && nrow(eff) > 1L) .own_row_text), collapse = " ")
@@ -461,6 +468,16 @@ plot_solomon_effects <- function(fit, bounds = NULL, alpha = 0.05, pretest_effec
                              ifelse(sensitization & unadjusted, ", unadjusted for the pretest", "")),
                       eff, level, tost, which(sensitization))
   )
+}
+
+# A row label on lines of `width` characters, with its `mark`: ", df 5.9",
+# a dagger, both, or "". The df stay with their number, on a line of their own
+# when the last line has no room for them.
+.marked_label <- function(label, mark, width) {
+  label <- .wrap_labels(label, width)
+  last <- nchar(sub("^.*\n", "", label))
+  if (startsWith(mark, ", ") && last + nchar(mark) > width) mark <- sub("^, ", ",\n", mark)
+  paste0(label, mark)
 }
 
 # The rows of the effects table `eff` of a fit_solomon_glm() fit that have

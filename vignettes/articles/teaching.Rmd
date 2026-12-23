@@ -220,12 +220,13 @@ ggplot2::ggplot(people, ggplot2::aes(x, y_post, colour = group, shape = group)) 
   ggplot2::theme(legend.position = "top")
 ```
 
-Two cautions. Heights on a slope are read less accurately than positions on
-one axis (Heer & Bostock, 2010), so this figure explains the adjustment and
-`plot_solomon_estimation()` reports the result. And it is for a fit whose
-pretested participants all have a pretest: with
-`missing_pretest = "indicator"`, the adjusted means also count the share of
-participants kept without one, and lie off the lines.
+Two cautions. Readers judge positions along one common axis more accurately
+than lengths, angles, or areas (Heer & Bostock, 2010). That study did not test
+heights read off a slope; we expect them to be harder to judge too. So this
+figure explains the adjustment, and `plot_solomon_estimation()` reports the
+result. And it is for a fit whose pretested participants all have a pretest:
+with `missing_pretest = "indicator"`, the adjusted means also count the share
+of participants kept without one, and lie off the lines.
 
 **Exercise 2.** Simulate the same study with `rho = 0` and with
 `rho = 0.8`, keeping the seed. Compare the standard errors of the four

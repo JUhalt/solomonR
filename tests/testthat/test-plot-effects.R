@@ -324,6 +324,28 @@ test_that("Pretest x Treatment is written as the difference of the rows drawn (E
 })
 
 
+test_that("with several treatments the caption explains each difference written (E2)", {
+
+  fit <- fit_solomon_glm(post_behavior, condition, pretested, pre_behavior, control = "Control",
+                         data = mai2020)
+  caption <- function(...) gsub("\n", " ", plot_solomon_effects(fit, ...)$labels$caption)
+  first <- "its effect among the pretested minus its effect among the unpretested"
+  second <- ", and the pretest effect of its first condition minus that of its second."
+  expect_match(caption(), paste0(first, "."), fixed = TRUE)
+  expect_match(caption(pretest_effects = TRUE), paste0(first, second), fixed = TRUE)
+  # The order the caption gives.
+  e <- function(contrast, comparison) {
+    sprintf("%.2f", fit$effects$estimate[fit$effects$contrast == contrast & fit$effects$comparison == comparison])
+  }
+  labels <- ggplot2::layer_scales(plot_solomon_effects(fit, pretest_effects = TRUE))$y$labels
+  label <- gsub("\u2212", "-", grep("^RP vs Control\n", labels, value = TRUE), fixed = TRUE)
+  expect_match(label, sprintf("\n%s - %s = ", e("Treatment | pretested", "RP vs Control"),
+                              e("Treatment | unpretested", "RP vs Control")), fixed = TRUE)
+  expect_match(label, sprintf("\n%s - %s = ", e("Pretest effect | treated", "RP"),
+                              e("Pretest effect | control", "Control")), fixed = TRUE)
+})
+
+
 test_that("an unadjusted Pretest x Treatment is named, and no difference is written (#143)", {
 
   fit <- example_glm(sensitization_contrast = "unadjusted")
@@ -367,6 +389,24 @@ test_that("each row gives its df where the df differ (E3)", {
                paste0("df ", format(round(row$df, 1))), fixed = TRUE)
   expect_no_match(row_label(plot_solomon_effects(example_glm()), "Treatment | pretested"), "df",
                   fixed = TRUE)
+})
+
+
+test_that("a label does not break between df and its number (E3)", {
+
+  expect_identical(.marked_label("RP vs Control", ", df 5.9 \u2020", 34L), "RP vs Control, df 5.9 \u2020")
+  expect_identical(.marked_label("RP vs Control", "", 34L), "RP vs Control")
+  d <- mai2020
+  d$group <- paste(d$condition, d$pretested, seq_len(nrow(d)) %% 4)
+  d$condition <- c(Control = "Waiting-list control", RP = "Relapse prevention", GS = "Exercise")[d$condition]
+  fit <- suppressWarnings(fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
+                                          control = "Waiting-list control", robust = "CR2",
+                                          cluster = group, data = d))
+  labels <- ggplot2::layer_scales(plot_solomon_effects(fit, pretest_effects = TRUE))$y$labels
+  expect_true(any(grepl("control,\ndf", labels)) && any(grepl("control, df", labels)))
+  expect_true(all(grepl("df [0-9.]+", labels)))
+  lines <- strsplit(labels, "\n", fixed = TRUE)
+  expect_lte(max(nchar(unlist(lines))), 34L)
 })
 
 
