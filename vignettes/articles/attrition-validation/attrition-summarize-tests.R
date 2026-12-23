@@ -242,6 +242,25 @@ expect("failures: by quantity and status, by method, and the warnings by class",
          f11$count[f11$kind == "failed fits (rule D7)" & f11$method == "MU"] == 0L &&
          f11$count[f11$kind == "warnings of the method's calls, by class" & f11$method == "MU" & f11$contrast == "simpleWarning"] ==
            sum(r11$estimate[r11$row == which(lay$method == "MU" & lay$contrast == "warnings" & lay$comparison == "simpleWarning")]))
+# The descriptive quantities, on numbers planted in scenario 1: I in SD
+# units on both sides of 0, two p-values that reject in different
+# replications, and g.
+r1 <- base_results[base_results$scenario == 1, ]
+row_of <- function(contrast) which(layouts[[1]]$type == "data" & layouts[[1]]$contrast == contrast)
+planted <- list(bias_sd = rep(c(-0.2, -0.05, 0.01, 0.06), length.out = R), loss_test_p = rep(c(0.01, 0.5, 0.6), length.out = R),
+                equal_shifts_p = rep(c(0.7, 0.04, 0.03, 0.02), length.out = R), g = 0.1 * sin(seq_len(R)))
+for (q in names(planted)) r1$estimate[r1$row == row_of(q)] <- planted[[q]]
+d1 <- scenario_measures(scenarios[1, ], scenario_values(r1, 1L, nrow(r1), scenarios[1, ]), judged[[1]])$performance
+described_as <- function(measure, value, mcse) {
+  x <- d1[d1$measure == measure, ]
+  nrow(x) == 1L && near(x$estimate, value) && near(x$mcse, mcse) && x$n_success == R && x$role == "described"
+}
+expect("the descriptive quantities: |I| of at least 0.05 SD, both tests' rejection rates, and the mean and SD of g",
+       described_as("share_I_at_least_0.05_SD", 3 / 4, sqrt(3 / 16 / R)) &&
+         described_as("rejection_rate_loss_by_arm", 1 / 3, sqrt(2 / 9 / R)) &&
+         described_as("rejection_rate_equal_shifts", 3 / 4, sqrt(3 / 16 / R)) &&
+         described_as("mean_g", mean(planted$g), sd(planted$g) / sqrt(R)) &&
+         described_as("sd_g", sd(planted$g), sd(planted$g) / sqrt(2 * (R - 1))))
 expect("one test per judged quantity: 11, 5, 2, and 2 in scenario 11",
        identical(vapply(one$tests, nrow, 0L), c(B = 11L, L = 5L, C = 2L, D7 = 2L)))
 expect("power in part D comes from its E1 scenarios",
