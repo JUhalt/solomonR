@@ -411,7 +411,7 @@ its pretests by the pretest itself, the lower scores more often, and
 the treated condition a third at random, Welch's test rejected in 32\%
 to 34\% of the data sets with 50 participants per group and in 87\% to
 88\% with 200. The default's Treatment | pretested was then off by 0.12
-to 0.25 posttest standard deviations, \code{"drop"}'s by at most 0.04, and
+to 0.25 posttest standard deviations, \code{"drop"}'s by at most 0.05, and
 that of the fit without the pretest by less than 0.01. \strong{So a
 nonsignificant check does not show that the default is right,} least
 of all in a small study. When the condition could have influenced who

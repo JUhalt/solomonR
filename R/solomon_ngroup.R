@@ -233,8 +233,27 @@
     "other terms of the model: ", paste(terms, collapse = ", "),
     ". A covariate or pretest that is constant, or that repeats another ",
     "term, causes this.",
+    if (.repeats_indicator(fit)) {
+      paste0(" One of the other terms is ", .missing_pretest_column, ", which marks the ",
+             "pretested participants kept without a pretest (`missing_pretest = \"indicator\"`): ",
+             "a factor level that only they have repeats it. `missing_pretest = \"drop\"` leaves ",
+             "them out, and the level with them.")
+    },
     call. = FALSE
   )
+}
+
+# Whether the indicator of a missing pretest is one of the terms that make
+# the model `fit` collinear (issue #142): its column is a combination of the
+# others, so the design keeps its rank without it. FALSE for a model without
+# the indicator and for one of full rank. The column is found from its term,
+# as .pretest_column() finds the pretest's.
+.repeats_indicator <- function(fit) {
+  term <- match(.missing_pretest_column, attr(stats::terms(fit), "term.labels"))
+  if (is.na(term)) return(FALSE)
+  X <- stats::model.matrix(fit)
+  rank <- qr(X)$rank
+  rank < ncol(X) && qr(X[, attr(X, "assign") != term, drop = FALSE])$rank == rank
 }
 
 # Under missing_pretest = "indicator", stop when a pretested group has

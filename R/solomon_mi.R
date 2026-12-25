@@ -578,6 +578,15 @@ print.solomon_mi <- function(x, digits = 3, ...) {
 #' the pretested participants' posttests are missing at random given the
 #' pretest (issue #135).
 #'
+#' **Pretested participants without a pretest.** As [fit_solomon_mi()] does,
+#' the analysis leaves them out, with a warning, and the print says how many;
+#' the linear, logistic, and Poisson fits of [fit_solomon_glm()] keep them by
+#' default. For the contrasts that use the pretested groups, leaving them
+#' out assumes that losing the pretest depended at most on the pretest and
+#' the condition (Carpenter & Smuk, 2021, Table 2), and the result describes
+#' the pretested participants with a pretest; see "Pretested participants
+#' without a pretest" in [fit_solomon_glm()].
+#'
 #' **Common random numbers.** Every offset uses the same imputation draws,
 #' so the estimates change smoothly with the offset. The location of the
 #' tipping point still carries Monte Carlo error from the imputations: in
@@ -624,7 +633,8 @@ print.solomon_mi <- function(x, digits = 3, ...) {
 #'     `robust`: the settings used.
 #'   - `sd`: the pooled within-group standard deviation of the observed
 #'     posttests.
-#'   - `missing`: the posttests missing in each group, as in
+#'   - `missing`: the posttests missing in each group, and `excluded` and
+#'     `excluded_pretest`, the numbers of participants left out, as in
 #'     [fit_solomon_mi()].
 #'   - `pretest` (whether pretest scores were supplied) and `data` (the
 #'     design indicators), which solomonR's own functions use.
@@ -634,6 +644,10 @@ print.solomon_mi <- function(x, digits = 3, ...) {
 #'   columns, the labels, and the parts of a result that are stable.
 #'
 #' @references
+#' Carpenter, J. R., & Smuk, M. (2021). Missing data: A statistical framework
+#' for practice. *Biometrical Journal, 63*(5), 915–947.
+#' https://doi.org/10.1002/bimj.202000196
+#'
 #' Little, R. J., D'Agostino, R., Cohen, M. L., Dickersin, K., Emerson, S.
 #' S., Farrar, J. T., Frangakis, C., Hogan, J. W., Molenberghs, G., Murphy,
 #' S. A., Neaton, J. D., Rotnitzky, A., Scharfstein, D., Shih, W. J.,
@@ -758,7 +772,11 @@ tipping_point_solomon <- function(y_post, treat, pretested, y_pre = NULL,
       robust = robust,
       pretest = !is.null(d$y_pre),
       data = data.frame(treat = d$treat, pretested = d$pretested),
-      missing = .mi_missing_table(d)
+      missing = .mi_missing_table(d),
+      # As in fit_solomon_mi(): the participants left out, and those of them
+      # who are pretested and have no pretest (issue #142).
+      excluded = d$excluded,
+      excluded_pretest = d$excluded_pretest
     ),
     class = "solomon_tipping"
   )
@@ -794,8 +812,17 @@ print.solomon_tipping <- function(x, digits = 3, ...) {
   cat("Tipping-point analysis for missing posttests (m = ", x$m, " per offset)\n", sep = "")
   cat("Contrast: ", x$contrast, "\n", sep = "")
   cat("Offsets added to imputed posttests in: ", paste(x$groups, collapse = ", "), "\n", sep = "")
-  cat(sprintf("Offset scale: pooled within-group SD of observed posttests = %s\n\n",
+  cat(sprintf("Offset scale: pooled within-group SD of observed posttests = %s\n",
               format(x$sd, digits = digits)))
+  # As print.solomon_mi() says it, with what it assumes for the treatment
+  # contrasts, the only ones followed here.
+  if (isTRUE(x$excluded > 0L)) {
+    cat("Excluded participants: ", x$excluded, "\n", sep = "")
+    if (isTRUE(x$excluded_pretest > 0L)) {
+      cat(.excluded_pretest_lines(x$excluded_pretest, of = x$excluded, treatment = TRUE), sep = "\n")
+    }
+  }
+  cat("\n")
   r <- x$results
   tab <- data.frame(
     Offset = round(r$delta, digits),

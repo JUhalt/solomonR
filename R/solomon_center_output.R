@@ -572,8 +572,10 @@
 # dropped, and the difference; their mean posttest beside that of the
 # participants with a pretest; and the arm check, a description under
 # "drop". Under "indicator", when its test of the observed pretests gives p <
-# .05, the block says what may then be biased (.arm_check_warning()); a
-# difference in the rates alone adds nothing. Those who
+# .05, the block says what may then be biased, and otherwise that the test
+# does not rule that out (.arm_check_note()); a difference in the rates alone
+# adds nothing. At the "observed" center the block says what that center
+# assumes (.observed_center_text()). Those who
 # lack a covariate (issue #193) or the exposure (issue #206) as well, whom
 # neither handling keeps, are named beside them and, under "drop", alone
 # when there is no other.
@@ -776,7 +778,19 @@
     })
   }
 
-  # The arm check, and what follows when it flags a comparison.
+  # One kept participant under HC3 on the risk or rate scale: a contrast
+  # that weights their own prediction has no standard error there, also a
+  # treatment contrast that has one in the fit (issue #173).
+  if (one && marginal && kept && length(x$hc3_leverage) && anyNA(x$effects$std.error)) {
+    notes <- c(notes, paste(
+      "With one such participant, the indicator fits that participant exactly. Under HC3, the",
+      "contrasts that depend on that participant's prediction have no standard error, test, or",
+      "interval (NA above; see \"HC3 at leverage 1\" in ?fit_solomon_glm); robust = \"none\" in",
+      "the fit gives them."
+    ))
+  }
+
+  # The arm check, and what follows from its test.
   a <- x$missing_pretest_arm_check
   if (!is.null(a)) {
     check <- vapply(seq_len(nrow(a)), function(i) {
@@ -804,14 +818,11 @@
       } else {
         " and those dropped"
       }, paste(check, collapse = "; "), if (kept) "See" else "A description; see"
-    ), if (kept) .arm_check_warning(a, unadjusted))
+    ), if (kept) .arm_check_note(a, unadjusted))
   }
 
   if (identical(x$pretest_center, "observed")) {
-    notes <- c(notes, paste(
-      "The observed center assumes pretests were missing completely at random among the",
-      "pretested participants."
-    ))
+    notes <- c(notes, .observed_center_text(x, m, marginal))
   }
 
   # The bootstrap's refits (marginal_solomon()).
@@ -825,6 +836,61 @@
     refits[["shared_outcome"]]))
   }
   c(lines, unlist(lapply(notes, wrap)))
+}
+
+# How far each pretest effect at the "observed" center is off in a fit that
+# keeps the participants without a pretest, even when pretests were lost
+# completely at random (issue #142): b m (c_A - c_B), with b the pretest
+# slope, m the share kept, and c_A and c_B the analyzed and the observed
+# center. Only the participants with a pretest move to c_B; the mean
+# posttest of those kept is that of the participants analyzed, at c_A (a
+# derivation, which the validation study's block S and the package's tests
+# bear out). NULL when that does not arise: under "drop", at the default
+# center, or when the two centers are the same set of participants. NA when
+# it does but no amount is derived: on a link other than the identity, and
+# for the risks and rates of marginal_solomon() (`marginal`).
+.observed_center_shift <- function(x, marginal = FALSE) {
+  s <- x$pretest_sensitivity
+  if (!identical(x$missing_pretest, "indicator") || !isTRUE(sum(x$n_missing_pretest) > 0L) ||
+      !identical(x$pretest_center, "observed") || !isTRUE(s$differ)) {
+    return(NULL)
+  }
+  if (marginal || !(is.null(x$family) || identical(x$family$link, "identity"))) return(NA_real_)
+  s$slope * x$missing_pretest_share * (x$pretest_mean_analyzed - x$pretest_mean_observed)
+}
+
+# That amount in words, "about 0.06 too large"; `num` formats it with
+# `digits` decimals.
+.observed_center_amount <- function(shift, digits, num) {
+  if (round(abs(shift), digits) == 0) return(paste("off by less than", num(10^-digits)))
+  sprintf("about %s too %s", num(abs(shift)), if (shift > 0) "large" else "small")
+}
+
+# What the block says of the "observed" center: the decision record's
+# sentence (issue #142, section 5) and, when the participants kept without a
+# pretest put the pretest effects off even if it holds
+# (.observed_center_shift()), that they do, and that "drop" is then right.
+# `digits` are the decimals of the amount.
+.observed_center_text <- function(x, digits, marginal = FALSE) {
+  assumes <- paste("The observed center assumes pretests were missing completely at random among",
+                   "the pretested participants.")
+  shift <- .observed_center_shift(x, marginal)
+  # Infinite pretest effects are said to be so in the sentence on separation.
+  separated <- !marginal && .pretest_effects_separated(x)
+  if (is.null(shift) || separated) return(assumes)
+  drop <- "missing_pretest = \"drop\" is right in that case."
+  paste(assumes, if (marginal) {
+    paste("Even then the pretested cells are off here, because those kept without a pretest",
+          "are averaged over the participants analyzed only;", drop)
+  } else if (is.na(shift)) {
+    paste("Even then the pretest effects of this fit are off, because those kept without a",
+          "pretest stay at the analyzed participants' mean;", drop)
+  } else {
+    sprintf(paste("Even then each pretest effect of this fit is %s, because those kept without a",
+                  "pretest stay at the analyzed participants' mean (the pretest slope times their",
+                  "share times the analyzed minus the observed center). %s"),
+            .observed_center_amount(shift, digits, function(v) .center_num(v, digits)), drop)
+  })
 }
 
 # The sentence of the block on separation by the indicator: every kept

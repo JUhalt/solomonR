@@ -461,7 +461,35 @@
     )
   }
   c(handled, other, separation, single,
+    if (is.null(separation) || marginal) .observed_center_sentence(x, digits, marginal),
     if (kept) .arm_check_sentence(x$missing_pretest_arm_check, digits, md, unadjusted))
+}
+
+# The sentence of the report on the "observed" center of a fit that keeps
+# the participants without a pretest, when they put the pretest effects off
+# even if pretests were lost completely at random, as the print says
+# (.observed_center_text()); NULL otherwise.
+.observed_center_sentence <- function(x, digits, marginal = FALSE) {
+  shift <- .observed_center_shift(x, marginal)
+  if (is.null(shift)) return(NULL)
+  paste(
+    if (marginal) {
+      paste("Standardizing over every pretested participant with a pretest score also assumes",
+            "that pretest scores were missing completely at random among the pretested",
+            "participants. Even then, the values of the pretested groups are off, because the",
+            "participants kept without a pretest score were averaged over the participants",
+            "analyzed only;")
+    } else {
+      sprintf(paste("The mean of every observed pretest score also assumes that pretest scores",
+                    "were missing completely at random among the pretested participants. Even",
+                    "then, %s, because the participants kept without a pretest score stay at the",
+                    "mean of the participants analyzed;"),
+              if (is.na(shift)) "the pretest effects at that mean are off" else
+                paste("each pretest effect at that mean is",
+                      .observed_center_amount(shift, digits, function(v) .apa_num(v, digits))))
+    },
+    "an analysis that excludes them is right in that case."
+  )
 }
 
 # The sentences of the report when the arm check of a fit that keeps the

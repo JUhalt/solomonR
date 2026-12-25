@@ -73,7 +73,10 @@ pretest effect when posttests are missing" in \code{\link[=fit_solomon_glm]{fit_
 plan writes the fit's call with it, and states the population and the
 assumption of the pretest effects, apart from those of the treatment
 contrasts, which do not depend on it. A plan that assumes missingness at
-random for the pretest effects chooses \code{"observed"}.}
+random for the pretest effects chooses \code{"observed"}. It then also assumes
+that pretests are lost completely at random, and
+\code{missing_pretest = "drop"} is the handling that goes with it; the plan
+says so when it combines \code{"observed"} with \code{"indicator"}.}
 
 \item{missing_pretest}{How the planned fit handles pretested participants
 who have a posttest but no pretest (issue #142): \code{"indicator"} or

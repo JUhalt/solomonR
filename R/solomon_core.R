@@ -1296,7 +1296,7 @@ stouffer_solomon <- function(p) {
 #'   logistic and Poisson fits.
 #' - With `"drop"`, the pretest effects were off by up to 0.40 when the loss
 #'   related to the pretest or the posttest, and Treatment | pretested and
-#'   Pretest x Treatment by up to 0.07 when the treatment effect varied with
+#'   Pretest x Treatment by up to 0.08 when the treatment effect varied with
 #'   baseline as well. When the loss was completely at random, `"drop"` was
 #'   right too.
 #'
@@ -1314,7 +1314,7 @@ stouffer_solomon <- function(p) {
 #'   pretest effects by 0.06 to 0.13 in opposite directions, so that the
 #'   pretest main effect was not off.
 #' - With `"drop"`, Treatment | pretested and Pretest x Treatment were off by
-#'   at most 0.04, but the pretest effects by 0.06 to 0.18.
+#'   at most 0.05, but the pretest effects by 0.06 to 0.19.
 #' - Without `y_pre`, no contrast was off by more than 0.006.
 #'
 #' If the condition could have influenced who has a pretest, as when
@@ -1333,6 +1333,8 @@ stouffer_solomon <- function(p) {
 #' give, and the shares without a pretest, with Fisher's exact test. When
 #' Welch's test gives p < .05 (the package's rule), the print of a fit that
 #' keeps these participants and [report_solomon()] say what may be biased.
+#' Otherwise the print says that the test does not show that the loss did not
+#' depend on the condition.
 #' The rates are a description only: when they differ but the loss is not
 #' selective, nothing is biased (Kayembe et al., 2020, sec. 3.3). In the
 #' validation study Welch's test rejected in 4.0% to 6.1% of the data sets
@@ -1383,7 +1385,7 @@ stouffer_solomon <- function(p) {
 #' judged the weighted form by the same rules, and it failed them. When the
 #' treatment effect varied with baseline and the correlation was .9, its
 #' estimates of Treatment | pretested and Pretest x Treatment were off by up
-#' to 0.05 standard deviations, and its intervals held the true value in as
+#' to 0.06 standard deviations, and its intervals held the true value in as
 #' few as 82% of the data sets. The unweighted form gives up precision for
 #' that: at .9 the standard deviation of its estimates of Treatment |
 #' pretested was 1.05 to 1.50 times the weighted form's.
@@ -1399,6 +1401,17 @@ stouffer_solomon <- function(p) {
 #' were not, and with every pretest observed the center was right. At the
 #' default center, whose case this is not, the indicator's pretest effects
 #' were off by 0.18 and 0.32, as they were with every pretest observed.
+#'
+#' So at the observed center the indicator needs more than pretests lost at
+#' random. The participants it keeps without a pretest stay at the mean of
+#' the participants analyzed, which puts each pretest effect off by b m
+#' (c_A - c_B), where b is the pretest slope, m the share kept, and c_A and
+#' c_B the analyzed and the observed center (a derivation, which the numbers
+#' above bear out). **Where the observed center is the right one and pretests
+#' were lost at random, use `missing_pretest = "drop"` with it.** The print
+#' and [report_solomon()] say so whenever the two centers differ, with the
+#' amount for a linear fit. The same holds for the pretest effects at the
+#' observed center that a fit at the default center prints beside its own.
 #'
 #' **Standard errors.** The indicator's mean, m, is a sample mean, like the
 #' center. A pretest effect's standard error therefore includes the
@@ -1435,7 +1448,10 @@ stouffer_solomon <- function(p) {
 #' posttest, because the model fits them exactly, with a residual of 0. On
 #' the identity link, each pretest effect moves by m for each point of that
 #' posttest, so the part left out is m squared times its variance (a
-#' derivation), which `robust = "none"` includes; the print says so. Having
+#' derivation), which `robust = "none"` includes; the print says so. On the
+#' rate scale of [marginal_solomon()], more contrasts of a Poisson fit then
+#' lose their HC3 standard errors, treatment contrasts among them (see
+#' "Pretested participants without a pretest" there). Having
 #' one such participant is not rare: with 50
 #' pretested participants per condition and 2% of pretests missing,
 #' exactly one is missing in about 27% of studies (binomial arithmetic).
@@ -1470,8 +1486,8 @@ stouffer_solomon <- function(p) {
 #' to pretesting. With `pretest_center = "observed"`, the center also
 #' assumes that pretests were missing completely at random among the
 #' pretested participants, so when they were lost by baseline it is biased
-#' under either handling; for what the validation study found there, see
-#' "The observed center" above.
+#' under either handling; when they were lost at random, `"drop"` is right
+#' there and `"indicator"` is not (see "The observed center" above).
 #'
 #' @section Participants with a missing covariate:
 #' A participant who lacks a value of a covariate is left out of the model,
@@ -2045,7 +2061,8 @@ stouffer_solomon <- function(p) {
 #'   identity link), logistic, and Poisson (log link) fits, and `"drop"` for
 #'   every other family and link. See
 #'   "Pretested participants without a pretest", which says what each
-#'   assumes and when the default is badly biased. Ignored without `y_pre`.
+#'   assumes, when the default is badly biased, and why `"drop"` goes with
+#'   `pretest_center = "observed"`. Ignored without `y_pre`.
 #' @param sensitization_contrast with `y_pre`, which Pretest x Treatment
 #'   contrast fills its row of `effects` (issue #143): `"adjusted"` (the
 #'   default), adjusted for the pretest, or `"unadjusted"`, from the same

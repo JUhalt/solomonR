@@ -168,7 +168,7 @@
 # in all, when some were excluded for another reason. `unadjusted` says
 # that the result gives the unadjusted Pretest x Treatment too, as
 # fit_solomon_mmrm() does (issue #143): its model leaves them out as well.
-.excluded_pretest_lines <- function(n, of = n, unadjusted = FALSE) {
+.excluded_pretest_lines <- function(n, of = n, unadjusted = FALSE, treatment = FALSE) {
   who <- if (of > n) {
     sprintf("%d of them %s pretested with no pretest score.", n, if (n == 1L) "is" else "are")
   } else if (n == 1L) {
@@ -177,12 +177,20 @@
     "Pretested participants with no pretest score."
   }
   strwrap(paste0(
-    who, " Excluding them assumes, for the pretest effects",
-    if (unadjusted) " and the unadjusted Pretest x Treatment", ", that in each pretested group ",
-    "they would have had the same mean posttest as those with a pretest; when their loss ",
-    "relates to baseline, the pretest effects are biased",
-    if (unadjusted) {
-      ", and so is the unadjusted Pretest x Treatment when it does so differently in the two arms"
+    who, if (treatment) {
+      paste(" For the contrasts that use the pretested groups, excluding them assumes that losing",
+            "the pretest depended at most on the pretest and the condition")
+    } else {
+      paste0(
+        " Excluding them assumes, for the pretest effects",
+        if (unadjusted) " and the unadjusted Pretest x Treatment", ", that in each pretested group ",
+        "they would have had the same mean posttest as those with a pretest; when their loss ",
+        "relates to baseline, the pretest effects are biased",
+        if (unadjusted) {
+          paste(", and so is the unadjusted Pretest x Treatment when it does so differently in the",
+                "two arms")
+        }
+      )
     }, ". fit_solomon_glm() keeps such participants by default. See \"Pretested participants ",
     "without a pretest\" in ?fit_solomon_glm."
   ), width = 78, indent = 2, exdent = 2)
@@ -743,6 +751,21 @@
             "a fit without the pretest is not.")
     }
   )
+}
+
+# What the print of a fit that keeps the participants without a pretest
+# adds to the arm check: the warning when it flags a comparison, and
+# otherwise, when Welch's test could be computed, that it does not rule out
+# the loss it looks for, as check_solomon_missing() says. In the validation
+# study it missed that loss in about two thirds of the data sets with 50
+# participants per group (block D).
+.arm_check_note <- function(a, unadjusted = FALSE) {
+  flagged <- .arm_check_warning(a, unadjusted)
+  if (!is.null(flagged)) return(flagged)
+  if (!any(is.finite(a$p.value))) return(NULL)
+  paste("The observed pretests do not differ by Welch's test (p < .05 is the package's rule). That",
+        "does not show that the loss did not depend on the condition, least of all in a small",
+        "study.")
 }
 
 # The posttests of the pretested participants analyzed, by condition: the
