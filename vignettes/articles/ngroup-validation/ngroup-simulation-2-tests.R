@@ -248,16 +248,23 @@ expect("the unpretested-only quantities are the same with and without the pretes
          near(a$omnibus[["M1 AHT-G"]][, 4], a$omnibus[["M2 AHT-G"]][, 4]) && near(a$contrasts[["M1 HC3"]]$std_error[u], a$contrasts[["M2 HC3"]]$std_error[u]) &&
          all(a$contrasts[["M2 HC3"]]$df - a$contrasts[["M1 HC3"]]$df == 1))
 # The variance of the mean pretest in M1's pretest effects: with every
-# influence written out, the HC3 variance is a sum of squares.
-j <- row3("Pretest main effect", "All conditions")
-expect("a pretest effect of M1 adds the mean pretest's part to its variance, and a treatment contrast nothing", {
-  slope <- coef(m1)[["x"]]
-  dev <- des$pretested * (x - mean(x[des$pretested == 1]))
-  np <- sum(des$pretested)
-  z <- f1$C[, j] * f1$e / (1 - f1$h) + slope * dev / (np - 1)
-  V2 <- sum(f1$C[, j]^2 * w) + 2 * slope * des$N / (des$N - 1) * sum(f1$C[, j] * f1$e * dev / np) + slope^2 * stats::var(x[des$pretested == 1]) / np
-  near(a$contrasts[["M1 HC3"]]$std_error[j], sqrt(sum(z^2))) && near(a$contrasts[["M1 BM"]]$std_error[j], sqrt(V2)) && all(f1$center$slope[rows3$kind == "treatment"] == 0) &&
-    near(f1$center$slope[rows3$kind == "pretest"], rep(slope, 5))
+# influence written out, the HC3 variance is a sum of squares. For the
+# pretest main effect the covariance term is 0 with equal groups, so the
+# effects of single conditions are the ones that test it.
+j <- which(rows3$kind == "pretest")
+dev <- des$pretested * (x - mean(x[des$pretested == 1]))
+np <- sum(des$pretested)
+slope <- coef(m1)[["x"]]
+of_mean <- slope^2 * stats::var(x[des$pretested == 1]) / np
+crossed <- 2 * slope * des$N / (des$N - 1) * colSums(f1$C[, j] * f1$e * dev / np)
+of_contrast <- colSums(f1$C[, j]^2 * w) + crossed
+expect("a pretest effect of M1 adds the mean pretest's part to its variance, and a treatment contrast nothing",
+       near(a$contrasts[["M1 HC3"]]$std_error[j], sqrt(colSums((f1$C[, j] * f1$e / (1 - f1$h) + slope * dev / (np - 1))^2))) &&
+         near(a$contrasts[["M1 BM"]]$std_error[j], sqrt(of_contrast + of_mean)) && any(abs(crossed) > 0.01 * of_contrast) &&
+         all(f1$center$slope[rows3$kind == "treatment"] == 0) && near(f1$center$slope[j], rep(slope, 5)))
+expect("its Bell-McCaffrey degrees of freedom combine the contrast's and the mean pretest's by Satterthwaite's formula", {
+  alone <- vapply(j, function(i) aht_test(f1$estimate[i], f1$C[, i, drop = FALSE], w, rep(1, des$N), 1 / sqrt(1 - f1$h), Msq)[["df2"]], 0)
+  near(a$contrasts[["M1 BM"]]$df[j], (of_contrast + of_mean)^2 / (of_contrast^2 / alone + of_mean^2 / (np - 1))) && all(abs(a$contrasts[["M1 BM"]]$df[j] - alone) > 0.01)
 })
 
 # ---- What a replication returns ---------------------------------------------------------------------------------------------
