@@ -129,7 +129,7 @@ In the Solomon four-group design, `Pretest x Treatment` asks whether taking a
 pretest changes the treatment's effect. When the treatment changes *who* drops
 out before the posttest, that test can be wrong. `fit_solomon_glm()`,
 `fit_solomon_mmrm()`, and `marginal_solomon()` therefore report it twice,
-adjusted for the pretest and unadjusted. (For a logistic fit only
+adjusted for the pretest and unadjusted. (For a logistic fit, only
 `marginal_solomon()` does.) This article reports the simulation
 study of those reports. The aims, data, methods, rules, and expected results
 were posted on
@@ -754,7 +754,7 @@ share <- cell(p[!is.na(p$scenario), ], measure = "share_I_at_least_0.05_SD")
   mechanisms, T2a stands out for bias, with
   `r flagged("rule B", "T2a (part B)")`; many of these tests use the same data
   sets, so they are not independent, and the smallest p-value of rule B is
-  `r r3(min(cell(tests, rule = "B")$p_value))`, against a threshold of 0.000056. The
+  `r r3(min(cell(tests, rule = "B")$p_value))`, against a threshold of .000056. The
   level tests were flagged in `r flagged("rule L", "n = 50")` with 50 per group and in
   `r flagged("rule L", "n = 200")` with 200.
 
