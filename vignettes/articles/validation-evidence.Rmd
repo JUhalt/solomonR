@@ -64,8 +64,9 @@ from the
   - the scenario's design settings;
   - the value and its Monte Carlo standard error (MCSE);
   - the numbers of successful and failed fits (in the study of missing pretests,
-    in which no fit failed, `n_failed` counts withheld bootstrap intervals and
-    missing standard errors);
+    no fit failed: `n_failed` counts withheld bootstrap intervals, and estimates
+    or standard errors that do not exist, except where the note says that they
+    are not counted);
   - a note.
 
 Two conventions keep the tables honest:

@@ -370,8 +370,9 @@ knitr::kable(data.frame(
 **The arm check may now warn.** In the version studied, the check is printed as a
 description only. The plan posted before the run lets it warn once it has passed
 R3: when Welch's test finds that the arms' observed pretests differ, the package
-may say that `Treatment | pretested` and `Pretest x Treatment` may be biased, and
-that a fit without the pretest is not. A check that finds nothing does not rule
+may say that `Treatment | pretested` and `Pretest x Treatment` may be biased in an
+analysis that keeps the participants without a pretest, and that a fit without
+the pretest is not. A check that finds nothing does not rule
 the bias out, because its power is low in small studies (see
 [loss that depends on the arm](#loss-that-depends-on-the-arm)).
 
