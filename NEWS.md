@@ -15,6 +15,10 @@ participant with a posttest has a pretest, no result changes.
   the average treatment effect, and the pretest effects change, and so does
   everything computed from the fit, such as `marginal_solomon()`,
   `equivalence_solomon()`, `perm_solomon()`, the reports, and the figures.
+  Treatment | unpretested changes too, though less: in a linear fit with
+  HC3 or model-based standard errors its degrees of freedom change, and with
+  `robust = "none"` its standard error; with `covariates` its estimate
+  changes as well, in every family.
 * **How to get the former results.** Give `missing_pretest = "drop"`.
 * **Why.** Under the rules posted on #142 before it ran, a validation study
   (472 scenarios, 5,000 data sets each) made the indicator the default of
@@ -30,21 +34,35 @@ participant with a posttest has a pretest, no result changes.
   condition, the new default is badly biased, much more than `"drop"`. In
   the study's case (a third of the pretests lost, by the pretest in the
   control condition and at random in the treated one), Treatment | pretested
-  was off by 0.12 to 0.25 standard deviations, against at most 0.04 with
-  `"drop"`, and its intervals held the true value in as few as 8% of the
+  was off by 0.12 to 0.25 standard deviations, against at most 0.05 with
+  `"drop"`, and its intervals held the true value in as few as 7.7% of the
   data sets. The arm check (below) rejected in about a third of those data
   sets with 50 participants per group and in about 87% with 200, so a
   nonsignificant check does not rule the bias out. If the condition could
   have influenced who has a pretest, compare the default with
   `missing_pretest = "drop"` and with a fit without `y_pre`, which was not
   biased there.
+* **With `pretest_center = "observed"`, use `"drop"`.** At that center the
+  new default puts the pretest effects off even when pretests were lost
+  completely at random, by 0.06 to 0.11 standard deviations in the study's
+  case, because the participants it keeps without a pretest stay at the
+  analyzed participants' mean. `"drop"` was right there. The print and
+  `report_solomon()` say so when the two centers differ, with the amount for
+  a linear fit, and so does `analysis_plan_solomon()`.
+* **A call that ran before can now stop.** When only the participants
+  without a pretest have a level of a covariate, such as a session recorded
+  as "absent", that level repeats the indicator. The default fit then stops
+  with the error on collinear terms, which names the indicator. The fit runs
+  with `missing_pretest = "drop"`, which leaves the level out with them.
 * **The arm check may now warn.** It kept its level in the study, so, when
   Welch's (1947) t test finds that the conditions' observed pretests differ
   (p < .05), the print of a fit that keeps these participants and
   `report_solomon()` say that Treatment | pretested and Pretest x Treatment
   may be biased, and that a fit without the pretest is not.
-  `check_solomon_missing()` says the same, and what `"drop"` assumes. A
-  difference in the shares without a pretest alone adds nothing.
+  `check_solomon_missing()` says the same, and what `"drop"` assumes. When
+  the test does not reject, both prints say that this does not show that the
+  loss did not depend on the condition. A difference in the shares without a
+  pretest alone adds nothing.
 * **`check_solomon_missing()`** gives Treatment | pretested, adjusted for the
   pretest and raw, beside Pretest x Treatment when pretested participants
   lack a pretest (the new element `raw_treatment_pretested`). The adjusted
@@ -55,7 +73,9 @@ participant with a posttest has a pretest, no result changes.
   because the study did not cover them. `fit_solomon_mmrm()` and
   `fit_solomon_mi()` still exclude them until amendments to their protocols
   (#57, #82) decide, and their prints now add that `fit_solomon_glm()` does
-  not. `fit_solomon_ml()` still requires every pretest.
+  not. `tipping_point_solomon()` leaves them out as well, and its print and
+  help now say so, with what that assumes. `fit_solomon_ml()` still requires
+  every pretest.
 * **Weighting.** The weighted form that the sources advise when the pretest
   and the posttest correlate above .6 failed the study's rules when the
   treatment effect varied with baseline, so the method stays unweighted.

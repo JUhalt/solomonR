@@ -193,13 +193,19 @@ loss depends on the treatment condition. In the validation study behind the
 default, where the control condition lost a third of its pretests, more of the
 low scores than of the high, and the treated condition a third at random, the
 default put Treatment | pretested off by 0.12 to 0.25 standard deviations and
-`"drop"` by at most 0.04. The printed fit compares the conditions' observed
+`"drop"` by at most 0.05. The printed fit compares the conditions' observed
 pretests, and says so when they differ, but that check noticed the case in
 only a third of the data sets with 50 participants per group. So when the
 condition could have influenced who has a pretest, fit the model both ways and
 without the pretest as well, and compare. See "Pretested participants without
 a pretest" in `?fit_solomon_glm` and the article "Missing Pretests: Validating
 the Default".
+
+The observed center of the section above is a case for leaving them out. The
+participants kept without a pretest stay at the mean of the participants
+analyzed, so with `pretest_center = "observed"` they put the pretest effects
+off even when pretests were lost at random, and `"drop"` does not. The printed
+fit says so, with the amount.
 
 ### How far could the assumption be wrong?
 
