@@ -143,8 +143,8 @@
 #' interval, not the gap between the two effects, shows whether they differ:
 #' without any sensitization, one of the two is often significant and the
 #' other not, so that comparing their significance misleads (Gelman & Stern,
-#' 2006). On the scale of a link, a dagger marks the contrasts that do not
-#' compare like with like when the fit has a pretest score, for which
+#' 2006). On the scale of a link, a section sign marks the contrasts that do
+#' not compare like with like when the fit has a pretest score, for which
 #' [equivalence_solomon()] warns (Daniel et al., 2021).
 #'
 #' For a fit with `sensitization_contrast = "unadjusted"` (issue #143), the
@@ -384,7 +384,7 @@ plot_solomon_effects <- function(fit, bounds = NULL, alpha = 0.05, pretest_effec
   own <- if (several) as.character(eff$comparison) else contrast
   labels <- if (several) own else
     paste0(contrast, ifelse(sensitization & unadjusted, ", unadjusted for the pretest", ""))
-  mark <- paste0(.df_text(eff$df), ifelse(flagged, " \u2020", ""))
+  mark <- paste0(.df_text(eff$df), ifelse(flagged, paste0(" ", .link_scale_mark), ""))
   labels <- mapply(.marked_label, labels, mark, MoreArgs = list(width = 34L), USE.NAMES = FALSE)
   written <- character()
   exact <- TRUE
@@ -439,7 +439,7 @@ plot_solomon_effects <- function(fit, bounds = NULL, alpha = 0.05, pretest_effec
       one_line(.hc3_no_interval_caption(fit$hc3_leverage, no_interval, between))
     },
     if (unadjusted) one_line(.unadjusted_caption(fit)),
-    if (any(flagged)) .link_scale_text(fit, unique(contrast[flagged]), "\u2020 "),
+    if (any(flagged)) .link_scale_text(fit, unique(contrast[flagged]), paste0(.link_scale_mark, " ")),
     if (!is.null(tost)) {
       outcomes <- if (several) {
         paste0("TOST outcomes, not adjusted for multiple comparisons: ",
@@ -474,8 +474,8 @@ plot_solomon_effects <- function(fit, bounds = NULL, alpha = 0.05, pretest_effec
 }
 
 # A row label on lines of `width` characters, with its `mark`: ", df 5.9",
-# a dagger, both, or "". The df stay with their number, on a line of their own
-# when the last line has no room for them.
+# the mark of a link scale, both, or "". The df stay with their number, on a
+# line of their own when the last line has no room for them.
 .marked_label <- function(label, mark, width) {
   label <- .wrap_labels(label, width)
   last <- nchar(sub("^.*\n", "", label))

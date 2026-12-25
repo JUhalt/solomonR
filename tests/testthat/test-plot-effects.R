@@ -447,15 +447,15 @@ test_that("a link scale with a pretest score marks what does not compare like wi
   )
   # Without bounds too, and without a warning.
   p <- expect_no_warning(plot_solomon_effects(fit, pretest_effects = TRUE))
-  marked <- vapply(levels(p$data$contrast), function(x) grepl("\u2020", row_label(p, x)), NA)
+  marked <- vapply(levels(p$data$contrast), function(x) grepl("\u00a7", row_label(p, x)), NA)
   expect_true(marked[["Pretest x Treatment"]])
   expect_true(all(marked[solomonR:::.solomon_pretest_order]))
   expect_false(any(marked[c("Treatment | pretested", "Treatment | unpretested")]))
   expect_match(gsub("\n", " ", p$labels$caption), "marginal_solomon()", fixed = TRUE)
 
   none <- fit_solomon_glm(passed, treat, pretested, family = binomial(), data = d)
-  expect_no_match(plot_solomon_effects(none)$labels$caption, "\u2020", fixed = TRUE)
-  expect_no_match(plot_solomon_effects(example_glm())$labels$caption, "\u2020", fixed = TRUE)
+  expect_no_match(plot_solomon_effects(none)$labels$caption, "\u00a7", fixed = TRUE)
+  expect_no_match(plot_solomon_effects(example_glm())$labels$caption, "\u00a7", fixed = TRUE)
 })
 
 
@@ -475,7 +475,7 @@ test_that("each row gives its df where the df differ (E3)", {
 
 test_that("a label does not break between df and its number (E3)", {
 
-  expect_identical(.marked_label("RP vs Control", ", df 5.9 \u2020", 34L), "RP vs Control, df 5.9 \u2020")
+  expect_identical(.marked_label("RP vs Control", ", df 5.9 \u00a7", 34L), "RP vs Control, df 5.9 \u00a7")
   expect_identical(.marked_label("RP vs Control", "", 34L), "RP vs Control")
   # ", df" has room on the first line, and its number has not.
   expect_identical(.marked_label("Goal setting vs No treatment", ", df 16.3", 34L),

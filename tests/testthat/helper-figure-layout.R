@@ -20,6 +20,24 @@ local_figure_device <- function(width, height, env = parent.frame()) {
   withr::defer(grDevices::dev.off(device), envir = env)
 }
 
+# Expects that the pdf() device can write all text of `p` in ISO Latin 1, its
+# encoding on Linux; Windows has a larger one. With the variable set, as
+# R CMD check --as-cran sets it, a character without a code is an error. R
+# writes a hyphen for a minus sign and for an en dash, which is no loss.
+expect_latin1_text <- function(p, size) {
+  withr::local_envvar("_R_CHECK_MBCS_CONVERSION_FAILURE_" = "true")
+  grDevices::pdf(NULL, width = size[1], height = size[2], encoding = "ISOLatin1.enc")
+  device <- grDevices::dev.cur()
+  # An error while drawing leaves the device locked, and closing it then warns.
+  withr::defer(suppressWarnings(grDevices::dev.off(device)))
+  lost <- tryCatch({
+    suppressWarnings(grid::grid.draw(ggplot2::ggplotGrob(p)))
+    NULL
+  }, error = conditionMessage)
+  expect(is.null(lost), paste("The pdf() device cannot write this figure's text on Linux:", lost))
+  invisible(p)
+}
+
 # Widths and heights, in inches, of the columns and rows of the gtable of a
 # plot drawn `width` by `height` inches, with one panel or several.
 figure_geometry <- function(g, width, height) {

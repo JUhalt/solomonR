@@ -118,7 +118,7 @@ not on the outcome's scale, so panel A shows the observed scores, or the
 observed proportions of a binary outcome, without bars, and panel B the
 contrasts on the scale of the link. For a binary outcome or a count,
 \code{marginal} puts both panels on the outcome's scale. On a link scale a
-dagger marks the contrasts that do not compare like with like when the fit
+section sign marks the contrasts that do not compare like with like when the fit
 has a pretest score, for which \code{\link[=equivalence_solomon]{equivalence_solomon()}} warns (Daniel et
 al., 2021).
 

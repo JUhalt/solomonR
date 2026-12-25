@@ -407,7 +407,7 @@ test_that("a row at leverage 1 is a hollow point, named in the caption (test 7)"
 })
 
 
-test_that("the daggers are on the contrasts that .warn_link_scale() warns of (test 9)", {
+test_that("the marks are on the contrasts that .warn_link_scale() warns of (test 9)", {
 
   d <- est_data()
   fits <- list(
@@ -421,7 +421,7 @@ test_that("the daggers are on the contrasts that .warn_link_scale() warns of (te
     warned <- vapply(rows$contrast, function(x) {
       tryCatch({ .warn_link_scale(fit, x); FALSE }, warning = function(w) TRUE)
     }, NA)
-    expect_identical(grepl("\u2020", rows$left, fixed = TRUE), unname(warned))
+    expect_identical(grepl("\u00a7", rows$left, fixed = TRUE), unname(warned))
     rows$contrast[warned]
   })
   expect_setequal(marked$logit, c(.solomon_pretest_order, "Pretest x Treatment"))
@@ -473,9 +473,9 @@ test_that("a Gamma fit and a linear fit with a log link are drawn as counts are"
     expect_match(p$labels$x, case[[3]], fixed = TRUE)
     rows <- panel_b(p)
     expect_identical(rows$estimate, fit$effects$estimate[match(rows$contrast, fit$effects$contrast)])
-    # The daggers are those of .warn_link_scale(), as in the test of it above.
+    # The marks are those of .warn_link_scale(), as in the test of it above.
     flagged <- c(.solomon_pretest_order, if (case[[1]]$link == "inverse") "Pretest x Treatment")
-    expect_setequal(rows$contrast[grepl("\u2020", rows$left, fixed = TRUE)], flagged)
+    expect_setequal(rows$contrast[grepl("\u00a7", rows$left, fixed = TRUE)], flagged)
   }
 })
 
@@ -564,7 +564,7 @@ test_that("`marginal` puts both panels on the outcome's scale (tests 1 and 8)", 
     value <- .marginal_cells(m)
     expect_equal(cells$bar, value$value[match(paste(cells$treat, cells$pretested),
                                               paste(value$treat, value$pretested))], info = name)
-    expect_false(any(grepl("\u2020", rows$left, fixed = TRUE)), info = name)
+    expect_false(any(grepl("\u00a7", rows$left, fixed = TRUE)), info = name)
     captions[[name]] <- flat(p$labels$caption)
     if (name == "bootstrap") {
       expect_match(levels(rows$panel)[2], "with 95% bootstrap percentile intervals", fixed = TRUE)
@@ -919,6 +919,7 @@ test_that("at its height every row has its place, 7 inches wide (test 14)", {
   )
   for (p in figures) {
     height <- attr(p, "height_in")
+    expect_latin1_text(p, c(7, height))
     local_figure_device(7, height)
     expect_figure_text_fits(p, c(7, height))
     scale <- p$scales$get_scales("y")

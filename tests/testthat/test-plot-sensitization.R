@@ -453,6 +453,8 @@ test_that("the text of the figures of the contrasts fits at 7 inches (U3, S7)", 
     ml = ml_fit("satterthwaite")
   )
   for (fit in fits) {
+    expect_latin1_text(plot_sensitization(fit), c(7, 4.5))
+    expect_latin1_text(plot_solomon_effects(fit, pretest_effects = TRUE), c(7, 8))
     expect_figure_text_fits(plot_sensitization(fit), c(7, 4.5))
     expect_figure_text_fits(plot_solomon_effects(fit, pretest_effects = TRUE), c(7, 8))
   }

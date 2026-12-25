@@ -16,8 +16,8 @@
   `fit_solomon_ml()`, and `solomon_from_summary()`. `bounds` adds the
   equivalence test of the sensitization contrast, and `marginal` draws the
   risk or rate differences of `marginal_solomon()`. A contrast that does not
-  compare like with like on the scale of a link has a dagger, and a
-  Pretest x Treatment unadjusted for the pretest (#143) is named.
+  compare like with like on the scale of a link has a section sign (§), and
+  a Pretest x Treatment unadjusted for the pretest (#143) is named.
 * The caption says who was analyzed, why the others were not, and which
   inference the intervals use. The alternative text gives every estimate of
   a contrast with its interval, and names the marks of the groups.
