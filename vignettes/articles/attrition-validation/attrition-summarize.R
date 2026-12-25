@@ -148,18 +148,20 @@ scenario_values <- function(results, from, to, s) {
 # ---- Agreement checks ------------------------------------------------------------------------
 
 # The tolerance of each comparison as the protocol states it ("Agreement
-# checks"), absolute: check 1, 1e-8; check 2, 1e-10 for the rows of the
-# contrasts and the observed proportions and 1e-8 for the other quantities,
-# and 1e-6 for everything in part C; check 3, 1e-10 for the glm and 1e-6 for
-# the mixed model; check 4, exact.
+# checks"; for MU's own values in part D, Amendment 1), absolute: check 1,
+# 1e-8; check 2, 1e-10 for the rows of the contrasts and the observed
+# proportions and 1e-8 for the other quantities, and 1e-6 for MU's own
+# values in part D and for everything in part C; check 3, 1e-10 for the glm
+# and 1e-6 for the mixed model; check 4, exact.
 # [Reading] The protocol's "within 1e-10" is absolute for the standard
 # errors too, and check 3's "I-hat and the shifts must not change" has
 # check 3's own tolerance.
 protocol_tolerance <- function(lay, part) {
   n <- match(lay$check, check_names)
   rows <- lay$quantity %in% c(rows_of_effects, "observed proportions")
+  iterated <- part == "C" | lay$quantity %in% mu_own_quantities
   ifelse(n == 1L, 1e-8,
-         ifelse(n == 2L, if (part == "C") 1e-6 else ifelse(rows, 1e-10, 1e-8),
+         ifelse(n == 2L, ifelse(iterated, 1e-6, ifelse(rows, 1e-10, 1e-8)),
                 ifelse(n == 3L, if (part == "C") 1e-6 else 1e-10, 0)))
 }
 
