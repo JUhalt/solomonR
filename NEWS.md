@@ -71,7 +71,8 @@ record.
 * Captions start at the edge of the figure, wrap at its width, and have a
   true minus sign. The alternative text of `plot_solomon_effects()` gives
   every contrast drawn with its interval, and that of `plot_sensitization()`
-  every adjusted mean with its interval and the test of sensitization.
+  every adjusted mean with its interval, and the sensitization contrast or,
+  with several treatments, its joint test.
 * The subtitle of `plot_solomon_means()` names `plot_solomon_estimation()`
   for the contrasts.
 

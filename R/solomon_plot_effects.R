@@ -170,8 +170,8 @@
 #' treatments with long names and cluster-robust standard errors about 10
 #' inches, and 13 with the pretest effects. All pairs of conditions
 #' (`contrasts = "pairwise"`) need the most: with such names and the pretest
-#' effects, about 10 inches for two treatments, 15 for three, and 22 for
-#' four, and 1 inch more with `bounds`.
+#' effects, at least about 11 inches for two treatments, 16 for three, and
+#' 23 for four, and 1 inch more with `bounds`.
 #'
 #' @section Equivalence bounds:
 #' With `bounds`, the Pretest x Treatment row shows the two one-sided tests
