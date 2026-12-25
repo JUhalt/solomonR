@@ -550,7 +550,9 @@ quantities_omnibus <- c("statistic", "df1", "df2", "p.value")
 # omnibus test, which the package no longer gives, and M3. So check 1's
 # replications also compare the current test with one built on
 # sandwich::vcovHC(), and M3 with fit_solomon_glm(robust = "none")
-# ("1, current test" and "1, M3").
+# ("1, current test" and "1, M3"). Check 3 names only the conditional tests
+# of WJ, a benchmark that is never judged; the unit tests compute all four of
+# its tests by hand.
 glm_label <- function(pairs, robust = NULL) {
   paste0("fit_solomon_glm(", if (!is.null(robust)) paste0("robust = \"", robust, "\", "), "contrasts = \"", pairs, "\")")
 }

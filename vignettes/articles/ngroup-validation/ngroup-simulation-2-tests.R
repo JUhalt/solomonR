@@ -228,6 +228,14 @@ expect("AHT-I uses the same statistic Q without a pretest", all(vapply(1:4, func
   eta <- f[["df2"]] + 2
   near(f[["statistic"]] * eta * 3 / f[["df2"]], by_hand(des$L_group[[t]])$Q)
 }, TRUE)))
+# Agreement check 3 compares the two conditional tests alone, so the averaged
+# and the interaction test are computed here by hand too (Johansen, 1980).
+expect("the Welch-James tests of all four hypotheses are Johansen's with the same Q and A", all(vapply(1:4, function(t) {
+  h <- by_hand(des$L_group[[t]])
+  statistic <- h$Q / (h$q + 2 * h$A - 6 * h$A / (h$q + 2))
+  df2 <- h$q * (h$q + 2) / (3 * h$A)
+  near(a$omnibus[["M2 WJ"]][c("statistic", "df1", "df2", "p_value"), t], c(statistic, h$q, df2, stats::pf(statistic, h$q, df2, lower.tail = FALSE)))
+}, TRUE)))
 expect("the Welch-James test of a one-way layout is oneway.test()", all(vapply(1:2, function(j) {
   w <- stats::oneway.test(y ~ cond, dat[dat$P == 2 - j, ], var.equal = FALSE)
   near(a$omnibus[["M2 WJ"]][, 2 + j], c(w$statistic, w$parameter, w$p.value))
