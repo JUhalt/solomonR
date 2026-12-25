@@ -1,0 +1,5 @@
+"task_id","rule","chunk","chunk_cpu","replay_cpu","other_cpu","identical","results_max_abs_diff","columns_differing","same_software"
+"s0417-t0001","a","0001","Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz","INTEL(R) XEON(R) PLATINUM 8573C",TRUE,TRUE,0,"",TRUE
+"s0418-t0001","b","0002","AMD EPYC 9V74 80-Core Processor","INTEL(R) XEON(R) PLATINUM 8573C",TRUE,TRUE,0,"",TRUE
+"s0002-t0009","c","0003","INTEL(R) XEON(R) PLATINUM 8573C","INTEL(R) XEON(R) PLATINUM 8573C",FALSE,TRUE,0,"",TRUE
+"s0006-t0004","d","0080","AMD EPYC 9V74 80-Core Processor","INTEL(R) XEON(R) PLATINUM 8573C",TRUE,TRUE,0,"",TRUE
