@@ -1195,7 +1195,8 @@
 #' converge is computed as before.
 #'
 #' **Pretested participants without a pretest.** For a fit with
-#' `missing_pretest = "indicator"` (see "Pretested participants without a
+#' `missing_pretest = "indicator"`, the default of logistic and Poisson fits
+#' (see "Pretested participants without a
 #' pretest" in [fit_solomon_glm()]), the pretested cells average the
 #' predictions of the pretested participants analyzed, each at their own
 #' value of the indicator, so they describe all the pretested participants
@@ -1223,8 +1224,44 @@
 #' above apply to the others' fitted risks. The same limit gives the
 #' estimates when the kept participants of the data share an outcome.
 #' `indicator_refits` counts the resamples each rule took. The rule is a
-#' derivation in the decision record; whether the intervals built from it
-#' cover well is a question for the validation study of issue #142.
+#' derivation in the decision record; the validation study below used it.
+#'
+#' **What the validation study of issue #142 found.** It had 24 scenarios
+#' with a binary outcome and 24 with a count, with 5,000 data sets each, 50
+#' or 200 participants per group, and 15% or 33% of the pretests missing,
+#' completely at random or by the pretest, with no posttest lost or some
+#' lost by baseline alike in all groups; see the article "Missing Pretests:
+#' Validating the Default". The default met the rules posted before the
+#' run on both scales. For the treatment and pretest contrasts:
+#'
+#' - **Logistic fits** (the bootstrap with 999 resamples). No risk
+#'   difference was off by more than 0.005 and no log risk ratio by more
+#'   than 0.018. The 95% intervals held the true value in 93.3% to 95.4% of
+#'   the data sets, and the tests of a true effect of 0 rejected in 4.9% to
+#'   6.3%. Of the coverages, 52% were below 95% by a one-sided binomial test
+#'   at .05, where chance would give 5%, so these intervals are slightly too
+#'   narrow. That comes from the bootstrap, not from the missing
+#'   pretests: on average they held the true value in 94.4% of the
+#'   data sets with 50 participants per group and 94.6% with 200, and in
+#'   94.4% and 94.6% when every pretest was observed. The lowest coverage
+#'   was a documented limitation of the study: Treatment | pretested with 50
+#'   per group, 15% of the pretests lost by the pretest, and posttests lost
+#'   by baseline, 93.3% for the risk difference and 93.5% for the risk
+#'   ratio, against 93.4% and 93.6% with every pretest observed.
+#' - **Poisson fits** (the delta method). No log rate ratio was off by more
+#'   than 0.010, and no rate difference by more than 0.032, with a mean
+#'   count of 3 in the untreated, unpretested group. The intervals held the
+#'   true value in 94.2% to 96.0% of the data sets, and the tests rejected
+#'   in 4.0% to 5.8%.
+#' - **With `missing_pretest = "drop"`** and pretests lost by the pretest,
+#'   the pretest effects were off by up to 0.075 as risk differences and
+#'   0.18 as log risk ratios, and by up to 0.46 as rate differences and 0.10
+#'   as log rate ratios.
+#'
+#' The study did not try binary or count outcomes when the loss of pretests
+#' depended on the treatment condition. For linear fits the default is then
+#' badly biased; "Pretested participants without a pretest" in
+#' [fit_solomon_glm()] gives the size and what to do.
 #'
 #' Whenever a pretested participant analyzed lacks a pretest, under either
 #' handling, the print gives the pretest effects on each scale with them

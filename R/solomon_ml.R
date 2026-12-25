@@ -116,7 +116,7 @@
 #' would have had the same mean posttest as those with one, and when their
 #' loss relates to baseline the pretest effects are biased (see "Pretested
 #' participants without a pretest" in [fit_solomon_glm()], whose
-#' `missing_pretest = "indicator"` keeps them).
+#' default, `missing_pretest = "indicator"`, keeps them).
 #'
 #' @param y_post Numeric posttest scores.
 #' @param treat Treatment indicator coded 0 = control and 1 = treatment.

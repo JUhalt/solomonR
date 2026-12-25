@@ -76,8 +76,9 @@ contrasts, which do not depend on it. A plan that assumes missingness at
 random for the pretest effects chooses \code{"observed"}.}
 
 \item{missing_pretest}{How the planned fit handles pretested participants
-who have a posttest but no pretest (issue #142): \code{"drop"} or
-\code{"indicator"}, as in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, whose default it follows when
+who have a posttest but no pretest (issue #142): \code{"indicator"} or
+\code{"drop"}, as in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, whose default for a linear fit,
+\code{"indicator"}, it follows when
 \code{NULL} (the default). The plan writes the fit's call with it, and
 states the handling and what it assumes. A longitudinal plan states
 that \code{\link[=fit_solomon_mmrm]{fit_solomon_mmrm()}} excludes them, whatever this says.}

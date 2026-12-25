@@ -292,7 +292,8 @@ version 0.3.13 or later, which must be installed.
 
 A pretested participant with no pretest score in any row is excluded,
 with a warning, as \code{missing_pretest = "drop"} excludes them in
-\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, and the print says how many and why. For the
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, whose linear, logistic, and Poisson fits keep them
+by default, and the print says how many and why. For the
 pretest effects, that assumes that in each pretested group those without
 a pretest would have had the same mean posttests as those with one; when
 their loss relates to baseline, the pretest effects are biased (see

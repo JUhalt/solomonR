@@ -176,7 +176,8 @@ likelihood, with the pretest's distribution estimated (lavaan's
 \code{missing = "fiml"} and \code{fixed.x = FALSE}; Rosseel, 2012), so it keeps
 that participant too. That assumes the pretest is missing at random
 (Rubin, 1976) given the treatment condition and the posttest.
-\code{\link[=fit_solomon_glm]{fit_solomon_glm()}} drops such participants by default; see "Pretested
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}} keeps such participants in a linear fit too, by the
+missing-indicator method, which assumes something else; see "Pretested
 participants without a pretest" there.
 }
 \section{Lifecycle}{

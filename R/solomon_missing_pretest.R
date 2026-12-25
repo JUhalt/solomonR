@@ -2,10 +2,12 @@
 #
 # fit_solomon_glm() handles them in one of two ways, which `missing_pretest`
 # chooses.
-# - "drop": they are left out of the model, as in every earlier version.
-#   The pretest effects then compare the pretested participants who have a
-#   pretest with all the unpretested participants.
-# - "indicator": they are kept by the missing-indicator method (Groenwold et
+# - "drop": they are left out of the model, as in every version before the
+#   default changed. The pretest effects then compare the pretested
+#   participants who have a pretest with all the unpretested participants.
+# - "indicator", the default of the fits that the validation study judged
+#   (.missing_pretest_default()): they are kept by the missing-indicator
+#   method (Groenwold et
 #   al., 2012; Carpenter & Kenward, 2007, pp. 37-38). Their centered pretest
 #   is set to 0, and a 0/1 column, .missing_pretest_column, marks them. The
 #   indicator is common to all the conditions. Both pretest centers are
@@ -21,10 +23,18 @@
 # coefficient, m the share of the pretested participants in the model who
 # have no pretest (the indicator's mean), and p = 1 - m.
 
-# The default of `missing_pretest`, for the functions that follow the
-# default of fit_solomon_glm(): its first value.
-.missing_pretest_default <- function() {
-  eval(formals(fit_solomon_glm)$missing_pretest)[[1L]]
+# The default of `missing_pretest` in fit_solomon_glm(), by the rules posted
+# on issue #142 before the validation study ran. "indicator" passed for the
+# gaussian family (D1) and for logistic and Poisson fits (D2, each family on
+# its own), so it is the default there, whatever the covariance and the
+# number of treatments. No rule changed the default of any other family or
+# link, which the study did not judge, so there it stays "drop"; `negbin`
+# flags a negative-binomial fit, for which the Poisson family stands in.
+# Without a family it is the default of a linear model, which the functions
+# that fit or plan one use.
+.missing_pretest_default <- function(family = stats::gaussian(), negbin = FALSE) {
+  judged <- c(gaussian = "identity", binomial = "logit", poisson = "log")
+  if (!negbin && identical(unname(judged[family$family]), family$link)) "indicator" else "drop"
 }
 
 # Whether a fit holds the indicator: it was fitted with missing_pretest =
@@ -173,7 +183,8 @@
     "relates to baseline, the pretest effects are biased",
     if (unadjusted) {
       ", and so is the unadjusted Pretest x Treatment when it does so differently in the two arms"
-    }, ". See \"Pretested participants without a pretest\" in ?fit_solomon_glm."
+    }, ". fit_solomon_glm() keeps such participants by default. See \"Pretested participants ",
+    "without a pretest\" in ?fit_solomon_glm."
   ), width = 78, indent = 2, exdent = 2)
 }
 
@@ -698,6 +709,40 @@
   out <- do.call(rbind, rows)
   rownames(out) <- NULL
   out
+}
+
+# The comparisons of an arm check (`a`, from .missing_pretest_arm_check())
+# whose conditions' observed pretests differ: Welch's test gives p < .05,
+# the package's rule (item 7d of the decision record on issue #142). The
+# test passed rule R3 of the validation study, so it may warn (rule D4).
+# The test of the rates alone flags nothing.
+.arm_check_flagged <- function(a) {
+  if (is.null(a)) return(character(0))
+  a$comparison[is.finite(a$p.value) & a$p.value < .05]
+}
+
+# What the print of a fit that keeps the participants without a pretest adds
+# when the arm check flags a comparison, in the words of the decision record
+# (section 5); NULL when it flags none. With several comparisons it names
+# those flagged. `unadjusted` says that Pretest x Treatment comes from the
+# model without the pretest (issue #143), which the loss of pretests does
+# not bias.
+.arm_check_warning <- function(a, unadjusted = FALSE) {
+  flagged <- .arm_check_flagged(a)
+  if (!length(flagged)) return(NULL)
+  paste0(
+    "The arms' observed pretests differ",
+    if (nrow(a) > 1L) sprintf(" (%s)", paste(flagged, collapse = "; ")),
+    ", so the arms may have lost pretests differently in relation to baseline. ",
+    if (unadjusted) {
+      paste("Then Treatment | pretested and the adjusted Pretest x Treatment may be biased in",
+            "this fit, and the unadjusted Pretest x Treatment and a fit without the pretest",
+            "are not.")
+    } else {
+      paste("Then Treatment | pretested and Pretest x Treatment may be biased in this fit, and",
+            "a fit without the pretest is not.")
+    }
+  )
 }
 
 # The posttests of the pretested participants analyzed, by condition: the

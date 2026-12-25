@@ -519,11 +519,12 @@
 # after its arguments have been resolved; `cond` comes from
 # .solomon_conditions(). `pretest_center` is the center of the pretest
 # (issue #135), and `missing_pretest` the handling of the pretested
-# participants without a pretest (issue #142), as in the four-group model.
+# participants without a pretest (issue #142), as in the four-group model;
+# fit_solomon_glm() has resolved its default.
 .fit_solomon_ngroup <- function(y_post, cond, pretested, y_pre, covariates,
                                 robust, cluster, family, negbin, conf_level,
                                 exposure, contrasts, adjust, call,
-                                pretest_center = "analyzed", missing_pretest = "drop",
+                                pretest_center = "analyzed", missing_pretest,
                                 sensitization_contrast = "adjusted") {
 
   # Whether Pretest x Treatment comes from the model without the pretest,

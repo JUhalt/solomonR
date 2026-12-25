@@ -570,7 +570,10 @@
 # there is such a participant: how many there are and how they are
 # handled, with what that assumes; the pretest effects with them kept and
 # dropped, and the difference; their mean posttest beside that of the
-# participants with a pretest; and the arm check, a description. Those who
+# participants with a pretest; and the arm check, a description under
+# "drop". Under "indicator", when its test of the observed pretests gives p <
+# .05, the block says what may then be biased (.arm_check_warning()); a
+# difference in the rates alone adds nothing. Those who
 # lack a covariate (issue #193) or the exposure (issue #206) as well, whom
 # neither handling keeps, are named beside them and, under "drop", alone
 # when there is no other.
@@ -773,7 +776,7 @@
     })
   }
 
-  # The arm check, a description.
+  # The arm check, and what follows when it flags a comparison.
   a <- x$missing_pretest_arm_check
   if (!is.null(a)) {
     check <- vapply(seq_len(nrow(a)), function(i) {
@@ -795,13 +798,13 @@
               })
     }, "")
     notes <- c(notes, sprintf(
-      "Among the pretested participants analyzed%s, pretests missing: %s. A description; see %s.",
+      "Among the pretested participants analyzed%s, pretests missing: %s. %s ?check_solomon_missing.",
       if (kept) "" else if (both > 0L) {
         paste(" and the", k, "who lacked only the pretest")
       } else {
         " and those dropped"
-      }, paste(check, collapse = "; "), "?check_solomon_missing"
-    ))
+      }, paste(check, collapse = "; "), if (kept) "See" else "A description; see"
+    ), if (kept) .arm_check_warning(a, unadjusted))
   }
 
   if (identical(x$pretest_center, "observed")) {

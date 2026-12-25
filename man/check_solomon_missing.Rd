@@ -109,8 +109,10 @@ and \code{g_band}. \code{NULL} when the fit fails. \code{selection_bias_reason} 
 when the selection and the bias are not estimable for some
 comparison (and \code{NA} in the table).
 \item \code{gap}: \code{slope}, \code{m1}, the mean pretest of the pretested participants
-\code{analyzed} and \code{not_analyzed}, the \code{gap} between the centers, and
-\code{predicted}, what the pretested dropouts' pretests predict for them.
+\code{analyzed} and \code{not_analyzed}, the \code{gap} between the centers,
+\code{predicted}, what the pretested dropouts' pretests predict for them,
+and, when pretested participants without a pretest are in the model,
+\code{share}, the p of item 4.
 \item \code{unpretested}: for each unpretested group, \code{condition}, \code{n},
 \code{posttest_missing}, \code{m0}, and \code{delta}, the offset the default assumes.
 \item \code{covariates}: one table for each covariate: by pretest condition and
@@ -147,7 +149,12 @@ pretest, in the columns of an effects table, when a posttest is
 missing or a pretested participant lacks a pretest; otherwise \code{NULL}.
 \item \code{raw_sensitization}: with \code{raw_pretest_effects}, the Pretest x
 Treatment of each comparison, \code{"adjusted"} for the pretest and
-\code{"raw"} (\code{analysis}), in the columns of an effects table.
+\code{"raw"} (\code{analysis}), in the columns of an effects table. The adjusted
+one is that of the default fit, which keeps the pretested
+participants without a pretest.
+\item \code{raw_treatment_pretested}: when a pretested participant with a
+posttest lacks a pretest, Treatment | pretested of each comparison in
+the same form; otherwise \code{NULL}.
 \item \code{covariates_by_condition}: for each covariate (item 6), by pretest
 condition and treatment condition among those with a posttest: \code{n},
 \code{mean}, \code{sd}, and Hedges' \code{g} against the control with \code{g_conf_low}
@@ -179,20 +186,22 @@ can be imputed (Graham et al., 2006), an imputed pretest here would
 describe a measurement that never occurred.
 \item \strong{Incidental pretest missingness}: pretested participants without a
 pretest score. \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} handles those who have a posttest
-as its argument \code{missing_pretest} says. \code{"drop"}, the default, leaves
-them out, which assumes for the pretest effects that, in each pretested
-group, those without a pretest would have had the same mean posttest
-as those with one; when their loss relates to baseline, the pretest
-effects are biased (issue #142). \code{"indicator"} keeps them by the
+as its argument \code{missing_pretest} says. \code{"indicator"}, the default of
+linear, logistic, and Poisson fits, keeps them by the
 missing-indicator method (Groenwold et al., 2012, pp. 1266, 1269;
 Carpenter & Kenward, 2007, pp. 36--38): their pretest is set to the
 mean of the observed pretests, without using treatment or outcome, and
 an indicator marks them. Because treatment is randomized, that does not
 bias the treatment effect (White & Thompson, 2005), whatever drives the
 loss, provided losing the pretest did not depend on the treatment
-condition. The other analyses use complete cases and warn. If the
-pretest was never administered, report the departure and analyze
-participants as assigned.
+condition; when it did, the bias can be large (item 7d below).
+\code{"drop"} leaves them out, which assumes for the pretest effects that,
+in each pretested group, those without a pretest would have had the
+same mean posttest as those with one; when their loss relates to
+baseline, the pretest effects are biased (issue #142). The other
+analyses use complete cases and warn. If the pretest was never
+administered, report the departure and analyze participants as
+assigned.
 \item \strong{Incidental posttest missingness}: missing outcomes. For the treatment
 contrasts, complete-case analysis is unbiased when missingness is
 unrelated to the outcome given the variables in the model (Little &
@@ -289,7 +298,9 @@ second baseline table of Groenwold et al. (2014, p. 1157) for the
 pretested arms. They come from a fit on the identity link with the
 pretest and without \code{covariates}, under HC3, because this function
 takes no family and the bias is derived for a model without
-covariates; see "Pretest x Treatment when posttests are missing" in
+covariates. That fit has \code{missing_pretest = "drop"}, because the bias
+is derived for the participants with both scores; see "Pretest x
+Treatment when posttests are missing" in
 \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, which gives both intervals for I and how the
 printed one is chosen. When no pretested participant without a
 posttest is in the data while posttests are missing in the
@@ -298,23 +309,28 @@ selection by arm is then not estimable, and the print says so rather
 than give 0. So it is for a comparison with an arm in which every
 pretested participant without a posttest also lacks a pretest.
 
-Whenever a posttest is missing, the \strong{raw comparison} follows: the
+Whenever a posttest is missing or a pretested participant with a
+posttest lacks a pretest, the \strong{raw comparison} follows: the
 pretest effects of a fit without the pretest (the raw comparison of
 posttest means in each condition), and the raw Pretest x Treatment of
 each comparison beside the one adjusted for the pretest. Earlier
 versions gave the raw comparison only when the Wald test of equal
-shifts gave p < .05; that test no longer decides what is shown. The
-raw rows keep the pretested participants with a posttest but no
-pretest, and the adjusted rows, from a fit with the pretest, leave
-them out, as does the unadjusted contrast that \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}
-prints with \code{missing_pretest = "drop"}, the default (\code{"indicator"}
-keeps them); the print says so when there are such participants.
+shifts gave p < .05; that test no longer decides what is shown. When
+pretested participants with a posttest lack a pretest, Treatment |
+pretested is given in both forms too (issue #142), and the adjusted
+rows come from the default fit, which keeps these participants as the
+raw rows do. With \code{missing_pretest = "drop"} they are left out, also
+of the unadjusted contrast that \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} prints; the print
+says so.
 \item \strong{The gap between the centers}: the pretest effects at the analyzed
 center minus those at the observed center, b m1 (completers' minus
 dropouts' mean pretest), with b the pretest slope and m1 the share of
 pretested participants with a pretest who are not analyzed, from a fit
 on the identity link with \code{covariates}. This is the adjustment of What
-Works Clearinghouse (2022, Equation H.2, p. 207).
+Works Clearinghouse (2022, Equation H.2, p. 207). When pretested
+participants without a pretest are in the model, it is p b m1, with p
+the share of the pretested participants in the model who have a
+pretest, because only they move with the center (issue #142).
 \item \strong{The unpretested groups}: for each, its share without a posttest,
 m0, and the offset the default assumes for its dropouts, the delta
 line of \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. A group that lost no posttests is named:
@@ -349,9 +365,9 @@ pretested condition:
 \item 7a, the counts: the participants with both scores, a posttest
 only, a pretest only, and neither, the numbers analyzed that CONSORT
 asks for (Moher et al., 2010, item 16; Hopewell et al., 2025, item
-26). \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} leaves out those with a posttest only
-under \code{missing_pretest = "drop"} and keeps them under
-\code{"indicator"}.
+26). \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} keeps those with a posttest only under
+\code{missing_pretest = "indicator"}, the default of linear, logistic,
+and Poisson fits, and leaves them out under \code{"drop"}.
 \item 7b, their posttests: the mean posttest of those without and with a
 pretest, the difference, its Welch standard error, and Welch's
 (1947) t test. The difference is what dropping them assumes to be 0
@@ -371,13 +387,37 @@ sec. 5) give for loss that depends on the condition and the pretest
 together, which would bias the kept analysis; and the share without a
 pretest by condition, with Fisher's exact test, which is the
 package's choice and a description only, because different rates
-alone do not bias it (Kayembe et al., 2020, sec. 3.3). Until the
-validation study of issue #142 has run, both are a description, and
-no statement follows from them.
+alone do not bias it when the loss is not selective (Kayembe et
+al., 2020, sec. 3.3).
+\item 7e, when Welch's test of 7d gives p < .05 (the package's rule) for a
+comparison: the print says that Treatment | pretested and Pretest x
+Treatment may be biased in the default fit (Zhao & Ding, 2024, Prop.
+S3), that the fit with \code{missing_pretest = "drop"} is right for both
+if the loss depended only on the pretest and the condition
+(Carpenter & Smuk, 2021, Table 2), and that a fit without the pretest
+is right for every contrast (Zhao & Ding, 2024, sec. 7.4). The raw
+rows are that fit, and they are given whether or not the test
+rejects.
 }
 
-The raw comparison of posttest means, which keeps them, is given too
-(\code{raw_pretest_effects}).
+\strong{How far the arm check can be trusted.} In the validation study of
+issue #142 (5,000 data sets for each scenario; see the article
+"Missing Pretests: Validating the Default"), Welch's test rejected in
+4.0\% to 6.1\% of the data sets when losing the pretest did not depend
+on the condition, also when one condition lost twice as many pretests
+at random as the other; Fisher's test then rejected in 20\% to nearly
+100\%, with nothing biased. When the control condition lost a third of
+its pretests by the pretest itself, the lower scores more often, and
+the treated condition a third at random, Welch's test rejected in 32\%
+to 34\% of the data sets with 50 participants per group and in 87\% to
+88\% with 200. The default's Treatment | pretested was then off by 0.12
+to 0.25 posttest standard deviations, \code{"drop"}'s by at most 0.04, and
+that of the fit without the pretest by less than 0.01. \strong{So a
+nonsignificant check does not show that the default is right,} least
+of all in a small study. When the condition could have influenced who
+has a pretest, compare the default with the raw rows and with a fit
+with \code{missing_pretest = "drop"}, whatever the check says; see
+"Pretested participants without a pretest" in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}.
 \item \strong{What cannot be checked}: the unpretested groups' losses cannot be
 checked against baseline (Campbell, 1957, p. 305), and neither can
 their selection by arm; only covariates recorded in all groups reach
@@ -392,8 +432,9 @@ posttests are missing" in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}).
 
 The checks on the pretest (items 2 to 5 and 7) need numeric pretest
 scores and are left out otherwise. \code{\link[=validate_solomon]{validate_solomon()}} leaves out all
-of them. Items 4 and 5 come from a fit with the default of
-\code{missing_pretest} in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, \code{"drop"}.
+of them. Items 4 and 5 come from a linear fit with the default of
+\code{missing_pretest} in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, \code{"indicator"}, and item 3 from
+one with \code{"drop"}.
 }
 
 \examples{

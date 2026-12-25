@@ -326,13 +326,14 @@
 # have a posttest but no pretest (issue #142): how many there are and how
 # they were handled, with what that assumes; the pretest effects under the
 # other handling; and, where they apply, the sentences on one such
-# participant and on separation. `other_text` gives the pretest effects
+# participant, on separation, and, for those kept, on an arm check that
+# flags a comparison (.arm_check_sentence()). `other_text` gives the pretest effects
 # under the other handling as a clause ("the pretest effect was ..."), and
 # `outcome` words the posttest ("an outcome" for marginal_solomon()).
 # character(0) when there is no such participant and for fits made before
 # #142.
 .missing_pretest_sentences <- function(x, digits, other_text, outcome = "a posttest",
-                                       marginal = FALSE) {
+                                       marginal = FALSE, md = TRUE) {
   s <- x$missing_pretest_sensitivity
   n <- x$n_missing_pretest
   if (is.null(x$missing_pretest) || is.null(n) || !isTRUE(sum(n) > 0L)) return(character(0))
@@ -459,7 +460,34 @@
       }
     )
   }
-  c(handled, other, separation, single)
+  c(handled, other, separation, single,
+    if (kept) .arm_check_sentence(x$missing_pretest_arm_check, digits, md, unadjusted))
+}
+
+# The sentences of the report when the arm check of a fit that keeps the
+# participants without a pretest flags a comparison: the observed pretests
+# of the conditions with their test, and what may then be biased, as the
+# print says (.arm_check_warning()). NULL when it flags none.
+.arm_check_sentence <- function(a, digits, md, unadjusted = FALSE) {
+  flagged <- a[a$comparison %in% .arm_check_flagged(a), , drop = FALSE]
+  if (is.null(flagged) || !nrow(flagged)) return(NULL)
+  sym <- function(s) if (md) paste0("*", s, "*") else s
+  found <- vapply(seq_len(nrow(flagged)), function(i) {
+    r <- flagged[i, ]
+    arms <- strsplit(r$comparison, " vs ", fixed = TRUE)[[1]]
+    sprintf("%s = %s in the %s condition and %s in the %s condition (Hedges' %s = %s, Welch's %s, %s)",
+            sym("M"), .apa_num(r$mean_treatment, digits), arms[1], .apa_num(r$mean_control, digits),
+            arms[2], sym("g"), .apa_num(r$g, digits), .apa_stat(r$statistic, r$df, md, "t", digits),
+            .apa_p(r$p.value, md))
+  }, "")
+  c(sprintf("Among the pretested participants analyzed, the observed pretest scores differed by condition: %s.",
+            paste(found, collapse = "; ")),
+    paste0("The conditions may therefore have lost pretest scores differently in relation to ",
+           "baseline. The treatment effect among pretested participants and the ",
+           if (unadjusted) "adjusted ", "Pretest x Treatment interaction may then be biased in ",
+           "this analysis, and ",
+           if (unadjusted) "the unadjusted interaction and ", "an analysis without the pretest ",
+           if (unadjusted) "are not." else "is not."))
 }
 
 # The pretest effects under the other handling as a clause, from the rows
@@ -487,16 +515,17 @@
 }
 
 # The sentences of a four-group or several-treatment fit.
-.fit_missing_pretest_sentences <- function(x, digits) {
+.fit_missing_pretest_sentences <- function(x, digits, md = TRUE) {
   s <- x$missing_pretest_sensitivity
   if (is.null(s)) return(character(0))
   column <- if (identical(x$missing_pretest, "indicator")) "dropped" else "kept"
-  .missing_pretest_sentences(x, digits, .other_handling_clause(s$effects, column, digits))
+  .missing_pretest_sentences(x, digits, .other_handling_clause(s$effects, column, digits),
+                             md = md)
 }
 
 # The sentences of a marginal_solomon() result: the pretest effects under
 # the other handling on each scale.
-.marginal_missing_pretest_sentences <- function(x, digits) {
+.marginal_missing_pretest_sentences <- function(x, digits, md = TRUE) {
   s <- x$missing_pretest_sensitivity
   if (is.null(s)) return(character(0))
   column <- if (identical(x$missing_pretest, "indicator")) "dropped" else "kept"
@@ -510,7 +539,7 @@
   }, "")
   .missing_pretest_sentences(
     x, digits, paste("the pretest effects were as follows:", paste(by_scale, collapse = "; ")),
-    outcome = "an outcome", marginal = TRUE
+    outcome = "an outcome", marginal = TRUE, md = md
   )
 }
 
