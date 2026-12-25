@@ -58,6 +58,7 @@ sourced_by <- c("attrition-validation/attrition-summarize.R" = "attrition-valida
                 "missing-pretest-validation/missing-pretest-summarize.R" =
                   "missing-pretest-validation/missing-pretest-simulation.R",
                 "ngroup-validation/ngroup-summarize.R" = "ngroup-validation/ngroup-simulation.R",
+                "ngroup-validation/ngroup-summarize-2.R" = "ngroup-validation/ngroup-simulation-2.R",
                 "robustness-validation/robustness-summarize.R" = "robustness-validation/robustness-simulation.R")
 runs_after <- c("mi-validation/mi-agreement.R" = "mi-validation/mi-simulation.R")
 # Folders of scripts that a protocol disclosed, published as they ran and
