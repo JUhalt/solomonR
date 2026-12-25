@@ -110,13 +110,24 @@ r1 <- r1[match(key(cells), key(r1)), ]
 p_r1 <- stats::pnorm((abs(raw$all_mean) - r1$threshold) / raw$all_mcse, lower.tail = FALSE)
 missing <- decisions[decisions$rule == "Missing estimates" & decisions$method == "O5" & decisions$block == "C", ]
 missing <- missing[match(key(cells), key(missing)), ]
+# failures.csv counts every data set with exactly one kept participant. In
+# scenario 455 that is 62: in 4 of them that participant's count is 0, the
+# indicator's coefficient is infinite, and the standard error is finite (seen
+# in the task files), so they are not among the 58.
+data_sets <- failures[failures$contrast == "replications with exactly one kept participant", ]
+data_sets <- data_sets$failed[match(cells$scenario, data_sets$scenario)]
+stopifnot(data_sets >= raw$one)
 dev2 <- rbind(
   row_of(2L, "failures", cells, run = cells$failed, protocol = 0, cells = 1L,
          p_run = documented(cells$failed, cells$replications), p_protocol = documented(0, cells$replications),
          verdict_run = missing$verdict, verdict_protocol = "pass",
          note = "p: the documented tier, share of failures at most .01; it starts at 84 failures"),
-  row_of(2L, "replications with exactly one kept participant", cells, run = cells$one, protocol = raw$one,
-         note = "counted apart, not as failures, in the protocol"),
+  row_of(2L, "replications with exactly one kept participant and no standard error", cells, run = cells$one,
+         protocol = raw$one,
+         note = paste0("counted apart, not as failures, in the protocol",
+                       ifelse(data_sets > raw$one,
+                              sprintf("; %d data sets have exactly one kept participant, and in the other %d that participant's count is 0 and the standard error is finite",
+                                      data_sets, data_sets - raw$one), ""))),
   row_of(2L, "paired bias (R1)", cells, run = r1$statistic, protocol = raw$all_mean, mcse_run = r1$mcse,
          mcse_protocol = raw$all_mcse, p_run = r1$p_value, p_protocol = p_r1, verdict_run = r1$verdict,
          verdict_protocol = ifelse(p_r1 < first_step, "fail", "pass"),

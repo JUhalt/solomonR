@@ -4,11 +4,12 @@ The scripts and results behind the article "Missing pretests: validating the
 default" (`../missing-pretest-validation.Rmd`). The protocol and its three
 amendments are on [issue #142](https://github.com/JUhalt/solomonR/issues/142).
 
-**Read `deviations.csv` with the results.** It lists where the run departed
-from the protocol's text, with the values that the text gives beside those
-of the run. No verdict changes. The run's files and its two scripts are left
-as they were: `run-information.csv` records the scripts' SHA-256 (line ends
-as LF).
+**Read `deviations.csv` with the results.** It has two departures of the run
+from the protocol's text (1 and 2), an expectation of the protocol that did
+not hold (3), and a pattern that no rule catches (4), with the values that the
+text gives beside those of the run. No verdict changes. The run's files and
+its two scripts are left as they were: `run-information.csv` records the
+scripts' SHA-256 (line ends as LF).
 
 | File | What it holds |
 |---|---|
@@ -20,7 +21,7 @@ as LF).
 | `agreement.csv` | The agreement checks 1 to 7, by scenario, and the preflight |
 | `failures.csv` | Replications by status; data sets with exactly one kept participant, or whose kept participants share an outcome; warnings by class |
 | `scenarios.csv` | The 472 scenarios |
-| `deviations.csv`, `missing-pretest-deviations.R` | The departures from the protocol, and the script that makes the file |
+| `deviations.csv`, `missing-pretest-deviations.R` | The departures and the other two points above, and the script that makes the file |
 | `run-information.csv`, `software.csv`, `preflight.csv`, `completeness.csv`, `replay.csv`, `logs/`, `timing/` | The harness's records of the run (`tools/sim/README.md`) |
 | `manifest.csv` | The SHA-256 of each of the 4,720 task files, which are archived outside the repository |
 | `timing/gate/` | The timing gate of December 23, 2026: its log, times, projection, and records, apart from the run's |
