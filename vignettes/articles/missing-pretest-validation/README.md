@@ -33,3 +33,7 @@ gzip, and nothing else. Its uncompressed SHA-256 is
 ```r
 performance <- read.csv(gzfile("performance.csv.gz"))
 ```
+
+The run's `summary.rds` is not here. It holds six of these tables (agreement,
+decisions, failures, performance, run information, and scenarios) as R
+objects.
