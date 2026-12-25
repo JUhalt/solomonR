@@ -1,0 +1,474 @@
+# Unit tests of the summary of the second issue #45 simulation
+# (ngroup-summarize-2.R), on synthetic inputs with known answers. Run from
+# the package root:
+#
+#   Rscript vignettes/articles/ngroup-validation/ngroup-summarize-2-tests.R
+#
+# No input comes from the study's data-generating mechanism: the results,
+# agreement rows, and preflight rows are made up, by hand or by the pattern
+# of tools/sim/merge-test/ngroup.R with numbers computed from their index, so
+# every expected value is known before the code runs. Nothing is drawn at
+# random, and the package is not loaded. The thresholds, counts, and
+# operating characteristics are those that amendment 2 on issue #45 posts
+# ("Replications", "Decision rules"). The tests of whole summaries plant one
+# failure at a time in a made-up study run in which no rule fails, and look
+# for the verdict that amendment 2 gives it, and for no other.
+#
+# tools/check-validation-scripts.R runs every .R file of this folder; this
+# one has nothing to scale down, so SOLOMONR_SMOKE_DIR and
+# SOLOMONR_SMOKE_REPS do not change it, and it writes no file. It stops with
+# status 1 if any test fails.
+
+# The study script's definitions, without its final sim_main() call, and the
+# made-up rows of a study run.
+local({
+  for (e in parse(file.path("vignettes", "articles", "ngroup-validation", "ngroup-simulation-2.R"))) {
+    if (is.call(e) && identical(e[[1]], as.name("sim_main"))) next
+    eval(e, globalenv())
+  }
+})
+source(file.path("tools", "sim", "merge-test", "ngroup.R"))
+test_failures <- character()
+n_tests <- 0L
+expect <- function(name, ok) {
+  n_tests <<- n_tests + 1L
+  ok <- tryCatch(isTRUE(ok), error = function(e) { message(name, ": ", conditionMessage(e)); FALSE })
+  if (!ok) test_failures <<- c(test_failures, name)
+  invisible(ok)
+}
+near <- function(a, b, tol = 1e-12) length(a) == length(b) && isTRUE(all(abs(a - b) <= tol))
+fails_with <- function(expr, pattern) {
+  e <- tryCatch({ force(expr); NULL }, error = function(e) e)
+  inherits(e, "error") && grepl(pattern, conditionMessage(e), fixed = TRUE)
+}
+R5 <- 5000
+
+# ---- Every number of amendment 2's rules -------------------------------------------------------------
+
+expect("C is 8,284 and the level of each check .05/C = 6.0 x 10^-6",
+       identical(family_C, 8284L) && identical(sum(family_counts), family_C) && near(alpha_family, 6.0e-6, 5e-8))
+expect("rule 1 fails at 321 or more rejections in 5,000 (.0642)",
+       smallest_above(R5, 0.05, alpha_family) == 321 && p_above(321, R5, 0.05) < alpha_family && p_above(320, R5, 0.05) >= alpha_family &&
+         near(321 / R5, 0.0642))
+expect("a rate is material at 460 or more rejections (.0920)",
+       smallest_above(R5, 0.075, alpha_family) == 460 && p_above(460, R5, 0.075) < alpha_family && p_above(459, R5, 0.075) >= alpha_family &&
+         near(460 / R5, 0.0920))
+expect("rule 2 fails at 4,679 or fewer coverages (.9358)",
+       largest_below(R5, 0.95, alpha_family) == 4679 && p_below(4679, R5, 0.95) < alpha_family && p_below(4680, R5, 0.95) >= alpha_family &&
+         near(4679 / R5, 0.9358))
+expect("an interval fails materially at 4,540 or fewer (.9080)",
+       largest_below(R5, 0.925, alpha_family) == 4540 && p_below(4540, R5, 0.925) < alpha_family && p_below(4541, R5, 0.925) >= alpha_family &&
+         near(4540 / R5, 0.9080))
+expect("rule 3 fails at |z| > 4.5251, posted as 4.53", near(z_limit(alpha_family), 4.5251, 5e-5) && round(z_limit(alpha_family), 2) == 4.53)
+expect("marked conservatism: 79 or fewer rejections, or 4,921 or more coverages",
+       largest_below(R5, 0.025, alpha_family) == 79 && smallest_above(R5, 0.975, alpha_family) == 4921)
+expect("levels A to C are flagged at 314 or more rejections (.0628), or 4,686 or fewer coverages (.9372)",
+       identical(supplementary_C, 1224L) && smallest_above(R5, 0.05, alpha_supplementary) == 314 &&
+         largest_below(R5, 0.95, alpha_supplementary) == 4686 && near(c(314, 4686) / R5, c(0.0628, 0.9372)))
+expect("the first protocol's threshold is 316 rejections, and 304 is that of 128 rates",
+       smallest_above(R5, 0.05, first_protocol_level) == 316 && smallest_above(R5, 0.05, 0.05 / 128) == 304)
+expect("the limits: .05 and .95, Bradley's .075 and its counterpart .925, and .025 and .975",
+       identical(rates_error, c(nominal = 0.05, material = 0.075, conservative = 0.025)) &&
+         identical(rates_coverage, c(nominal = 0.95, material = 0.925, conservative = 0.975)))
+fail_1 <- function(rate) p_above(321, R5, rate)
+expect("the posted table: a rate fails rule 1 with probability 5e-6, .0003, .003, .02, .11, .60",
+       near(signif(fail_1(0.05), 1), 5e-6, 1e-12) && near(round(fail_1(0.053), 4), 0.0003) && near(round(fail_1(0.055), 3), 0.003) &&
+         near(round(fail_1(c(0.0575, 0.06, 0.065)), 2), c(0.02, 0.11, 0.60)))
+one_of <- function(rate, m) 1 - (1 - fail_1(rate))^m
+expect("the posted table: at least one of 16 to 24 rates fails, .0001, .005 to .008, .045 to .067, .32 to .44, .85 to .94, 1.00",
+       near(round(one_of(0.05, 24), 4), 1e-4) && near(round(one_of(0.053, c(16, 24)), 3), c(0.005, 0.008)) &&
+         near(round(one_of(0.055, c(16, 24)), 3), c(0.045, 0.067)) && near(round(one_of(0.0575, c(16, 24)), 2), c(0.32, 0.44)) &&
+         near(round(one_of(0.06, c(16, 24)), 2), c(0.85, 0.94)) && near(round(one_of(0.065, 24), 2), 1))
+expect("material with probability .97, .32, and .001 at .10, .09, and .08, and below 6.0 x 10^-6 at .075",
+       near(round(p_above(460, R5, c(0.10, 0.09)), 2), c(0.97, 0.32)) && near(round(p_above(460, R5, 0.08), 3), 0.001) &&
+         p_above(460, R5, 0.075) < 6.0e-6)
+expect("coverage of .940 and .935 fails with probability .11 and .60", near(round(p_below(4679, R5, c(0.94, 0.935)), 2), c(0.11, 0.60)))
+expect("for one rate, the probability of failing falls from .046 to .024, and from .18 to .11",
+       near(round(p_above(316, R5, 0.0575), 3), 0.046) && near(round(fail_1(0.0575), 3), 0.024) && near(round(p_above(316, R5, 0.06), 2), 0.18))
+expect("a calibrated analysis fails any of the C checks with probability at most .046",
+       round(2492 * p_above(321, R5, 0.05) + 2896 * p_below(4679, R5, 0.95) + 2896 * alpha_family, 3) <= 0.046)
+
+# ---- What the rules check, recounted from the scenario table -----------------------------------------------
+
+index <- judged_rates()
+main <- scenarios[scenarios$level == "main", ]
+family <- index[index$role == "family", ]
+bm <- index[index$role == "BM verdict", ]
+expect("rule 1 checks 2,492 rates: 448 of AHT-I, 448 of AHT-G, 1,428 Holm families, and 168 of the pretest effects",
+       sum(family$rule == 1L) == 2492L && sum(family$test == "AHT-I") == 448L && sum(family$test == "AHT-G") == 448L &&
+         sum(family$measure %in% c("fwer_holm_control", "fwer_holm_pairwise")) == 1428L && sum(family$measure == "fwer_holm_pretest") == 168L)
+pretest <- family$contrast %in% contrasts_pretest
+expect("rule 2 checks 1,904 treatment contrasts and 992 pretest effects, and rule 3 the same 2,896",
+       sum(family$rule == 2L & !pretest) == 1904L && sum(family$rule == 2L & pretest) == 992L &&
+         identical(sort(do.call(paste, family[family$rule == 2L, c("scenario", "method", "contrast", "comparison")])),
+                   sort(do.call(paste, family[family$rule == 3L, c("scenario", "method", "contrast", "comparison")]))))
+expect("the BM contrasts have 1,596 families and 2,896 intervals", sum(bm$rule == 1L) == 1596L && sum(bm$rule == 2L) == 2896L && !any(bm$rule == 3L))
+expect("no rate is listed twice", !anyDuplicated(key_of(index)))
+# The same numbers by arithmetic: 28 cells of size, correlation, and spread
+# (16 with two treatments and 12 with three).
+cells <- c(16, 12)
+expect("the recount by arithmetic",
+       near(sum(cells) * c(16, 16, 51, 6), c(448, 448, 1428, 168)) && sum(4 * cells * 7 * 2:3) == 1904 && sum(4 * cells * 2 * (2:3 + 2)) == 992)
+per <- function(effects, what) unique(as.integer(table(factor(family$scenario[what], main$scenario[main$effects == effects]))))
+omni <- family$measure == "type1_omnibus" & family$test == "AHT-I"
+holm <- family$measure %in% c("fwer_holm_control", "fwer_holm_pairwise")
+expect("omnibus rates in a scenario: 7 in S0 and S1, 2 in S2 (the interaction alone), and none in S3",
+       identical(vapply(names(effects_list), per, 0L, what = omni), c(S0 = 7L, S1 = 7L, S2 = 2L, S3 = 0L)) &&
+         all(family$contrast[omni & family$scenario %in% main$scenario[main$effects == "S2"]] == "Pretest x Condition"))
+expect("Holm families in a scenario: 14 in S0, S1, and S3, and 9 in S2",
+       identical(vapply(names(effects_list), per, 0L, what = holm), c(S0 = 14L, S1 = 14L, S2 = 9L, S3 = 14L)))
+expect("the pretest effects' family counts in S0, S2, and S3",
+       identical(vapply(names(effects_list), per, 0L, what = family$measure == "fwer_holm_pretest"), c(S0 = 2L, S1 = 0L, S2 = 2L, S3 = 2L)))
+expect("what uses only the unpretested groups is counted in M1 alone",
+       !any(index$method == "M2" & index$contrast %in% c("Treatment | unpretested", "Condition | unpretested")) &&
+         any(index$method == "M1" & index$contrast == "Treatment | unpretested") && any(index$method == "M1" & index$contrast == "Condition | unpretested"))
+expect("only the comparisons with the control are judged for coverage and bias", !any(grepl("T[0-9] vs T[0-9]", index$comparison)))
+expect("only the main grid is judged", all(index$scenario <= 112L))
+extra <- supplementary_rates("AHT-I")
+ours <- extra[extra$shipped, ]
+expect("the shipped analysis has 1,224 rates in levels A to C: 168, 336, 48, 448, and 224",
+       identical(c(sum(ours$measure == "type1_omnibus"), sum(ours$measure %in% c("fwer_holm_control", "fwer_holm_pairwise")),
+                   sum(ours$measure == "fwer_holm_pretest"), sum(ours$rule == 2L & !ours$contrast %in% contrasts_pretest),
+                   sum(ours$rule == 2L & ours$contrast %in% contrasts_pretest)), c(168L, 336L, 48L, 448L, 224L)))
+expect("the same number if AHT-G ships, and the other tests and the BM contrasts are listed beside it",
+       sum(supplementary_rates("AHT-G")$shipped) == 1224L && all(c("current", "AHT-G", "WJ", "BM") %in% extra$test[!extra$shipped]) &&
+         !any(extra$test == "WJ" & extra$method == "M1") && !any(extra$rule == 3L))
+kept <- scenarios
+scenarios$effects[1] <- "S3"
+expect("the summary stops if the recount is not 8,284", fails_with(judged_rates(scenarios[-112, ]), "not amendment 2's 8,284"))
+scenarios <- kept
+expect("and if the supplementary recount is not 1,224", fails_with(supplementary_rates("AHT-I", scenarios[-136, ]), "not amendment 2's 1,224"))
+
+# ---- The verdict of one rate ------------------------------------------------------------------------------------
+
+rate <- function(rule, count, measure = c("type1_omnibus", "coverage", "bias")[rule], estimate = count / R5, mcse = 0.003, test = "AHT-I", level = alpha_family) {
+  one <- data.frame(scenario = 1L, rule = as.integer(rule), method = "M1", test = test, measure = measure, contrast = "x", comparison = "",
+                    stringsAsFactors = FALSE)
+  judge_rates(one, data.frame(one[rate_key], estimate = estimate, mcse = mcse, count = count, n_success = R5), level)
+}
+verdicts <- function(rule, counts, ...) vapply(counts, function(x) rate(rule, x, ...)$verdict, "")
+expect("rule 1: 320 rejections pass, 321 and 459 fail, 460 fail materially",
+       identical(verdicts(1, c(0, 250, 320, 321, 459, 460, 5000)), c("passes", "passes", "passes", "fails", "fails", "fails materially", "fails materially")))
+expect("rule 2: 4,680 coverages pass, 4,679 and 4,541 fail, 4,540 fail materially",
+       identical(verdicts(2, c(5000, 4680, 4679, 4541, 4540)), c("passes", "passes", "fails", "fails", "fails materially")))
+z_of <- function(z) rate(3, NA_real_, estimate = z * 0.044, mcse = 0.044)
+expect("rule 3 fails by p < .05/C, not by the rounded 4.53: |z| = 4.525 passes, 4.526 and -4.526 fail, and none is material",
+       identical(c(z_of(4.525)$verdict, z_of(4.526)$verdict, z_of(-4.526)$verdict, z_of(9)$verdict), c("passes", "fails", "fails", "fails")))
+expect("the thresholds are reported", identical(unname(unlist(rate(1, 250)[c("threshold", "threshold_material")])), c(321, 460)) &&
+         identical(unname(unlist(rate(2, 4750)[c("threshold", "threshold_material")])), c(4679, 4540)) && near(z_of(0)$threshold, 4.5251, 5e-5))
+expect("a rate that is not among the measures counts as failed, and is taken as material", {
+  x <- judge_rates(data.frame(scenario = 1L, rule = 1:3, method = "M1", test = "AHT-I", measure = "missing", contrast = "x", comparison = ""),
+                   data.frame(scenario = 1L, method = "M1", test = "AHT-I", measure = "other", contrast = "x", comparison = "", estimate = 0, mcse = 1,
+                              count = 0, n_success = R5), alpha_family)
+  all(x$verdict == "fails: not computed") && all(x$fails) && all(x$material) && !any(x$conservative) && all(x$first_protocol == "")
+})
+expect("every rate with 316 or more rejections is marked, those of 316 to 320 as failing the first protocol only",
+       identical(vapply(c(315, 316, 320, 321, 460), function(x) rate(1, x)$first_protocol, ""),
+                 c("", rep("fails the first protocol's threshold only", 2), rep("fails the first protocol's threshold and this one's", 2))) &&
+         rate(1, 318, measure = "fwer_holm_control", test = "HC3")$first_protocol == "fails the first protocol's threshold only" &&
+         rate(2, 4000)$first_protocol == "")
+expect("marked conservatism: 79 rejections and not 80, 4,921 coverages and not 4,920, and never a Holm family",
+       identical(c(rate(1, 79)$conservative, rate(1, 80)$conservative, rate(2, 4921)$conservative, rate(2, 4920)$conservative,
+                   rate(1, 10, measure = "fwer_holm_control", test = "HC3")$conservative), c(TRUE, FALSE, TRUE, FALSE, FALSE)) &&
+         rate(1, 0)$verdict == "passes")
+expect("levels A to C: 313 rejections and 4,687 coverages are not flagged, 314 and 4,686 are",
+       identical(c(rate(1, 313, level = alpha_supplementary)$fails, rate(1, 314, level = alpha_supplementary)$fails,
+                   rate(2, 4687, level = alpha_supplementary)$fails, rate(2, 4686, level = alpha_supplementary)$fails), c(FALSE, TRUE, FALSE, TRUE)))
+
+# ---- The choice of the test, the warning, and the consequences ------------------------------------------------
+
+made <- function(...) {
+  x <- data.frame(..., stringsAsFactors = FALSE)
+  base <- data.frame(rule = 1L, role = "family", measure = "type1_omnibus", test = c("AHT-I", "AHT-G"), k = 3L, n = "10", estimate = 0.05,
+                     fails = FALSE, material = FALSE, stringsAsFactors = FALSE)
+  if (nrow(x)) for (i in seq_len(nrow(x))) {
+    y <- base[1, ]
+    y[names(x)] <- x[i, ]
+    base <- rbind(base, y)
+  }
+  base
+}
+ships <- function(...) { x <- choose_test(made(...)); x$test[x$ships] }
+expect("AHT-I ships without a material failure, also with a failure that is not material",
+       ships() == "AHT-I" && ships(test = "AHT-I", fails = TRUE) == "AHT-I" && ships(test = "AHT-G", fails = TRUE, material = TRUE) == "AHT-I")
+expect("AHT-G ships only if AHT-I fails materially and AHT-G does not", ships(test = "AHT-I", fails = TRUE, material = TRUE) == "AHT-G")
+expect("if both fail materially, AHT-I ships", ships(test = c("AHT-I", "AHT-G"), fails = TRUE, material = TRUE) == "AHT-I" &&
+         grepl("an amendment", choose_test(made(test = c("AHT-I", "AHT-G"), fails = TRUE, material = TRUE))$reason[1]))
+expect("a material failure of a Holm family does not enter the choice",
+       ships(test = "HC3", measure = "fwer_holm_control", fails = TRUE, material = TRUE) == "AHT-I")
+warn <- function(k, n) warning_rule(data.frame(k = as.integer(k), n = n, stringsAsFactors = FALSE))
+star <- function(x) c(x$k_star, x$n_star)
+expect("no warning without a material failure", all(is.na(star(warn(integer(), character())))) && grepl("^no warning", warn(integer(), character())$verdict))
+expect("k* is the smallest number of treatments with a material failure, and n* the smallest size without one at and above it",
+       identical(star(warn(3, "10")), c(3L, 25L)) && identical(star(warn(c(3, 2), c("10", "10"))), c(2L, 25L)) &&
+         identical(star(warn(c(3, 3), c("10", "25"))), c(3L, 50L)) && identical(star(warn(3, "25")), c(3L, 50L)))
+expect("n* stays provisional until sizes 15 and 20 are added", grepl("provisional until an amendment has added groups of 15 and 20", warn(3, "10")$verdict))
+expect("a material failure confined to the sizes of Mai et al. adds no warning", all(is.na(star(warn(2, "mai")))) && grepl("unequal group sizes", warn(2, "mai")$verdict))
+expect("a material failure with 50 per group alone adds no warning", all(is.na(star(warn(3, "50")))) && grepl("cause is investigated", warn(3, "50")$verdict))
+expect("with failures at 10 and at 50 no size meets n*'s definition", identical(star(warn(c(3, 3), c("10", "50"))), c(3L, NA)) && grepl("an amendment decides", warn(c(3, 3), c("10", "50"))$verdict))
+expect("a failure at the sizes of Mai et al. counts for k* when it is not alone", identical(star(warn(c(2, 3), c("mai", "10"))), c(2L, 25L)))
+leads <- function(x, shipped = "AHT-I") consequences(x, shipped)[-(1:2)]
+expect("the tiers: stated limit, stated limit and warning, defect, and nothing for the test that does not ship",
+       identical(leads(made(test = c("AHT-I", "HC3", "estimate", "AHT-G", "HC3"), rule = c(1L, 1L, 3L, 1L, 2L), fails = TRUE, material = c(FALSE, TRUE, FALSE, TRUE, FALSE))),
+                 c("stated limit", "stated limit and classed warning", "defect", "none: the test does not ship", "stated limit")))
+expect("a material failure with 50 per group, and one confined to unequal sizes, have their own",
+       identical(leads(made(test = "AHT-I", n = c("50", "10"), fails = TRUE, material = TRUE)), c("stated limit without a warning; its cause is investigated", "stated limit and classed warning")) &&
+         identical(leads(made(test = "HC3", n = "mai", rule = 2L, fails = TRUE, material = TRUE)), "stated limit that names unequal group sizes"))
+expect("the BM contrasts' failures lead to nothing unless #116 changes the default",
+       identical(leads(made(test = "BM", role = "BM verdict", rule = 2L, fails = TRUE, material = c(FALSE, TRUE))),
+                 c("a stated limit, if #116 changes the default to the BM contrasts", "an amendment decides, if #116 changes the default to the BM contrasts")))
+
+# ---- Known-answer tests of the measures ----------------------------------------------------------------------------
+
+p <- matrix(c(.01, .03, .02, .04, .01, .3, .049, .049, .049, .013, .024, .049, .0166, .0167, .5, .0125, .02, .04), 3)
+expect("Holm's procedure equals p.adjust(), ties included",
+       identical(holm_rejects(p), apply(p, 2, function(x) stats::p.adjust(x, "holm") < alpha)))
+q <- matrix((seq_len(6 * 500) * 0.754877666) %% 1, 6)^3
+expect("and on 500 made-up families of six, and for families of one",
+       identical(holm_rejects(q), apply(q, 2, function(x) stats::p.adjust(x, "holm") < alpha)) && identical(holm_rejects(q[1, , drop = FALSE]), q[1, , drop = FALSE] < alpha))
+# Scenario 1 (two treatments, S0: every true value is 0) with four
+# replications; every value is set by hand.
+s1 <- scenarios[1, ]
+lay <- layout_of(s1)
+row_of <- function(method, test, contrast, comparison = NULL) {
+  which(lay$method == method & lay$test == test & lay$contrast == contrast & (if (is.null(comparison)) TRUE else lay$comparison == comparison))
+}
+omni_row <- function(method, test, contrast) row_of(method, test, contrast)
+blank <- function() list(estimate = matrix(0.5, nrow(lay), 4) + rep(c(-.1, .1, -.1, .1), each = nrow(lay)), std_error = matrix(1, nrow(lay), 4), p_value = matrix(0.5, nrow(lay), 4),
+                         covered = matrix(1L, nrow(lay), 4), df = matrix(rep(c(20, 22, 24, 26), each = nrow(lay)), nrow(lay), 4))
+v <- blank()
+ate <- "ATE (avg over pretest)"
+a <- row_of("M1", "HC3", ate)                       # T1 vs Control, T2 vs Control, T1 vs T2
+v$estimate[a[1], ] <- c(1, 2, 3, 6)
+v$std_error[a[1], ] <- c(1, 1, 2, 2)
+v$covered[a[1], ] <- c(1L, 0L, 1L, 1L)
+v$p_value[a, ] <- c(.02, .9, .9,  .03, .03, .9,  .01, .9, .9,  .9, .9, .01)
+v$p_value[omni_row("M2", "AHT-I", "Condition | pretested"), ] <- c(.01, .04, .2, .049)
+v$p_value[omni_row("M2", "AHT-G", "Condition | pretested"), ] <- c(.01, .06, .2, .051)
+v$p_value[omni_row("M2", "WJ", "Condition | pretested"), ] <- 0
+v$df[omni_row("M2", "AHT-I", "Condition | pretested"), ] <- 17
+x <- scenario_measures(s1, v)
+get <- function(measure, method, test, contrast, comparison = "", from = x) {
+  from[from$measure == measure & from$method == method & from$test == test & from$contrast == contrast & from$comparison == comparison, ]
+}
+b <- get("bias", "M1", "estimate", ate, "T1 vs Control")
+sd4 <- stats::sd(c(1, 2, 3, 6))
+expect("bias 3 with MCSE sd/2, and the empirical standard error with MCSE sd/sqrt(6)",
+       near(c(b$estimate, b$mcse), c(3, sd4 / 2)) && near(unlist(get("empirical_se", "M1", "estimate", ate, "T1 vs Control")[c("estimate", "mcse")]), c(sd4, sd4 / sqrt(6))))
+expect("the mean model standard error 1.5 with its MCSE", near(unlist(get("model_se", "M1", "HC3", ate, "T1 vs Control")[c("estimate", "mcse")]), c(1.5, stats::sd(c(1, 1, 2, 2)) / 2)))
+co <- get("coverage", "M1", "HC3", ate, "T1 vs Control")
+expect("coverage 3 of 4 with MCSE sqrt(.75 x .25/4)", near(c(co$estimate, co$mcse, co$count), c(.75, sqrt(.75 * .25 / 4), 3)) && co$mcse_note == "")
+expect("the per-comparison error rate counts p < .05", near(get("type1_unadjusted", "M1", "HC3", ate, "T1 vs Control")$estimate, .75))
+# Holm against the control (two p-values): (.02, .9) rejects, (.03, .03)
+# does not, (.01, .9) rejects, (.9, .9) does not. All pairs (three): .02 x 3
+# and .03 x 3 are above .05; the third and fourth reject.
+expect("familywise error against the control 2 of 4, and over all pairs 2 of 4",
+       get("fwer_holm_control", "M1", "HC3", ate)$count == 2 && get("fwer_holm_pairwise", "M1", "HC3", ate)$count == 2)
+v3 <- v
+v3$p_value[a, 1] <- c(.01, .9, .9)
+expect("all pairs: .01 x 3 is below .05", get("fwer_holm_pairwise", "M1", "HC3", ate, from = scenario_measures(s1, v3))$count == 3)
+d <- get("type1_difference", "M2", "AHT-I minus AHT-G", "Condition | pretested")
+expect("AHT-I rejects 3 of 4 and AHT-G 1: a difference of .5 with a paired standard error",
+       get("type1_omnibus", "M2", "AHT-I", "Condition | pretested")$count == 3 && get("type1_omnibus", "M2", "AHT-G", "Condition | pretested")$count == 1 &&
+         near(c(d$estimate, d$mcse), c(.5, stats::sd(c(0, 1, 0, 1)) / 2)))
+expect("notes where the MCSE is 0: no rejection, all rejections, no discordant pair, and fixed degrees of freedom",
+       get("type1_omnibus", "M1", "AHT-I", "Condition | pretested")$mcse_note == "no replication rejected; MCSE 0" &&
+         get("type1_omnibus", "M2", "WJ", "Condition | pretested")$mcse_note == "all 4 replications rejected; MCSE 0" &&
+         get("type1_difference", "M1", "AHT-I minus AHT-G", "Condition | pretested")$mcse_note == "the two tests agree in every replication; MCSE 0" &&
+         grepl("^the same in every replication", get("mean_df2", "M2", "AHT-I", "Condition | pretested")$mcse_note))
+df <- get("mean_df2", "M1", "AHT-G", "Condition | pretested")
+expect("mean degrees of freedom 23 with their MCSE", near(c(df$estimate, df$mcse), c(23, stats::sd(c(20, 22, 24, 26)) / 2)) && df$mcse_note == "")
+s4 <- scenarios[main$scenario[main$effects == "S3" & main$k == 2][1], ]
+y <- scenario_measures(s4, v)
+expect("where the null hypothesis is false the rate is power, and it has no paired difference",
+       nrow(get("type1_omnibus", "M2", "WJ", "Condition | pretested", from = y)) == 0L && get("power_omnibus", "M2", "WJ", "Condition | pretested", from = y)$count == 4 &&
+         !any(y$measure == "type1_difference"))
+# In S3 the true null hypotheses against the control are those of the second
+# treatment. Its p-values are .9, .03, .9, and .9: with Holm's factor, none
+# of its rejections stands, although the first treatment's do.
+expect("only the true null hypotheses of a family count", get("fwer_holm_control", "M1", "HC3", ate, from = y)$count == 0)
+v5 <- v
+v5$p_value[a, 2] <- c(.02, .04, .9)
+expect("a true null hypothesis is rejected at the full level once the false one is", get("fwer_holm_control", "M1", "HC3", ate, from = scenario_measures(s4, v5))$count == 1)
+expect("bias is taken from the true value", near(get("bias", "M1", "estimate", ate, "T1 vs Control", from = y)$estimate, 3 - 7.5))
+
+# ---- Reading the results --------------------------------------------------------------------------------------------------
+
+fill_for <- function(s, reps) function(column, rows = rows_per_rep(s)) {
+  r <- rep(reps, each = rows)
+  i <- rep(seq_len(rows), length(reps))
+  z <- (s$scenario * 0.5698402910 + r * 0.7548776662 + i * 0.6180339887 + column * 0.3247179572 + (r * i) * 0.0831904513) %% 1
+  0.0005 + 0.999 * z
+}
+# A made-up run of `reps` replications of the scenarios `which`.
+made_run <- function(which, reps) {
+  part <- function(name) {
+    out <- lapply(which, function(j) {
+      s <- scenarios[j, ]
+      x <- merge_test_pattern[[name]](s, seq_len(reps), fill_for(s, seq_len(reps)))
+      if (name == "results") x <- data.frame(rep = rep(seq_len(reps), each = rows_per_rep(s)), x)
+      data.frame(scenario = j, x, stringsAsFactors = FALSE)
+    })
+    data.frame(lapply(stats::setNames(names(out[[1]]), names(out[[1]])), function(n) unlist(lapply(out, `[[`, n))), stringsAsFactors = FALSE)
+  }
+  list(results = part("results"), agreement = part("agreement"), failures = part("failures"), scenarios = scenarios[which, ], preflight = merge_test_pattern$preflight())
+}
+summarize_run <- function(run, purpose) {
+  summarize_ngroup(run$results, run$agreement, run$failures, run$scenarios, c(purpose = purpose), run$preflight)
+}
+small <- made_run(c(1L, 65L, 133L), 3L)
+expect("the made-up rows have the columns and classes that a replication stores",
+       identical(vapply(small$results, class, ""), c(scenario = "integer", rep = "integer", row = "integer", estimate = "numeric", std_error = "numeric",
+                                                     p_value = "numeric", covered = "integer", df = "numeric")) &&
+         identical(names(small$agreement), c("scenario", "rep", "item", "compared", "difference")))
+expect("the number of replications comes from the rows", identical(count_reps(small$results, small$scenarios), 3L) &&
+         fails_with(count_reps(small$results[-1, ], small$scenarios), "same number of replications"))
+v2 <- scenario_values(small$results, 3 * 112, small$scenarios[2, ], 3L)
+expect("a scenario's block is read as rows by replications", identical(dim(v2$p_value), c(177L, 3L)) &&
+         identical(v2$p_value[, 2], small$results$p_value[small$results$scenario == 65L & small$results$rep == 2L]))
+expect("a block that is not the scenario's stops the summary", fails_with(scenario_values(small$results, 3 * 112 - 1, small$scenarios[2, ], 3L), "does not have the rows of its layout"))
+broken <- small$results
+broken$p_value[5] <- NA
+expect("a value that is not finite stops the summary", fails_with(scenario_values(broken, 0, small$scenarios[1, ], 3L), "not finite"))
+
+# ---- Agreement ---------------------------------------------------------------------------------------------------------------
+
+t1 <- summarize_run(small, "test")
+expect("a code-testing run gives the agreement checks and the run information only", identical(names(t1), c("agreement", "run-information")))
+expect("so does the timing gate", identical(names(summarize_run(small, "gate")), c("agreement", "run-information")))
+expect("every comparison is reported by level and number of treatments", nrow(t1$agreement) == 3L * nrow(agreement_items) && all(t1$agreement$passed) &&
+         all(t1$agreement$replications == ifelse(t1$agreement$check == "2", 3L, 3L)) && all(t1$agreement$tolerance == 1e-8))
+expect("the run information has C, the scenarios, the tolerance, and the two packages' versions",
+       all(c("rates_checked", "scenarios", "agreement_tolerance", "clubSandwich_version", "sandwich_version", "agreement_checks") %in% t1$`run-information`$item) &&
+         t1$`run-information`$value[t1$`run-information`$item == "rates_checked"] == "8284")
+with_agreement <- function(change) { x <- small; x$agreement <- change(x$agreement); x }
+plant <- function(value) with_agreement(function(a) { a$difference[a$scenario == 65L & a$rep == 2L & a$item == 5L] <- value; a })
+expect("a difference of 1e-8 passes; one above it, or a missing one, stops a code-testing run",
+       all(summarize_run(plant(1e-8), "test")$agreement$passed) && fails_with(summarize_run(plant(1.01e-8), "test"), "Agreement check failed") &&
+         fails_with(summarize_run(plant(NA), "test"), "Agreement check failed") && fails_with(summarize_run(plant(Inf), "gate"), "Agreement check failed"))
+expect("the largest difference and its scenario are reported", {
+  y <- summarize_run(plant(3e-9), "test")$agreement
+  i <- which(y$k == 3L)[5]
+  near(y$largest_difference[i], 3e-9, 1e-20) && y$in_scenario[i] == 65L
+})
+drop_one <- with_agreement(function(a) a[!(a$scenario == 1L & a$rep == 3L & a$item == 112L), ])
+fewer <- with_agreement(function(a) { a$compared[1] <- a$compared[1] - 1L; a })
+twice <- with_agreement(function(a) rbind(a, a[1, ]))
+expect("a comparison that is missing, incomplete, or made twice fails",
+       all(vapply(list(drop_one, fewer, twice), function(x) fails_with(summarize_run(x, "test"), "Agreement check failed"), TRUE)))
+expect("a run without agreement rows, or without a passed preflight, stops",
+       fails_with(summarize_run(with_agreement(function(a) a[0, ]), "test"), "no agreement rows") && {
+         x <- small
+         x$preflight$passed[2] <- FALSE
+         fails_with(summarize_run(x, "test"), "preflight")
+       } && fails_with(summarize_ngroup(small$results, small$agreement, NULL, small$scenarios, c(purpose = "test")), "preflight"))
+expect("the values compared: 12 or 16 effects with two treatments, 17 or 29 with three, and 22 or 46 with four",
+       identical(vapply(2:4, function(k) item_counts(k)[c(1L, 13L)], integer(2)), matrix(c(12L, 16L, 17L, 29L, 22L, 46L), 2)) &&
+         all(item_counts(3)[agreement_items$table == "omnibus" & agreement_items$check != "3"] == 4L) && all(item_counts(3)[agreement_items$check == "3"] == 2L))
+
+# ---- A whole study run -----------------------------------------------------------------------------------------------------------
+
+n_made <- 60L
+run <- made_run(1:136, n_made)
+expect("a study run needs every scenario", fails_with(summarize_run(small, "study"), "all 136 scenarios"))
+# With 60 made-up replications and uniform p-values no rate may fail: the
+# omnibus tests and families reject in 2 of 60, and one interval misses.
+quiet <- function(run) {
+  for (j in 1:136) {
+    s <- scenarios[j, ]
+    l <- layout_of(s)
+    m <- nrow(l)
+    i <- which(run$results$scenario == j)
+    r <- run$results$rep[i]
+    omni <- rep(l$kind == "omnibus", n_made)
+    run$results$p_value[i] <- ifelse(r <= 2L & (omni | rep(l$comparison %in% c("T2 vs Control", "T2"), n_made)), 1e-4, 0.5)
+    run$results$covered[i] <- ifelse(omni, NA_integer_, as.integer(r > 1L))
+    truth <- rep(c(rep(truths[[j]], 5L), rep(1, sum(l$kind == "omnibus"))), n_made)
+    run$results$estimate[i] <- truth + ifelse(r %% 2L == 0L, 1, -1) * 0.5
+  }
+  run
+}
+run <- quiet(run)
+base <- summarize_run(run, "study")
+expect("the tables of a study run", identical(names(base), c("agreement", "run-information", "performance", "decisions", "verdicts", "selection", "supplementary",
+                                                             "supplementary-ranges", "patterns", "warnings", "scenarios")))
+need <- c("scenario", "method", "contrast", "measure", "estimate", "mcse", "mcse_note", "n_success")
+perf <- base$performance
+expect("performance.csv has the harness's columns, and every row an MCSE above 0 or a note",
+       all(need %in% names(perf)) && all((is.finite(perf$mcse) & perf$mcse > 0) | (nzchar(perf$mcse_note) & !is.na(perf$mcse_note))) &&
+         !anyNA(perf[need]) && all(perf$n_success == n_made) && !anyDuplicated(key_of(perf)))
+expect("and a note only where the MCSE is 0", all(nzchar(perf$mcse_note) == (perf$mcse == 0)))
+dec <- base$decisions
+expect("decisions.csv lists all 8,284 rates and the 4,492 of the BM contrasts, each with a verdict and its basis",
+       nrow(dec) == 8284L + 4492L && sum(dec$role == "family") == 8284L && all(c("rule", "verdict") %in% names(dec)) && all(nzchar(dec$verdict)) &&
+         all(is.finite(dec$threshold)) && all(is.finite(dec$p_value)))
+expect("without a planted failure every rate passes, AHT-I ships, and nothing follows",
+       all(dec$verdict == "passes") && all(dec$consequence == "") && base$selection$test[base$selection$ships] == "AHT-I" &&
+         grepl("^no warning", base$verdicts$verdict[base$verdicts$rule == "small-cell warning"]) && !any(base$supplementary$flagged))
+expect("the verdicts name every part of the rules with its number of rates",
+       identical(base$verdicts$rates[1:9], c(448L, 448L, 1428L, 168L, 1904L, 992L, 1904L, 992L, 8284L - 448L)) &&
+         identical(base$verdicts$rates[12:13], c(1596L, 2896L)))
+expect("the scenario table and the warnings are written", nrow(base$scenarios) == 136L && setequal(base$warnings$source, c("agreement checks", "methods")) &&
+         sum(base$warnings$replications) == 136L * n_made)
+# Every rate of the made-up run is known: 2 of 60 omnibus tests, and 59 of
+# 60 intervals.
+expect("the rates of the made-up run", all(perf$count[perf$measure == "type1_omnibus"] == 2) && all(perf$count[perf$measure == "coverage"] == 59) &&
+         all(perf$count[perf$measure == "fwer_holm_pretest"] == 2) && all(abs(perf$estimate[perf$measure == "bias"]) < 1e-12))
+expect("the patterns compare each group with 5% of its rates", {
+  y <- base$patterns
+  all_of <- y[y$by == "all", ]
+  near(all_of$expected, 0.05 * all_of$rates) && sum(all_of$rates) == nrow(dec) && all(y$flagged == 0L) &&
+    setequal(y$by, c("all", "treatments", "group size", "test or contrast", "spread"))
+})
+reject_all <- function(run, scenario, method, test, contrast, value = 1e-9) {
+  l <- layout_of(scenarios[scenario, ])
+  hit <- l$row[l$method == method & l$test == test & l$contrast == contrast]
+  run$results$p_value[run$results$scenario == scenario & run$results$row %in% hit] <- value
+  run
+}
+expect_only <- function(x, scenario, method, test, contrast) {
+  i <- x$decisions$verdict != "passes"
+  sum(i) >= 1L && all(x$decisions$scenario[i] == scenario & x$decisions$method[i] == method & x$decisions$test[i] == test & x$decisions$contrast[i] == contrast)
+}
+first3 <- which(scenarios$k == 3L & scenarios$n == "10" & scenarios$effects == "S0")[1]
+one <- summarize_run(reject_all(run, first3, "M1", "AHT-I", "Condition | pretested"), "study")
+expect("a planted material failure of AHT-I alone: AHT-G ships, and AHT-I's failure leads to nothing",
+       expect_only(one, first3, "M1", "AHT-I", "Condition | pretested") && one$selection$test[one$selection$ships] == "AHT-G" &&
+         one$decisions$consequence[one$decisions$verdict != "passes"] == "none: the test does not ship" &&
+         grepl("^no warning", one$verdicts$verdict[one$verdicts$rule == "small-cell warning"]))
+both <- summarize_run(reject_all(reject_all(run, first3, "M1", "AHT-I", "Condition | pretested"), first3, "M1", "AHT-G", "Condition | pretested"), "study")
+expect("planted in both: AHT-I ships with a warning from three treatments and below 25 per group",
+       both$selection$test[both$selection$ships] == "AHT-I" && setequal(both$decisions$consequence, c("", "stated limit and classed warning", "none: the test does not ship")) &&
+         grepl("3 or more treatments and any group below 25", both$verdicts$verdict[both$verdicts$rule == "small-cell warning"]))
+unpretested <- summarize_run(reject_all(run, first3, "M2", "AHT-I", "Condition | unpretested"), "study")
+expect("the copy of an unpretested-only rate in M2 is reported and not judged", all(unpretested$decisions$verdict == "passes") &&
+         max(unpretested$performance$estimate[unpretested$performance$measure == "type1_omnibus" & unpretested$performance$method == "M2"]) == 1)
+missed <- run
+l3 <- layout_of(scenarios[first3, ])
+hit <- l3$row[l3$method == "M2" & l3$test == "BM" & l3$contrast == "Treatment | pretested" & l3$comparison == "T1 vs Control"]
+missed$results$covered[missed$results$scenario == first3 & missed$results$row %in% hit] <- 0L
+missed <- summarize_run(missed, "study")
+expect("a planted failure of a BM interval changes the BM verdict alone",
+       expect_only(missed, first3, "M2", "BM", "Treatment | pretested") && missed$verdicts$verdict[13] == "fails materially" && missed$verdicts$verdict[9] == "passes")
+shifted <- run
+i <- shifted$results$scenario == first3 & shifted$results$row %in% l3$row[l3$method == "M1" & l3$contrast == "Pretest main effect"]
+shifted$results$estimate[i] <- shifted$results$estimate[i] + 1
+shifted <- summarize_run(shifted, "study")
+expect("a planted bias is a defect", expect_only(shifted, first3, "M1", "estimate", "Pretest main effect") &&
+         shifted$decisions$consequence[shifted$decisions$verdict != "passes"] == "defect" && grepl("defect", shifted$verdicts$verdict[8]))
+level_A <- summarize_run(reject_all(run, 113L, "M1", "AHT-I", "Condition | pretested"), "study")
+expect("a planted failure in level A is flagged and not judged", all(level_A$decisions$verdict == "passes") && sum(level_A$supplementary$flagged) == 1L &&
+         level_A$supplementary$scenario[level_A$supplementary$flagged] == 113L && sum(level_A$`supplementary-ranges`$flagged) == 1L)
+defect <- run
+defect$agreement$difference[defect$agreement$scenario == 9L][1] <- 1e-6
+defect <- summarize_run(defect, "study")
+expect("a failed agreement check in a study run is reported as a defect, with the measures",
+       sum(!defect$agreement$passed) == 1L && grepl("a defect", defect$verdicts$verdict[defect$verdicts$rule == "agreement checks"]) && nrow(defect$performance) == nrow(perf) &&
+         defect$`run-information`$value[defect$`run-information`$item == "agreement_checks"] == "failed: see agreement.csv")
+expect("no table's name is one that the harness reserves", !any(names(base) %in% sim_reserved_names) && all(grepl("^[a-z0-9][a-z0-9_-]*$", names(base))))
+
+cat(sprintf("%d tests, %d failed\n", n_tests, length(test_failures)))
+if (length(test_failures)) {
+  cat(paste0("  FAILED: ", test_failures), sep = "\n")
+  quit(save = "no", status = 1L)
+}
