@@ -825,6 +825,9 @@ test_that("check_solomon_missing() says why the kept and dropped effects are mis
   said <- paste0("Pretest effects with them kept and dropped: not computed, because the model ",
                  "behind them could not be fitted to these data: ", gsub("\\s+", " ", error))
   expect_match(flat(x), said, fixed = TRUE)
+  # The message ends with a full stop, and the print adds no second one.
+  expect_match(error, "\\.$")
+  expect_no_match(flat(x), paste0(said, "."), fixed = TRUE)
   # Without a missing posttest the lines of items 4 and 5 do not apply.
   expect_no_match(flat(x), "Gap between the centers", fixed = TRUE)
   d$y_post[c(3, 70)] <- NA

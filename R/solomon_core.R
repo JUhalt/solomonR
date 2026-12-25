@@ -776,13 +776,13 @@ stouffer_solomon <- function(p) {
 #' \eqn{\theta} given, which its variance, \eqn{\mu + \mu^2/\theta}, leaves
 #' without a dispersion to estimate (Cameron & Trivedi, 2013, p. 83). With
 #' `robust = "none"` the covariance is therefore the inverse of the Fisher
-#' information at that \eqn{\theta} (eq. 3.31), with a dispersion of 1, and
-#' the tests use the normal distribution (issue #205). [stats::summary.glm()]
-#' and [stats::vcov()] estimate a dispersion for this family; give them
-#' `dispersion = 1` to get the same standard errors from `model`. These
-#' standard errors need the right \eqn{\theta}: one that is too small makes
-#' them too large, and one that is too large makes them too small. HC3, the
-#' default, does not.
+#' information at that \eqn{\theta} (Cameron & Trivedi, 2013, Equation 3.31,
+#' p. 82), with a dispersion of 1, and the tests use the normal distribution
+#' (issue #205). [stats::summary.glm()] and [stats::vcov()] estimate a
+#' dispersion for this family; give them `dispersion = 1` to get the same
+#' standard errors from `model`. These standard errors need the right
+#' \eqn{\theta}: one that is too small makes them too large, and one that is
+#' too large makes them too small. HC3, the default, does not.
 #'
 #' In the package's pre-registered simulation (issue #62), which reused the
 #' datasets of issue #44, the NB2 fit with HC3 met the coverage and Type I

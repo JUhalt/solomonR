@@ -283,7 +283,9 @@ test_that("no other covariance depends on the rule for a given theta", {
     fit <- used(family, "none")
     expect_equal(unname(sqrt(diag(stats::vcov(fit$model)))), fit$coefficients$std.error,
                  tolerance = 1e-6, info = family$family)
-    expect_gt(abs(summary(fit$model)$dispersion - 1), 0.01)
+    estimated <- summary(fit$model)$dispersion
+    expect_gt(abs(estimated - 1), 0.01)
+    expect_equal(.glm_dispersion(fit$model), estimated, info = family$family)
     expect_true(all(fit$effects$df[1:4] == stats::df.residual(fit$model)))
   }
   # Poisson, and the theta that glm.nb() estimates: the dispersion was 1.

@@ -90,8 +90,8 @@ participant with a posttest has a pretest, no result changes.
   10, and how many more). The print, `summary()`, and the design statement of
   `report_solomon()` give the numbers too, and the new element
   `n_missing_assignment` returns them. This holds with one treatment and with
-  several. No estimate changes, and nothing changes when both variables are
-  complete.
+  several. No estimate changes. When both variables are complete, the only
+  difference is the new element, which is then zeros.
 * Each of these participants is counted once, and only there, whatever else
   they lack. The warning on missing pretests no longer counts a pretested
   participant without a recorded treatment condition.

@@ -92,7 +92,14 @@ test_that("a missing assignment gives the classed warning, the counts, and the t
          said = paste("their treatment condition or pretest assignment was missing (2 lacked",
                       "only the treatment condition, 1 lacked only the pretest assignment, and",
                       "1 lacked both)"),
-         rows = "participants 2, 3, 65, 70 (row numbers of the data)")
+         rows = "participants 2, 3, 65, 70 (row numbers of the data)"),
+    # Two of the three kinds: the third is not given as a zero.
+    list(treat = c(2, 65), pretested = 70, n = ma_counts(2, 1),
+         warned = paste("their `treat` or `pretested` is missing (2 lack only `treat` and 1 lacks",
+                        "only `pretested`)"),
+         said = paste("their treatment condition or pretest assignment was missing (2 lacked",
+                      "only the treatment condition and 1 lacked only the pretest assignment)"),
+         rows = "participants 2, 65, 70 (row numbers of the data)")
   )
   for (six in c(FALSE, TRUE)) {
     for (case in cases) {
