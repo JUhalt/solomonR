@@ -1129,7 +1129,7 @@ and the validation study had no clustered design. When whole clusters
 were assigned to the conditions, the difference between the observed
 pretests varies more than the test takes it to, by a factor of about 1 +
 (n - 1) ICC in its variance, where n is the number of observed pretests in
-a cluster and ICC the intraclass correlation (What Works Clearinghouse,
+a cluster and ICC the intracluster correlation (What Works Clearinghouse,
 2022, Equation E.22, p. 172). The test then finds differences where no
 loss was selective. In a simulation with clusters of 20 and 30\% of the
 pretests lost completely at random, it rejected in 12\% to 13\% of the data

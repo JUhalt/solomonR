@@ -539,7 +539,7 @@
 #'    In a design that assigned whole clusters to the conditions it rejects
 #'    too often (What Works Clearinghouse, 2022, p. 172). With clusters of 20
 #'    and 30% of the pretests lost completely at random, it rejected in 12%
-#'    to 31% of the data sets of a simulation at intraclass correlations of
+#'    to 31% of the data sets of a simulation at intracluster correlations of
 #'    .05 to .20, so there p < .05 is weak evidence that the conditions lost
 #'    pretests differently; see "The arm check" in [fit_solomon_glm()].
 #' 8. **What cannot be checked**: the unpretested groups' losses cannot be
