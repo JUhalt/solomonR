@@ -1,0 +1,14 @@
+"purpose","group","scenarios","tasks","tasks_used","warmup_applied","reps_used","replication_seconds_used","seconds_per_rep"
+"gate","block G n 50",180,720,25,TRUE,625,141.606,0.2265696
+"gate","block G n 200",180,720,37,TRUE,925,231.854,0.250652972972973
+"gate","block T n 50",24,96,5,TRUE,125,43.1859999999999,0.345487999999999
+"gate","block T n 200",24,96,11,TRUE,275,116.051,0.422003636363636
+"gate","block B n 50",16,64,64,FALSE,1600,4016.008,2.510005
+"gate","block B n 200",8,32,32,FALSE,800,2959.053,3.69881625
+"gate","block C n 50",16,64,4,TRUE,100,54.5309999999999,0.54531
+"gate","block C n 200",8,32,32,FALSE,800,447.366,0.5592075
+"gate","block R n 50",2,8,2,TRUE,50,11.0480000000001,0.220960000000001
+"gate","block R n 200",2,8,1,TRUE,25,6.15599999999984,0.246239999999993
+"gate","block D n 50",4,16,1,TRUE,25,5.68700000000001,0.22748
+"gate","block D n 200",4,16,16,FALSE,400,89.924,0.22481
+"gate","block S n 200",4,16,16,FALSE,400,88.2560000000001,0.22064
