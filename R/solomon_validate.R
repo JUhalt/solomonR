@@ -563,13 +563,11 @@
 #'   gender, in the forms that [fit_solomon_glm()] takes: a data frame; a
 #'   numeric, logical, or factor vector; a numeric or logical matrix; or,
 #'   with `data`, the names of its columns or one column by its bare name.
-#'   They are named, and other forms stop with an error, as there, with one
-#'   exception. A matrix column of several columns, such as
-#'   `d$two <- cbind(d$age, d$z)` makes, given by its name or in a data
-#'   frame, is shown as one table, `two`. That table pools the columns, so
-#'   each participant is counted once per column. Given by its bare name, a
-#'   numeric or logical one is shown by one table per column, named as in
-#'   the fit (`two1`, `two2`), and a character one stops, as in
+#'   They are named, and other forms stop with an error, as there. A matrix
+#'   column of several columns, such as `d$two <- cbind(d$age, d$z)` makes,
+#'   is shown by one table per column, named as in the fit: the column's
+#'   name followed by each column's own name, or by its position (`two1`,
+#'   `two2`). A character one given by its bare name stops, as in
 #'   [fit_solomon_glm()], with `y_pre` or without it. Loss is shown by each
 #'   covariate (see "Missing posttests and the pretest effects"). With
 #'   numeric `y_pre`, the covariates also enter the fit behind the gap and
@@ -635,7 +633,8 @@
 #'     `share`, the p of item 4.
 #'   - `unpretested`: for each unpretested group, `condition`, `n`,
 #'     `posttest_missing`, `m0`, and `delta`, the offset the default assumes.
-#'   - `covariates`: one table for each covariate: by pretest condition and
+#'   - `covariates`: one table for each covariate, and for each column of a
+#'     matrix column: by pretest condition and
 #'     level, `n`, `posttest_missing`, `share`, `analyzed_share`, `p.value`,
 #'     and `test` (`"exact"` or `"simulated"`); or, for a numeric covariate
 #'     with more than two values, its mean

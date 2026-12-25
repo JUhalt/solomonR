@@ -213,6 +213,24 @@
   structure(p, test = if (exact) "exact" else "simulated")
 }
 
+# The covariates of item 6, one variable for each table. A matrix column of
+# several columns, such as cbind(age, z), is one covariate for each of its
+# columns, as in the model, and is named as glm() names them, by the column
+# followed by each column's name or position (.covariate_names(); issue
+# #159). As one covariate, its table counted each participant once for each
+# column and mixed the columns' values. A matrix of one column stays as it
+# is. `covariates` is a data frame or NULL.
+.covariate_variables <- function(covariates) {
+  if (is.null(covariates)) return(NULL)
+  columns <- lapply(names(covariates), function(name) {
+    v <- covariates[[name]]
+    if (!is.matrix(v) || ncol(v) == 1L) return(stats::setNames(list(v), name))
+    stats::setNames(lapply(seq_len(ncol(v)), function(j) as.vector(v[, j])),
+                    .covariate_names(covariates, name))
+  })
+  list2DF(unlist(columns, recursive = FALSE), nrow = nrow(covariates))
+}
+
 # Item 6: for each covariate, loss by covariate within each pretest
 # condition, and its distribution among the participants with a posttest.
 # A covariate with more than two distinct numbers is summarized by its mean
@@ -223,8 +241,8 @@
   if (is.null(covariates) || !ncol(covariates)) return(NULL)
   lost <- is.na(y_post)
   known <- !is.na(condition) & !is.na(pretested)
-  out <- lapply(names(covariates), function(name) {
-    v <- covariates[[name]]
+  out <- lapply(seq_along(covariates), function(j) {
+    v <- covariates[[j]]
     numeric <- is.numeric(v) && length(unique(v[!is.na(v)])) > 2L
     if (numeric) {
       return(list2DF(lapply(list(
@@ -289,8 +307,8 @@
 .missing_covariates_by_condition <- function(covariates, y_post, condition, levels, pretested) {
   if (is.null(covariates) || !ncol(covariates)) return(NULL)
   kept <- !is.na(y_post) & !is.na(condition) & !is.na(pretested)
-  out <- lapply(names(covariates), function(name) {
-    v <- covariates[[name]]
+  out <- lapply(seq_along(covariates), function(j) {
+    v <- covariates[[j]]
     numeric <- is.numeric(v) && length(unique(v[!is.na(v)])) > 2L
     cells <- expand.grid(condition = levels, pretested = c(1L, 0L), stringsAsFactors = FALSE)
     cells <- cells[c("pretested", "condition")]
@@ -406,6 +424,9 @@
     ))
   }
   attrition <- .missing_attrition(y_post, condition, levels, pretested)
+  # The fits below take `covariates` as given; the tables take one variable
+  # each (issue #159).
+  columns <- .covariate_variables(covariates)
   out <- list(
     attrition = attrition,
     pretest_scores = NULL,
@@ -413,8 +434,8 @@
     selection_differ = NULL,
     gap = NULL,
     unpretested = NULL,
-    covariates = .missing_covariates(covariates, y_post, condition, pretested),
-    covariates_by_condition = .missing_covariates_by_condition(covariates, y_post, condition,
+    covariates = .missing_covariates(columns, y_post, condition, pretested),
+    covariates_by_condition = .missing_covariates_by_condition(columns, y_post, condition,
                                                                levels, pretested),
     selection_by_arm = NULL,
     selection_bias_reason = NULL,
@@ -825,8 +846,11 @@
       if (several) "are" else "is")))
     }
   }
-  for (name in names(x$covariates)) {
-    cv <- x$covariates[[name]]
+  # By position, because the columns of a matrix can take the name of
+  # another covariate, as they can in the model (issue #159).
+  for (j in seq_along(x$covariates)) {
+    name <- names(x$covariates)[j]
+    cv <- x$covariates[[j]]
     if ("level" %in% names(cv)) {
       condition_text <- vapply(c(1L, 0L), function(p) {
         r <- cv[cv$pretested == p, , drop = FALSE]
@@ -857,7 +881,9 @@
         num(cv$mean_with[2])
       )))
     }
-    lines <- c(lines, .covariate_by_condition_lines(x$covariates_by_condition[[name]], digits))
+    if (length(x$covariates_by_condition)) {
+      lines <- c(lines, .covariate_by_condition_lines(x$covariates_by_condition[[j]], digits))
+    }
   }
   lines <- c(lines, .missing_pretest_lines(x, digits))
   raw <- x$raw_pretest_effects

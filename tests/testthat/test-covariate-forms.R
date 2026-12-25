@@ -448,20 +448,16 @@ test_that("with data, a matrix column is named as by its name, by its bare name 
     check_solomon_missing(d$y_post, d$treat, d$pretested, d$y_pre,
                           covariates = data.frame(two1 = d$age, two2 = d$z))
   )
-  # By its name, or in a data frame, `two` is one table that pools its
-  # columns, counting each participant once per column, as the help says
-  # and as before this change.
+  # By its name, or in a data frame, too (issue #159): it was one table that
+  # pooled the columns and counted each participant once per column.
   two_by_name <- check_solomon_missing(y_post, treat, pretested, y_pre, covariates = "two",
                                        data = d)
-  expect_identical(names(two_by_name$covariates), "two")
+  expect_identical(names(two_by_name$covariates), c("two1", "two2"))
+  same_numbers(two_by_name, two_bare)
   expect_identical(
     two_by_name,
     check_solomon_missing(d$y_post, d$treat, d$pretested, d$y_pre, covariates = d["two"])
   )
-  expect_identical(two_by_name$covariates$two$n_with,
-                   two_bare$covariates$two1$n_with + two_bare$covariates$two2$n_with)
-  expect_identical(two_by_name$covariates$two$n_without,
-                   two_bare$covariates$two1$n_without + two_bare$covariates$two2$n_without)
   for (name in c("age_z", "two")) {
     bare <- by_bare_name(name, d)
     by_name <- fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = name, data = d)
@@ -647,6 +643,74 @@ test_that("check_solomon_missing() stops on a reserved name, as fit_solomon_glm(
 })
 
 
+test_that("check_solomon_missing() gives each column of a matrix column its own table", {
+
+  # Issue #159: the tables of item 6, and those by condition, against those
+  # of the columns given one by one, and against counts and means from the
+  # data. The columns are named as glm() names them in the model matrix.
+  d <- forms_data()
+  d$y_post[c(3, 17, 40, 77)] <- NA
+  d$two <- cbind(d$age, d$z)
+  d$named <- cbind(years = d$age, low = as.numeric(d$z < 0))
+  d$partly <- cbind(a = d$age, d$z)
+  d$age_z <- scale(d$age)
+  d$two1 <- d$z
+  check <- function(covariates, data = d) {
+    check_solomon_missing(d$y_post, d$treat, d$pretested, d$y_pre, covariates = covariates,
+                          data = data)
+  }
+  terms_of <- function(name) {
+    fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = name, data = d)
+    grep(paste0("^", name), names(stats::coef(fit$model)), value = TRUE)
+  }
+  tables <- c("covariates", "covariates_by_condition")
+  for (name in c("two", "named", "partly", "age_z")) {
+    v <- d[[name]]
+    x <- check(name)
+    expect_identical(x, check(d[name], NULL), info = name)
+    for (table in tables) {
+      expect_identical(names(x[[table]]), terms_of(name), info = paste(name, table))
+      expect_length(x[[table]], ncol(v))
+      for (j in seq_len(ncol(v))) {
+        alone <- check(stats::setNames(data.frame(v[, j]), "one"), NULL)
+        expect_equal(x[[table]][[j]], alone[[table]]$one, info = paste(name, table, j))
+      }
+    }
+  }
+  # By hand: the numbers, and the means without and with a posttest.
+  x <- check("two")
+  lost <- is.na(d$y_post)
+  for (j in 1:2) {
+    r <- x$covariates[[j]]
+    for (p in 1:2) {
+      in_p <- d$pretested == c(1, 0)[p]
+      expect_identical(c(r$n_with[p], r$n_without[p]), c(sum(in_p & !lost), sum(in_p & lost)))
+      expect_equal(c(r$mean_with[p], r$mean_without[p]),
+                   c(mean(d$two[in_p & !lost, j]), mean(d$two[in_p & lost, j])))
+    }
+  }
+  out <- gsub("\\s+", " ", paste(utils::capture.output(print(x)), collapse = " "))
+  num <- function(v) formatC(v, format = "f", digits = 2)
+  for (j in 1:2) {
+    expect_match(out, sprintf("Recorded in all groups, two%d: mean without and with a posttest, pretested %s and %s",
+                              j, num(mean(d$two[d$pretested == 1 & lost, j])),
+                              num(mean(d$two[d$pretested == 1 & !lost, j]))), fixed = TRUE)
+  }
+  expect_no_match(out, "Recorded in all groups, two:", fixed = TRUE)
+  # A column with the name of another covariate, as `two1` here: the print
+  # gives the table of each, not the first one twice.
+  both <- check(c("two", "two1"))
+  expect_identical(names(both$covariates), c("two1", "two2", "two1"))
+  out <- gsub("\\s+", " ", paste(utils::capture.output(print(both)), collapse = " "))
+  shown <- function(v) {
+    sprintf("two1: mean without and with a posttest, pretested %s",
+            num(mean(v[d$pretested == 1 & lost])))
+  }
+  expect_match(out, shown(d$age), fixed = TRUE)
+  expect_match(out, shown(d$z), fixed = TRUE)
+})
+
+
 test_that("check_solomon_missing() leaves out the gap when the fit fails on a covariate's values", {
 
   # Only a covariate that the fit refuses for its name or its form stops
@@ -821,9 +885,20 @@ test_that("a logical or character matrix column of several columns stops by its 
   }
   d$cm2u <- NULL
   d$cm2p <- NULL
+  # Without `y_pre` no fit is made, and a matrix column given by its name
+  # has one table per column, a character one too (issue #159).
   without_pretest <- check_solomon_missing(y_post, treat, pretested, covariates = "lm2",
                                            data = d)
-  expect_identical(names(without_pretest$covariates), "lm2")
+  expect_identical(names(without_pretest$covariates), c("lm2a", "lm2b"))
+  expect_identical(
+    without_pretest,
+    check_solomon_missing(y_post, treat, pretested, covariates = lm2, data = d)
+  )
+  expect_identical(
+    check_solomon_missing(y_post, treat, pretested, covariates = "cm2", data = d),
+    check_solomon_missing(d$y_post, d$treat, d$pretested,
+                          covariates = data.frame(cm2a = d$cm2[, 1], cm2b = d$cm2[, 2]))
+  )
   expect_identical(
     without_pretest,
     check_solomon_missing(d$y_post, d$treat, d$pretested, covariates = d["lm2"])

@@ -130,6 +130,18 @@ participant with a posttest has a pretest, no result changes.
   pretest (60, 1 without an outcome)". The estimates do not change, and
   neither does any text under `"drop"` or when no pretest is missing.
 
+## A matrix column of covariates in check_solomon_missing() (#159)
+
+* **Bug fix.** `check_solomon_missing()` showed a matrix column of several
+  columns, given by its name or in a data frame, as one covariate. Its table
+  "Recorded in all groups" pooled the columns: with `d$two <- cbind(d$age,
+  d$z)`, it counted each participant twice and gave the means of age and `z`
+  together. It now gives one table for each column, named as `glm()` names
+  the columns (`two1`, `two2`, or the columns' own names after `two`), as it
+  did when the column was given by its bare name. This holds for `covariates`
+  and `covariates_by_condition` of the result. The gap and the other fits were
+  right, and other covariates give what they gave.
+
 ## The Solomon estimation plot (#198)
 
 * **`plot_solomon_estimation()` is new.** It draws the participants a fit
