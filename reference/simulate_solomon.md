@@ -302,7 +302,7 @@ fit_solomon_glm(y_post, treat, pretested, y_pre, control = "Control", data = d6)
 #> Condition (avg over pretest)  F(2, 217.0) = 15.28  <.001
 #> Pretest x Condition            F(2, 217.0) = 1.17  0.312
 #> Condition | pretested         F(2, 106.8) = 17.85  <.001
-#> Condition | unpretested        F(2, 109.3) = 3.10  0.049
+#> Condition | unpretested        F(2, 109.2) = 3.10  0.049
 #> 
 #> Contrasts
 #> Comparison      Contrast                        Est (SE)      t   df      p  p adj.           95% CI
