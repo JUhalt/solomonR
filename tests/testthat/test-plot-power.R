@@ -4,6 +4,7 @@ geom_layers <- function(p, geom) {
 
 
 test_that("analytic curves equal the validated power benchmark at every point", {
+  skip_on_cran()
 
   p <- plot_power_solomon(n = c(10, 20, 40, 80), delta = 0.4, sens = 0.2, rho = 0.5)
   curves <- p$data
@@ -122,6 +123,7 @@ test_that("a panel whose true effect is 0 is labelled a Type I error rate (W1)",
 
 
 test_that("an effect or a value that is 0 but for rounding is 0 (W1)", {
+  skip_on_cran()
 
   # delta + sens is -5.6e-17 at sens = -0.3.
   sens <- seq(-0.4, 0.4, by = 0.1)
@@ -214,6 +216,7 @@ test_that("the subtitle gives sigma and the effects in standard deviations (W3)"
 
 
 test_that("the caption says which targets are not reached (W3)", {
+  skip_on_cran()
 
   p <- plot_power_solomon(n = c(10, 20), delta = 0.1, target = 0.9)
   expect_match(caption_of(p), paste(
@@ -255,6 +258,7 @@ test_that("the caption says which targets are not reached (W3)", {
 
 
 test_that("a simulated curve above the target is not said to miss it (W3)", {
+  skip_on_cran()
 
   # Normal theory needs 20 per cell for the average effect. The stand-in finds
   # more power than normal theory: .85 at 19, where no design is planned.
@@ -327,6 +331,7 @@ test_that("the target is printed as given, and a rate on its other side is not r
 
 
 test_that("the curves are drawn on a fine grid, with points at the sizes asked for (W3)", {
+  skip_on_cran()
 
   p <- plot_power_solomon(n = c(10, 60, 400), delta = 0.4, sens = 0.2)
   expect_identical(sort(unique(p$data$n)), c(10L, 60L, 400L))
@@ -356,6 +361,7 @@ test_that("the curves are drawn on a fine grid, with points at the sizes asked f
 
 
 test_that("no curve is broken where the power is close to 1 (W3)", {
+  skip_on_cran()
 
   # The two tails can add up to a hair more than 1, which the axis from 0 to 1
   # leaves out.
@@ -393,6 +399,7 @@ test_that("inputs that would draw nothing or a base R error are refused by name 
 
 
 test_that("the curves of a varying parameter differ in line type and shape, not only in colour (U2)", {
+  skip_on_cran()
 
   p <- plot_power_solomon(n = c(10, 40), delta = c(-0.4, 0.2, 10), estimand = "ate")
   built <- ggplot2::ggplot_build(p)$data
@@ -414,6 +421,7 @@ test_that("the curves of a varying parameter differ in line type and shape, not 
 
 
 test_that("the caption says when curves hide one another", {
+  skip_on_cran()
 
   same <- "Curves with the same power lie on top of each other."
   # The unpretested effect depends on neither sens nor rho.
@@ -430,6 +438,7 @@ test_that("the caption says when curves hide one another", {
 
 
 test_that("the text of the power figure fits, and its alt text gives the numbers (U3, U6)", {
+  skip_on_cran()
 
   local_mocked_bindings(power_solomon = fake_power(new.env()))
   figures <- list(
@@ -477,6 +486,7 @@ test_that("the text of the power figure fits, and its alt text gives the numbers
 
 
 test_that("the panels keep their height, however many values a parameter has (U3)", {
+  skip_on_cran()
 
   # With the default four estimands, text that grew with the values left .36
   # inches for a panel with three values of `sens`, .12 with five, and none

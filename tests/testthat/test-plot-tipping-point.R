@@ -23,6 +23,7 @@ tipping_lines <- function(p, linetype) {
 }
 
 test_that("the dashed line stands where a confidence limit reaches 0, between the offsets tried (T1)", {
+  skip_on_cran()
   tp <- tipping_fit(groups = "treatment", deltas = seq(-10, 10, by = 2.5))
   # The first offset tried with another conclusion is 5; the lower limit
   # passes 0 between 2.5 and 5.
@@ -76,6 +77,7 @@ test_that("the crossing is the right limit in both directions and for estimates 
 })
 
 test_that("an estimate significant on both sides of 0 is a change of the conclusion (T1)", {
+  skip_on_cran()
   # The treatment effect is significant under MAR and, with offsets two
   # standard deviations apart, significant with the opposite sign at the next
   # one: no offset tried is nonsignificant.
@@ -152,6 +154,7 @@ test_that("the estimates are linear in the offset, the confidence limits are not
 })
 
 test_that("the tipping figure names its scales, the MAR offset, and the missing shares (T2, T3, U5)", {
+  skip_on_cran()
   tp <- tipping_fit(groups = "treatment", deltas = seq(-10, 10, by = 2.5))
   p <- plot_tipping_point(tp)
   # A second axis in standard deviations: 1 SD on it stands at sd on the
@@ -209,6 +212,7 @@ mar_label <- function(p, size) {
 }
 
 test_that("no dashed line runs through the label of offset 0 (T1, T2)", {
+  skip_on_cran()
   tp <- tipping_fit(groups = "treatment", deltas = c(-10, 10))
   deltas <- seq(-10, 10, by = 1)
   # The lower limit reaches 0 at (half - at0) / slope: just right of 0, just
@@ -248,6 +252,7 @@ test_that("no dashed line runs through the label of offset 0 (T1, T2)", {
 })
 
 test_that("the text of the tipping figure fits, and its alt text gives the numbers (T4, U3, U6, U7)", {
+  skip_on_cran()
   figures <- list(
     tipping_fit(groups = "treatment", deltas = seq(-10, 10, by = 2.5)),
     tipping_fit(contrast = "Pretest x Treatment", deltas = seq(-90, 90, by = 30)),

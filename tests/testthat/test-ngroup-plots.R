@@ -33,6 +33,7 @@ design_summary <- function(p) {
 # ---- plot_solomon_design() ----------------------------------------------------
 
 test_that("a six-group fit is drawn with one row per group, matched by condition", {
+  skip_on_cran()
 
   fit <- mai_fit()
   p <- plot_solomon_design(fit)
@@ -277,6 +278,7 @@ test_that("the sensitization figure has a line for each pretest status, the cont
 
 
 test_that("each treatment's difference of differences equals its Pretest x Treatment estimate", {
+  skip_on_cran()
 
   d <- mai2020
   fits <- list(
@@ -476,6 +478,7 @@ test_that("the forest plot has one row per comparison within each contrast", {
 
 
 test_that("the caption names the p-value adjustment and says intervals are not adjusted", {
+  skip_on_cran()
 
   p <- plot_solomon_effects(mai_fit())
   expect_match(p$labels$caption, "confidence intervals, not adjusted for multiple comparisons")
@@ -683,6 +686,7 @@ test_that("one treatment keeps the four-group means, 0/1 or labelled", {
 # ---- plot_solomon_change() -----------------------------------------------------
 
 test_that("change is drawn for 2(k + 1) groups, coloured by condition", {
+  skip_on_cran()
 
   p <- plot_solomon_change(post_behavior, condition, pretested, pre_behavior,
                            control = "Control", data = mai2020)

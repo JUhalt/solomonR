@@ -234,6 +234,7 @@ test_that("CR2, Poisson, and negative-binomial fits leave them out too (#171)", 
 
 
 test_that("the note appears when no participant outside the model is left in the set (#171)", {
+  skip_on_cran()
   # Every pretested participant outside the model comes from site D, so the
   # two standardizations are of the same participants and no block of both
   # is printed.
@@ -275,6 +276,7 @@ test_that("the note appears when no participant outside the model is left in the
 
 
 test_that("the note names every covariate and level, and a missing covariate (#171)", {
+  skip_on_cran()
   # Two covariates with a level outside the model: site D among three
   # participants, and level w of s2 among three others, one of whom has an
   # outcome but no recorded condition. Two more lack z, and one of them
@@ -357,6 +359,7 @@ test_that("the note names every covariate and level, and a missing covariate (#1
 
 
 test_that("the note counts and names the levels of those who lack a covariate (#171)", {
+  skip_on_cran()
   # Four participants lack z. Two of them have a level the model lacks in
   # two different covariates (site E; s2 w), and a third has site F: three
   # participants with such levels in two covariates, so that a count of

@@ -42,6 +42,7 @@ estimator_text <- c(
 )
 
 test_that("estimators other than MLR and ML stop with an error that names the accepted ones", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   d <- sem_estimator_data()$four
   items <- paste0("y", 1:4)

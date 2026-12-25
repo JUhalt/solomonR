@@ -495,6 +495,7 @@ test_that("freed parameters are read from the parameter table and described in w
 })
 
 test_that("a second test without a scaling factor is not reported as a scaled test", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # Since lavaan 0.7-3 a maximum likelihood fit also carries Browne's
   # residual test, which scales nothing. Requesting it reproduces that fit

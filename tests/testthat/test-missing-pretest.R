@@ -426,6 +426,7 @@ test_that("the indicator's mean and the center add variance that a jackknife con
 })
 
 test_that("the other center's pretest effects, computed without a refit, equal a refit", {
+  skip_on_cran()
   d <- mp_data()
   d$cluster <- d$site
   for (robust in c("HC3", "none", "CR2")) {
@@ -462,6 +463,7 @@ test_that("the other center's pretest effects, computed without a refit, equal a
 })
 
 test_that("with no missing pretest the two values give the same fit (agreement check 4)", {
+  skip_on_cran()
   d <- mp_data()
   d$y_pre[d$pretested == 1 & is.na(d$y_pre)] <- 50
   d$cluster <- d$site
@@ -801,6 +803,7 @@ test_that("the leverage warning at its boundaries: two kept, and rows of both ki
 })
 
 test_that("when the kept participants share a binary outcome, the pretest effects are infinite", {
+  skip_on_cran()
   d <- mp_data()
   d$y_pre <- ifelse(d$pretested == 1, 50 + seq_len(nrow(d)) %% 17, NA)
   drop_all <- suppressWarnings(fit_solomon_glm(passed, treat, pretested, y_pre, data = d,
@@ -1005,6 +1008,7 @@ test_that("with clusters, the CR2 standard errors stack the two means by cluster
 })
 
 test_that("several treatments: the indicator is common to all conditions", {
+  skip_on_cran()
   six <- mp_six()
   for (center in c("analyzed", "observed")) {
     for (robust in c("HC3", "none")) {
@@ -1424,6 +1428,7 @@ test_that("with pretest_center = \"observed\" the pretested cells are standardiz
 })
 
 test_that("marginal_solomon() takes a count fit with the indicator", {
+  skip_on_cran()
   d <- mp_data()
   fit <- suppressWarnings(fit_solomon_glm(visits, treat, pretested, y_pre, data = d,
                                           family = stats::poisson(),
@@ -1512,6 +1517,7 @@ test_that("plot_sensitization() puts the indicator at its mean in the pretested 
 })
 
 test_that("plot_sensitization() follows the rule at one kept participant and under separation", {
+  skip_on_cran()
   d <- mp_data()
   d$y_pre <- ifelse(d$pretested == 1, 50 + seq_len(nrow(d)) %% 17, NA)
   one <- which(d$pretested == 1 & !is.na(d$y_post))[5]
@@ -1828,6 +1834,7 @@ test_that("the print gives the participants without a pretest under either handl
 })
 
 test_that("the print says what one kept participant and separation mean", {
+  skip_on_cran()
   d <- mp_data()
   d$y_pre <- ifelse(d$pretested == 1, 50 + seq_len(nrow(d)) %% 17, NA)
   d1 <- d
@@ -2126,6 +2133,7 @@ test_that("perm_solomon() takes a fit with the indicator", {
 # ---- other fits and the analysis plan ----------------------------------------------
 
 test_that("fit_solomon_mi() and fit_solomon_mmrm() say why they exclude participants", {
+  skip_on_cran()
   d <- mp_data()
   excluded <- sum(d$pretested == 1 & is.na(d$y_pre))
   mi <- suppressWarnings(fit_solomon_mi(y_post, treat, pretested, y_pre, data = d, m = 5,

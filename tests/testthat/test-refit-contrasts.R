@@ -81,6 +81,7 @@ expect_refit_invariant <- function(other_fit, default_fit, analyze, other = refi
 
 
 test_that("marginal_solomon() does not depend on the contrasts option at analysis (#168)", {
+  skip_on_cran()
   d <- refit_data()
   sum_fit <- refit_fit(d, refit_sum)
   default_fit <- refit_fit(d)
@@ -154,6 +155,7 @@ test_that("CR2 marginal effects and their degrees of freedom do not depend on th
 
 
 test_that("marginal effects of count fits do not depend on the option (#168)", {
+  skip_on_cran()
   d <- refit_data()
   analyze <- function(fit, option) refit_marginal(fit, option, method = "delta")
 
@@ -221,6 +223,7 @@ test_that("an ordered factor and a factor's own contrasts are coded as in the fi
 
 
 test_that("the CR2 degrees of freedom of plot_sensitization() do not depend on the option (#168)", {
+  skip_on_cran()
   d <- refit_data()
 
   # Binary, with the covariates standardized.

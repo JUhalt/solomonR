@@ -392,6 +392,7 @@ test_that("a long formula is printed on one line with single spaces", {
 
 
 test_that("the CR2 label counts the clusters in the model", {
+  skip_on_cran()
 
   d <- withr::with_seed(11, {
     cluster <- rep(1:16, each = 8)

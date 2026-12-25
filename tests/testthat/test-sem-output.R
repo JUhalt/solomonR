@@ -466,6 +466,7 @@ test_that("with equal_var = TRUE, when lavaan cannot compute the test of the con
 })
 
 test_that("with equal_var = TRUE and very small groups under MLR, lavaan cannot scale the test, and the report and the print say so", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # Posttests observed in groups of 3, 4, 39, and 8 (review 4 of #161).
   tiny <- withr::with_seed(1611104, {

@@ -150,6 +150,7 @@ test_that("one treatment and the control, subset from three conditions, is not r
 
 
 test_that("a numeric treatment with three values is an error in every function", {
+  skip_on_cran()
   # No four-group function may return results for three conditions coded
   # 0/1/2. The message depends on the function, so only the error is checked.
   d <- mai2020

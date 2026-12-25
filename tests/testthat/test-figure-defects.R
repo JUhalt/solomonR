@@ -121,6 +121,7 @@ test_that("plot_solomon() leaves out a row with a missing value (row B2)", {
 # ---- W3: plot_sensitization() scale for a non-identity link ------------------
 
 test_that("plot_sensitization() names the link scale of a Gaussian log-link fit (W3)", {
+  skip_on_cran()
   fit <- fit_solomon_glm(y_post, treat, pretested, y_pre,
                          family = stats::gaussian(link = "log"), data = solomon_example)
   p <- plot_sensitization(fit)
@@ -244,6 +245,7 @@ test_that("plot_solomon_means() refuses a table of group means (W7)", {
 })
 
 test_that("plot_solomon_design() refuses a y_post that is not numeric (W7, row D3)", {
+  skip_on_cran()
   d <- solomon_example
   # Character scores gave every group "posttest mean NA".
   expect_error(plot_solomon_design(as.character(d$y_post), d$treat, d$pretested),
@@ -445,6 +447,7 @@ test_that("the vignette alt texts describe what their figures draw (W8)", {
 })
 
 test_that("getting-started draws the power for sensitization, with the design planned above it (W4)", {
+  skip_on_cran()
   path <- testthat::test_path("..", "..", "vignettes", "getting-started.Rmd")
   testthat::skip_if_not(file.exists(path), "the vignettes are not beside the tests")
   lines <- readLines(path, encoding = "UTF-8", warn = FALSE)

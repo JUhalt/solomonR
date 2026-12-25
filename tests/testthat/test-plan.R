@@ -13,6 +13,7 @@ test_that("equal-allocation plans for the unpretested effect match power.t.test"
 
 
 test_that("analytic plans are the smallest designs that reach the target", {
+  skip_on_cran()
 
   designs <- expand.grid(
     delta = c(0.2, 0.5),

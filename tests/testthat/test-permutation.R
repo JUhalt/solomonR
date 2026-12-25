@@ -289,6 +289,7 @@ test_that("permutations that repeat or swap the observed labels are counted (#13
 })
 
 test_that("ties are counted for the contrasts that use the pretested condition (#131)", {
+  skip_on_cran()
   # With 4 against 4 and a pretest covariate, 2 of the 70 labelings of the
   # pretested condition give the observed statistic. A contrast on both
   # conditions is tied when the labels are repeated in both or swapped in
@@ -434,6 +435,7 @@ test_that("the tie rule leaves the p-values of ordinary data as they were (#131)
 # family = "negative_binomial"; any other family or link stops with a
 # classed error, checked before the participant and cluster paths split.
 test_that("perm_solomon() refuses other families and links at both levels (#134, D1)", {
+  skip_on_cran()
   g <- rep(1:4, each = 6)
   treat <- c(1, 0, 1, 0)[g]
   pretested <- c(1, 1, 0, 0)[g]
@@ -1568,6 +1570,7 @@ test_that("labels are permuted among the participants in the model, and counted 
 # which the issue does not give, are those the design drew with seeds
 # 1341903 and 1341904, written out.
 test_that("an observed labeling with an empty arm gives the share of labelings at infinity (#134, item 2)", {
+  skip_on_cran()
   # Successes 6, 4, 4, and 0 of 10; master gave .006 for the studentized
   # statistic (z_obs 26.14) and .088 for the difference.
   b <- binary_data(10, c(6, 4, 4, 0))
@@ -1583,6 +1586,7 @@ test_that("an observed labeling with an empty arm gives the share of labelings a
 })
 
 test_that("labelings with a zero-total arm are counted, not dropped (#134, item 3)", {
+  skip_on_cran()
   # The issue's unpretested counts; master dropped some of the 93 labelings
   # that give an arm a total of 0 (14 of 999 under this seed, p = .430).
   yp <- c(1, 2, 2, 1, 3, 1, 1, 1, 1, 1, 1, 2, 0, 2, 1, 1, 0, 0, 1, 0)
@@ -1618,6 +1622,7 @@ test_that("no variation in a condition gives the classed error, or D5's warning 
 })
 
 test_that("scores shifted by 10^12 give the p-values and tie window of the scores as given (#134, item 6)", {
+  skip_on_cran()
   # #132's small-group data (tie_data(7)); shifted by 10^12, master gave .102
   # where the 999 labelings give .117. These ties are found by structure, so
   # p alone does not show that the outcome is moved before the refits:

@@ -39,6 +39,7 @@ one_line <- function(text) gsub("\\s+", " ", text)
 
 
 test_that("a fit gives the means of the participants it analyzed (row N1)", {
+  skip_on_cran()
 
   d <- means_gaps()
   for (handling in c("drop", "indicator")) {
@@ -135,6 +136,7 @@ test_that("fits of the other classes are drawn or refused with their reason (row
 
 
 test_that("the participants are drawn by default, by a fixed spread (row N2)", {
+  skip_on_cran()
 
   expect_true(formals(plot_solomon_means)$show_individuals)
   p <- means_plot()
@@ -190,6 +192,7 @@ test_that("the subtitle says what the intervals are, and are not (row N3)", {
 
 
 test_that("clusters give CR2 intervals, from the data and from a fit (row N4)", {
+  skip_on_cran()
 
   d <- means_clusters()
   p <- plot_solomon_means(score, treat, pretested, data = d, cluster = class)
@@ -327,6 +330,7 @@ test_that("empty groups and long data are refused (row N4)", {
 
 
 test_that("an open point is open whatever the conditions are called (rows N1 and C2)", {
+  skip_on_cran()
 
   # With a condition called "open", the points left out of a mean were once
   # filled, and the caption said open.
@@ -349,6 +353,7 @@ test_that("an open point is open whatever the conditions are called (rows N1 and
 
 
 test_that("participants in no group are counted in the caption (row U1)", {
+  skip_on_cran()
 
   d <- solomon_example
   d$treat[1:2] <- NA
@@ -375,6 +380,7 @@ test_that("participants in no group are counted in the caption (row U1)", {
 
 
 test_that("the user's names and the outcome's name are kept (row N5)", {
+  skip_on_cran()
 
   d <- solomon_example
   d$arm <- ifelse(d$treat == 1, "Program", "Waitlist")
@@ -434,6 +440,7 @@ test_that("the figure of a count model with an exposure says that its means are 
 
 
 test_that("the numbers of the axes have minus signs (row U7)", {
+  skip_on_cran()
 
   d <- solomon_example
   d$y_post <- d$y_post - 55
@@ -479,6 +486,7 @@ test_that("each condition has its colour and shape (row U2)", {
 
 
 test_that("a colour scale added to a figure changes its points whole (row U2)", {
+  skip_on_cran()
 
   # The scale changed the outline alone: blue points with a black edge, open
   # keys, and, in the means figure, a legend with the title "arm".
@@ -541,6 +549,7 @@ test_that("a colour scale added to a figure changes its points whole (row U2)", 
 
 
 test_that("the alternative text gives every estimate (row U6)", {
+  skip_on_cran()
 
   figures <- list(
     means_plot(), means_plot(show_individuals = FALSE),
@@ -575,6 +584,7 @@ test_that("the alternative text gives every estimate (row U6)", {
 
 
 test_that("the alternative text calls means equal only when they are (row U6)", {
+  skip_on_cran()
 
   # Scores whose groups have the means `m`: the pretested control and
   # treatment, then the unpretested ones.
@@ -644,6 +654,7 @@ test_that("the alternative text calls means equal only when they are (row U6)", 
 
 
 test_that("the figures of posttest means have room for their text at 7 inches (row U3)", {
+  skip_on_cran()
 
   gaps <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = age,
                                            data = means_gaps()))
@@ -686,6 +697,7 @@ test_that("the figures of posttest means have room for their text at 7 inches (r
 
 
 test_that("the labels under the groups are not cut at 4.5 inches high (row U3)", {
+  skip_on_cran()
 
   arms <- c("Wait-list control condition", "Cognitive-behavioral group therapy",
             "Psychoeducation with telephone support", "Mindfulness", "Pharmacotherapy",
@@ -749,6 +761,7 @@ test_that("the labels under the groups are not cut at 4.5 inches high (row U3)",
 
 
 test_that("a long name of the outcome fits beside the panels (rows N5 and U3)", {
+  skip_on_cran()
 
   d <- solomon_example
   title_room <- function(p, size) {

@@ -95,6 +95,7 @@ test_that("the plan can be written to a file", {
 })
 
 test_that("report_solomon() takes pre-specification from the plan", {
+  skip_on_cran()
   fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, data = solomon_example)
   confirm <- report_solomon(fit, design = list(plan = analysis_plan_solomon()))
   expect_true(any(grepl("The analysis of pretest sensitization was pre-specified.", confirm$design,

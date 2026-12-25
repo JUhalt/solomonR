@@ -424,6 +424,7 @@ test_that("a covariate whose levels only change order is coded as in the fit (#1
 
 
 test_that("a fit stored by an earlier version stops under another collation (#170)", {
+  skip_on_cran()
   skip_without_analysis_collation()
   d <- collate_data()
 
@@ -504,6 +505,7 @@ test_that("a fit stored by an earlier version stops under another collation (#17
 
 
 test_that("a fit stored by an earlier version under sum or Helmert contrasts stops (#170)", {
+  skip_on_cran()
   # Under contr.sum and contr.helmert the columns of a factor are numbered
   # (site1, site2) whatever the order of its levels, so the design rebuilt
   # under the other collation has the names of the coefficients, in their

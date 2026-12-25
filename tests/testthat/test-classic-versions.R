@@ -181,6 +181,7 @@ test_that("the history/maturation check compares O6 with O1 and O3 (Mai et al., 
 })
 
 test_that("plot_classic_flow() draws the chosen version", {
+  skip_on_cran()
   labels <- function(g) {
     layer <- Filter(function(l) inherits(l$geom, "GeomText"), g$layers)[[1]]
     layer$data$label

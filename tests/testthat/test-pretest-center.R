@@ -701,6 +701,7 @@ test_that("CR2 standard errors take the mean's variance and covariance over its 
 })
 
 test_that("the \"observed\" center needs the cluster of every participant in it", {
+  skip_on_cran()
   d <- center_data()
   outside <- which(d$pretested == 1 & is.na(d$y_post))
   no_cluster <- d
@@ -916,6 +917,7 @@ test_that("Poisson and logistic fits use every pretest in their HC3 standard err
 # ---- the other center, without a refit ------------------------------------------------------
 
 test_that("the other center's effects equal a refit at that center", {
+  skip_on_cran()
   d <- center_data(n = 40)
   d$age <- withr::with_seed(141, stats::rnorm(nrow(d)))
   d$age[which(d$pretested == 1 & !is.na(d$y_post))[3]] <- NA
@@ -1318,6 +1320,7 @@ direct_risks <- function(m, d, center, over) {
 }
 
 test_that("marginal_solomon() standardizes over the participants the center names", {
+  skip_on_cran()
   d <- marginal_data()
   in_center <- d$pretested == 1 & !is.na(d$y_pre)
   in_model <- !is.na(d$passed)

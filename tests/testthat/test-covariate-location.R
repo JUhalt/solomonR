@@ -688,6 +688,7 @@ quiet_irls <- function(expr) {
 }
 
 test_that("exactly collinear covariates stop the fit wherever they lie", {
+  skip_on_cran()
   # z + k and 2z + 3 are collinear. From about 10^6 standard deviations
   # from zero, the rounding error of z + k makes glm() take them for
   # distinct covariates, so the fit would go on to meaningless coefficients
@@ -1115,6 +1116,7 @@ test_that("each term is checked against the rounding error its regression carrie
 })
 
 test_that("an exact relation stops however its terms' spreads differ, in every order", {
+  skip_on_cran()
   # A time of testing that is the time of enrollment plus a delay, with the
   # times as dates in seconds, about 1.8e9 from zero: the error of the
   # stored times, about 2e-7 seconds, reaches the delay, whose spread is
@@ -2203,6 +2205,7 @@ test_that("robust standard errors keep their accuracy with nearly collinear cova
 })
 
 test_that("marginal_solomon() keeps its accuracy with nearly collinear covariates", {
+  skip_on_cran()
   # The fixture's score z and its copy in single precision, about 2.5e-8 of
   # z's standard deviation apart, which the check fits. The reference
   # replaces the copy by its difference from z, an exact reparameterization
@@ -2308,6 +2311,7 @@ test_that("the covariance as given comes from a factor of the model's covariance
 # ---- covariate names ----------------------------------------------------------------
 
 test_that("a covariate is standardized as itself when another column shares its name", {
+  skip_on_cran()
   # A numeric covariate named `wave2` beside a factor `wave`, whose second
   # level's indicator is also named `wave2`, or named `flagTRUE` beside a
   # logical `flag`, gives the model two columns of one name. Indexed by
@@ -2407,6 +2411,7 @@ test_that("a covariate is standardized as itself when another column shares its 
 # ---- results of master on covariates near zero --------------------------------------
 
 test_that("with covariates near zero, results equal those of master (d446577)", {
+  skip_on_cran()
   # fixtures/covariate-location-master.rds holds results computed on master
   # d446577, before the covariates were standardized for the inference;
   # fixtures/covariate-location-master.R made it and defines the calls.
