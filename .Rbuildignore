@@ -15,6 +15,7 @@
 ^CRAN-SUBMISSION$
 ^Rplots\.pdf$
 ^\.claude$
+^\.vscode$
 ^\.quarto$
 ^\.Ruserdata$
 ^\.httr-oauth$
