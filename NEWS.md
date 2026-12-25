@@ -1,6 +1,6 @@
 # solomonR (development version)
 
-## Satterthwaite inference by default in fit_solomon_sem() (#117)
+## Satterthwaite inference by default in `fit_solomon_sem()` (#117)
 
 * **Breaking change.** `fit_solomon_sem()` has a new argument, `inference`,
   and its default, `"satterthwaite"`, changes the standard errors, tests, and
@@ -40,7 +40,7 @@
   with scores all alike, is refused with an error that names the group. Before,
   lavaan stopped with a message about its own data.
 
-## What the output of fit_solomon_sem() says (#117)
+## What the output of `fit_solomon_sem()` says (#117)
 
 * `report_solomon()` names the test of the contrasts, with its sources, and
   describes the ANCOVA mode as generalized least squares with a residual
