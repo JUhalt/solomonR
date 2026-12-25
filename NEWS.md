@@ -69,6 +69,17 @@ record.
 * The subtitle of `plot_solomon_means()` names `plot_solomon_estimation()`
   for the contrasts.
 
+## Contrasts with exactly 4 degrees of freedom (bug fix)
+
+* With cluster-robust (CR2) standard errors, `fit_solomon_glm()` and
+  `marginal_solomon()` warn of contrasts with fewer than 4 Satterthwaite
+  degrees of freedom, where Tipton (2015) advises that p-values not be
+  trusted. The comparison with 4 did not allow for rounding error. With
+  three clusters of equal size in each group, a contrast of two groups can
+  have exactly 4, and the warning named some of these contrasts and not
+  others. It now names none of them. The degrees of freedom, the intervals,
+  and the p-values are as they were.
+
 ## Changes of default in the figures of the data (#198)
 
 Two figures now draw the participants, not the means alone. No fitted model
