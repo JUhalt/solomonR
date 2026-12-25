@@ -145,13 +145,22 @@ with), its Welch \code{std.error}, \code{statistic}, \code{df}, and \code{p.valu
 \code{share} without a pretest among those with a posttest; and
 \code{observable}, that share times the difference with minus without.
 \item \code{missing_pretest_effects}: when a pretested participant with a
-posttest lacks a pretest, the pretest effects with them \code{kept} and
-\code{dropped}, and the \code{difference} (item 7c); otherwise \code{NULL}, and also
-\code{NULL} when the model behind them could not be fitted to the data, for
-example because no participant of a pretested group has both scores.
-\item \code{missing_pretest_effects_error}: only in that last case, the error
-message of \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, which the print gives in place of item
-7c.
+posttest and every one of the \code{covariates} lacks a pretest, the pretest
+effects with such participants \code{kept} and \code{dropped}, and the
+\code{difference} (item 7c); otherwise \code{NULL}, and also \code{NULL} when the
+model that keeps them could not be fitted to the data, for example
+because no participant of a pretested group has both scores. When only
+the model without them could not be fitted, for example because a
+factor has one level among the others, \code{dropped} and \code{difference} are
+\code{NA}.
+\item \code{missing_pretest_effects_error}: only when one of these models could
+not be fitted, the error message of \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, which the
+print gives in place of item 7c or, when only \code{dropped} is missing,
+below its table.
+\item \code{missing_pretest_effects_reason}: \code{"covariates_missing"}, only when
+there are pretested participants with a posttest and no pretest and
+all of them also lack a covariate, so that neither fit uses them. The
+print says so in place of item 7c.
 \item \code{missing_pretest_arm_check}: when a pretested participant with a
 posttest lacks a pretest, the arm check (item 7d), in the columns of
 \code{missing_pretest_arm_check} in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}; otherwise \code{NULL}.
@@ -389,7 +398,9 @@ decision record posted on the issue). p < .05 is the package's rule,
 and no source fixes a level.
 \item 7c, the effect of dropping: the pretest effects with them kept by
 the missing-indicator method and dropped, and the difference, from
-fits on the identity link with \code{covariates}.
+fits on the identity link with \code{covariates}. When a fit fails, or
+when all of them also lack a covariate, so that neither fit uses
+them, the print says so.
 \item 7d, the arm check, for each treatment against the control, among
 the pretested participants with a posttest: the mean observed
 pretest by condition, as Hedges' g (What Works Clearinghouse, 2022,

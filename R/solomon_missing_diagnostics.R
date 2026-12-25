@@ -46,7 +46,8 @@
 # check_solomon_missing() never fails because the data do not support a
 # model. When the fit behind items 4 and 5, or the one behind item 7c,
 # fails, the result keeps its error message and the print gives it in their
-# place (issue #160). A covariate that the model cannot take, one with a name that the
+# place, and item 7c also says when its fits use none of the participants it
+# is about (issue #160). A covariate that the model cannot take, one with a name that the
 # model reserves or a logical or character matrix column of several
 # columns, is not a matter of the data: it stops check_solomon_missing()
 # with the error of fit_solomon_glm(), rather than leave out items 4 and 5
@@ -566,15 +567,30 @@
   # pretest kept (the missing-indicator method) and dropped, and their
   # difference, from a fit on the identity link with the covariates. When it
   # fails, as when no participant of a pretested group has both scores, the
-  # element `missing_pretest_effects_error` says why (issue #160).
+  # element `missing_pretest_effects_error` says why (issue #160). It does so
+  # too when only the model without them fails, as when a factor has one level
+  # among the others: the dropped effects are then NA. When all of them also
+  # lack a covariate, the fit keeps none of them, so there is nothing to
+  # compare, and `missing_pretest_effects_reason` says that.
   if (any_kept) {
-    attempt <- .diagnostic_attempt(y_post, treat, pretested, y_pre, covariates = covariates,
-                                   robust = "none", control = control,
-                                   missing_pretest = "indicator")
-    if (!is.null(attempt$fit)) {
-      out$missing_pretest_effects <- attempt$fit$missing_pretest_sensitivity$effects
+    handled <- function(handling) {
+      .diagnostic_attempt(y_post, treat, pretested, y_pre, covariates = covariates,
+                          robust = "none", control = control, missing_pretest = handling)
     }
-    out$missing_pretest_effects_error <- attempt$error
+    attempt <- handled("indicator")
+    error <- attempt$error
+    if (!is.null(attempt$fit)) {
+      # Assigned only when there is one: assigning NULL would remove the
+      # element, and `$` would then return one whose name begins the same.
+      effects <- attempt$fit$missing_pretest_sensitivity$effects
+      if (is.null(effects)) {
+        out$missing_pretest_effects_reason <- "covariates_missing"
+      } else {
+        out$missing_pretest_effects <- effects
+        if (anyNA(effects$dropped)) error <- handled("drop")$error
+      }
+    }
+    out$missing_pretest_effects_error <- error
   }
 
   # Items 3 and 7: the raw comparison of posttest means in each condition,
@@ -678,9 +694,21 @@
       "identity link", if (is.null(x$covariates)) "" else ", with the covariates",
       ") and dropped:"
     )), .handling_table(e, digits + 1L, indent = "      "))
+    # The error beside a table is that of the model without them.
+    if (!is.null(x$missing_pretest_effects_error)) {
+      lines <- c(lines, wrap(.not_fitted_text(
+        c("Pretest effects with them dropped", "them"), x$missing_pretest_effects_error
+      )))
+    }
   } else if (!is.null(x$missing_pretest_effects_error)) {
     lines <- c(lines, wrap(.not_fitted_text(
       c("Pretest effects with them kept and dropped", "them"), x$missing_pretest_effects_error
+    )))
+  } else if (identical(x$missing_pretest_effects_reason, "covariates_missing")) {
+    lines <- c(lines, wrap(paste(
+      "Pretest effects with them kept and dropped: not computed, because every one of them",
+      "also lacks a covariate, so a fit with the covariates leaves them out under either",
+      "handling."
     )))
   }
   # 7d.
