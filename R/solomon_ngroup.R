@@ -805,7 +805,7 @@
       .cr2_standardized_vcov(cr2_basis, names(stats::coef(fit_cr)))
     }
   } else {
-    vcovM <- stats::vcov(fit)
+    vcovM <- .model_vcov(fit)
   }
 
   # The sampling variance of the mean pretest at which the pretest effects

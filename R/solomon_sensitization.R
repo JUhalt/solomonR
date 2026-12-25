@@ -244,7 +244,7 @@
         .cr2_standardized_vcov(cr2_basis, names(stats::coef(fit_cr)))
       }
     } else {
-      stats::vcov(fit)
+      .model_vcov(fit)
     }
   }, error = function(e) e)
   if (inherits(V, "error")) return(list(error = conditionMessage(V), warnings = held$warnings))

@@ -60,6 +60,26 @@ participant with a posttest has a pretest, no result changes.
   and the posttest correlate above .6 failed the study's rules when the
   treatment effect varied with baseline, so the method stays unweighted.
 
+## Model-based standard errors with a given theta (#205)
+
+* **Bug fix that changes results.** With `robust = "none"` and
+  `family = MASS::negative.binomial(theta)`, `fit_solomon_glm()` multiplied
+  the standard errors by the square root of a dispersion that R estimates
+  for this family, and then used the normal distribution, as if none had
+  been estimated. The negative-binomial model with a given theta has no
+  dispersion to estimate: its variance is mu + mu^2/theta (Cameron &
+  Trivedi, 2013, p. 83). The dispersion is now 1, as the help page said and
+  as it is for `family = "negative_binomial"`. In an example with 40
+  participants per group and a theta that was too small, the standard error
+  of Pretest x Treatment goes from 0.325 to 0.602.
+* What is computed from such a fit changes with it: its contrasts, its
+  coefficients, the unadjusted Pretest x Treatment, `marginal_solomon()`,
+  `equivalence_solomon()`, and `plot_sensitization()`, with one treatment or
+  several. A fit saved by an earlier version keeps its old standard errors;
+  fit it again.
+* No other result changes: not with HC3, the default, nor with CR2, nor with
+  any other family.
+
 ## The Solomon estimation plot (#198)
 
 * **`plot_solomon_estimation()` is new.** It draws the participants a fit

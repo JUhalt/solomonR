@@ -9,6 +9,28 @@
     startsWith(family$family, "Negative Binomial")
 }
 
+# The dispersion of the glm fit `fit`: 1 for the families above, and R's
+# estimate for the others. summary.glm() takes 1 only for the binomial and
+# Poisson families, and for a glm.nb() fit, whose class has its own method;
+# the family object of MASS::negative.binomial(theta) gives it no dispersion,
+# so it estimates one. An NB2 model with theta given has none to estimate:
+# its variance is mu + mu^2 / theta (Cameron & Trivedi, 2013, p. 83;
+# issue #205). HC3 and CR2 covariances do not depend on the dispersion.
+.glm_dispersion <- function(fit) {
+  if (.fixed_dispersion(stats::family(fit))) 1 else summary(fit)$dispersion
+}
+
+# The model-based covariance of the coefficients of the glm fit `fit`, with
+# that dispersion. Every model-based covariance of a glm comes from this
+# function or from .glm_dispersion(), not from vcov() or summary() alone.
+.model_vcov <- function(fit) {
+  if (.fixed_dispersion(stats::family(fit))) {
+    stats::vcov(fit, dispersion = 1)
+  } else {
+    stats::vcov(fit)
+  }
+}
+
 .is_negbin <- function(family) {
   startsWith(family$family, "Negative Binomial")
 }

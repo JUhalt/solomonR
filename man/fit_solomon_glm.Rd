@@ -472,7 +472,8 @@ Tests and confidence intervals use the same reference distribution. For
 freedom when the dispersion is estimated, as in Gaussian models, which is
 the conventional choice when t approximations are used with robust
 standard errors (Imbens & Kolesár, 2016; Rajh-Weber et al., 2025). Families
-with a fixed dispersion (binomial, Poisson) use the normal distribution.
+with a fixed dispersion (binomial, Poisson, negative binomial) use the
+normal distribution.
 With a noncollapsible link (such as the logit) and \code{y_pre}, the
 link-scale contrasts compare a treatment effect conditional on the pretest
 among pretested participants with a marginal effect among unpretested
@@ -511,6 +512,18 @@ provides them. The estimated \eqn{\theta = 1/\alpha} is returned as
 \code{theta}. When the counts show little overdispersion, \eqn{\theta} does not
 converge and a classed warning (\code{solomonR_theta_boundary_warning}) is
 given. Clustered (CR2) negative-binomial fits are not supported.
+
+\code{family = MASS::negative.binomial(theta)} fits the NB2 model with the
+\eqn{\theta} given, which its variance, \eqn{\mu + \mu^2/\theta}, leaves
+without a dispersion to estimate (Cameron & Trivedi, 2013, p. 83). With
+\code{robust = "none"} the covariance is therefore the inverse of the Fisher
+information at that \eqn{\theta} (eq. 3.31), with a dispersion of 1, and
+the tests use the normal distribution (issue #205). \code{\link[stats:summary.glm]{stats::summary.glm()}}
+and \code{\link[stats:vcov]{stats::vcov()}} estimate a dispersion for this family; give them
+\code{dispersion = 1} to get the same standard errors from \code{model}. These
+standard errors need the right \eqn{\theta}: one that is too small makes
+them too large, and one that is too large makes them too small. HC3, the
+default, does not.
 
 In the package's pre-registered simulation (issue #62), which reused the
 datasets of issue #44, the NB2 fit with HC3 met the coverage and Type I

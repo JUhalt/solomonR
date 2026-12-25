@@ -2592,7 +2592,8 @@ test_that("a theta that was given is kept in every refit, and is not said to be 
   own <- marginal("indicator")$effects
   own <- own[match(paste(other$scale, other$contrast), paste(own$scale, own$contrast)), ]
   expect_equal(other$kept, own$estimate, tolerance = 1e-6)
-  # The observed rates' standard errors under model-based covariance.
+  # The observed rates' standard errors under model-based covariance, with
+  # no dispersion estimated (issue #205).
   plain <- suppressWarnings(fit_solomon_glm(count, treat, pretested, y_pre, family = given,
                                             robust = "none", data = d))
   unadjusted <- suppressWarnings(marginal_solomon(plain, method = "delta"))$sensitization_check
@@ -2603,7 +2604,8 @@ test_that("a theta that was given is kept in every refit, and is not said to be 
   cells <- stats::glm(count ~ treat * pretested, family = given, data = used)
   weights <- c(0, 1, 0, 1)
   expect_equal(log(row$estimate), sum(weights * stats::coef(cells)), tolerance = 1e-6)
-  expect_equal(row$std.error, sqrt(drop(weights %*% stats::vcov(cells) %*% weights)),
+  expect_equal(row$std.error,
+               sqrt(drop(weights %*% stats::vcov(cells, dispersion = 1) %*% weights)),
                tolerance = 1e-6)
 })
 
