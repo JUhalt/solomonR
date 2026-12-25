@@ -12,6 +12,13 @@ pct <- function(x) sprintf("%.0f%%", 100 * x)
 num <- function(x, digits = 3) formatC(x, format = "f", digits = digits)
 ```
 
+```{=html}
+<style>
+/* A wide table scrolls under its caption, which stays in view. */
+table > caption { display: block; position: sticky; left: 0; }
+</style>
+```
+
 This page gathers the simulation studies that check `solomonR`'s methods.
 Each study followed the ADEMP structure of Morris, White and Crowther
 (2019):
@@ -636,9 +643,101 @@ See the
 also reports the weighted forms that failed, the documented limitations, and
 where the run departed from its protocol.
 
+## Attrition by treatment arm
+
+When the treatment changes who drops out before the posttest,
+`Pretest x Treatment` adjusted for the pretest and the same contrast
+unadjusted can disagree. The package reports both: for continuous outcomes in
+the print of the fit, with I, the bias that the adjusted test has if the
+pretested and the unpretested groups of each arm lose the same kinds of
+participants, and for a logistic fit in `marginal_solomon()`, without I. The
+study knew in advance which test is right in each scenario. Its rules allow for
+Monte Carlo error: a bias may not differ from its predicted value, a test may
+not reject a true null hypothesis in more than 5% of data sets, and a 95%
+interval for I may not miss I in more than 5%.
+
+```{r attrition}
+at <- benchmarks[benchmarks$study == "attrition", ]
+at_judged <- function(rule) at[grepl(paste("protocol's rule", rule), at$note), ]
+at_pick <- function(loss, measure, method) {
+  value <- num(at$value[grepl(sprintf("treatments=1; n per group=200; r=0.5; .*\\(%s\\)", loss), at$design) & at$measure == measure &
+                          at$estimand == "Pretest x Treatment" & at$method == paste("fit_solomon_glm()", method, "the pretest")])
+  sub("^-(0[.]0+)$", "\\1", value)
+}
+at_loss <- c("At random, in every group" = "M0", "By baseline, in every group" = "M1",
+             "By baseline in the control groups, at random in the treated groups" = "M2",
+             "By baseline in the pretested control group only, at random elsewhere" = "M5")
+at_column <- function(measure, method) vapply(at_loss, at_pick, "", measure = measure, method = method)
+knitr::kable(
+  data.frame(
+    `Loss of posttests` = sprintf("%s (%s)", names(at_loss), at_loss),
+    `Right test, by design` = c("both", "both", "unadjusted", "adjusted"),
+    `Adjusted: bias (SD)` = at_column("bias", "with"),
+    `Adjusted: rejection rate` = at_column("rejection_rate", "with"),
+    `Unadjusted: bias (SD)` = at_column("bias", "without"),
+    `Unadjusted: rejection rate` = at_column("rejection_rate", "without"),
+    check.names = FALSE, row.names = NULL
+  ),
+  caption = "Pretest x Treatment in four of the study's mechanisms, true value 0, 200 participants per group, pretest-posttest correlation .5."
+)
+at_C <- at_judged("C")
+at_C$interval <- sub(".*(I-fixed|I-delta) interval$", "\\1", at_C$method)
+at_C$missed <- round((1 - at_C$value) * at_C$n_successful)
+# Of 5,000 intervals, 313 or more that miss I depart, and 450 or more are material.
+at_off <- at_C[at_C$missed >= 313, ]
+at_off$tier <- ifelse(at_off$missed >= 450, "material", "documented")
+stopifnot(nrow(at_judged("B")) == 526L, nrow(at_judged("L")) == 274L, nrow(at_C) == 96L, all(at_C$n_successful == 5000L),
+          sum(at_off$tier == "material") == 9L, sum(at_off$tier == "documented") == 22L)
+```
+
+- **Bias and level.** None of the `r nrow(at_judged("B"))` tests of bias and none
+  of the `r nrow(at_judged("L"))` tests of the level found a departure.
+- **The data cannot show which test is right.** The primary test has to be chosen
+  before the data are seen.
+- **The intervals for I failed.** The interval that treats the pretest's slope
+  as fixed (I-fixed), which the version studied prints, covered I too rarely in
+  `r sum(at_off$interval == "I-fixed")` of `r sum(at_C$interval == "I-fixed")`
+  tests. The one that adds the slope's variance (I-delta) did so in
+  `r sum(at_off$interval == "I-delta")` of `r sum(at_C$interval == "I-delta")`, all
+  with 50 participants per group. By the protocol, `fit_solomon_glm()` and
+  `fit_solomon_mmrm()` are to print I without an interval; that is a separate
+  change.
+
+The next table lists every condition in which an interval covered I too rarely.
+The protocol calls those that are not material documented limitations. The
+scenarios of `fit_solomon_mmrm()` have two posttest occasions. The table names
+their loss before the first one; some participants also lose the second posttest,
+depending on the first.
+
+```{r attrition-limits}
+at_off <- at_off[order(at_off$tier != "material", at_off$scenario), ]
+at_part <- function(pattern) sub(pattern, "\\1", at_off$design)
+at_what <- sub("Predicted bias I of the adjusted Pretest x Treatment", "I", at_off$estimand)
+knitr::kable(
+  data.frame(
+    Tier = at_off$tier,
+    Function = ifelse(grepl("mmrm", at_off$method), "`fit_solomon_mmrm()`", "`fit_solomon_glm()`"),
+    `Loss of posttests` = at_part(".*posttests lost=(.*); effects=.*"),
+    n = at_part(".*n per group=([0-9]+);.*"),
+    Correlation = sub("^0", "", at_part(".*; r=([0-9.]+);.*")),
+    Quantity = sub("^I: ", "I, ", at_what),
+    Interval = at_off$interval,
+    `Coverage (MCSE)` = sprintf("%s (%s)", num(at_off$value, 4), num(at_off$mcse, 4)),
+    check.names = FALSE, row.names = NULL
+  ),
+  caption = "Coverage of the 95% intervals for the predicted bias I, where it departs from .95. The correlation is that of the pretest and the first posttest."
+)
+```
+
+See the
+[full article](`r studies$article[studies$study == "attrition"]`), which also
+has the other contrasts, the power of both tests, and what the study did not
+cover.
+
 ## Rerunning a study
 
-The study of missing pretests ran through the
+The studies of missing pretests and of attrition by treatment arm ran through
+the
 [simulation harness](https://github.com/JUhalt/solomonR/blob/master/tools/sim/README.md),
 which loads the package at a commit named in advance and records it as
 `package_sha` in `run-information.csv`. What follows is about the other
