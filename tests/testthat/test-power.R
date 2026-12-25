@@ -167,6 +167,7 @@ test_that("invalid design and simulation inputs are refused", {
 
 
 test_that("simulated rejection rates track the analytic benchmark at a large cell size", {
+  skip_on_cran()
 
   # A coarse calibration check with a fixed seed; the full validation is
   # reported in the article "Validating power_solomon()".

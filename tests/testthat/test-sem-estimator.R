@@ -96,6 +96,7 @@ test_that("estimators other than MLR and ML stop with an error that names the ac
 })
 
 test_that("lower-case names are accepted, stored in upper case, and change nothing", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   d <- sem_estimator_data()$four
   items <- paste0("y", 1:4)
@@ -159,6 +160,7 @@ test_that("lower-case names are accepted, stored in upper case, and change nothi
 })
 
 test_that("a named estimator is stored without its name, and a stored name does not stop the report", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   d <- sem_estimator_data()$four
   items <- paste0("y", 1:4)
@@ -200,6 +202,7 @@ test_that("a named estimator is stored without its name, and a stored name does 
 })
 
 test_that("a result saved with the unscaled flag on MLR fits is labeled by its fitted models", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # Before #133, invariance_solomon(estimator = "mlr") stored the name as
   # given and `scaled = FALSE`, although lavTestLRT() computed the scaled
@@ -233,6 +236,7 @@ test_that("a result saved with the unscaled flag on MLR fits is labeled by its f
 })
 
 test_that("a result without its fitted models is labeled by its stored flag", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # The print reads the label from the fits (see above). When the result no
   # longer holds the three fits, as when they were removed to make it
@@ -268,6 +272,7 @@ test_that("a result without its fitted models is labeled by its stored flag", {
 })
 
 test_that("each accepted estimator gives a complete, correctly labeled report with three and four indicators", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   data <- sem_estimator_data()
   for (est in c("MLR", "ML")) {
@@ -369,6 +374,7 @@ test_that("each accepted estimator gives a complete, correctly labeled report wi
 })
 
 test_that("whether the difference test is scaled follows the fitted models, not the name", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # The exported functions pass the name in upper case, so through them a
   # rule by name and the rule by the fits give the same label. Called with
@@ -405,6 +411,7 @@ test_that("whether the difference test is scaled follows the fitted models, not 
 })
 
 test_that("the reports of fit_solomon_sem() name the software and the estimator", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   for (est in c("MLR", "ML")) {
     for (ancova in c(FALSE, TRUE)) {
@@ -476,6 +483,7 @@ test_that("the reports of fit_solomon_sem() name the software and the estimator"
 })
 
 test_that("a fit with any other estimator is refused by the report, not described", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   d <- sem_estimator_data()$four
   items <- paste0("y", 1:4)

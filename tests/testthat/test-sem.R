@@ -491,6 +491,7 @@ test_that("latent Solomon contrasts satisfy their defining algebra", {
 
 
 test_that("latent contrasts recover the simulated latent differences (#110)", {
+  skip_on_cran()
 
   testthat::skip_if_not_installed("lavaan")
 
@@ -571,6 +572,7 @@ test_that("latent Solomon mean contrasts require scalar invariance", {
 
 
 test_that("latent Solomon ANCOVA converges and returns pretested effect", {
+  skip_on_cran()
 
   testthat::skip_if_not_installed("lavaan")
 

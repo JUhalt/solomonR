@@ -51,6 +51,7 @@ test_that("four-group latent POST means are identified", {
 
 
 test_that("the reference-group choice does not change Solomon contrasts", {
+  skip_on_cran()
 
   testthat::skip_if_not_installed("lavaan")
 
@@ -109,6 +110,7 @@ test_that("the reference-group choice does not change Solomon contrasts", {
 
 
 test_that("pretested latent ANCOVA means are identified", {
+  skip_on_cran()
 
   testthat::skip_if_not_installed("lavaan")
 
@@ -133,6 +135,7 @@ test_that("pretested latent ANCOVA means are identified", {
 
 
 test_that("SEM contrasts do not depend on the order of the rows (group order)", {
+  skip_on_cran()
   testthat::skip_if_not_installed("lavaan")
 
   d <- solomon_example
@@ -167,6 +170,7 @@ test_that("SEM contrasts do not depend on the order of the rows (group order)", 
 })
 
 test_that("latent SEM contrasts do not depend on the order of the rows (group order)", {
+  skip_on_cran()
   testthat::skip_if_not_installed("lavaan")
 
   sim <- make_identification_data(n_cell = 80)

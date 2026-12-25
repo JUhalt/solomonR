@@ -99,6 +99,7 @@ unseen_counts <- c(analyzed = 90L, observed = 97L, no_outcome = 7L, missing_cova
 
 
 test_that("a level only outside the model leaves those participants out (#171)", {
+  skip_on_cran()
   d <- unseen_data()
   for (type in c("factor", "character", "ordered")) {
     fit <- unseen_fit(d, type)
@@ -185,6 +186,7 @@ test_that("a level only outside the model leaves those participants out (#171)",
 
 
 test_that("CR2, Poisson, and negative-binomial fits leave them out too (#171)", {
+  skip_on_cran()
   d <- unseen_data()
   d_without <- unseen_without(d)
 

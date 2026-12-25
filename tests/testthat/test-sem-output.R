@@ -8,6 +8,7 @@ source(test_path("fixtures", "sem-estimator-master.R"), local = TRUE)
 printed <- function(x) utils::capture.output(print(x))
 
 test_that("the prints of fit_solomon_sem() and fit_solomon_sem_latent() results show the estimator", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # As the print of invariance_solomon() does: the name in upper case.
   for (est in c("MLR", "ML")) {
@@ -71,6 +72,7 @@ test_that("the prints of fit_solomon_sem() and fit_solomon_sem_latent() results 
 })
 
 test_that("report_solomon() of a latent result without its model stops with a message", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # As a fit_solomon_sem() result without its model has done since #133.
   # Before, the report failed inside lavaan.
@@ -121,6 +123,7 @@ srmr_keys <- c("kenny2015", "widaman2003", "shi2022", "maydeuolivares2017", "may
 srmr_text <- function(x) sprintf("%.3f", x)
 
 test_that("with equal_var = TRUE the report gives the test of the equal-variance constraint and the SRMR, without the CFI and RMSEA", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # An APA p-value, the SRMR, and the estimator's description, computed
   # independently of the package's formatter.
@@ -281,6 +284,7 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
 })
 
 test_that("with equal_var = TRUE the SRMR leaves out the mean residuals, and the print gives the test and the SRMR as the report does", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # The p-value as the print and as the report give it.
   p_print <- function(p) if (p < .001) "p<.001" else sprintf("p=%.3f", p)
@@ -376,6 +380,7 @@ test_that("with equal_var = TRUE the SRMR leaves out the mean residuals, and the
 })
 
 test_that("with equal_var = TRUE, when lavaan cannot compute the SRMR the report and the print say so", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # lavaan computed this SRMR in every fit checked for #161, among them the
   # fits whose stored CFI, RMSEA, and SRMR are NA, so its failure is
@@ -409,6 +414,7 @@ test_that("with equal_var = TRUE, when lavaan cannot compute the SRMR the report
 })
 
 test_that("with equal_var = TRUE, when lavaan cannot compute the test of the constraint the report and the print say so", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # The measures that lavaan returns are replaced: a test whose statistic,
   # degrees of freedom, or p-value is missing or not finite, with and

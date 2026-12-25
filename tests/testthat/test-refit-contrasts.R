@@ -107,6 +107,7 @@ test_that("marginal_solomon() does not depend on the contrasts option at analysi
 
 
 test_that("both standardizations of marginal_solomon() do not depend on the option (#168)", {
+  skip_on_cran()
   d <- refit_data()
   sum_fit <- refit_fit(d, refit_sum, y = d$y_missing)
   default_fit <- refit_fit(d, y = d$y_missing)
@@ -126,6 +127,7 @@ test_that("both standardizations of marginal_solomon() do not depend on the opti
 
 
 test_that("CR2 marginal effects and their degrees of freedom do not depend on the option (#168)", {
+  skip_on_cran()
   d <- refit_data()
   analyze <- function(fit, option) refit_marginal(fit, option, method = "delta")
   expect_refit_invariant(refit_fit(d, refit_sum, robust = "CR2"),

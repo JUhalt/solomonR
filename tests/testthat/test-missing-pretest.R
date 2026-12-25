@@ -398,6 +398,7 @@ test_that("the indicator fit equals a computation by hand: estimates and standar
 })
 
 test_that("the indicator's mean and the center add variance that a jackknife confirms", {
+  skip_on_cran()
   # Leaving one participant out at a time recomputes the center, the
   # indicator's mean, and the fit. For a linear model the HC3 covariance is
   # the jackknife's, so the sum of the squared changes in each contrast
@@ -1264,6 +1265,7 @@ test_that("marginal_solomon() standardizes each kept participant with their own 
 })
 
 test_that("when the kept participants share an outcome, the risks are those of the limiting model", {
+  skip_on_cran()
   # Agreement check 7 of the protocol, first part: the kept participants'
   # fitted risks are their shared outcome, and the others are fitted without
   # them and without the indicator.
@@ -1301,6 +1303,7 @@ test_that("when the kept participants share an outcome, the risks are those of t
 })
 
 test_that("the bootstrap's refits follow the rule for the indicator: both halves, by hand", {
+  skip_on_cran()
   # Agreement check 7 of the protocol, second part. Each resample is
   # analyzed by hand with glm(): the failures, the resamples each half of
   # the rule took, the bootstrap standard errors, and the percentile limits
@@ -1349,6 +1352,7 @@ test_that("the bootstrap's refits follow the rule for the indicator: both halves
 })
 
 test_that("with pretest_center = \"observed\" the pretested cells are standardized in two strata", {
+  skip_on_cran()
   d <- mp_binary(n = 30, seed = 20261123)
   rows <- mp_binary_rows(d)
   d$y_pre[c(rows$zeros[c(1, 6, 11, 16)], rows$ones[c(2, 7, 12)])] <- NA
@@ -1458,6 +1462,7 @@ test_that("marginal_solomon() takes a count fit with the indicator", {
 # ---- plot_sensitization() ----------------------------------------------------------
 
 test_that("plot_sensitization() puts the indicator at its mean in the pretested cells", {
+  skip_on_cran()
   d <- mp_data()
   d$cluster <- d$site
   for (robust in c("HC3", "none", "CR2")) {
@@ -2199,6 +2204,7 @@ test_that("analysis_plan_solomon() states how participants without a pretest are
 # ---- the results of master ----------------------------------------------------------
 
 test_that("the other fits do with participants without a pretest what their help pages say", {
+  skip_on_cran()
   d <- mp_data()
   pre <- d$pretested == 1
   lost <- pre & is.na(d$y_pre) & !is.na(d$y_post)
@@ -2279,6 +2285,7 @@ test_that("the other fits do with participants without a pretest what their help
 })
 
 test_that("\"drop\", and fits without a missing pretest, give the results of master (941eb77)", {
+  skip_on_cran()
   # fixtures/missing-pretest-master.rds holds results computed on master
   # 941eb77, before `missing_pretest` was added; fixtures/missing-pretest-master.R
   # made it and defines the calls: four groups and several treatments, with
@@ -2439,6 +2446,7 @@ test_that("\"drop\", and fits without a missing pretest, give the results of mas
 })
 
 test_that("fits saved by master print, summarize, report, tidy, and plot as on master", {
+  skip_on_cran()
   # fixtures/missing-pretest-master.rds also holds fits and a
   # marginal_solomon() result made by master (941eb77), with their output
   # there. They lack every element added by #142, and the omnibus table of

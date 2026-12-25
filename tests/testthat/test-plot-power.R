@@ -65,6 +65,7 @@ test_that("sensitization as large as the ATE has less power at every size", {
 
 
 test_that("simulated curves carry Monte Carlo bands", {
+  skip_on_cran()
 
   p <- plot_power_solomon(n = c(15, 30), delta = 0.6, estimand = "ate",
                           method = "simulation", sims = 60, seed = 30, target = NULL)
@@ -305,6 +306,7 @@ test_that("a simulated curve above the target is not said to miss it (W3)", {
 
 
 test_that("the target is printed as given, and a rate on its other side is not rounded onto it (W3)", {
+  skip_on_cran()
 
   expect_identical(.power_target(0.8), ".80")
   for (target in c(0.825, 0.975, 0.995, 0.999)) {

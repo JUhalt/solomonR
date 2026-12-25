@@ -345,6 +345,7 @@ test_that("with data, names select columns and the other forms are as without it
 
 
 test_that("with data, a matrix column is named as by its name, by its bare name too", {
+  skip_on_cran()
 
   # A matrix column of `data`, such as `d$age_z <- scale(d$age)` makes,
   # enters the model as a matrix when given by its name, and glm() names
@@ -923,6 +924,7 @@ test_that("a character matrix column of one column is one covariate, by its bare
 
 
 test_that("functions that use a fit give the same results for every form", {
+  skip_on_cran()
 
   d <- forms_data()
   d$y_post[c(3, 8, 70, 95)] <- NA

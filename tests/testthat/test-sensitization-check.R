@@ -292,6 +292,7 @@ test_that("without the pretested dropouts' rows, the element gives no I and says
 })
 
 test_that("several treatments give each comparison's gap and I against the control", {
+  skip_on_cran()
   d <- sens_data6()
   fit <- fit_solomon_glm(y_post, condition, pretested, y_pre, control = "C", data = d)
   sc <- fit$sensitization_check

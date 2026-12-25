@@ -141,6 +141,7 @@ test_that("invalid planning inputs are refused", {
 
 
 test_that("the simulation method plans for the package's own GLM test", {
+  skip_on_cran()
 
   analytic <- plan_solomon(power = 0.80, delta = 1.0, rho = 0,
                            estimand = "unpretested")

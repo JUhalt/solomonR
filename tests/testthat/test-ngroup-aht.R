@@ -90,6 +90,7 @@ singular_text <- function(tests) {
 # ---- the test -----------------------------------------------------------------
 
 test_that("the omnibus tests of an HC3 fit of a Gaussian outcome are clubSandwich's AHT tests", {
+  skip_on_cran()
   cases <- list(
     list(seed = 451201, k = 2, sizes = 10, spread = 1),
     list(seed = 451202, k = 3, sizes = 10, spread = 1),

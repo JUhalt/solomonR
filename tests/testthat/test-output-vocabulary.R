@@ -200,6 +200,7 @@ test_that("compare_solomon_methods() has `method` first and the description of e
 })
 
 test_that("the SEM fits report `df = Inf` for their z tests", {
+  skip_on_cran()
   testthat::skip_if_not_installed("lavaan")
   d <- solomon_example
   sem <- fit_solomon_sem(y_post, treat, pretested, data = d)
@@ -447,6 +448,7 @@ test_that("fit_solomon_sem() follows the contract", {
 })
 
 test_that("fit_solomon_sem_latent() follows the contract", {
+  skip_on_cran()
   testthat::skip_if_not_installed("lavaan")
   withr::local_seed(110)
   n <- 60
@@ -891,6 +893,7 @@ deprecation_message <- function(expr) {
 }
 
 test_that("the latent fit uses the element names of the other fits", {
+  skip_on_cran()
   testthat::skip_if_not_installed("lavaan")
   s <- latent_api_data()
   fit <- fit_solomon_sem_latent(s$items, names(s$items), s$treat, s$pretested,
@@ -971,6 +974,7 @@ former_sem_table <- function(effects) {
 }
 
 test_that("a latent fit saved by an earlier version gives its elements and is refused where its labels are read", {
+  skip_on_cran()
   testthat::skip_if_not_installed("lavaan")
   s <- latent_api_data()
   # Three indicators of a latent pretest, in the pretested groups.

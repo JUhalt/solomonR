@@ -186,6 +186,7 @@ as_old_fit <- function(fit, covariates) {
 
 
 test_that("fit_solomon_glm() stores a character covariate as a factor (#170)", {
+  skip_on_cran()
   d <- collate_data()
 
   fit <- collate_fit(d, collate_character(d))
@@ -243,6 +244,7 @@ test_that("fit_solomon_glm() stores a character covariate as a factor (#170)", {
 
 
 test_that("marginal_solomon() does not depend on the collation at analysis (#170)", {
+  skip_on_cran()
   skip_without_analysis_collation()
   d <- collate_data()
 
@@ -281,6 +283,7 @@ test_that("marginal_solomon() does not depend on the collation at analysis (#170
 
 
 test_that("marginal_solomon() with missing posttests does not depend on the collation (#170)", {
+  skip_on_cran()
   skip_without_analysis_collation()
   d <- collate_data()
 
@@ -311,6 +314,7 @@ test_that("marginal_solomon() with missing posttests does not depend on the coll
 
 
 test_that("CR2 marginal effects and their degrees of freedom do not depend on the collation (#170)", {
+  skip_on_cran()
   skip_without_analysis_collation()
   d <- collate_data()
   analyze <- function(fit) collate_marginal(fit, method = "delta")
@@ -360,6 +364,7 @@ test_that("marginal effects of count fits do not depend on the collation (#170)"
 
 
 test_that("the cell means of plot_sensitization() do not depend on the collation (#170)", {
+  skip_on_cran()
   skip_without_analysis_collation()
   d <- collate_data()
 
@@ -576,6 +581,7 @@ test_that("a fit stored by an earlier version under sum or Helmert contrasts sto
 
 
 test_that("an earlier fit is checked on the levels the model used (#170)", {
+  skip_on_cran()
   # Two pretested participants with a pretest and no posttest, outside the
   # model, are the only ones from site east, so east is not among the
   # levels stored with the model. The check compares those levels with the

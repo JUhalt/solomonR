@@ -53,6 +53,7 @@ layer_of <- function(p, geom, has) {
 
 
 test_that("panel B draws every row of tidy(), and no other, as it is (tests 1 and 2)", {
+  skip_on_cran()
 
   expected <- function(fit) {
     d <- as.data.frame(tidy(fit))
@@ -95,6 +96,7 @@ test_that("the interval drawn is the interval of the table", {
 
 
 test_that("each bar is the model's adjusted mean and the mean of its points (test 5)", {
+  skip_on_cran()
 
   d <- lost_pretests()
   several <- mai2020
@@ -711,6 +713,7 @@ drawn_numbers <- function(p) {
 }
 
 test_that("the numbers of the axes have minus signs and do not run into each other", {
+  skip_on_cran()
 
   p <- plot_solomon_estimation(est_glm())
   numbers <- lapply(ggplot2::ggplot_build(p)$layout$panel_params, function(x) {
@@ -740,6 +743,7 @@ test_that("the numbers of the axes have minus signs and do not run into each oth
 
 
 test_that("at its height every row has its place, 7 inches wide (test 14)", {
+  skip_on_cran()
 
   d <- est_data()
   names5 <- c("Waiting-list control", "Mindfulness-based stress reduction", "Pharmacotherapy",

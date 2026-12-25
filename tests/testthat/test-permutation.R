@@ -259,6 +259,7 @@ test_that("the tie rule counts ties and treats rounding noise as zero (#131)", {
 })
 
 test_that("permutations that repeat or swap the observed labels are counted (#131)", {
+  skip_on_cran()
   fit <- fit_solomon_glm(y, treat, pretested, pre, data = tie_data(7))
   d <- fit$data
   u <- d$pretested == 0
@@ -390,6 +391,7 @@ test_that("an observed statistic of zero gives a p-value of 1 (#131)", {
 })
 
 test_that("the tie rule leaves the p-values of ordinary data as they were (#131)", {
+  skip_on_cran()
   # 30 per group, continuous scores, and a pretest covariate: no labeling
   # drawn repeats or swaps the observed labels, so each p-value is that of
   # the exact comparison, computed here from the labelings by least squares
@@ -963,6 +965,7 @@ test_that("the tie window is measured on each call, never below 2^-40 (#134)", {
 # labeling is fed, or the draws replay the reviews' seeds (1341702 for the
 # zero-contrast data, 1341721 for the zero-variance data).
 test_that("near-ties stay apart, and zero contrasts and zero variances give p = 1 (#134)", {
+  skip_on_cran()
   feed <- function(labelings) {
     k <- 0L
     function(treat, pretested) {
@@ -1057,6 +1060,7 @@ test_that("near-ties stay apart, and zero contrasts and zero variances give p = 
 # routine is replaced where a flag or a failed refit is needed; those calls
 # feed their labelings. The infinite case draws from seed 1342008.
 test_that("the window is recorded, and the margin, infinite, and convergence warnings (#134)", {
+  skip_on_cran()
   feed <- function(labelings) {
     k <- 0L
     function(treat, pretested) {
@@ -1295,6 +1299,7 @@ test_that("the statistic routine marks decisions close to a threshold (#134)", {
 # now "Permutations used" (decision M7). The draws on the binary data come
 # from seed 1342009; the other labelings are fed.
 test_that("z_perm has one entry per draw, and plot_perm() and print() read it (#134)", {
+  skip_on_cran()
   g <- rep(1:4, each = 6)
   treat <- c(1, 0, 1, 0)[g]
   pretested <- c(1, 1, 0, 0)[g]
@@ -1636,6 +1641,7 @@ test_that("scores shifted by 10^12 give the p-values and tie window of the score
 })
 
 test_that("a calendar-year covariate counts every tied labeling, as given, centered, or as a matrix (#134, item 9)", {
+  skip_on_cran()
   # The reproduction of October 9: groups of 3, a year from 2019 to 2024
   # shared by the conditions, so a labeling ties when it repeats or swaps the
   # labels in each condition. Of the 999 drawn, 9 do. Master then (badf28e)

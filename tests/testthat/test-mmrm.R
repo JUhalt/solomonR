@@ -569,6 +569,7 @@ test_that("fit_solomon_mmrm() does not offer or pass `structures` and `vcov` (#5
 })
 
 test_that("at its defaults the internal fit is that of 70022ef (#57)", {
+  skip_on_cran()
   skip_if_not_installed("mmrm", "0.3.13")
   data <- mmrm_frozen_data()
   for (set in names(data)) {
@@ -596,6 +597,7 @@ test_that("at its defaults the internal fit is that of 70022ef (#57)", {
 })
 
 test_that("at its defaults the fallback is that of 70022ef (#57)", {
+  skip_on_cran()
   skip_if_not_installed("mmrm", "0.3.13")
   data <- mmrm_frozen_data()
   real <- mmrm::mmrm
@@ -754,6 +756,7 @@ test_that("the fallback is the structure with the smallest AIC, not BIC (#57)", 
 })
 
 test_that("`vcov = \"Empirical-Jackknife\"` gives mmrm's jackknife inference (#57)", {
+  skip_on_cran()
   skip_if_not_installed("mmrm", "0.3.13")
   observed <- mmrm_rows(long_example(missing = 0.2))
   occasions <- as.character(1:3)
@@ -862,6 +865,7 @@ test_that("other values of `structures` and `vcov` stop before any fit (#57)", {
 # carries it, whatever its results.
 
 test_that("a printed fit with a pretest and missing posttests carries the dropout note (#57)", {
+  skip_on_cran()
   skip_if_not_installed("mmrm", "0.3.13")
   note <- "Pretest effects: SEs can be too small if dropout depends on earlier scores."
   shown <- function(fit) {

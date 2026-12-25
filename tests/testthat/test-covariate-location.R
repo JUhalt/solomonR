@@ -90,6 +90,7 @@ test_that("the example of #137 fits, and as with the covariate centered", {
 })
 
 test_that("a shift of the covariates or the pretest changes no fit with one or several treatments", {
+  skip_on_cran()
   d <- location_data()
   for (design in c("four", "six")) {
     for (family in names(location_families)) {
@@ -109,6 +110,7 @@ test_that("a shift of the covariates or the pretest changes no fit with one or s
 })
 
 test_that("a shift changes no fit with the observed center (#135)", {
+  skip_on_cran()
   d <- location_data()
   for (design in c("four", "six")) {
     for (robust in c("none", "HC3", "CR2")) {
@@ -144,6 +146,7 @@ test_that("a change of the covariates' scale changes no contrast", {
 })
 
 test_that("a change of the pretest's scale changes no contrast", {
+  skip_on_cran()
   # The pretest is divided by the power of two nearest its standard
   # deviation for the inference, so a scale of 1e-8 or 1e8, which is not a
   # power of two, leaves only rounding error. The slope scales with it.
@@ -396,6 +399,7 @@ test_that("the influence functions stay accurate when a covariate is far from ze
 })
 
 test_that("a shift of the covariates or the pretest changes no marginal contrast", {
+  skip_on_cran()
   d <- location_data()$four
   marginal <- function(fit, ...) suppressWarnings(marginal_solomon(fit, ...))
   same <- function(a, b, info) {
@@ -435,6 +439,7 @@ test_that("a shift of the covariates or the pretest changes no marginal contrast
 })
 
 test_that("a shift of the covariates changes no adjusted cell mean or permutation test", {
+  skip_on_cran()
   d <- location_data()
   cells <- function(fit) {
     plot_sensitization(fit)$data[, c("estimate", "std.error", "df", "conf.low", "conf.high")]
@@ -524,6 +529,7 @@ test_that("fit_solomon_mi() does not depend on the pretest's scale", {
 })
 
 test_that("a shift of the pretest changes no fit_solomon_mmrm() result", {
+  skip_on_cran()
   # fit_solomon_mmrm() was already shift-invariant before #137, which
   # changed nothing in it; the issue asks for this test as a guard.
   skip_if_not_installed("mmrm", "0.3.13")
@@ -563,6 +569,7 @@ test_that("a shift of the pretest changes no fit_solomon_mmrm() result", {
 })
 
 test_that("a shift of the pretest changes no SEM ANCOVA or comparison of methods", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # The ANCOVA SEM lost accuracy far from zero: at 10^4 standard
   # deviations its p-values were off by 7% to 100% of their value, or it
@@ -1328,6 +1335,7 @@ test_that("nested near-collinearity near zero is fitted as glm() and master fit 
 })
 
 test_that("the bootstrap converges with nested near-collinearity, and names why refits fail (#154)", {
+  skip_on_cran()
   # The nested covariates of the test above, with a binary outcome. The
   # standardized design has a condition number near 1e14: the rounding
   # error of each step moved the deviance by 4e-7 to 7e-4 of itself between
@@ -1438,6 +1446,7 @@ rank_failure_text <- function(n) {
 }
 
 test_that("a refit that does not converge is fitted again in the basis, and one not of full rank is not (#154)", {
+  skip_on_cran()
   # z2 = z1 + g e1, nearly collinear, with g just above where the fit stops
   # (1.09e-11 and below on Windows). The condition number of the design,
   # about 2e11, keeps some refits on the model's design from converging
@@ -1526,6 +1535,7 @@ test_that("a refit that does not converge is fitted again in the basis, and one 
 })
 
 test_that("a resample that makes two covariates collinear fails, and is not fitted again (#154)", {
+  skip_on_cran()
   # z2 equals z1 except in two participants with an outcome, in the first
   # cell, and in one pretested participant without an outcome, by 1e-6 to
   # 2e-6. A resample without the first two has z2 == z1 on the rows it is
@@ -1624,6 +1634,7 @@ expect_collinear_resamples_fail <- function(fit, reference, holds, seed, info) {
 }
 
 test_that("a refit that does not converge on rows collinear by the fit's check is not fitted again (#154)", {
+  skip_on_cran()
   # The example of .representation_error(): a time of testing that is the
   # time of enrollment plus a delay of 7 days, with the times in seconds
   # since 1970 over a year and the delay spread by 2 minutes. The testing
@@ -1696,6 +1707,7 @@ test_that("a refit that does not converge on rows collinear by the fit's check i
 })
 
 test_that("a refit that does not converge on rows where a difference score repeats its terms is not fitted again (#154)", {
+  skip_on_cran()
   # Two covariates, z1 near 50 and z2 = z1 + 1e-4 e, nearly collinear, and
   # their difference, z3 = z2 - z1, a difference score, entered otherwise
   # in two participants with an outcome, in the first cell. A resample
@@ -1911,6 +1923,7 @@ test_that("a resample that lacks a level of a factor fails, and is not fitted ag
 })
 
 test_that("nearly collinear covariates are fitted as master fitted them", {
+  skip_on_cran()
   # fixtures/collinear-master.rds holds results computed on master d446577,
   # before the collinearity check; fixtures/collinear-master.R made it and
   # defines the calls. The second measure `z_grid` differs from `z` by
@@ -1961,6 +1974,7 @@ test_that("nearly collinear covariates are fitted as master fitted them", {
 
 
 test_that("the intercept as given keeps its accuracy with nearly collinear covariates", {
+  skip_on_cran()
   # A covariate 5 standard deviations from zero and its copy in single
   # precision, which differ by about 3e-7 of its standard deviation, and a
   # pair that differs by 1e-5 of it. Mapped from the standardized
@@ -2095,6 +2109,7 @@ test_that("the CR2 intercept's degrees of freedom do not cancel with nearly coll
 })
 
 test_that("robust standard errors keep their accuracy with nearly collinear covariates", {
+  skip_on_cran()
   # Covariates 10^-7 to 10^-10 standard deviations apart near zero, which
   # the check fits as glm() does. The reference replaces the second by the
   # pair's difference, scaled, an exact reparameterization that is well

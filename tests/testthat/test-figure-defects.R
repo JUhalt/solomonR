@@ -211,6 +211,7 @@ test_that("plot_classic_flow() gives a p-value below .001 as p < .001 (W5)", {
 # ---- W6: the plot_power_solomon() caption ------------------------------------
 
 test_that("the plot_power_solomon() simulation caption fits a 7-inch figure (W6)", {
+  skip_on_cran()
   p <- plot_power_solomon(n = c(10, 20), estimand = "ate", method = "simulation",
                           sims = 20, seed = 1610804)
   expect_match(p$labels$caption, "bands are 2 MCSE", fixed = TRUE)
@@ -331,6 +332,7 @@ drawn_colours <- function(p) {
 }
 
 test_that("plot_solomon_change() keeps a pretested group with no pretests, in its colour (W7)", {
+  skip_on_cran()
   d <- solomon_example
   full <- plot_solomon_change(y_post, treat, pretested, y_pre, data = d)
   # The control's colour first: the figures' own colours (row U2), in place
@@ -376,6 +378,7 @@ test_that("plot_solomon_change() keeps a pretested group with no pretests, in it
 })
 
 test_that("plot_solomon_change() keeps a pretested group with no pretests with several treatments (W7)", {
+  skip_on_cran()
   d <- mai2020
   d$pre_behavior[d$condition == "GS" & d$pretested == 1] <- NA
   p <- plot_solomon_change(post_behavior, condition, pretested, pre_behavior,
