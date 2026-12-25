@@ -647,6 +647,114 @@ studies <- rbind(studies, data.frame(
   stringsAsFactors = FALSE
 ))
 
+# ---- Pretested participants without a pretest: missing_pretest (#142) --------------
+# The study's own table has 359,720 rows. Here are the bias and the coverage
+# (the measures that its rules judge) of the contrasts that involve a
+# pretest, for what a user of the package can choose, "indicator", "drop",
+# or no pretest, and for the complete pretests that they are compared with,
+# at the center that the rules use (and at the observed center in block S,
+# where the two centers are compared), and the rejection rates of the check
+# of the arms. The weighted forms and mean imputation, which the package
+# does not offer, and every other measure are in the study's
+# performance.csv.gz only. A binary outcome has the bootstrap interval where
+# the study computed one (the rules' choice) and the delta method elsewhere.
+
+mp <- utils::read.csv(gzfile(file.path("missing-pretest-validation", "performance.csv.gz")), stringsAsFactors = FALSE)
+mp_failures <- read_study("missing-pretest-validation", "failures.csv")
+mp_scenarios <- read_study("missing-pretest-validation", "scenarios.csv")
+mp_info <- read_study("missing-pretest-validation", "run-information.csv")
+mp_run <- stats::setNames(as.list(mp_info$value), mp_info$item)
+mp_method <- c(REF = "fit_solomon_glm() with every pretest, before any was removed",
+               O5 = "fit_solomon_glm(missing_pretest = \"indicator\")",
+               O1 = "fit_solomon_glm(missing_pretest = \"drop\")",
+               O2 = "fit_solomon_glm() without the pretest")
+mp_arm <- mp[mp$method == "arm check" & mp$contrast == "Welch t test", ]
+mp <- mp[mp$method %in% names(mp_method) & mp$measure %in% c("bias", "coverage") &
+           mp$contrast != "Treatment | unpretested" & (mp$center == "A" | mp$block == "S"), ]
+mp_inference <- ifelse(mp$block == "B", ifelse(mp$method %in% c("REF", "O5"), "bootstrap", "delta"),
+                       ifelse(mp$block == "C", "delta", "fit"))
+mp <- mp[mp$inference == mp_inference, ]
+mp_at <- function(d) mp_scenarios[match(d$scenario, mp_scenarios$scenario), ]
+mp_loss <- c(MCAR = "at random", MAR = "by a recorded covariate", P1 = "by the pretest",
+             L = "by an attribute the pretest measures", PY = "by the posttest's residual",
+             R = "at random, twice the rate in the treated arm",
+             P1T = "by the pretest in the control arm, at random in the treated arm")
+mp_posttests <- c(none = "none", S1 = "by baseline", S2 = "by baseline, pretested groups only")
+mp_design <- function(s) {
+  sprintf("outcome=%s; treatments=%d; n per group=%d; %spretests lost=%s %s; posttests lost=%s; effects=%s",
+          s$outcome, s$k - 1L, s$n, ifelse(is.na(s$r), "", sprintf("r=%s; ", s$r)), s$share, mp_loss[s$mech], mp_posttests[s$post],
+          c(null = "none", nonnull = "constant", H = "treatment effect varies with the baseline")[s$effects])
+}
+mp_scale <- c(B.difference = "risk difference", B.ratio = "log risk ratio",
+              C.difference = "rate difference", C.ratio = "log rate ratio")
+mp_unit <- unname(mp_scale[paste(mp$block, mp$scale, sep = ".")])
+mp_estimand <- paste0(mp$contrast, ifelse(nzchar(mp$comparison), paste0(": ", mp$comparison), ""),
+                      ifelse(is.na(mp_unit), "", paste0(" (", mp_unit, ")")))
+mp_key <- function(d) paste(d$scenario, d$method, d$inference, d$scale, d$center, d$comparison, d$contrast, sep = "\r")
+mp_failed <- mp_failures[match(mp_key(mp), mp_key(mp_failures)), ]
+mp_effects <- mp_at(mp)$effects
+mp_outside <- mp$block == "C" & mp$method == "O5" & mp_failed$failed > 0
+stopifnot(!anyNA(mp_failed$failed), !anyNA(mp_design(mp_scenarios)), !grepl("error", mp_failures$statuses), sum(mp_outside) == 32L)
+mp_long <- data.frame(
+  study = "missing-pretests",
+  scenario = mp$scenario,
+  design = mp_design(mp_at(mp)),
+  method = paste0(mp_method[mp$method],
+                  ifelse(mp$inference == "bootstrap", ", marginal_solomon(), cell-stratified bootstrap",
+                         ifelse(mp$inference == "delta", ", marginal_solomon(), delta method (HC3)", "")),
+                  ifelse(mp$center == "B", ", pretest_center = \"observed\"", "")),
+  estimand = mp_estimand,
+  null_effect = mp_effects == "null" |
+    (mp_effects == "H" & mp$contrast %in% c("Pretest x Treatment", "Pretest effect | control", "Pretest effect | treated", "Pretest main effect")),
+  measure = mp$measure,
+  value = mp$estimate,
+  mcse = mp$mcse,
+  n_successful = mp$n_success,
+  n_failed = mp_failed$failed,
+  note = ifelse(mp_outside, "failures: exactly one participant kept, which the protocol does not count as a failure (deviations.csv)",
+                ifelse(mp_failed$one > 0, sprintf("replications with exactly one participant kept, where no HC3 standard error exists, not counted as failures: %d", mp_failed$one), "")),
+  stringsAsFactors = FALSE
+)
+mp_s <- mp_at(mp_arm)
+mp_arm_long <- data.frame(
+  study = "missing-pretests",
+  scenario = mp_arm$scenario,
+  design = mp_design(mp_s),
+  method = "check_solomon_missing(), check of the arms (Welch's t test)",
+  estimand = paste("Mean observed pretest:", mp_arm$comparison),
+  null_effect = mp_s$mech != "P1T",
+  measure = "rejection_rate",
+  value = mp_arm$estimate,
+  mcse = mp_arm$mcse,
+  n_successful = mp_arm$n_success,
+  n_failed = as.integer(mp_run$reps) - mp_arm$n_success,
+  note = ifelse(mp_s$mech == "P1T", "the loss of pretests depends on the arm: power", ""),
+  stringsAsFactors = FALSE
+)
+mp_long <- rbind(mp_long, mp_arm_long)
+mp_long[c("value", "mcse")] <- lapply(mp_long[c("value", "mcse")], signif, digits = 6)
+rownames(mp_long) <- NULL
+benchmarks <- rbind(benchmarks, mp_long)
+mp_time <- function(x) sub("T", " ", substr(x, 1, 19))
+studies <- rbind(studies, data.frame(
+  study = "missing-pretests",
+  title = "Missing pretests: keeping or dropping the participants",
+  issues = "#142",
+  protocol = issue(142),
+  article = file.path(site, "missing-pretest-validation.html"),
+  scenarios = nrow(mp_scenarios),
+  replications = sprintf("%s per scenario; %s bootstrap resamples", mp_run$reps, mp_run$bootstrap_resamples),
+  methods = paste(c(unname(mp_method), "Mean imputation at the pretest center, and two weighted forms of \"indicator\" (in the article only)",
+                    "check_solomon_missing(), check of the arms"), collapse = "; "),
+  estimands = "Solomon contrasts for continuous, binary, and count outcomes and for two treatments, when pretested participants lack a pretest",
+  package_commit = substr(mp_run$package_sha, 1, 7),
+  r_version = mp_run$r_version,
+  started = mp_time(mp_run$started_utc),
+  finished = mp_time(mp_run$finished_utc),
+  failed_fits = 0L,
+  stringsAsFactors = FALSE
+))
+
 dir.create("validation-evidence", showWarnings = FALSE)
 utils::write.csv(studies, file.path("validation-evidence", "studies.csv"), row.names = FALSE)
 utils::write.csv(benchmarks, file.path("validation-evidence", "benchmarks.csv"), row.names = FALSE)
