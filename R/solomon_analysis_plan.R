@@ -150,10 +150,11 @@
 #'   plan writes the fit's call with it, and states the population and the
 #'   assumption of the pretest effects, apart from those of the treatment
 #'   contrasts, which do not depend on it. A plan that assumes missingness at
-#'   random for the pretest effects chooses `"observed"`. It then also assumes
-#'   that pretests are lost completely at random, and
-#'   `missing_pretest = "drop"` is the handling that goes with it; the plan
-#'   says so when it combines `"observed"` with `"indicator"`.
+#'   random for the pretest effects chooses `"observed"`. The pretest effects
+#'   at that center also assume that pretests are lost completely at random,
+#'   and `missing_pretest = "drop"` is the handling that goes with them; a
+#'   plan with `"indicator"` says so at either center, because at the default
+#'   it reports them as a sensitivity analysis.
 #' @param missing_pretest How the planned fit handles pretested participants
 #'   who have a posttest but no pretest (issue #142): `"indicator"` or
 #'   `"drop"`, as in [fit_solomon_glm()], whose default for a linear fit,
@@ -446,6 +447,20 @@ analysis_plan_solomon <- function(plan = NULL,
   tipping_code <- if (is.character(tipping_groups)) sprintf("\"%s\"", tipping_groups) else
     sprintf("c(%s)", paste(sort(tipping_groups), collapse = ", "))
 
+  # What the pretest effects at the observed center assume when pretests are
+  # missing, and that the indicator puts them off even then (issue #142;
+  # .observed_center_shift()): for a plan at that center, and for one at the
+  # default center, which reports them as a sensitivity analysis.
+  observed_assumes <- " At the observed center they also assume that pretests are missing completely at random among the pretested participants."
+  observed_indicator <- if (!longitudinal && missing_pretest == "indicator") {
+    paste0(" [Even then, `missing_pretest = \"indicator\"` puts them off when posttests are missing as well: the participants it keeps without a pretest stay at the mean pretest of the participants analyzed, so each pretest effect ",
+           if (pretest_center == "analyzed") "at the observed center ",
+           "is off by about the pretest slope times their share times the analyzed minus the observed center. `missing_pretest = \"drop\"` is right in that case, so a plan that expects lost pretests ",
+           if (pretest_center == "analyzed") "takes this sensitivity analysis from a fit with it.]" else "at this center chooses it.]")
+  } else {
+    ""
+  }
+
   text <- c(
     paste("#", title),
     "",
@@ -523,9 +538,9 @@ analysis_plan_solomon <- function(plan = NULL,
       # groups are compared (issue #135): their population, assumption, and
       # center are stated apart from the treatment contrasts'.
       if (pretest_center == "analyzed") {
-        "**Pretest effects.** The pretest effects compare the pretested groups, at the mean pretest of the pretested participants analyzed (`pretest_center = \"analyzed\"`, the default), with the unpretested groups in the same treatment condition. Their population is the participants who would be analyzed in either pretest condition, and they assume that, within each treatment condition, the pretested and unpretested groups lose the same kinds of participants. The pretest effects at the mean of every observed pretest (`pretest_center = \"observed\"`), which assume instead that the pretested groups' losses depend at most on the pretest and that the unpretested groups' losses are unrelated to baseline and to the posttest, are reported beside them as a sensitivity analysis, with the attrition of each group. [A plan that assumes missingness at random for the pretest effects chooses `pretest_center = \"observed\"`.]"
+        paste0("**Pretest effects.** The pretest effects compare the pretested groups, at the mean pretest of the pretested participants analyzed (`pretest_center = \"analyzed\"`, the default), with the unpretested groups in the same treatment condition. Their population is the participants who would be analyzed in either pretest condition, and they assume that, within each treatment condition, the pretested and unpretested groups lose the same kinds of participants. The pretest effects at the mean of every observed pretest (`pretest_center = \"observed\"`), which assume instead that the pretested groups' losses depend at most on the pretest and that the unpretested groups' losses are unrelated to baseline and to the posttest, are reported beside them as a sensitivity analysis, with the attrition of each group.", observed_assumes, observed_indicator, " [A plan that assumes missingness at random for the pretest effects chooses `pretest_center = \"observed\"`.]")
       } else {
-        paste0("**Pretest effects.** The pretest effects compare the pretested groups, at the mean of every observed pretest among the pretested participants (`pretest_center = \"observed\"`), with the unpretested groups in the same treatment condition. They assume that missing posttests are missing at random given the pretest in the pretested groups, and that the unpretested groups' losses are unrelated to baseline and to the posttest; the data keep a row for every randomized participant, with the posttest missing. The pretest effects at the mean pretest of the pretested participants analyzed (the default center), which assume instead that, within each treatment condition, the pretested and unpretested groups lose the same kinds of participants, are reported beside them as a sensitivity analysis, with the attrition of each group. At the observed center they also assume that pretests are missing completely at random among the pretested participants.", if (!longitudinal && missing_pretest == "indicator") " [Even then, `missing_pretest = \"indicator\"` puts them off when posttests are missing as well: the participants it keeps without a pretest stay at the mean pretest of the participants analyzed, so each pretest effect is off by about the pretest slope times their share times the analyzed minus the observed center. `missing_pretest = \"drop\"` is right in that case, so a plan that expects lost pretests at this center chooses it.]" else "")
+        paste0("**Pretest effects.** The pretest effects compare the pretested groups, at the mean of every observed pretest among the pretested participants (`pretest_center = \"observed\"`), with the unpretested groups in the same treatment condition. They assume that missing posttests are missing at random given the pretest in the pretested groups, and that the unpretested groups' losses are unrelated to baseline and to the posttest; the data keep a row for every randomized participant, with the posttest missing. The pretest effects at the mean pretest of the pretested participants analyzed (the default center), which assume instead that, within each treatment condition, the pretested and unpretested groups lose the same kinds of participants, are reported beside them as a sensitivity analysis, with the attrition of each group.", observed_assumes, observed_indicator)
       },
       if (longitudinal) {
         "**Sensitivity analysis.** [A sensitivity analysis for departures from missing at random, stated in advance (White et al., 2011).] The package's `tipping_point_solomon()` imputes from the pretest alone, so it does not apply when dropout depends on earlier posttests."

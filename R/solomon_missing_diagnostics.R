@@ -678,11 +678,12 @@
         "of pretests in any contrast (Zhao & Ding, 2024, sec. 7.4): it gives the raw rows below."
       ), if (nrow(a) > 1L) paste0(paste(flagged, collapse = "; "), "; ") else "")))
     } else if (any(is.finite(a$p.value))) {
-      lines <- c(lines, wrap(paste(
-        "The observed pretests do not differ by this test (p < .05 is the package's rule). That",
-        "does not show that the loss did not depend on the condition; see",
+      scope <- .arm_check_scope(a)
+      lines <- c(lines, wrap(sprintf(paste(
+        "The observed pretests do not differ by this test%s (p < .05 is the package's rule)%s.",
+        "That does not show that the loss did not depend on the condition; see",
         "?check_solomon_missing."
-      )))
+      ), scope[["tested"]], scope[["untested"]])))
     }
   }
   lines
@@ -801,6 +802,18 @@
     formatC(g[["gap"]], format = "f", digits = digits + 1L),
     if (is.null(x$covariates)) "" else ", with the covariates",
     if (kept_share) "; p is the share of the pretested participants in the model who have a pretest" else "")))
+    # Those kept without a pretest put the pretest effects at the observed
+    # center off by the rest of b m1 (completers - dropouts), even when
+    # pretests were lost completely at random (.observed_center_shift()).
+    if (kept_share) {
+      rest <- g[["slope"]] * (1 - g[["share"]]) * g[["m1"]] * (g[["analyzed"]] - g[["not_analyzed"]])
+      lines <- c(lines, wrap(sprintf(paste(
+        "The participants kept without a pretest do not move with the center. The pretest effects",
+        "at the observed center of the default fit are therefore %s even when pretests were missing",
+        "completely at random, b (1 - p) m1 (completers - dropouts); missing_pretest = \"drop\" is",
+        "right in that case."
+      ), .observed_center_amount(rest, digits, num))))
+    }
   }
   u <- x$unpretested
   if (!is.null(u) && lost && !is.null(g) && is.finite(g[["not_analyzed"]])) {

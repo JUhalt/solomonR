@@ -761,14 +761,45 @@
 # otherwise, when Welch's test could be computed, that it does not rule out
 # the loss it looks for, as check_solomon_missing() says. In the validation
 # study it missed that loss in about two thirds of the data sets with 50
-# participants per group (block D).
-.arm_check_note <- function(a, unadjusted = FALSE) {
-  flagged <- .arm_check_warning(a, unadjusted)
-  if (!is.null(flagged)) return(flagged)
+# participants per group (block D). `clustered` adds, for a CR2 fit, that
+# the test ignores the clusters.
+.arm_check_note <- function(a, unadjusted = FALSE, clustered = FALSE) {
   if (!any(is.finite(a$p.value))) return(NULL)
-  paste("The observed pretests do not differ by Welch's test (p < .05 is the package's rule). That",
-        "does not show that the loss did not depend on the condition, least of all in a small",
-        "study.")
+  flagged <- .arm_check_warning(a, unadjusted)
+  note <- if (is.null(flagged)) {
+    scope <- .arm_check_scope(a)
+    sprintf(paste("The observed pretests do not differ by Welch's test%s (p < .05 is the package's",
+                  "rule)%s. That does not show that the loss did not depend on the condition,",
+                  "least of all in a small study."), scope[["tested"]], scope[["untested"]])
+  } else {
+    flagged
+  }
+  if (!clustered) return(note)
+  paste0(note, " Welch's test ignores the clusters: when whole clusters were assigned to the ",
+         "conditions, it rejects too often",
+         if (!is.null(flagged)) ", so this can be a false alarm", " (see ?fit_solomon_glm).")
+}
+
+# Which comparisons of an arm check (`a`) Welch's test covers, as words for
+# the sentence that none of them differs: both "" when it could be computed
+# for all of them; otherwise `tested` names those it covers and `untested`
+# those without a test, as when a condition has a single observed pretest.
+.arm_check_scope <- function(a) {
+  tested <- is.finite(a$p.value)
+  if (all(tested)) return(c(tested = "", untested = ""))
+  c(tested = paste(" for", .series_and(a$comparison[tested])),
+    untested = paste("; the test could not be computed for", .series_and(a$comparison[!tested])))
+}
+
+# Whether the inference of a fit, its summary, or a result of
+# marginal_solomon() (`marginal`) uses clusters (CR2). Welch's test of the
+# arm check treats the participants as independent. When whole clusters were
+# assigned to the conditions, it therefore rejects too often even when no
+# loss was selective (What Works Clearinghouse, 2022, p. 172; Hayes &
+# Moulton, 2017, p. 201), and the validation study had no clustered design,
+# so the output says so.
+.arm_check_clustered <- function(x, marginal = FALSE) {
+  if (marginal) isTRUE(grepl("^CR2", x$vcov)) else identical(x$robust, "CR2")
 }
 
 # The posttests of the pretested participants analyzed, by condition: the

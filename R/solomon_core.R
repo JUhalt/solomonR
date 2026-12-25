@@ -1004,7 +1004,10 @@ stouffer_solomon <- function(p) {
 #' default doubtful, but it does not make `"observed"` right. Loss rates
 #' that differ between the pretest conditions suggest that pretesting
 #' changed who dropped out, in which case neither center is free of
-#' assumptions.
+#' assumptions. When pretests are missing as well, the pretest effects at
+#' `"observed"` also need them to be missing completely at random, and
+#' `missing_pretest = "drop"` (see "The observed center" under "Pretested
+#' participants without a pretest").
 #'
 #' **Cautions.**
 #' - Moving the center changes what the coefficient of `pretested`
@@ -1345,6 +1348,21 @@ stouffer_solomon <- function(p) {
 #' 88% with 200. Fisher's test rejected there in 3% to 4%, because the two
 #' conditions lost equally many.
 #'
+#' **In a clustered design the arm check rejects too often.** Welch's test
+#' treats the participants as independent, also in a clustered (CR2) fit,
+#' and the validation study had no clustered design. When whole clusters
+#' were assigned to the conditions, the difference between the observed
+#' pretests varies more than the test takes it to, by a factor of about 1 +
+#' (n - 1) ICC in its variance, where n is the number of observed pretests in
+#' a cluster and ICC the intraclass correlation (What Works Clearinghouse,
+#' 2022, Equation E.22, p. 172). The test then finds differences where no
+#' loss was selective. In a simulation with clusters of 20 and 30% of the
+#' pretests lost completely at random, it rejected in 12% to 13% of the data
+#' sets at an ICC of .05, 20% to 21% at .10, and 30% to 31% at .20 (4,000
+#' data sets for each case). When every cluster had participants of both
+#' conditions, it rejected in 4% to 5%. The print and [report_solomon()] of
+#' a CR2 fit say that the test ignores the clusters.
+#'
 #' **What dropping assumes.**
 #'
 #' - For the pretest effects: within each pretested condition, those
@@ -1408,10 +1426,11 @@ stouffer_solomon <- function(p) {
 #' (c_A - c_B), where b is the pretest slope, m the share kept, and c_A and
 #' c_B the analyzed and the observed center (a derivation, which the numbers
 #' above bear out). **Where the observed center is the right one and pretests
-#' were lost at random, use `missing_pretest = "drop"` with it.** The print
-#' and [report_solomon()] say so whenever the two centers differ, with the
-#' amount for a linear fit. The same holds for the pretest effects at the
-#' observed center that a fit at the default center prints beside its own.
+#' were lost at random, use `missing_pretest = "drop"` with it.** The same
+#' holds for the pretest effects at the observed center that a fit at the
+#' default center gives beside its own. The print and [report_solomon()] say
+#' so for a fit at either center, whenever the two centers differ, with the
+#' amount for a linear fit.
 #'
 #' **Standard errors.** The indicator's mean, m, is a sample mean, like the
 #' center. A pretest effect's standard error therefore includes the

@@ -360,7 +360,8 @@ equations (Stefanski & Boos, 2002). The participants kept
 then stand for those analyzed only, so the pretested cells are off even
 when pretests were lost completely at random; \code{missing_pretest = "drop"}
 is right in that case (see "The observed center" in
-\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}), and the print says so.
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}). The print and \code{\link[=report_solomon]{report_solomon()}} say so, also of the
+contrasts under \code{"observed"} that they give beside those of the default.
 
 With exactly one participant kept without a pretest, the indicator fits
 that participant exactly, at a leverage of 1. For a count fit under HC3,

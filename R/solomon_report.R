@@ -1117,7 +1117,7 @@
     .report_add_rows(fit$effects, sc$estimates[sc$estimates$analysis == "unadjusted", ,
                                                drop = FALSE], "scale")
   list(method = method, results = results, table = table,
-       refs = c(refs, .missing_pretest_refs(fit)), cells = NULL)
+       refs = c(refs, .missing_pretest_refs(fit, marginal = TRUE)), cells = NULL)
 }
 
 .report_equivalence <- function(fit, digits, md) {

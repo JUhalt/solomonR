@@ -46,9 +46,12 @@ participant with a posttest has a pretest, no result changes.
   new default puts the pretest effects off even when pretests were lost
   completely at random, by 0.06 to 0.11 standard deviations in the study's
   case, because the participants it keeps without a pretest stay at the
-  analyzed participants' mean. `"drop"` was right there. The print and
-  `report_solomon()` say so when the two centers differ, with the amount for
-  a linear fit, and so does `analysis_plan_solomon()`.
+  analyzed participants' mean. `"drop"` was right there. The same holds for
+  the pretest effects at the observed center that a fit at the default center
+  gives beside its own. The print and `report_solomon()` say so at either
+  center when the two differ, with the amount for a linear fit;
+  `check_solomon_missing()` gives the amount with the gap between the
+  centers, and `analysis_plan_solomon()` says it in words.
 * **A call that ran before can now stop.** When only the participants
   without a pretest have a level of a covariate, such as a session recorded
   as "absent", that level repeats the indicator. The default fit then stops
@@ -62,7 +65,10 @@ participant with a posttest has a pretest, no result changes.
   `check_solomon_missing()` says the same, and what `"drop"` assumes. When
   the test does not reject, both prints say that this does not show that the
   loss did not depend on the condition. A difference in the shares without a
-  pretest alone adds nothing.
+  pretest alone adds nothing. Welch's test ignores clusters, and the study
+  had no clustered design: when whole clusters were assigned to the
+  conditions, the test rejects too often. The print and `report_solomon()` of
+  a cluster-robust (CR2) fit say so.
 * **`check_solomon_missing()`** gives Treatment | pretested, adjusted for the
   pretest and raw, beside Pretest x Treatment when pretested participants
   lack a pretest (the new element `raw_treatment_pretested`). The adjusted

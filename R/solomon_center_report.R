@@ -462,13 +462,15 @@
   }
   c(handled, other, separation, single,
     if (is.null(separation) || marginal) .observed_center_sentence(x, digits, marginal),
-    if (kept) .arm_check_sentence(x$missing_pretest_arm_check, digits, md, unadjusted))
+    if (kept) .arm_check_sentence(x$missing_pretest_arm_check, digits, md, unadjusted,
+                                  .arm_check_clustered(x, marginal)))
 }
 
 # The sentence of the report on the "observed" center of a fit that keeps
-# the participants without a pretest, when they put the pretest effects off
-# even if pretests were lost completely at random, as the print says
-# (.observed_center_text()); NULL otherwise.
+# the participants without a pretest, when they put the pretest effects there
+# off even if pretests were lost completely at random, as the print says
+# (.observed_center_text()); NULL otherwise. It holds for a fit at either
+# center, because the report gives the pretest effects at both.
 .observed_center_sentence <- function(x, digits, marginal = FALSE) {
   shift <- .observed_center_shift(x, marginal)
   if (is.null(shift)) return(NULL)
@@ -476,9 +478,9 @@
     if (marginal) {
       paste("Standardizing over every pretested participant with a pretest score also assumes",
             "that pretest scores were missing completely at random among the pretested",
-            "participants. Even then, the values of the pretested groups are off, because the",
-            "participants kept without a pretest score were averaged over the participants",
-            "analyzed only;")
+            "participants. Even then, the values of the pretested groups standardized in that way",
+            "are off, because the participants kept without a pretest score were averaged over",
+            "the participants analyzed only;")
     } else {
       sprintf(paste("The mean of every observed pretest score also assumes that pretest scores",
                     "were missing completely at random among the pretested participants. Even",
@@ -495,8 +497,9 @@
 # The sentences of the report when the arm check of a fit that keeps the
 # participants without a pretest flags a comparison: the observed pretests
 # of the conditions with their test, and what may then be biased, as the
-# print says (.arm_check_warning()). NULL when it flags none.
-.arm_check_sentence <- function(a, digits, md, unadjusted = FALSE) {
+# print says (.arm_check_warning()); and, for a fit with clusters
+# (`clustered`), that the test ignores them. NULL when it flags none.
+.arm_check_sentence <- function(a, digits, md, unadjusted = FALSE, clustered = FALSE) {
   flagged <- a[a$comparison %in% .arm_check_flagged(a), , drop = FALSE]
   if (is.null(flagged) || !nrow(flagged)) return(NULL)
   sym <- function(s) if (md) paste0("*", s, "*") else s
@@ -515,7 +518,12 @@
            if (unadjusted) "adjusted ", "Pretest x Treatment interaction may then be biased in ",
            "this analysis, and ",
            if (unadjusted) "the unadjusted interaction and ", "an analysis without the pretest ",
-           if (unadjusted) "are not." else "is not."))
+           if (unadjusted) "are not." else "is not."),
+    if (clustered) {
+      paste("Welch's test ignored the clusters. When whole clusters are assigned to the",
+            "conditions, it rejects too often (What Works Clearinghouse, 2022, p. 172), so the",
+            "difference can be a false alarm.")
+    })
 }
 
 # The pretest effects under the other handling as a clause, from the rows
@@ -572,11 +580,15 @@
 }
 
 # The references of those sentences: Groenwold et al. (2012) for the
-# method, and Albert and Anderson (1984) under separation.
-.missing_pretest_refs <- function(x) {
+# method, Albert and Anderson (1984) under separation, and What Works
+# Clearinghouse (2022) when the arm check flags a comparison in a fit with
+# clusters. `marginal` is for a result of marginal_solomon().
+.missing_pretest_refs <- function(x, marginal = FALSE) {
   s <- x$missing_pretest_sensitivity
   if (is.null(x$missing_pretest) || is.null(s)) return(character(0))
-  c("groenwold2012", if (!identical(s$separation, 0L)) "albert1984")
+  clusters <- identical(x$missing_pretest, "indicator") && .arm_check_clustered(x, marginal) &&
+    length(.arm_check_flagged(x$missing_pretest_arm_check))
+  c("groenwold2012", if (!identical(s$separation, 0L)) "albert1984", if (clusters) "wwc2022")
 }
 
 # Whether the pretest effects of a fit are infinite because the indicator

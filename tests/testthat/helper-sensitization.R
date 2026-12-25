@@ -122,6 +122,33 @@ corrected_text_as_master <- function(got, ref) {
   got
 }
 
+# The output of missing_pretest_output() for a fit at the default center that
+# keeps the participants without a pretest, without what issue #142 added on
+# the pretest effects at the observed center: the printed lines from "The
+# observed center also assumes" on, and the sentence of the report. Each is
+# there once, in these words.
+without_observed_caveat <- function(out) {
+  once <- function(found) {
+    expect_length(found, 1L)
+    found[1L]
+  }
+  for (part in intersect(c("text", "summary"), names(out))) {
+    lines <- out[[part]]
+    from <- once(grep("^  The observed center also assumes pretests were missing", lines))
+    to <- from + grep("case\\.$", lines[from:length(lines)])[1L] - 1L
+    expect_match(paste(trimws(lines[from:to]), collapse = " "), paste0(
+      "^The observed center also assumes pretests were missing completely at random among the ",
+      "pretested participants\\. Even then each pretest effect in the \"observed\" column is .*, ",
+      "because the [0-9]+ participants kept without a pretest \\(see below\\) stay at the analyzed ",
+      "participants' mean \\(.*\\)\\. missing_pretest = \"drop\" is right in that case\\.$"))
+    out[[part]] <- lines[-(from:to)]
+  }
+  at <- once(grep("^The mean of every observed pretest score also assumes that .*that case\\.$",
+                  out$report$results))
+  out$report$results <- out$report$results[-at]
+  out
+}
+
 # A report's table without the rows of issue #143, the Pretest x Treatment
 # that is not primary.
 drop_sensitization_rows <- function(table) {

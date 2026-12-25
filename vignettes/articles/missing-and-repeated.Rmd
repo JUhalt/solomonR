@@ -205,7 +205,8 @@ The observed center of the section above is a case for leaving them out. The
 participants kept without a pretest stay at the mean of the participants
 analyzed, so with `pretest_center = "observed"` they put the pretest effects
 off even when pretests were lost at random, and `"drop"` does not. The printed
-fit says so, with the amount.
+fit says so, with the amount, also of the values at the observed center that a
+fit at the default center gives beside its own.
 
 ### How far could the assumption be wrong?
 

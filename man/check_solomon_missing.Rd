@@ -330,7 +330,12 @@ on the identity link with \code{covariates}. This is the adjustment of What
 Works Clearinghouse (2022, Equation H.2, p. 207). When pretested
 participants without a pretest are in the model, it is p b m1, with p
 the share of the pretested participants in the model who have a
-pretest, because only they move with the center (issue #142).
+pretest, because only they move with the center (issue #142). The
+pretest effects of that fit at the observed center are then off by the
+rest, (1 - p) b m1 times the same difference, even when pretests were
+missing completely at random, and the print gives that amount; see "The
+observed center" under "Pretested participants without a pretest" in
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}.
 \item \strong{The unpretested groups}: for each, its share without a posttest,
 m0, and the offset the default assumes for its dropouts, the delta
 line of \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. A group that lost no posttests is named:
@@ -418,6 +423,14 @@ of all in a small study. When the condition could have influenced who
 has a pretest, compare the default with the raw rows and with a fit
 with \code{missing_pretest = "drop"}, whatever the check says; see
 "Pretested participants without a pretest" in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}.
+
+\strong{Welch's test ignores clusters}, which this function does not take.
+In a design that assigned whole clusters to the conditions it rejects
+too often (What Works Clearinghouse, 2022, p. 172). With clusters of 20
+and 30\% of the pretests lost completely at random, it rejected in 12\%
+to 31\% of the data sets of a simulation at intraclass correlations of
+.05 to .20, so there p < .05 is weak evidence that the conditions lost
+pretests differently; see "The arm check" in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}.
 \item \strong{What cannot be checked}: the unpretested groups' losses cannot be
 checked against baseline (Campbell, 1957, p. 305), and neither can
 their selection by arm; only covariates recorded in all groups reach
