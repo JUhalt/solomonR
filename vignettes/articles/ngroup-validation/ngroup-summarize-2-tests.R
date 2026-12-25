@@ -667,9 +667,10 @@ expect("the largest difference and its scenario are reported", {
 })
 drop_one <- with_agreement(function(a) a[!(a$scenario == 1L & a$rep == 3L & a$item == 112L), ])
 fewer <- with_agreement(function(a) { a$compared[1] <- a$compared[1] - 1L; a })
+more <- with_agreement(function(a) { a$compared[1] <- a$compared[1] + 1L; a })
 twice <- with_agreement(function(a) rbind(a, a[1, ]))
-expect("a comparison that is missing, incomplete, or made twice fails",
-       all(vapply(list(drop_one, fewer, twice), function(x) fails_with(summarize_run(x, "test"), "Agreement check failed"), TRUE)))
+expect("a comparison that is missing, of too few or too many values, or made twice fails",
+       all(vapply(list(drop_one, fewer, more, twice), function(x) fails_with(summarize_run(x, "test"), "Agreement check failed"), TRUE)))
 # The right number of comparisons, but that of replication 3 made on
 # replication 2 a second time, or on one that the protocol does not name.
 pair <- made_run(1:2, 3L)
