@@ -12,6 +12,13 @@ pct <- function(x) sprintf("%.0f%%", 100 * x)
 num <- function(x, digits = 3) formatC(x, format = "f", digits = digits)
 ```
 
+```{=html}
+<style>
+/* A wide table scrolls under its caption, which stays in view. */
+table > caption { display: block; position: sticky; left: 0; }
+</style>
+```
+
 This page gathers the simulation studies that check `solomonR`'s methods.
 Each study followed the ADEMP structure of Morris, White and Crowther
 (2019):
@@ -718,7 +725,7 @@ knitr::kable(
     `Coverage (MCSE)` = sprintf("%s (%s)", num(at_off$value, 4), num(at_off$mcse, 4)),
     check.names = FALSE, row.names = NULL
   ),
-  caption = "Coverage of the 95% intervals for the predicted bias I, where it departs from .95."
+  caption = "Coverage of the 95% intervals for the predicted bias I, where it departs from .95. The correlation is that of the pretest and the first posttest."
 )
 ```
 

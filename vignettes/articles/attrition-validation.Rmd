@@ -265,7 +265,7 @@ meaning <- c(
   "fit_solomon_glm(): which interval for I the print gives",
   "fit_solomon_mmrm(): which interval for I the print gives",
   "Failed fits above 1%", "Failed fits above 5%",
-  "Part A: a failed check of the shortcut for the power results", "Part B: the same", "Part C: the same")
+  "Part A: a failed check of the shortcut that takes the power from the data sets without effects ([Design](#design))", "Part B: the same", "Part C: the same")
 stopifnot(nrow(rules) == length(meaning), identical(rules$rule, c("D1", "D2", "D3", "D3", rep("D4", 3), "D5", "D5", "D6", "D6", "D7", "D7", rep("D8", 3))))
 outcome <- first_upper(rules$verdict)
 two <- rules$rule == "D2"
@@ -330,11 +330,28 @@ participants in M2 and a random part of them in M5.
 
 ## Design
 
-**Data.** Every participant has a baseline with SD 1, which is the pretest where
-one was given. The posttest has SD 1 in every group, so bias is in SD units, and
-correlates .5 or .8 with the baseline. Groups have 50 or 200 participants. The
-data keep a row for everyone randomized. In parts A to C the true effects are 0
-everywhere.
+**Data.** Every participant has a baseline with SD 1. It is the pretest where one
+was given, except in M6. Before any loss, the posttest has SD 1 in every group, so
+bias is in SD units, and correlates .5 or .8 with the pretest. Two cases differ:
+
+- *M6.* The baseline is an attribute that the pretest, also with SD 1, measures with
+  reliability .5. The posttest correlates .5 with the pretest and .71 with the
+  attribute.
+- *Part C.* The second posttest correlates .4 or .64 with the pretest, 0.8 times as
+  much as the first. The tables and figures list both occasions under the first
+  correlation, .5 or .8.
+
+The binary outcome of part D says whether such a posttest exceeds a threshold.
+Groups have 50 or 200 participants. The data keep a row for everyone randomized.
+
+**True effects.** In parts A to C they are 0 everywhere. With the same random draws,
+true effects would only add a constant to each group's posttests, and the same
+participants would be lost. That moves each estimate by its true value and leaves its
+standard error and degrees of freedom as they are. So the [power](#power) for a true
+interaction of 0.3 SD is computed from the same data sets, with each estimate of the
+interaction moved by 0.3. This is the shortcut of rule D8, and the third agreement
+check [below](#checks-made-before-the-results-were-used) tested it. For the binary
+outcome of part D it does not hold, so that part was run with and without effects.
 
 ```{r losses}
 # The integrated retention rates that the run's preflight checked against data.
@@ -419,9 +436,10 @@ utc <- function(x) as.POSIXct(sub("Z$", "", x), format = "%Y-%m-%dT%H:%M:%OS", t
   (`r compared("1")` comparisons, one for each comparison of a treatment with
   the control in each data set); the package's numbers against the study's own
   computation (`r compared("2")` comparisons of single numbers); that adding
-  effects to the data moves the estimates by exactly those effects
-  (`r compared("3")`); and that the package gives no I when the rows of the
-  pretested dropouts have been deleted (`r compared("4")`).
+  effects to the data moves the estimates by exactly those effects and changes no
+  standard error or degrees of freedom (`r compared("3")`); and that the package
+  gives no I when the rows of the pretested dropouts have been deleted
+  (`r compared("4")`).
 - **Predictions against data.** Before its first task, the run compared 115
   predicted quantities with data sets of a million participants per group. All
   agreed within four standard errors.
@@ -609,7 +627,7 @@ knitr::kable(data.frame(
   Function = ifelse(off$part == "C", "`fit_solomon_mmrm()`", "`fit_solomon_glm()`"),
   Loss = off$mech, n = off$n, Correlation = rho_of(off$rho), Quantity = target_name(off), Interval = off$interval,
   `Coverage (MCSE)` = sprintf("%s (%s)", r4(off$coverage), r4(off$mcse)), check.names = FALSE), row.names = FALSE,
-  caption = sprintf("The %d departures of rule C: %d material and %d documented limitations. Nominal coverage .95.",
+  caption = sprintf("The %d departures of rule C: %d material and %d documented limitations. Nominal coverage .95. The correlation is that of the pretest and the first posttest.",
                     nrow(off), sum(off$verdict == "material failure"), sum(off$verdict == "departs")))
 ```
 
@@ -642,7 +660,7 @@ change <- cell(M, measure = "departure", method = "MA", contrast = CH)
 `fit_solomon_mmrm()` behaved as predicted. The adjusted test was off by
 `r span(cell(m_dep, occasion = "1")$bias, b2)` SD at the first occasion and by
 `r span(cell(m_dep, occasion = "2")$bias, b2)` at the second, where the pretest
-predicts the posttest less. It rejected in `r m_rate("MA", "1")` and in
+predicts the posttest less (a correlation of .4 or .64). It rejected in `r m_rate("MA", "1")` and in
 `r m_rate("MA", "2")` of data sets, the unadjusted one in `r m_rate("MU", "1")` and in
 `r m_rate("MU", "2")`. The change in `Pretest x Treatment` between the occasions
 was off by `r span(change$estimate + change$target, b2)` SD when adjusted. The
@@ -681,7 +699,8 @@ knitr::kable(pt[names(pt) != "lost"], row.names = FALSE,
              caption = "Power at .05 for a true interaction of 0.3 SD, where both tests are right.")
 ```
 
-The unadjusted test costs power where it is not needed. In the scenarios of the
+The power is computed from the data sets without effects, as [Design](#design)
+explains. The unadjusted test costs power where it is not needed. In the scenarios of the
 table its power was lower by `r span(pt$lost, r2)`. Where only one premise holds, the
 other test's power says nothing about precision: its bias adds to the effect or
 hides it. In M5 at a correlation of .8 and 200 per group, the unadjusted test
@@ -932,9 +951,10 @@ The study covers its `r nrow(scen)` scenarios and nothing beyond them.
 - **What was not varied.** About a third of the posttests were lost (45% in the treated
   groups of M4, and `r pct(missing_2("control", .8))` to
   `r pct(missing_2("treatment", .5))` at the second occasion of part C), with one
-  strength of selection; correlations were .5 and .8; groups were
-  equal, with 50 or 200 participants; errors were normal, with equal slopes and
-  variances; and a pretest had no effect of its own.
+  strength of selection; the pretest correlated .5 or .8 with the posttest (.4 or .64
+  with the second one of part C); groups were equal, with 50 or 200 participants;
+  errors were normal, with equal slopes and variances; and a pretest had no effect of
+  its own.
 - **Both premises failing at once** was not simulated.
 - **Loss that depends on the posttest itself** was studied in one form: in the control
   groups only, alike with and without a pretest (M7).
