@@ -455,6 +455,12 @@ Solomon precedent (Dukes et al., 1995).
 - **Assumptions:** latent mean comparisons require scalar measurement
   invariance across groups (Meredith, 1993; Vandenberg & Lance, 2000).
   Models are estimated with lavaan (Rosseel, 2012).
+- **Inference:** `fit_solomon_sem()` gives t tests by default, with unbiased
+  group variances and Welch-Satterthwaite degrees of freedom (Satterthwaite,
+  1946; Welch, 1947), and in its ANCOVA mode the small-sample corrections of
+  Ozenne et al. (2020). `inference = "wald"`, and
+  `fit_solomon_sem_latent()`, give lavaan's large-sample z tests. No
+  simulation study has yet checked the observed-variable tests.
 - **Limitations:** the four-group observed mean model is saturated, so its
   fit indices are not diagnostic. Latent contrasts are on the
   latent-variable scale and are not directly comparable with
@@ -665,6 +671,11 @@ https://doi.org/10.1007/BF02294825
 Newman, I., Benz, C., & Williams, J. D. (1990). Alternatives in analyzing the
 Solomon four group design. *Multiple Linear Regression Viewpoints, 17*(2),
 91–103. https://ojs.lib.ua.edu/glmj/article/view/125
+
+Ozenne, B., Fisher, P. M., & Budtz-Jørgensen, E. (2020). Small sample
+corrections for Wald tests in latent variable models. *Journal of the Royal
+Statistical Society Series C: Applied Statistics, 69*(4), 841–861.
+https://doi.org/10.1111/rssc.12414
 
 Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be
 zero: Calculating exact p-values when permutations are randomly drawn.
