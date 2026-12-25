@@ -484,8 +484,9 @@ test_that("a colour scale added to a figure changes its points whole (row U2)", 
   # keys, and, in the means figure, a legend with the title "arm".
   d <- means_gaps()
   d$group <- ifelse(d$treat == 1, "Program", "Waitlist")
+  # "drop" leaves participants out of the model, whose points are open.
   fit <- suppressWarnings(fit_solomon_glm(y_post, group, pretested, y_pre, control = "Waitlist",
-                                          data = d))
+                                          data = d, missing_pretest = "drop"))
   own <- c(Waitlist = "#000000", Program = "#FF0000")
   # The legends as the figure has them: none, or one of filled points.
   figures <- list(
