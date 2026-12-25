@@ -278,7 +278,7 @@ test_that("the figures of the data show the same counts and means (row U1)", {
   d$pre_behavior[c(2, 9, 40)] <- NA
   fits <- list(
     suppressWarnings(fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
-                                     control = "Control", data = d)),
+                                     control = "Control", data = d, missing_pretest = "drop")),
     suppressWarnings(fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
                                      control = "Control", data = d,
                                      missing_pretest = "indicator")),

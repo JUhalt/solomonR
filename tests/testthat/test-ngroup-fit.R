@@ -234,7 +234,7 @@ test_that("HC3 is refused when a group has one analyzable participant", {
   expect_error(
     suppressWarnings(
       fit_solomon_glm(y_post, condition, pretested, y_pre, control = "Control",
-                      data = missing_pre)
+                      data = missing_pre, missing_pretest = "drop")
     ),
     "single analyzable participant: Pretested, B.",
     fixed = TRUE, class = "solomonR_hc3_singleton_error"

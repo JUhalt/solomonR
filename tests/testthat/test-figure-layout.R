@@ -223,7 +223,7 @@ test_that("the plot_solomon_design() key and caption fit the figure", {
   gaps$y_pre[4:9] <- NA
   figures <- list(
     plot_solomon_design(suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre,
-                                                         data = gaps))),
+                                                         missing_pretest = "drop", data = gaps))),
     plot_solomon_design(), data_figure, plot_solomon_design(treatments = 2),
     plot_solomon_design(post_behavior, condition, pretested, control = "Control", data = mai2020),
     plot_solomon_design(y_post, treat, pretested, data = sparse),

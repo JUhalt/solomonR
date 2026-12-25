@@ -335,7 +335,7 @@ test_that("an open point is open whatever the conditions are called (rows N1 and
   d$y_pre[1:4] <- NA
   for (names in list(c("closed", "open"), c("open", "closed"))) {
     fit <- suppressWarnings(fit_solomon_glm(y_post, arm, pretested, y_pre, control = names[1],
-                                            data = d))
+                                            data = d, missing_pretest = "drop"))
     points <- drawn_points(plot_solomon_means(fit))
     expect_identical(sum(points$fill == "white"), 4L)
     expect_identical(points$fill == "white", !points$analyzed)
@@ -739,7 +739,8 @@ test_that("the labels under the groups are not cut at 4.5 inches high (row U3)",
   d$age <- replace(d$i, c(6, 200), NA)
   fit <- suppressWarnings(fit_solomon_glm(pass, arm, pretested, y_pre, covariates = age,
                                           control = arms[1], family = stats::binomial(),
-                                          robust = "CR2", cluster = school, data = d))
+                                          robust = "CR2", cluster = school, data = d,
+                                          missing_pretest = "drop"))
   p <- plot_solomon_means(fit)
   expect_gt(figure_label_room(p, c(7, 6))[["below"]], 0.02)
   # The labels of the change figure have that height too.

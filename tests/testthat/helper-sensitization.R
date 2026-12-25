@@ -73,17 +73,21 @@ drop_sensitization_sentences <- function(sentences) {
 # written as the review has it, and must be in `got` in those words:
 #
 # - the check of the pretests by condition, which now says whose pretests it
-#   compares;
+#   compares, and, in a fit that keeps the participants without a pretest, is
+#   no longer called a description, since what follows from it is printed
+#   (issue #142);
 # - the line on the default center, when a participant with a posttest was
 #   left out for a missing covariate, so that those not analyzed are not
 #   all dropouts.
 corrected_text_as_master <- function(got, ref) {
   dropped <- any(grepl("were? dropped", ref)) || any(grepl("was dropped", ref))
+  kept <- any(grepl("pre_missing", ref, fixed = TRUE))
   corrections <- list(
     list(start = "^  Pretests missing: ", end = "check_solomon_missing\\.$", now = function(text) {
       text <- sub("^Pretests missing:", paste0(
         "Among the pretested participants analyzed", if (dropped) " and those dropped",
         ", pretests missing:"), text)
+      if (kept) text <- sub("A description; see", "See", text, fixed = TRUE)
       gsub("mean observed pretest", "mean pretest", text, fixed = TRUE)
     }),
     list(start = "^  The default assumes that each unpretested group's dropouts",

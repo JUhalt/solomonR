@@ -1,11 +1,13 @@
 # Pretested participants with a posttest and no pretest (issue #142).
 #
-# fit_solomon_glm() handles them as `missing_pretest` says. "drop", the
-# default, leaves them out, as every earlier version did. "indicator" keeps
+# fit_solomon_glm() handles them as `missing_pretest` says. "indicator", the
+# default of linear, logistic, and Poisson fits, keeps
 # them by the missing-indicator method (Groenwold et al., 2012): their
 # centered pretest is 0, a 0/1 column marks them, and each pretest effect is
 # evaluated at that column's mean among the pretested participants in the
-# model. These tests check the estimates and the standard errors against
+# model. "drop", the default of every other family and link, leaves them out,
+# as every version before the default changed did. These tests check which
+# default each fit has, the estimates and the standard errors against
 # computations by hand, the identities of the decision record posted on the
 # issue, the rule at exactly one such participant and under separation,
 # the functions that take a fit, and that "drop" and any fit without such a
@@ -153,20 +155,70 @@ mp_hand <- function(d, center = "analyzed", robust = "HC3", outcome = "y_post",
 
 # ---- the argument ----------------------------------------------------------------
 
-test_that("missing_pretest takes \"drop\" and \"indicator\", and the default is \"drop\"", {
-  expect_identical(eval(formals(fit_solomon_glm)$missing_pretest), c("drop", "indicator"))
-  expect_identical(.missing_pretest_default(), "drop")
-  d <- mp_data()
-  default <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
-  drop <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
-                                           missing_pretest = "drop"))
-  expect_identical(default$missing_pretest, "drop")
-  for (name in setdiff(names(default), c("call", "model", "family"))) {
-    expect_identical(default[[name]], drop[[name]], info = name)
+# The elements of two fits that hold results, and the coefficients and the
+# covariance of their models, must be identical.
+mp_same_fit <- function(got, want, info) {
+  expect_setequal(names(got), names(want))
+  for (name in setdiff(names(want), c("call", "model", "family"))) {
+    expect_identical(got[[name]], want[[name]], info = paste(info, name))
   }
+  expect_identical(stats::coef(got$model), stats::coef(want$model), info = info)
+  expect_identical(stats::vcov(got$model), stats::vcov(want$model), info = info)
+}
+
+test_that("the default is \"indicator\" for gaussian, logistic, and Poisson fits, and \"drop\" for the rest", {
+  # Rules D1 and D2 of issue #142: the validation study judged these three
+  # families with these links, and no rule changed the default of another.
+  expect_identical(eval(formals(fit_solomon_glm)$missing_pretest), c("indicator", "drop"))
+  expect_identical(.missing_pretest_default(), "indicator")
+  d <- mp_data()
+  six <- mp_six()
+  six$passed <- as.integer(six$y_post > 0.2)
+  six$visits <- pmax(0, round(2 + 2 * six$y_post))
+  four <- function(y, ...) {
+    d$out <- d[[y]]
+    suppressWarnings(fit_solomon_glm(out, treat, pretested, y_pre, data = d, ...))
+  }
+  many <- function(y, ...) {
+    six$out <- six[[y]]
+    suppressWarnings(fit_solomon_glm(out, cond, pretested, y_pre, control = "Control",
+                                     data = six, ...))
+  }
+  cases <- list(
+    list("gaussian", "y_post", list(), "indicator"),
+    list("gaussian, no robust covariance", "y_post", list(robust = "none"), "indicator"),
+    list("gaussian, observed center", "y_post", list(pretest_center = "observed"), "indicator"),
+    list("gaussian, unadjusted", "y_post", list(sensitization_contrast = "unadjusted"),
+         "indicator"),
+    list("logistic", "passed", list(family = stats::binomial()), "indicator"),
+    list("Poisson", "visits", list(family = stats::poisson()), "indicator"),
+    list("probit", "passed", list(family = stats::binomial("probit")), "drop"),
+    list("quasi-binomial", "passed", list(family = stats::quasibinomial()), "drop"),
+    list("quasi-Poisson", "visits", list(family = stats::quasipoisson()), "drop"),
+    list("negative binomial", "visits", list(family = "negative_binomial"), "drop")
+  )
+  for (case in cases) for (fit in list(four, many)) {
+    info <- paste(case[[1]], if (identical(fit, many)) "two treatments" else "four groups")
+    call <- function(...) do.call(fit, c(list(case[[2]]), case[[3]], list(...)))
+    default <- call()
+    want <- call(missing_pretest = case[[4]])
+    other <- call(missing_pretest = setdiff(c("indicator", "drop"), case[[4]]))
+    expect_identical(default$missing_pretest, case[[4]], info = info)
+    mp_same_fit(default, want, info)
+    expect_false(stats::nobs(default$model) == stats::nobs(other$model), info = info)
+    # NULL is the default, for a call that passes one on.
+    expect_identical(call(missing_pretest = NULL)$effects, want$effects, info = info)
+  }
+  # Clusters and covariates do not change it.
+  cr2 <- four("y_post", robust = "CR2", cluster = d$site, covariates = d["age"])
+  expect_identical(cr2$missing_pretest, "indicator")
+  expect_gt(sum(cr2$n_missing_pretest), 0L)
   expect_error(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
                                missing_pretest = "impute"), "should be one of")
   # Without a pretest the argument has nothing to act on.
+  expect_identical(
+    fit_solomon_glm(y_post, treat, pretested, data = d)$effects,
+    fit_solomon_glm(y_post, treat, pretested, data = d, missing_pretest = "drop")$effects)
   none <- fit_solomon_glm(y_post, treat, pretested, data = d, missing_pretest = "indicator")
   expect_identical(none$missing_pretest, "indicator")
   expect_null(none$n_missing_pretest)
@@ -179,7 +231,8 @@ test_that("the warning names the handling and has a class", {
   n_missing <- sum(d$pretested == 1 & is.na(d$y_pre))
   with_posttest <- sum(d$pretested == 1 & is.na(d$y_pre) & !is.na(d$y_post))
   expect_gt(n_missing, with_posttest)
-  drop <- mp_warnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
+  drop <- mp_warnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
+                                      missing_pretest = "drop"))
   expect_identical(mp_classes(drop$warnings), "solomonR_missing_pretest_warning")
   expect_match(conditionMessage(drop$warnings[[1]]), sprintf(paste0(
     "^%d pretested participant\\(s\\) have missing pretest scores and are excluded from ",
@@ -274,7 +327,8 @@ test_that("the indicator fit keeps the participants at a centered pretest of 0",
   d <- mp_data()
   fit <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
                                           missing_pretest = "indicator"))
-  drop <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
+  drop <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
+                                           missing_pretest = "drop"))
   kept <- d$pretested == 1 & is.na(d$y_pre) & !is.na(d$y_post)
   expect_identical(names(fit$data), c("y", "treat", "pretested", "pre_obs", "pre_missing"))
   expect_identical(fit$data$pre_missing, as.integer(kept))
@@ -325,7 +379,8 @@ test_that("the identities of the decision record hold on fixed data", {
          with = mean(d$y_post[in_arm & has]), without = mean(d$y_post[in_arm & !has]))
   }
   a <- list(arm(0), arm(1))
-  drop <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
+  drop <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
+                                           missing_pretest = "drop"))
   kept <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
                                            missing_pretest = "indicator"))
   b_drop <- drop$pretest_sensitivity$slope
@@ -658,7 +713,8 @@ test_that("with exactly one kept participant, the pretest effects have no HC3 st
   # The treatment contrasts keep their standard errors, and equal those of
   # "drop" exactly: the indicator takes that participant out of every other
   # coefficient.
-  drop <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
+  drop <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
+                                           missing_pretest = "drop"))
   expect_equal(mp_rows(fit, mp_treatment)[c("estimate", "std.error")],
                mp_rows(drop, mp_treatment)[c("estimate", "std.error")], tolerance = 1e-10)
   expect_true(all(is.finite(unlist(mp_rows(fit, mp_treatment)[mp_inference]))))
@@ -803,7 +859,8 @@ test_that("when the kept participants share a binary outcome, the pretest effect
   d <- mp_data()
   d$y_pre <- ifelse(d$pretested == 1, 50 + seq_len(nrow(d)) %% 17, NA)
   drop_all <- suppressWarnings(fit_solomon_glm(passed, treat, pretested, y_pre, data = d,
-                                               family = stats::binomial()))
+                                               family = stats::binomial(),
+                                               missing_pretest = "drop"))
   zeros <- which(d$pretested == 1 & d$passed %in% 0)
   ones <- which(d$pretested == 1 & d$passed %in% 1)
   for (case in list(list(rows = zeros[c(1, 2, length(zeros))], sign = -1, outcome = "the outcome 0"),
@@ -841,7 +898,8 @@ test_that("when the kept participants share a binary outcome, the pretest effect
       # "drop" within the fits' convergence tolerance: in the limit the
       # kept participants are fitted exactly and the others without them.
       drop <- suppressWarnings(fit_solomon_glm(passed, treat, pretested, y_pre, data = dk,
-                                               family = stats::binomial(), robust = robust))
+                                               family = stats::binomial(), robust = robust,
+                                               missing_pretest = "drop"))
       expect_equal(mp_rows(fit, mp_treatment)[c("estimate", "std.error")],
                    mp_rows(drop, mp_treatment)[c("estimate", "std.error")], tolerance = 1e-6,
                    info = info)
@@ -1024,7 +1082,7 @@ test_that("several treatments: the indicator is common to all conditions", {
   fit <- suppressWarnings(fit_solomon_glm(y_post, cond, pretested, y_pre, control = "Control",
                                           data = six, missing_pretest = "indicator"))
   drop <- suppressWarnings(fit_solomon_glm(y_post, cond, pretested, y_pre, control = "Control",
-                                           data = six))
+                                           data = six, missing_pretest = "drop"))
   kept <- six$pretested == 1 & is.na(six$y_pre) & !is.na(six$y_post)
   expect_identical(names(fit$data),
                    c("y", "condition", "pretested", "treat_A", "treat_B", "pre_obs", "pre_missing"))
@@ -1243,7 +1301,7 @@ test_that("marginal_solomon() standardizes each kept participant with their own 
   expect_identical(m$missing_pretest_share, fit$missing_pretest_share)
   expect_identical(m$missing_pretest_arm_check, fit$missing_pretest_arm_check)
   drop <- suppressWarnings(fit_solomon_glm(y, treat, pretested, y_pre, data = d,
-                                           family = stats::binomial()))
+                                           family = stats::binomial(), missing_pretest = "drop"))
   md <- marginal_solomon(drop, scale = "difference", method = "delta")
   s <- m$missing_pretest_sensitivity$effects
   expect_named(s, c("scale", "contrast", "kept", "dropped", "difference"))
@@ -1291,7 +1349,7 @@ test_that("when the kept participants share an outcome, the risks are those of t
     # The pretested cells' risks are those of "drop" for the others, with
     # the kept participants added at their outcome.
     drop <- suppressWarnings(fit_solomon_glm(y, treat, pretested, y_pre, data = dk,
-                                             family = stats::binomial()))
+                                             family = stats::binomial(), missing_pretest = "drop"))
     md <- marginal_solomon(drop, scale = "difference", method = "delta")
     k <- length(kept)
     n <- sum(dk$pretested == 1 & !is.na(dk$y))
@@ -1446,7 +1504,7 @@ test_that("marginal_solomon() takes a count fit with the indicator", {
                                             family = stats::poisson(),
                                             missing_pretest = "indicator"))
   drop_z <- suppressWarnings(fit_solomon_glm(visits, treat, pretested, y_pre, data = dz,
-                                             family = stats::poisson()))
+                                             family = stats::poisson(), missing_pretest = "drop"))
   mz <- marginal_solomon(fit_z)
   mdz <- marginal_solomon(drop_z)
   n <- sum(dz$pretested == 1 & !is.na(dz$visits))
@@ -1489,7 +1547,8 @@ test_that("plot_sensitization() puts the indicator at its mean in the pretested 
                               "method;\nGroenwold et al., 2012)."), sum(fit$n_missing_pretest)),
                fixed = TRUE)
   # With missing_pretest = "drop" the caption does not mention them.
-  drop <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
+  drop <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
+                                           missing_pretest = "drop"))
   expect_no_match(plot_sensitization(drop)$labels$caption, "kept without a pretest", fixed = TRUE)
 
   # Several treatments: each condition's difference is its pretest effect.
@@ -1531,7 +1590,7 @@ test_that("plot_sensitization() follows the rule at one kept participant and und
                       class = "solomonR_missing_pretest_separation_error")
   expect_match(conditionMessage(err), "infinite on the log-odds scale", fixed = TRUE)
   drop <- suppressWarnings(fit_solomon_glm(passed, treat, pretested, y_pre, data = ds,
-                                           family = stats::binomial()))
+                                           family = stats::binomial(), missing_pretest = "drop"))
   expect_s3_class(plot_sensitization(drop), "ggplot")
 })
 
@@ -1573,7 +1632,8 @@ test_that("check_solomon_missing() gives items 7a to 7d for participants without
   # 7c: the pretest effects kept and dropped are those of the two fits.
   kept <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
                                            missing_pretest = "indicator"))
-  drop <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
+  drop <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
+                                           missing_pretest = "drop"))
   e <- m$missing_pretest_effects
   expect_named(e, c("contrast", "kept", "dropped", "difference"))
   expect_equal(e$kept, mp_rows(kept, mp_pretest)$estimate, tolerance = 1e-10)
@@ -1622,9 +1682,6 @@ test_that("check_solomon_missing() gives items 7a to 7d for participants without
   # The fits return the same arm check, under either handling.
   expect_equal(kept$missing_pretest_arm_check, a, tolerance = 1e-12)
   expect_equal(drop$missing_pretest_arm_check, a, tolerance = 1e-12)
-  # The arm check is a description: the result has no flag, and the print
-  # draws no conclusion from it.
-  expect_false(any(c("differ", "flag") %in% names(a)))
   out <- paste(utils::capture.output(print(m)), collapse = " ")
   out <- gsub(" +", " ", out)
   expect_match(out, "Pretested participants without a pretest (see ?fit_solomon_glm)", fixed = TRUE)
@@ -1636,14 +1693,19 @@ test_that("check_solomon_missing() gives items 7a to 7d for participants without
   expect_match(out, "Pretest effects with them kept (missing-indicator method; Groenwold et al., 2012;",
                fixed = TRUE)
   expect_match(out, "kept dropped difference Pretest effect | control", fixed = TRUE)
-  expect_match(out, "Arm check, a description: treatment against control, pretests missing",
-               fixed = TRUE)
-  expect_match(out, "No statement follows from these tests until the validation study of issue #142 has run.",
-               fixed = TRUE)
+  expect_match(out, "Arm check: treatment against control, pretests missing", fixed = TRUE)
+  # Here both conditions lose pretests by the same rule, and the check flags
+  # nothing (7e does not fire), which the print says is no proof.
+  expect_gt(a$p.value, 0.05)
+  expect_match(out, paste("The observed pretests do not differ by this test (p < .05 is the",
+                          "package's rule). That does not show that the loss did not depend on",
+                          "the condition"), fixed = TRUE)
+  expect_no_match(out, "may then be biased")
   # The guidance names both handlings and the default.
   response <- m$guidance$response[m$guidance$category == "Incidental pretest missingness"]
-  expect_match(response, "\"indicator\" keeps them by the missing-indicator method", fixed = TRUE)
-  expect_match(response, "The default is \"drop\".", fixed = TRUE)
+  expect_match(response, paste("\"indicator\", the default of linear, logistic, and Poisson fits,",
+                               "keeps them by the missing-indicator method"), fixed = TRUE)
+  expect_match(response, "\"drop\" leaves them out", fixed = TRUE)
   expect_match(response, "analyze participants as assigned", fixed = TRUE)
   expect_identical(m$guidance$sources[m$guidance$category == "Incidental pretest missingness"],
                    "White & Thompson (2005); Groenwold et al. (2012); Carpenter & Kenward (2007)")
@@ -1717,7 +1779,8 @@ test_that("the print gives the participants without a pretest under either handl
   d <- mp_data()
   kept <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
                                            missing_pretest = "indicator"))
-  drop <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
+  drop <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
+                                           missing_pretest = "drop"))
   n <- kept$n_missing_pretest
   share <- sprintf("%.1f%%", 100 * kept$missing_pretest_share)
   e <- kept$missing_pretest_sensitivity$effects
@@ -1746,10 +1809,13 @@ test_that("the print gives the participants without a pretest under either handl
     expect_match(text, sprintf(paste0(
       "Among the pretested participants analyzed%s, pretests missing: control %.1f%%, treatment ",
       "%.1f%% \\(Fisher's exact test, p = [.0-9]+\\); mean pretest %.2f and %.2f ",
-      "\\(Hedges' g = %.2f, Welch p = [.0-9]+\\)\\. A description; see ",
+      "\\(Hedges' g = %.2f, Welch p = [.0-9]+\\)\\. %s ",
       "\\?check_solomon_missing\\."),
       if (fit$missing_pretest == "drop") " and those dropped" else "", 100 * a$share_control,
-      100 * a$share_treatment, a$mean_control, a$mean_treatment, a$g), info = info)
+      100 * a$share_treatment, a$mean_control, a$mean_treatment, a$g,
+      if (fit$missing_pretest == "drop") "A description; see" else "See"), info = info)
+    # The arm check finds no difference here, so neither print warns.
+    expect_false(grepl("may be biased in this fit", text), info = info)
     expect_false(grepl("missing completely at random", text), info = info)
     # The summary prints the same block, and tidy() the effects table.
     expect_identical(mp_block(summary(fit)), block, info = info)
@@ -1813,7 +1879,7 @@ test_that("the print gives the participants without a pretest under either handl
       }, fit6$pretest_mean), fixed = TRUE, info = center)
   }
   drop6 <- suppressWarnings(fit_solomon_glm(y_post, cond, pretested, y_pre, control = "Control",
-                                            data = six))
+                                            data = six, missing_pretest = "drop"))
   drop6_text <- mp_text(utils::capture.output(print(drop6)))
   expect_match(drop6_text, sprintf(paste(
     "Pretest effects: pretested minus unpretested participants in each condition, at the",
@@ -1839,7 +1905,8 @@ test_that("the print says what one kept participant and separation mean", {
   none <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d1,
                                            missing_pretest = "indicator", robust = "none"))
   expect_false(grepl("Under HC3", mp_text(mp_block(none)), fixed = TRUE))
-  drop <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d1))
+  drop <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d1,
+                                           missing_pretest = "drop"))
   expect_match(mp_text(mp_block(drop)), paste(
     "With one such participant, missing_pretest = \"indicator\" gives the same treatment",
     "contrasts, and pretest effects that differ by the difference shown; under HC3 they would",
@@ -1949,7 +2016,8 @@ test_that("report_solomon() gives the participants without a pretest under eithe
   d <- mp_data()
   kept <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
                                            missing_pretest = "indicator"))
-  drop <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
+  drop <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
+                                           missing_pretest = "drop"))
   n <- kept$n_missing_pretest
   e <- kept$missing_pretest_sensitivity$effects
   num <- function(v) sprintf("%.2f", v)
@@ -2002,6 +2070,207 @@ test_that("report_solomon() gives the participants without a pretest under eithe
                                        missing_pretest = "indicator"))
   expect_false(any(grepl("missing-indicator", rc$results, fixed = TRUE)))
   expect_false(any(startsWith(rc$references, groenwold)))
+})
+
+# ---- when the arm check flags a comparison (item 7e) -------------------------------
+
+# As in the study's block D (issue #142), the control condition loses the
+# pretests of its lowest scorers, a third of the group, and the last treated
+# condition a third regardless of the pretest (every third by rank), so that
+# the observed pretests differ and the shares without one do not. A
+# condition between them loses its lowest scorers' as the control does.
+# `rates = TRUE` gives the reverse: the conditions lose them regardless of
+# the pretest, a sixth of the control and half of the treated condition.
+# Every group has the same pretests, the normal quantiles, in random order.
+mp_arms <- function(n = 60, rates = FALSE, conditions = c("control", "treatment")) {
+  withr::with_seed(2142020, {
+    d <- expand.grid(i = seq_len(n), pretested = c(1L, 0L), cond = conditions,
+                     stringsAsFactors = FALSE)
+    x <- as.vector(replicate(nrow(d) / n, sample(stats::qnorm(stats::ppoints(n)))))
+    d$treat <- as.integer(d$cond != conditions[1])
+    d$y_post <- 0.3 * d$treat + 0.6 * x + stats::rnorm(nrow(d), sd = 0.8)
+    d$passed <- as.integer(d$y_post > 0)
+    d$y_pre <- ifelse(d$pretested == 1L, x, NA)
+    for (g in conditions) {
+      arm <- which(d$pretested == 1L & d$cond == g)
+      by_rank <- arm[order(d$y_pre[arm])]
+      lost <- if (rates) {
+        if (g == conditions[1]) by_rank[seq(4, n, by = 6)] else by_rank[seq(2, n, by = 2)]
+      } else if (g == conditions[length(conditions)]) {
+        by_rank[seq(2, n, by = 3)]
+      } else {
+        by_rank[seq_len(n / 3)]
+      }
+      d$y_pre[lost] <- NA
+    }
+    d
+  })
+}
+mp_flat <- function(x) gsub(" +", " ", mp_text(utils::capture.output(print(x))))
+
+test_that("the arm check flags a comparison on Welch's test alone, at p < .05", {
+  a <- data.frame(comparison = c("A vs C", "B vs C", "D vs C", "E vs C"),
+                  p.value = c(.049, .05, NA, .8), fisher_p = c(.5, .001, .001, .001))
+  expect_identical(.arm_check_flagged(a), "A vs C")
+  expect_identical(.arm_check_flagged(NULL), character(0))
+  expect_null(.arm_check_warning(NULL))
+  expect_null(.arm_check_warning(a[-1, ]))
+  # The words of the decision record; with several comparisons, those
+  # flagged are named.
+  words <- paste(
+    "so the arms may have lost pretests differently in relation to baseline. Then Treatment |",
+    "pretested and Pretest x Treatment may be biased in this fit, and a fit without the pretest",
+    "is not.")
+  expect_identical(.arm_check_warning(a[1, ]), paste("The arms' observed pretests differ,", words))
+  expect_identical(.arm_check_warning(a), paste("The arms' observed pretests differ (A vs C),", words))
+})
+
+test_that("a fit that keeps the participants says what may be biased when the arm check flags", {
+  d <- mp_arms()
+  fit <- function(...) {
+    suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d, ...))
+  }
+  kept <- fit()
+  a <- kept$missing_pretest_arm_check
+  expect_lt(a$p.value, 0.05)
+  expect_equal(a$fisher_p, 1)
+  warned <- .arm_check_warning(a)
+  for (text in c(mp_text(mp_block(kept)), mp_text(mp_block(summary(kept))))) {
+    expect_match(text, paste("See ?check_solomon_missing.", warned), fixed = TRUE)
+  }
+  # "drop" does not keep them, so its print draws no conclusion.
+  drop <- fit(missing_pretest = "drop")
+  expect_identical(drop$missing_pretest_arm_check, a)
+  expect_no_match(mp_text(mp_block(drop)), "observed pretests differ")
+  expect_match(mp_text(mp_block(drop)), "A description; see ?check_solomon_missing.", fixed = TRUE)
+  # The report gives the test and the same conclusion, in plain text and in
+  # Markdown; under "drop" it gives neither.
+  sentence <- sprintf(paste0(
+    "Among the pretested participants analyzed, the observed pretest scores differed by ",
+    "condition: M = %.2f in the treatment condition and %.2f in the control condition (Hedges' ",
+    "g = %.2f, Welch's t(%.1f) = %.2f, p %s)."), a$mean_treatment, a$mean_control, a$g, a$df,
+    a$statistic, if (a$p.value < .001) "< .001" else sub("0[.]", "= .", sprintf("%.3f", a$p.value)))
+  conclusion <- paste(
+    "The conditions may therefore have lost pretest scores differently in relation to baseline.",
+    "The treatment effect among pretested participants and the Pretest x Treatment interaction",
+    "may then be biased in this analysis, and an analysis without the pretest is not.")
+  results <- report_solomon(kept)$results
+  expect_true(any(grepl(sentence, results, fixed = TRUE)))
+  expect_true(any(grepl(conclusion, results, fixed = TRUE)))
+  md <- report_solomon(kept, format = "markdown")$results
+  expect_true(any(grepl("differed by condition: *M* = ", md, fixed = TRUE)))
+  expect_false(any(grepl("lost pretest scores differently", report_solomon(drop)$results)))
+  # Unadjusted for the pretest, Pretest x Treatment comes from the model
+  # without it, which the loss does not bias.
+  unadjusted <- fit(sensitization_contrast = "unadjusted")
+  expect_match(mp_text(mp_block(unadjusted)), paste(
+    "Then Treatment | pretested and the adjusted Pretest x Treatment may be biased in this fit,",
+    "and the unadjusted Pretest x Treatment and a fit without the pretest are not."), fixed = TRUE)
+  expect_true(any(grepl(paste(
+    "the adjusted Pretest x Treatment interaction may then be biased in this analysis, and the",
+    "unadjusted interaction and an analysis without the pretest are not."),
+    report_solomon(unadjusted)$results, fixed = TRUE)))
+  # marginal_solomon() prints and reports the same.
+  logit <- suppressWarnings(fit_solomon_glm(passed, treat, pretested, y_pre, data = d,
+                                            family = stats::binomial()))
+  m <- suppressWarnings(marginal_solomon(logit, method = "delta"))
+  expect_match(mp_text(mp_block(m)), warned, fixed = TRUE)
+  expect_true(any(grepl(conclusion, report_solomon(m)$results, fixed = TRUE)))
+})
+
+test_that("different rates alone add no warning, whatever Fisher's test says", {
+  d <- mp_arms(rates = TRUE)
+  fit <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
+  a <- fit$missing_pretest_arm_check
+  expect_lt(a$fisher_p, 0.01)
+  expect_gt(a$p.value, 0.05)
+  expect_no_match(mp_text(mp_block(fit)), "may be biased in this fit")
+  expect_false(any(grepl("lost pretest scores differently", report_solomon(fit)$results)))
+  m <- check_solomon_missing(y_post, treat, pretested, y_pre, data = d)
+  expect_no_match(mp_flat(m), "may then be biased")
+})
+
+test_that("check_solomon_missing() says what may be biased when the arm check flags (7e)", {
+  d <- mp_arms()
+  m <- check_solomon_missing(y_post, treat, pretested, y_pre, data = d)
+  text <- mp_flat(m)
+  expect_match(text, paste(
+    "The conditions' observed pretests differ (p < .05, the package's rule), so the conditions",
+    "may have lost pretests differently in relation to baseline. Treatment | pretested and",
+    "Pretest x Treatment may then be biased in the default fit, which keeps these participants",
+    "(Zhao & Ding, 2024, Prop. S3). The fit with missing_pretest = \"drop\" is right for both if",
+    "the loss depended only on the pretest and the condition (Carpenter & Smuk, 2021, Table 2).",
+    "A fit without the pretest is not biased by the loss of pretests in any contrast (Zhao &",
+    "Ding, 2024, sec. 7.4): it gives the raw rows below."), fixed = TRUE)
+  expect_no_match(text, "The observed pretests do not differ by this test")
+  # Several treatments: the comparison flagged is named, and only that one.
+  # Conditions A and Control lose the lower scorers' pretests and B loses
+  # them at random.
+  six <- mp_arms(conditions = c("Control", "A", "B"))
+  m6 <- check_solomon_missing(y_post, cond, pretested, y_pre, control = "Control", data = six)
+  a6 <- m6$missing_pretest_arm_check
+  expect_identical(a6$comparison[a6$p.value < .05], "B vs Control")
+  expect_match(mp_flat(m6), "observed pretests differ (B vs Control; p < .05, the package's rule)",
+               fixed = TRUE)
+  fit6 <- suppressWarnings(fit_solomon_glm(y_post, cond, pretested, y_pre, control = "Control",
+                                           data = six))
+  expect_match(mp_text(mp_block(fit6)), "The arms' observed pretests differ (B vs Control), so",
+               fixed = TRUE)
+  results <- report_solomon(fit6)$results
+  expect_true(any(grepl("in the B condition and", results, fixed = TRUE)))
+  expect_false(any(grepl("differed by condition: M = [-.0-9]+ in the A condition", results)))
+})
+
+test_that("check_solomon_missing()'s raw comparison and items 3 to 5 name their fits", {
+  # The rows adjusted for the pretest, items 4 and 5 come from the default
+  # fit; item 3 from one with "drop", for which the split of the gap and
+  # the bias of #143 are derived; the raw rows from one without the pretest.
+  d <- mp_arms()
+  # Two pretested participants of each condition who have a pretest lose the
+  # posttest, so that item 3 has a selection by arm.
+  for (g in unique(d$cond)) {
+    d$y_post[which(d$pretested == 1L & d$cond == g & !is.na(d$y_pre))[1:2]] <- NA
+  }
+  m <- check_solomon_missing(y_post, treat, pretested, y_pre, data = d)
+  fit <- function(...) suppressWarnings(fit_solomon_glm(y_post, treat, pretested, ..., data = d))
+  default <- fit(y_pre)
+  drop <- fit(y_pre, missing_pretest = "drop")
+  raw <- fit()
+  row <- function(fit, contrast) fit$effects$estimate[fit$effects$contrast == contrast]
+  tp <- m$raw_treatment_pretested
+  px <- m$raw_sensitization
+  expect_identical(tp$analysis, c("adjusted", "raw"))
+  expect_identical(unique(tp$contrast), "Treatment | pretested")
+  expect_equal(tp$estimate, c(row(default, "Treatment | pretested"),
+                              row(raw, "Treatment | pretested")), tolerance = 1e-10)
+  expect_equal(px$estimate, c(row(default, "Pretest x Treatment"),
+                              row(raw, "Pretest x Treatment")), tolerance = 1e-10)
+  expect_gt(abs(row(default, "Treatment | pretested") - row(drop, "Treatment | pretested")), 0.01)
+  expect_equal(m$gap[["slope"]], default$pretest_sensitivity$slope, tolerance = 1e-10)
+  expect_false(isTRUE(all.equal(default$pretest_sensitivity$slope,
+                                drop$pretest_sensitivity$slope)))
+  expect_equal(m$selection_by_arm$bias, drop$sensitization_check$gap$bias, tolerance = 1e-10)
+  expect_equal(m$selection_by_arm$slope, drop$sensitization_check$gap$slope, tolerance = 1e-10)
+  expect_true(is.finite(m$selection_by_arm$bias))
+  text <- mp_flat(m)
+  expect_match(text, sprintf("Treatment | pretested, adjusted for the pretest %.2f [",
+                             tp$estimate[1]), fixed = TRUE)
+  expect_match(text, sprintf("Treatment | pretested, raw %.2f [", tp$estimate[2]), fixed = TRUE)
+  expect_match(text, paste(
+    "The fit with the pretest is the default one, which keeps the",
+    sum(m$missing_pretest$n_without_pretest),
+    "pretested participants with a posttest but no pretest, as the raw rows do."), fixed = TRUE)
+  expect_match(text, "of a linear model of y_post with missing_pretest = \"drop\" if both",
+               fixed = TRUE)
+  # With every pretest observed there is no such element, and the lines are
+  # as before.
+  whole <- d
+  whole$y_pre[whole$pretested == 1L & is.na(whole$y_pre)] <- 0
+  m0 <- check_solomon_missing(y_post, treat, pretested, y_pre, data = whole)
+  expect_null(m0$raw_treatment_pretested)
+  expect_false(is.null(m0$raw_sensitization))
+  expect_no_match(mp_flat(m0), "Treatment | pretested, raw", fixed = TRUE)
+  expect_no_match(mp_flat(m0), "missing_pretest = \"drop\"", fixed = TRUE)
 })
 
 test_that("marginal_solomon() prints and reports the participants without a pretest", {
@@ -2160,33 +2429,46 @@ test_that("fit_solomon_mi() and fit_solomon_mmrm() say why they exclude particip
   fit <- suppressWarnings(fit_solomon_mmrm(y_post, treat, pretested, id, occasion, y_pre,
                                            data = long))
   expect_identical(fit$excluded, 3L)
-  expect_match(mp_text(utils::capture.output(print(fit))), paste(
+  printed <- mp_text(utils::capture.output(print(fit)))
+  expect_match(printed, paste(
     "Excluded participants: 3 Pretested participants with no pretest score. Excluding them",
     "assumes, for the pretest effects"), fixed = TRUE)
+  # Both keep excluding them until their protocols are amended, and both
+  # prints say that fit_solomon_glm() does not.
+  for (text in c(printed, out)) {
+    expect_match(text, paste("fit_solomon_glm() keeps such participants by default. See",
+                             "\"Pretested participants without a pretest\" in ?fit_solomon_glm."),
+                 fixed = TRUE)
+  }
 })
 
 test_that("analysis_plan_solomon() states how participants without a pretest are handled", {
+  # The default of a linear fit, and what it assumes; the call needs no
+  # argument.
   default <- analysis_plan_solomon()
-  expect_identical(default$settings$missing_pretest, "drop")
+  expect_identical(default$settings$missing_pretest, "indicator")
   text <- paste(default$text, collapse = "\n")
   expect_match(text, "`fit_solomon_glm(y_post, treat, pretested, y_pre)`", fixed = TRUE)
+  expect_match(text, paste(
+    "those who have a posttest are kept by the missing-indicator method (`missing_pretest =",
+    "\"indicator\"`; Groenwold et al., 2012)"), fixed = TRUE)
+  expect_match(text, "losing the pretest does not depend on the treatment condition", fixed = TRUE)
+  expect_match(text, "the pretest effects then describe all the pretested participants analyzed",
+               fixed = TRUE)
+  expect_match(text, "Groenwold, R. H. H., White, I. R.", fixed = TRUE)
+  expect_false(grepl("[state how they are handled]", text, fixed = TRUE))
+  expect_identical(analysis_plan_solomon(missing_pretest = "indicator")$text, default$text)
+  dropped <- analysis_plan_solomon(missing_pretest = "drop")
+  expect_identical(dropped$settings$missing_pretest, "drop")
+  text <- paste(dropped$text, collapse = "\n")
+  expect_match(text, "`fit_solomon_glm(y_post, treat, pretested, y_pre, missing_pretest = \"drop\")`",
+               fixed = TRUE)
   expect_match(text, paste(
     "Missing pretests among pretested participants are not imputed: those who have a posttest",
     "are left out of the model (`missing_pretest = \"drop\"`). For the pretest effects, that",
     "assumes that, in each pretested group, they would have had the same mean posttest as those",
     "with a pretest."), fixed = TRUE)
-  expect_false(grepl("[state how they are handled]", text, fixed = TRUE))
   expect_match(text, "Groenwold, R. H. H., White, I. R.", fixed = TRUE)
-  kept <- analysis_plan_solomon(missing_pretest = "indicator")
-  expect_identical(kept$settings$missing_pretest, "indicator")
-  text <- paste(kept$text, collapse = "\n")
-  expect_match(text, "`fit_solomon_glm(y_post, treat, pretested, y_pre, missing_pretest = \"indicator\")`",
-               fixed = TRUE)
-  expect_match(text, paste(
-    "those who have a posttest are kept by the missing-indicator method (`missing_pretest =",
-    "\"indicator\"`; Groenwold et al., 2012)"), fixed = TRUE)
-  expect_match(text, "losing the pretest does not depend on the treatment condition", fixed = TRUE)
-  expect_identical(analysis_plan_solomon(missing_pretest = "drop")$text, default$text)
   expect_error(analysis_plan_solomon(missing_pretest = "impute"), "should be one of")
   # The mixed model excludes them, whatever the handling.
   long <- analysis_plan_solomon(occasions = 1:3)
@@ -2327,6 +2609,9 @@ test_that("\"drop\", and fits without a missing pretest, give the results of mas
     test <- if (identical(reference, "F")) "F" else "chi-square"
     if (robust == "HC3") paste0("Wald ", test, ", HC3") else paste0(test, ", model-based")
   }
+  # The default is "drop" for the negative-binomial fits and "indicator" for
+  # the others (issue #142), so with a missing pretest only the former give
+  # master's results by default.
   runs <- list(default = list(), drop = list(missing_pretest = "drop"),
                indicator = list(missing_pretest = "indicator"))
   for (run in names(runs)) {
@@ -2337,7 +2622,9 @@ test_that("\"drop\", and fits without a missing pretest, give the results of mas
       complete <- grepl("complete", name)
       # With the indicator, only the data without a missing pretest must
       # give master's results.
-      if (run == "indicator" && !complete) next
+      kept <- run == "indicator" ||
+        (run == "default" && !grepl("negative binomial", name))
+      if (kept && !complete) next
       # The fits, print, and report with several treatments (#45).
       set <- sub(" .*", "", name)
       six <- set %in% c("six", "six_complete")

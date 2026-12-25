@@ -93,7 +93,8 @@ test_that("each reason is counted on its own", {
 
   only(one(function(d) { d$y_post[c(1, 31, 32, 61, 91)] <- NA; d }),
        "posttest", c(1L, 2L, 1L, 1L))
-  only(one(function(d) { d$y_pre[c(1, 2, 31)] <- NA; d }), "pretest", c(2L, 1L, 0L, 0L))
+  only(one(function(d) { d$y_pre[c(1, 2, 31)] <- NA; d }, missing_pretest = "drop"),
+       "pretest", c(2L, 1L, 0L, 0L))
   only(one(function(d) { d$age[c(1, 61, 62, 91)] <- NA; d }), "covariate", c(1L, 0L, 2L, 1L))
   only(one(function(d) { d$minutes[c(2, 92)] <- NA; d },
            family = stats::poisson(), exposure = minutes),
