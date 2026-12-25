@@ -1616,9 +1616,18 @@ stouffer_solomon <- function(p) {
 #' analyzed, which the print and the report give with the pretest center,
 #' says how many lack a recorded condition.
 #'
-#' The other functions that take one row for each participant give the same
-#' warning and the same numbers. [fit_solomon_ml()], which needs complete
-#' data, stops instead.
+#' These functions give a warning of the same class and return
+#' `n_missing_assignment` too: [fit_solomon_mi()], [tipping_point_solomon()],
+#' [fit_solomon_mmrm()], [fit_solomon_sem()], [fit_solomon_sem_latent()],
+#' [invariance_solomon()], [fit_solomon_classic()], [fit_solomon_1949()],
+#' [fit_solomon_steyn()], [fisher_solomon()], [compare_solomon_methods()],
+#' [baseline_solomon()], and [check_solomon_assumptions()]. Two of them,
+#' [baseline_solomon()] and [fit_solomon_sem()] with `ancova = TRUE`, are
+#' about the pretested groups, so they do not count a participant who is known
+#' to be unpretested and lacks only `treat`. [check_solomon_missing()] and
+#' [validate_solomon()] print the number of these participants and give no
+#' such warning. [fit_solomon_ml()], which needs complete data, stops and
+#' names what is missing.
 #'
 #' @section Covariates:
 #' `covariates` enter the model as main effects, beside the pretest. The

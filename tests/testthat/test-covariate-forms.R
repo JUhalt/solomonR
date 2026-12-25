@@ -708,6 +708,22 @@ test_that("check_solomon_missing() gives each column of a matrix column its own 
   }
   expect_match(out, shown(d$age), fixed = TRUE)
   expect_match(out, shown(d$z), fixed = TRUE)
+  # The same for the lines by condition, one after each table, in order:
+  # the means of the two conditions among those with a posttest.
+  by_condition <- function(v) {
+    vapply(c(1, 0), function(p) {
+      m <- vapply(0:1, function(t) mean(v[d$pretested == p & d$treat == t & !lost]), 0)
+      sprintf("%s: control %s, treatment %s", c("unpretested", "pretested")[p + 1],
+              num(m[1]), num(m[2]))
+    }, "")
+  }
+  lines <- strsplit(out, "Among those with a posttest, by condition: ", fixed = TRUE)[[1]][-1]
+  expect_length(lines, 3L)
+  for (j in 1:3) {
+    for (said in by_condition(list(d$age, d$z, d$z)[[j]])) {
+      expect_match(lines[j], said, fixed = TRUE, info = paste("table", j))
+    }
+  }
 })
 
 

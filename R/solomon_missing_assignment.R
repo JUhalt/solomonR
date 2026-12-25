@@ -8,7 +8,10 @@
 # R/solomon_missing_exposure.R): a classed warning,
 # `solomonR_missing_assignment_warning`; the counts in the result,
 # `n_missing_assignment`; a block in the print; and a sentence in the design
-# statement of report_solomon(). Nothing in an analysis changes.
+# statement of report_solomon(). Nothing in an analysis changes. The print of
+# fit_solomon_steyn() has a note of its own in place of the block, and
+# check_solomon_missing() and validate_solomon() give the number in their own
+# output, without the warning.
 #
 # Who is counted. Every participant without the condition or the pretest
 # indicator, once, by which of the two is missing: only `treat`, only

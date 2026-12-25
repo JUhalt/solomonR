@@ -101,13 +101,22 @@ participant with a posttest has a pretest, no result changes.
   treatment condition)". It gave them only as not analyzed. `pretest_n` counts
   them as `no_condition`, an element it has only when there are any, and so
   does `standardized` of a `marginal_solomon()` result.
-* The same warning, count, and lines are in the other functions that take one
-  row for each participant: `fit_solomon_mi()`, `tipping_point_solomon()`,
+* These functions now give a warning of the same class and return
+  `n_missing_assignment` too: `fit_solomon_mi()`, `tipping_point_solomon()`,
   `fit_solomon_mmrm()` (which takes a row for each posttest and counts each
   participant once), `fit_solomon_sem()`, `fit_solomon_sem_latent()`,
   `invariance_solomon()`, `fit_solomon_classic()`, `fit_solomon_1949()`,
   `fit_solomon_steyn()`, `fisher_solomon()`, `compare_solomon_methods()`,
-  `baseline_solomon()`, and `check_solomon_assumptions()`.
+  `baseline_solomon()`, and `check_solomon_assumptions()`. Their print gives
+  the numbers, except that of `fit_solomon_steyn()`, whose notes give the
+  total, as before. So does the design statement of `report_solomon()`, which
+  takes all of these results but those of `compare_solomon_methods()` and
+  `check_solomon_assumptions()`.
+* `baseline_solomon()` and `fit_solomon_sem(ancova = TRUE)` are about the
+  pretested groups, so they do not count a participant who is known to be
+  unpretested and lacks only `treat`.
+* `check_solomon_missing()` and `validate_solomon()` already printed the number
+  of these participants. They give no such warning.
 * `fit_solomon_mmrm()` also warns when only some rows of a participant lack
   `treat` or `pretested`: it leaves those rows out, as before.
 * **Bug fixes.** With a missing `pretested`, `fit_solomon_classic()` and the

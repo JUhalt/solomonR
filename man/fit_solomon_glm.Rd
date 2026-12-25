@@ -1391,9 +1391,18 @@ pretest but no recorded condition, the pretest is one of those behind
 analyzed, which the print and the report give with the pretest center,
 says how many lack a recorded condition.
 
-The other functions that take one row for each participant give the same
-warning and the same numbers. \code{\link[=fit_solomon_ml]{fit_solomon_ml()}}, which needs complete
-data, stops instead.
+These functions give a warning of the same class and return
+\code{n_missing_assignment} too: \code{\link[=fit_solomon_mi]{fit_solomon_mi()}}, \code{\link[=tipping_point_solomon]{tipping_point_solomon()}},
+\code{\link[=fit_solomon_mmrm]{fit_solomon_mmrm()}}, \code{\link[=fit_solomon_sem]{fit_solomon_sem()}}, \code{\link[=fit_solomon_sem_latent]{fit_solomon_sem_latent()}},
+\code{\link[=invariance_solomon]{invariance_solomon()}}, \code{\link[=fit_solomon_classic]{fit_solomon_classic()}}, \code{\link[=fit_solomon_1949]{fit_solomon_1949()}},
+\code{\link[=fit_solomon_steyn]{fit_solomon_steyn()}}, \code{\link[=fisher_solomon]{fisher_solomon()}}, \code{\link[=compare_solomon_methods]{compare_solomon_methods()}},
+\code{\link[=baseline_solomon]{baseline_solomon()}}, and \code{\link[=check_solomon_assumptions]{check_solomon_assumptions()}}. Two of them,
+\code{\link[=baseline_solomon]{baseline_solomon()}} and \code{\link[=fit_solomon_sem]{fit_solomon_sem()}} with \code{ancova = TRUE}, are
+about the pretested groups, so they do not count a participant who is known
+to be unpretested and lacks only \code{treat}. \code{\link[=check_solomon_missing]{check_solomon_missing()}} and
+\code{\link[=validate_solomon]{validate_solomon()}} print the number of these participants and give no
+such warning. \code{\link[=fit_solomon_ml]{fit_solomon_ml()}}, which needs complete data, stops and
+names what is missing.
 }
 
 \section{Covariates}{

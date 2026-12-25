@@ -305,16 +305,22 @@ test_that("the observed standardization says who has no recorded condition", {
   d$pass <- as.integer(d$y_post > 52)
   d$treat[1:2] <- NA
   d$pass[c(2, 3)] <- NA
-  fit <- suppressWarnings(fit_solomon_glm(pass, treat, pretested, y_pre, data = d,
-                                          family = stats::binomial()))
-  m <- marginal_solomon(fit)
-  expect_identical(m$standardized[c("analyzed", "observed", "no_outcome", "no_condition")],
-                   c(analyzed = 57L, observed = 60L, no_outcome = 1L, no_condition = 2L))
-  said <- paste("every pretested participant with a pretest (60, 3 not analyzed, 1 of them",
-                "without an outcome and 2 without a recorded treatment condition)")
-  expect_match(ma_print(m), said, fixed = TRUE)
-  expect_match(ma_results(m), sub("a pretest (", "a pretest score (", said, fixed = TRUE),
-               fixed = TRUE)
+  # The standardization is of the pretested participants, so the numbers are
+  # the same when unpretested participants have no recorded condition either.
+  for (unpretested in list(NULL, c(70, 71, 100))) {
+    d$treat[unpretested] <- NA
+    fit <- suppressWarnings(fit_solomon_glm(pass, treat, pretested, y_pre, data = d,
+                                            family = stats::binomial()))
+    expect_identical(fit$n_missing_assignment, ma_counts(treat = 2 + length(unpretested)))
+    m <- marginal_solomon(fit)
+    expect_identical(m$standardized[c("analyzed", "observed", "no_outcome", "no_condition")],
+                     c(analyzed = 57L, observed = 60L, no_outcome = 1L, no_condition = 2L))
+    said <- paste("every pretested participant with a pretest (60, 3 not analyzed, 1 of them",
+                  "without an outcome and 2 without a recorded treatment condition)")
+    expect_match(ma_print(m), said, fixed = TRUE)
+    expect_match(ma_results(m), sub("a pretest (", "a pretest score (", said, fixed = TRUE),
+                 fixed = TRUE)
+  }
   d$treat <- ma_data()$treat
   fit <- suppressWarnings(fit_solomon_glm(pass, treat, pretested, y_pre, data = d,
                                           family = stats::binomial()))
@@ -322,18 +328,25 @@ test_that("the observed standardization says who has no recorded condition", {
 })
 
 test_that("the unadjusted contrast's assumption is given when it is the primary one", {
-  d <- ma_data()
-  d$treat[5] <- NA
   also <- paste("For Pretest x Treatment, whose model has no pretest, it also assumes that",
                 "whether an assignment is missing does not depend on the pretest.")
-  r <- ma_capture(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
-                                  sensitization_contrast = "unadjusted"))
-  expect_match(r$messages[[ma_class]], paste(ma_assumes, also, ma_see), fixed = TRUE)
-  expect_match(ma_print(r$value), paste(ma_assumes, also, ma_see), fixed = TRUE)
-  expect_match(ma_design(r$value), paste(ma_assumes, also), fixed = TRUE)
-  r <- ma_capture(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
-  expect_false(grepl(also, r$messages[[ma_class]], fixed = TRUE))
-  expect_false(grepl(also, ma_print(r$value), fixed = TRUE))
+  for (six in c(FALSE, TRUE)) {
+    d <- if (six) ma_six() else ma_data()
+    d$treat[5] <- NA
+    fit_to <- function(contrast) {
+      ma_capture(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
+                                 control = if (six) "Control",
+                                 sensitization_contrast = contrast))
+    }
+    r <- fit_to("unadjusted")
+    expect_match(r$messages[[ma_class]], paste(ma_assumes, also, ma_see), fixed = TRUE)
+    expect_match(ma_print(r$value), paste(ma_assumes, also, ma_see), fixed = TRUE)
+    expect_match(ma_design(r$value), paste(ma_assumes, also), fixed = TRUE)
+    r <- fit_to("adjusted")
+    expect_false(grepl(also, r$messages[[ma_class]], fixed = TRUE))
+    expect_false(grepl(also, ma_print(r$value), fixed = TRUE))
+    expect_false(grepl(also, ma_design(r$value), fixed = TRUE))
+  }
 })
 
 test_that("the warning names 10 participants, and how many more", {

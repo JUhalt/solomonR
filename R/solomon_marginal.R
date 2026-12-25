@@ -1428,10 +1428,10 @@
 #'   - `standardized`: the numbers of pretested participants each set holds
 #'     (`analyzed` and `observed`), with those that
 #'     `missing_pretest = "indicator"` keeps without a pretest, who are in
-#'     both and whose number `n_missing_pretest` gives; of those outside the model, how many
-#'     have no outcome (`no_outcome`) and, when there are any, how many have
-#'     no recorded condition, with an outcome or without (`no_condition`, the
-#'     last number); and how many pretested participants
+#'     both and whose number `n_missing_pretest` gives; of those outside the
+#'     model, how many have no outcome (`no_outcome`) and, when there are
+#'     any, how many have no recorded condition, with an outcome or without
+#'     (`no_condition`, the last number); and how many pretested participants
 #'     with a pretest are outside the model and left out of the `observed`
 #'     set because they lack a covariate (`missing_covariate`, whatever
 #'     their other covariates) or else have a covariate level that no
