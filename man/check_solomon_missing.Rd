@@ -150,11 +150,11 @@ effects with such participants \code{kept} and \code{dropped}, and the
 \code{difference} (item 7c); otherwise \code{NULL}, and also \code{NULL} when the
 model that keeps them could not be fitted to the data, for example
 because no participant of a pretested group has both scores. When only
-the model without them could not be fitted, for example because a
+the model without them gives no estimates, for example because a
 factor has one level among the others, \code{dropped} and \code{difference} are
 \code{NA}.
-\item \code{missing_pretest_effects_error}: only when one of these models could
-not be fitted, the error message of \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, which the
+\item \code{missing_pretest_effects_error}: only when one of these models gives
+no estimates, the error message of \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, which the
 print gives in place of item 7c or, when only \code{dropped} is missing,
 below its table.
 \item \code{missing_pretest_effects_reason}: \code{"covariates_missing"}, only when
@@ -398,9 +398,9 @@ decision record posted on the issue). p < .05 is the package's rule,
 and no source fixes a level.
 \item 7c, the effect of dropping: the pretest effects with them kept by
 the missing-indicator method and dropped, and the difference, from
-fits on the identity link with \code{covariates}. When a fit fails, or
-when all of them also lack a covariate, so that neither fit uses
-them, the print says so.
+fits on the identity link with \code{covariates}. When a fit gives no
+estimates, or when all of them also lack a covariate, so that
+neither fit uses them, the print says so.
 \item 7d, the arm check, for each treatment against the control, among
 the pretested participants with a posttest: the mean observed
 pretest by condition, as Hedges' g (What Works Clearinghouse, 2022,

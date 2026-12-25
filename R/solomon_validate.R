@@ -490,9 +490,9 @@
 #'      and no source fixes a level.
 #'    - 7c, the effect of dropping: the pretest effects with them kept by
 #'      the missing-indicator method and dropped, and the difference, from
-#'      fits on the identity link with `covariates`. When a fit fails, or
-#'      when all of them also lack a covariate, so that neither fit uses
-#'      them, the print says so.
+#'      fits on the identity link with `covariates`. When a fit gives no
+#'      estimates, or when all of them also lack a covariate, so that
+#'      neither fit uses them, the print says so.
 #'    - 7d, the arm check, for each treatment against the control, among
 #'      the pretested participants with a posttest: the mean observed
 #'      pretest by condition, as Hedges' g (What Works Clearinghouse, 2022,
@@ -672,11 +672,11 @@
 #'     `difference` (item 7c); otherwise `NULL`, and also `NULL` when the
 #'     model that keeps them could not be fitted to the data, for example
 #'     because no participant of a pretested group has both scores. When only
-#'     the model without them could not be fitted, for example because a
+#'     the model without them gives no estimates, for example because a
 #'     factor has one level among the others, `dropped` and `difference` are
 #'     `NA`.
-#'   - `missing_pretest_effects_error`: only when one of these models could
-#'     not be fitted, the error message of [fit_solomon_glm()], which the
+#'   - `missing_pretest_effects_error`: only when one of these models gives
+#'     no estimates, the error message of [fit_solomon_glm()], which the
 #'     print gives in place of item 7c or, when only `dropped` is missing,
 #'     below its table.
 #'   - `missing_pretest_effects_reason`: `"covariates_missing"`, only when

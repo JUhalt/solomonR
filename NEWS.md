@@ -165,8 +165,9 @@ participant with a posttest has a pretest, no result changes.
   dropped (item 7c), which are missing when, for example, no participant of a
   pretested group has both scores, get the same line and the element
   `missing_pretest_effects_error`. When only the model without these
-  participants could not be fitted, the table gives `NA` for the effects with
-  them dropped, and the line comes below it.
+  participants gives no estimates, for example because a factor has one level
+  among the others, the table gives `NA` for the effects with them dropped,
+  and the line comes below it.
 * When every one of these participants also lacks a covariate, the fits leave
   them all out, so item 7c has nothing to compare. It was missing from the
   print without a word; the print now says so, and the new element
