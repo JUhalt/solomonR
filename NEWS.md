@@ -67,9 +67,9 @@ record.
   translucent.
 * **The joint test in words.** With several treatments and a logistic or a
   Poisson model, the subtitle of `plot_sensitization()` gives the test as
-  "chi-square(2) = ", not with the Greek letter. The `pdf()` device writes
-  text in ISO Latin 1 by default on Linux and macOS, which has no chi, so a
-  figure saved there showed a dot in its place.
+  "chi-square(2) = ", not with the Greek letter. The encodings in which the
+  `pdf()` device writes text by default in most languages have no chi, so a
+  figure saved with it showed a dot in its place.
 * A quasi-Poisson fit is on the scale of the log rate ratio, as a Poisson
   fit is; the figures and reports said "log ratio of means".
 * `plot_sensitization()` checks `alpha` without `bounds` too.
