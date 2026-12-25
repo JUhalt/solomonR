@@ -305,11 +305,12 @@ knitr::kable(data.frame(
   caption = "Which Pretest x Treatment test is right, by design, with the measured bias in SD units and the rate at which the test rejected at .05. The true value is 0, so a right test has no bias and a rate of about .05. In M6 and M7, loss in the pretested groups also depends on more than the pretest and the arm. One treatment, n = 200 per group, correlation .5.")
 ```
 
-**M2 and M5 look the same in the data that a researcher has.** The pretested
-groups lose the same participants in both, so the pretests, the loss rates, and
-the estimate of I have the same distribution. The right test is a different one
-because the unpretested control group, which has no pretest, lost its
-low-baseline participants in M2 and a random part of them in M5.
+**The pretests and the losses cannot tell M2 from M5.** The pretested groups lose
+the same participants in both, so the pretests, the loss rates, and the estimate
+of I have the same distribution. Only the posttest means of the unpretested
+control group differ, and a true effect could explain that as well. The right test
+differs because that group, which has no pretest, lost its low-baseline
+participants in M2 and a random part of them in M5.
 
 ## Design
 
@@ -319,7 +320,8 @@ correlates .5 or .8 with the baseline. Groups have 50 or 200 participants. The
 data keep a row for everyone randomized. In parts A to C the true effects are 0
 everywhere.
 
-**Loss.** "By baseline" means that low scorers are lost more often. About a
+**Loss.** "By baseline" means that low scorers are lost more often (in M3, high
+scorers in the treated groups). About a
 third of the posttests are lost in each group (45% in the treated groups of M4),
 so in every mechanism but M4 the arms do not differ in *how many* they lose, only
 in *whom*.
@@ -380,8 +382,9 @@ utc <- function(x) as.POSIXct(sub("Z$", "", x), format = "%Y-%m-%dT%H:%M:%OS", t
   effects to the data moves the estimates by exactly those effects
   (`r compared("3")`); and that the package gives no I when the rows of the
   pretested dropouts have been deleted (`r compared("4")`).
-- **Predictions against data.** Before the run, 115 predicted quantities were
-  compared with data sets of a million participants per group, and all agreed.
+- **Predictions against data.** Before its first task, the run compared 115
+  predicted quantities with data sets of a million participants per group. All
+  agreed within four standard errors.
 - **A second computation from the raw files.** After the run, separate code recomputed
   every measure, test, and decision from the `r big(as.integer(run$tasks))` task
   files, with the predictions derived again. All values agreed to rounding, and
@@ -830,7 +833,7 @@ stopifnot(!anyNA(se_five), all(delta_off$n == 50))
   SD of the estimates by `r span(se_five, function(x) paste0(minus(fx(x, 1)), "%"))`. So a
   standard error that is too small on average does not explain the missing coverage. The study does not
   show what does.
-- *M2 and M5 look alike to a researcher.* This follows from how the two were built, and
+- *The pretests and the losses cannot tell M2 from M5.* This follows from how the two were built, and
   the rates of the Wald test above agree with it. The comparison was not announced.
 - *The bias that offsets the interaction in M5* under [Power](#power) is a reading of the announced power
   values.
