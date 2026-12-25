@@ -1299,12 +1299,17 @@
       "fit_solomon_sem()."
     ), call. = FALSE)
   }
-  est <- .sem_estimator(fit$estimator, fp)
+  # Under Satterthwaite inference (issue #117) the standard errors are not
+  # lavaan's, so the estimator is described without them.
+  est <- .sem_estimator(fit$estimator, fp,
+                        lavaan_se = identical(.sem_inference(fit), "wald"))
   refs <- c(.solomon_function_refs$fit_solomon_sem, est$refs)
   constraint <- NULL
-  model <- if (identical(fit$mode, "ancova_pretested")) {
-    refs <- c(refs, "huck1973")
-    "A two-group structural equation model of the pretested groups, with the pretest as a covariate (Huck & Sandler, 1973), estimated the treatment effect among pretested participants."
+  ancova <- identical(fit$mode, "ancova_pretested")
+  model <- if (ancova) {
+    a <- .sem_ancova_sentences(fit, fp)
+    refs <- c(refs, a$refs)
+    a$model
   } else if (isTRUE(as.numeric(lavaan::fitMeasures(fp, "df")) == 0)) {
     "A four-group mean-structure structural equation model estimated the posttest means of the Solomon groups; the model is saturated, so global fit is not reported."
   } else {
@@ -1317,7 +1322,8 @@
     constraint <- .sem_constraint_sentence(fp, est$scaled, digits, md)
     "A four-group mean-structure structural equation model, with the posttest variances constrained to be equal across the groups, estimated the posttest means of the Solomon groups."
   }
-  method <- paste(model, sprintf("It was fitted with %s by %s.", est$software, est$text))
+  method <- paste(c(model, sprintf("It was fitted with %s by %s.", est$software, est$text),
+                    if (ancova) a$data), collapse = " ")
   if (!is.null(constraint)) {
     method <- paste(
       method,
@@ -1329,12 +1335,109 @@
       "No cutoff is applied to it: the cutoffs of Hu and Bentler (1999) and Shi et al. (2018) come from studies of factor models."
     )
   }
+  test <- .sem_test_sentence(fit, robust = est$scaled)
+  refs <- c(refs, test$refs)
+  method <- paste(method, test$text)
   eff <- as.data.frame(fit$effects)
   # The four-group model also gives the pretest effects, as differences
-  # between group means (issue #110); the tests are Wald z tests.
+  # between group means (issue #110). The tests are t tests, or z tests
+  # under Wald inference.
   list(method = method,
        results = c(constraint, .four_group_sentences(eff, fit$conf_level, digits, md)),
        table = eff, refs = refs, cells = NULL)
+}
+
+# The sentences on the ANCOVA mode of fit_solomon_sem() (issue #117), from
+# its lavaan model `fp`: the `model`, which is generalized least squares with
+# a residual variance for each group, and gives the estimate of the classical
+# analysis of covariance only when the two are held equal; and, in `data`,
+# what was done with the pretested participants who have one score only. Read
+# from the model, so that a result saved by an earlier version, which does
+# not store these facts, is described too.
+.sem_ancova_sentences <- function(fit, fp) {
+  pt <- lavaan::parTable(fp)
+  variances <- pt$label[pt$op == "~~" & pt$lhs == "y_post" & pt$rhs == "y_post"]
+  equal <- length(unique(variances)) == 1L && nzchar(variances[1])
+  d <- do.call(rbind, .sem_group_data(fp))
+  incomplete <- .sem_incomplete(d[, "y_post"], d[, "y_pre"])
+  no_pre <- incomplete[["no_pretest"]]
+  no_post <- incomplete[["no_posttest"]]
+  model <- if (equal) {
+    paste0(
+      "A two-group structural equation model of the pretested groups, with the pretest as a ",
+      "covariate and the posttest's residual variance held equal in the two groups, estimated ",
+      "the treatment effect among pretested participants.",
+      if (no_pre == 0L) {
+        " Its estimate is that of the classical analysis of covariance (Huck & Sandler, 1973)."
+      }
+    )
+  } else {
+    paste(
+      "A two-group structural equation model of the pretested groups, with the pretest as a",
+      "covariate with a common slope and a separate residual variance of the posttest in each",
+      "group (generalized least squares), estimated the treatment effect among pretested",
+      "participants."
+    )
+  }
+  satt <- identical(.sem_inference(fit), "satterthwaite")
+  data <- c(
+    if (no_pre > 0L) {
+      sprintf(paste0(
+        "The model kept %d pretested participant%s with a posttest and no pretest, by ",
+        "full-information maximum likelihood, which assumes that the pretest is missing at ",
+        "random (Rubin, 1976)."
+      ), no_pre, if (no_pre == 1L) "" else "s")
+    },
+    if (satt && no_post > 0L) {
+      sprintf(paste0(
+        "The standard error and the degrees of freedom leave out %d pretested participant%s ",
+        "with a pretest and no posttest, who %s not change the estimate."
+      ), no_post, if (no_post == 1L) "" else "s", if (no_post == 1L) "does" else "do")
+    }
+  )
+  list(model = model, data = data,
+       refs = c(if (equal && no_pre == 0L) "huck1973", if (no_pre > 0L) "rubin1976"))
+}
+
+# The sentence that names the test of the contrasts of a result of
+# fit_solomon_sem() (.sem_test()), with its sources (issue #117). `robust`
+# says whether the estimator is MLR.
+.sem_test_sentence <- function(fit, robust) {
+  one <- identical(fit$mode, "ancova_pretested")
+  switch(
+    .sem_test(fit),
+    wald = list(text = if (.sem_fell_back(fit)) {
+      paste("The treatment effect was tested with a Wald z test, because the small-sample",
+            "corrections that the analysis would otherwise use need the pretest of every",
+            "participant.")
+    } else if (one) {
+      "The treatment effect was tested with a Wald z test."
+    } else {
+      "The contrasts between the group means were tested with Wald z tests."
+    }, refs = character(0)),
+    welch = list(text = paste(
+      "Standard errors used the unbiased variance of the posttest in each group, with t tests",
+      "on Welch-Satterthwaite degrees of freedom (Satterthwaite, 1946; Welch, 1947)."
+    ), refs = c("satterthwaite1946", "welch1947")),
+    pooled = list(text = paste(
+      "Standard errors used the pooled unbiased variance of the posttest, with t tests on the",
+      "number of participants minus four degrees of freedom."
+    ), refs = character(0)),
+    ozenne = list(text = sprintf(paste(
+      "The treatment effect was tested with a t test. Its %sstandard error and its degrees of",
+      "freedom have the small-sample corrections of Ozenne et al. (2020), applied within each",
+      "group."
+    ), if (robust) "robust " else ""), refs = "ozenne2020"),
+    ancova = list(text = paste(
+      "The treatment effect was tested with the t test of that analysis, on the number of",
+      "participants minus three degrees of freedom."
+    ), refs = character(0)),
+    hc2 = list(text = paste(
+      "The treatment effect was tested with a t test. Its robust standard error has the",
+      "small-sample correction of Ozenne et al. (2020), and its degrees of freedom are the",
+      "number of participants minus three."
+    ), refs = "ozenne2020")
+  )
 }
 
 # The test of the equal-variance constraint of the four-group model of
@@ -1479,8 +1582,10 @@
 # described; any other fit, such as one saved by an earlier version with
 # another estimator, is refused rather than described. A stored name may
 # carry names of its own, as an earlier version kept them, so they are
-# dropped before it is compared.
-.sem_estimator <- function(estimator, fit) {
+# dropped before it is compared. `lavaan_se` is FALSE for a result whose
+# standard errors are not lavaan's (issue #117); the text for MLR then names
+# only its test statistic.
+.sem_estimator <- function(estimator, fit, lavaan_se = TRUE) {
   version <- tryCatch(as.character(fit@version), error = function(e) "")
   software <- if (length(version) == 1L && nzchar(version)) {
     sprintf("lavaan (Version %s; Rosseel, 2012)", version)
@@ -1499,9 +1604,10 @@
     } else ""), call. = FALSE)
   }
   if (est == "MLR") {
-    text <- paste(
-      "maximum likelihood with Huber-White robust standard errors and a scaled test",
-      "statistic asymptotically equal to the Yuan-Bentler statistic (MLR; Yuan & Bentler, 2000)"
+    text <- paste0(
+      "maximum likelihood with ", if (lavaan_se) "Huber-White robust standard errors and ",
+      "a scaled test statistic asymptotically equal to the Yuan-Bentler statistic ",
+      "(MLR; Yuan & Bentler, 2000)"
     )
     refs <- "yuan2000"
   } else {
@@ -2689,7 +2795,10 @@
 #' chi-square test of the equal-variance constraint (scaled under MLR) and
 #' the SRMR without the mean residuals, without a cutoff, and no CFI or
 #' RMSEA; the help page of [fit_solomon_sem()] gives the reasons. The print
-#' of the fit gives the same test and SRMR.
+#' of the fit gives the same test and SRMR. The report of
+#' [fit_solomon_sem()] names the test of the contrasts, which its `inference`
+#' chooses, and for the ANCOVA mode whether the residual variances were held
+#' equal and what was done with participants who have one score only.
 #'
 #' **Nonrandomized designs.** With `design$assignment = "nonrandom"`, the
 #' results describe differences between groups rather than treatment

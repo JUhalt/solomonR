@@ -80,6 +80,7 @@ print.solomon_sem <- function(x, digits = 3, ...) {
   # `fitmeasures` partially.
   estimator <- .sem_print_estimator(x$estimator, x[["fit"]])
   if (!is.null(estimator)) cat(sprintf("Estimator: %s\n", estimator))
+  cat(.sem_print_inference(x), "\n", sep = "")
 
   # ----------------------------------------------------------
   # Model fit
@@ -144,10 +145,18 @@ print.solomon_sem <- function(x, digits = 3, ...) {
     ef$std.error
   )
 
-  ef$z <- sprintf(
-    "%.2f",
-    ef$statistic
-  )
+  # The statistic is t, with its degrees of freedom in a column of their
+  # own, or z with a normal reference, which has none (issue #117).
+  t_tests <- !is.null(ef$df) && any(is.finite(ef$df))
+  stat_label <- if (t_tests) "t" else "z"
+  ef$stat <- sprintf("%.2f", ef$statistic)
+  if (t_tests) {
+    df_text <- c("df", .df_fmt(ef$df))
+    stat_text <- c(stat_label, ef$stat)
+    both <- sprintf("%*s  %*s", max(nchar(stat_text)), stat_text, max(nchar(df_text)), df_text)
+    stat_label <- both[1]
+    ef$stat <- both[-1]
+  }
 
   ef$p <- vapply(
     ef$p.value,
@@ -174,9 +183,9 @@ print.solomon_sem <- function(x, digits = 3, ...) {
     nchar(ef$`Est (SE)`)
   )
 
-  z_w <- max(
-    nchar("z"),
-    nchar(ef$z)
+  stat_w <- max(
+    nchar(stat_label),
+    nchar(ef$stat)
   )
 
   p_w <- max(
@@ -196,8 +205,8 @@ print.solomon_sem <- function(x, digits = 3, ...) {
       "Key contrasts",
       est_w,
       "Est (SE)",
-      z_w,
-      "z",
+      stat_w,
+      stat_label,
       p_w,
       "p",
       ci_w,
@@ -214,8 +223,8 @@ print.solomon_sem <- function(x, digits = 3, ...) {
         ef$contrast[i],
         est_w,
         ef$`Est (SE)`[i],
-        z_w,
-        ef$z[i],
+        stat_w,
+        ef$stat[i],
         p_w,
         ef$p[i],
         ci_w,
