@@ -106,15 +106,37 @@
 '
 
 # The effects table of a lavaan fit: its defined parameters, in the order of
-# the model syntax, with lavaan's Wald tests and intervals. The tests are z
+# the model syntax, with lavaan's Wald tests and intervals. Those are z
 # tests, so `df` is Inf, as in the effects tables of the other fits that use
-# a normal reference distribution (issue #110).
-.sem_effects <- function(fit, conf_level) {
+# a normal reference distribution (issue #110). With `inference =
+# "satterthwaite"`, for the models of fit_solomon_sem() only (issue #117), the
+# estimates are the same, and the standard errors, the t tests, and the
+# intervals come from .sem_satterthwaite(), which needs the fit's `estimator`
+# and `equal_var`. The latent models keep the Wald tests.
+.sem_effects <- function(fit, conf_level, inference = "wald", estimator = NULL,
+                         equal_var = NULL) {
   pe <- lavaan::parameterEstimates(fit, standardized = FALSE, level = conf_level)
   pe <- pe[pe$op == ":=", , drop = FALSE]
+  contrast <- unname(.sem_defined_names[pe$lhs])
+  if (identical(inference, "satterthwaite")) {
+    s <- .sem_satterthwaite(fit, contrast, estimator, equal_var)
+    statistic <- pe$est / s$std.error
+    ci <- .wald_ci(pe$est, s$std.error, s$df, conf_level)
+    return(.effects_table(data.frame(
+      contrast = contrast,
+      estimate = pe$est,
+      std.error = s$std.error,
+      statistic = statistic,
+      df = s$df,
+      p.value = 2 * stats::pt(-abs(statistic), s$df),
+      conf.low = ci[, "conf.low"],
+      conf.high = ci[, "conf.high"],
+      stringsAsFactors = FALSE
+    )))
+  }
   # A plain data frame, as the other fits return, not a lavaan.data.frame.
   .effects_table(data.frame(
-    contrast = unname(.sem_defined_names[pe$lhs]),
+    contrast = contrast,
     estimate = pe$est,
     std.error = pe$se,
     statistic = pe$z,
@@ -333,6 +355,7 @@
 fit_solomon_sem <- function(y_post, treat, pretested, y_pre = NULL,
                             equal_var = FALSE, ancova = FALSE,
                             estimator = "MLR", conf_level = 0.95,
+                            inference = c("satterthwaite", "wald"),
                             data = NULL) {
   .solomon_data_args(
     data, c("y_post", "treat", "pretested", "y_pre"),
@@ -349,6 +372,8 @@ fit_solomon_sem <- function(y_post, treat, pretested, y_pre = NULL,
   )
   .check_conf_level(conf_level)
   estimator <- .check_sem_estimator(estimator, "fit_solomon_sem")
+  inference <- match.arg(inference)
+  equal_var <- isTRUE(equal_var)
 
   if (!requireNamespace("lavaan", quietly = TRUE)) {
     stop("Package 'lavaan' is required for SEM; please install.packages('lavaan').")
@@ -361,7 +386,9 @@ fit_solomon_sem <- function(y_post, treat, pretested, y_pre = NULL,
     lvl <- c("1.1","1.0","0.1","0.0")  # P1, P0, U1, U0
     df$group4 <- factor(grp, levels = lvl, labels = c("P1","P0","U1","U0"))
 
-    var_post <- if (isTRUE(equal_var)) 'y_post ~~ c(v, v, v, v)*y_post'
+    .check_sem_groups(list(posttest = df$y_post), df$group4)
+
+    var_post <- if (equal_var) 'y_post ~~ c(v, v, v, v)*y_post'
     else                    'y_post ~~ c(v_P1, v_P0, v_U1, v_U0)*y_post'
 
     mod <- paste0('
@@ -389,12 +416,14 @@ fit_solomon_sem <- function(y_post, treat, pretested, y_pre = NULL,
       )
     }
 
-    eff <- .sem_effects(fit, conf_level)
+    eff <- .sem_effects(fit, conf_level, inference, estimator, equal_var)
 
     fm <- .sem_fit_measures(fit)
 
     structure(list(mode = "mean", fit = fit, effects = eff, fitmeasures = fm,
-                   conf_level = conf_level, estimator = estimator),
+                   conf_level = conf_level, estimator = estimator,
+                   inference = inference, inference_requested = inference,
+                   equal_var = equal_var),
               class = "solomon_sem")
 
   } else {
@@ -407,7 +436,14 @@ fit_solomon_sem <- function(y_post, treat, pretested, y_pre = NULL,
                      treat = treat[keep])
     df$grp2 <- factor(df$treat, levels = c(1, 0), labels = c("P1","P0"))  # treated vs control among pretested
 
-    var_post <- if (isTRUE(equal_var)) 'y_post ~~ c(v, v)*y_post'
+    .check_sem_groups(list(posttest = df$y_post, pretest = df$y_pre), df$grp2)
+    # The participants with one of the two scores, and the inference that
+    # their data allow (issue #117). A row without a treatment is in no group.
+    in_group <- !is.na(df$grp2)
+    incomplete <- .sem_incomplete(df$y_post[in_group], df$y_pre[in_group])
+    n_complete <- sum(in_group & !is.na(df$y_post) & !is.na(df$y_pre))
+
+    var_post <- if (equal_var) 'y_post ~~ c(v, v)*y_post'
     else                    'y_post ~~ c(v_P1, v_P0)*y_post'
 
     mod2 <- paste0('
@@ -437,12 +473,15 @@ fit_solomon_sem <- function(y_post, treat, pretested, y_pre = NULL,
       )
     }
 
-    eff2 <- .sem_effects(fit2, conf_level)
+    used <- .sem_ancova_inference(inference, incomplete, n_complete)
+    eff2 <- .sem_effects(fit2, conf_level, used, estimator, equal_var)
 
     fm2 <- .sem_fit_measures(fit2)
 
     structure(list(mode = "ancova_pretested", fit = fit2, effects = eff2, fitmeasures = fm2,
-                   conf_level = conf_level, estimator = estimator),
+                   conf_level = conf_level, estimator = estimator,
+                   inference = used, inference_requested = inference,
+                   equal_var = equal_var, incomplete = incomplete),
               class = "solomon_sem")
   }
 }
