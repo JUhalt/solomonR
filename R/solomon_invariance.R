@@ -326,7 +326,6 @@
 #' @seealso [fit_solomon_sem_latent()]
 #'
 #' @examples
-#' \donttest{
 #' if (requireNamespace("lavaan", quietly = TRUE)) {
 #'   set.seed(55)
 #'   g <- rep(1:4, each = 80)
@@ -338,7 +337,6 @@
 #'                       y3 = 0.8 * f + stats::rnorm(320, 0, 0.6),
 #'                       y4 = 0.7 * f + stats::rnorm(320, 0, 0.6))
 #'   invariance_solomon(items, c("y1", "y2", "y3", "y4"), treat, pretested)
-#' }
 #' }
 #'
 #' @export
