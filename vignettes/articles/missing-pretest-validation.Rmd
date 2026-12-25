@@ -326,9 +326,9 @@ fmt_utc <- function(x) format(as.POSIXct(sub("Z$", "", x), format = "%Y-%m-%dT%H
   package's defaults and the true values, passed as well.
 - **Two independent checks.** After the run, two checks with their own code
   recomputed the measures that enter the rules from the
-  `r big(as.integer(run$tasks))` task files, and every verdict from the
-  protocol. All were confirmed. The checks also found the deviations reported
-  [below](#deviations-and-amendments).
+  `r big(as.integer(run$tasks))` task files, and one of them also every verdict
+  and D1 to D6 from the protocol. All were confirmed. The checks also found the
+  deviations reported [below](#deviations-and-amendments).
 
 ## Verdicts
 
@@ -367,11 +367,23 @@ knitr::kable(data.frame(
 ), row.names = FALSE, caption = "The decision rules and what each leads to, as decisions.csv has them.")
 ```
 
+**The arm check may now warn.** In the version studied, the check is printed as a
+description only. The plan posted before the run lets it warn once it has passed
+R3: when Welch's test finds that the arms' observed pretests differ, the package
+may say that `Treatment | pretested` and `Pretest x Treatment` may be biased, and
+that a fit without the pretest is not. A check that finds nothing does not rule
+the bias out, because its power is low in small studies (see
+[loss that depends on the arm](#loss-that-depends-on-the-arm)).
+
 D5 has no test: under it the help pages are to state the described results
 (precision, loss that depends on the arm, and the observed pretest center) as
-measured. Those results change no default. A new default and its help text are a
-change of the package, made apart from this article; the help page of
-`fit_solomon_glm()` states the default of the version you use.
+measured. The protocol also sends them the documented limitations, with the
+coverage of complete pretests beside them, any pattern that the rules do not
+catch (here, the coverage of the bootstrap intervals in block B), and the
+trade-off of the weighted form. None of these changes a default. A new default,
+the warning, and the help text are changes of the package, made apart from this
+article; the help page of `fit_solomon_glm()` states the default of the version
+you use.
 
 ## Loss that does not depend on the arm
 

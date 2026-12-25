@@ -63,7 +63,9 @@ from the
   performance measure:
   - the scenario's design settings;
   - the value and its Monte Carlo standard error (MCSE);
-  - the numbers of successful and failed fits;
+  - the numbers of successful and failed fits (in the study of missing pretests,
+    in which no fit failed, `n_failed` counts withheld bootstrap intervals and
+    missing standard errors);
   - a note.
 
 Two conventions keep the tables honest:
@@ -622,7 +624,8 @@ power <- function(n) pct(mean(check$value[grepl(sprintf("n per group=%d;", n), c
   treatment contrasts that use the pretest. The check of the arms in
   `check_solomon_missing()` detected that loss in `r power(50)` of studies with
   50 participants per group and `r power(200)` with 200. The protocol described
-  this case and did not judge it.
+  this case and did not judge it. The check kept its level in the study, so by
+  the protocol it may now warn; that is a separate change too.
 - **Posttests lost by baseline in the pretested groups only** bias the pretest
   effects at the default pretest center under every analysis, complete
   pretests included.
