@@ -694,7 +694,14 @@ mp_key <- function(d) paste(d$scenario, d$method, d$inference, d$scale, d$center
 mp_failed <- mp_failures[match(mp_key(mp), mp_key(mp_failures)), ]
 mp_effects <- mp_at(mp)$effects
 mp_outside <- mp$block == "C" & mp$method == "O5" & mp_failed$failed > 0
-stopifnot(!anyNA(mp_failed$failed), !anyNA(mp_design(mp_scenarios)), !grepl("error", mp_failures$statuses), sum(mp_outside) == 32L)
+# Every method is measured on the replications that the complete data have
+# too. In scenario 427 the interval of the complete data was withheld in one
+# replication where that of "indicator" was not. Every other replication is
+# counted: successful, failed, or without a standard error (exactly one
+# participant kept), which leaves it out of the coverage only.
+mp_unpaired <- as.integer(mp_run$reps) - mp$n_success - mp_failed$failed - ifelse(mp$measure == "coverage", mp_failed$one, 0L)
+stopifnot(!anyNA(mp_failed$failed), !anyNA(mp_design(mp_scenarios)), !grepl("error", mp_failures$statuses), sum(mp_outside) == 32L,
+          all(mp_unpaired == ifelse(mp$scenario == 427 & mp$method == "O5", 1L, 0L)), !any(mp_unpaired > 0 & mp_failed$one > 0))
 mp_long <- data.frame(
   study = "missing-pretests",
   scenario = mp$scenario,
@@ -712,7 +719,8 @@ mp_long <- data.frame(
   n_successful = mp$n_success,
   n_failed = mp_failed$failed,
   note = ifelse(mp_outside, "failures: exactly one participant kept, which the protocol does not count as a failure (deviations.csv)",
-                ifelse(mp_failed$one > 0, sprintf("replications with exactly one participant kept, where no HC3 standard error exists, not counted as failures: %d", mp_failed$one), "")),
+                ifelse(mp_failed$one > 0, sprintf("replications with exactly one participant kept, where no HC3 standard error exists, not counted as failures: %d", mp_failed$one),
+                       ifelse(mp_unpaired > 0, sprintf("replications left out because the interval of the complete pretests was withheld, not counted as failures: %d", mp_unpaired), ""))),
   stringsAsFactors = FALSE
 )
 mp_s <- mp_at(mp_arm)
