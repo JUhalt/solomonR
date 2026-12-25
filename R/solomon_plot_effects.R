@@ -78,7 +78,7 @@
       conf_level = fit$conf_level,
       scale = "Estimate (posttest scale)",
       bounds_scale = .scale_phrase("outcome units"),
-      inference = "structural equation model; lavaan Wald inference"
+      inference = .sem_inference_label(fit)
     )
   } else if (inherits(fit, "solomon_sem_latent")) {
     .stop_former_sem_labels(fit$effects, "fit_solomon_sem_latent")
@@ -132,7 +132,10 @@
 #' confidence level, the reference distribution, and the inference the model
 #' used. For [fit_solomon_ml()], that is its default Satterthwaite inference
 #' (Satterthwaite, 1946; Welch, 1947) or van Engelenburg's (1999)
-#' large-sample Wald inference. Contrasts a model does not estimate are
+#' large-sample Wald inference, and for [fit_solomon_sem()] it is the one
+#' that its `inference` names: for the four-group model Satterthwaite
+#' inference as above, for the ANCOVA mode the small-sample corrections of
+#' Ozenne et al. (2020), or lavaan's Wald inference. Contrasts a model does not estimate are
 #' omitted and named in the caption rather than drawn as zero. When the
 #' degrees of freedom differ from contrast to contrast, as with
 #' cluster-robust (CR2) standard errors, each row gives its own.
@@ -187,6 +190,10 @@
 #' contrast is nonzero whenever the pretest predicts the outcome, even
 #' without sensitization.
 #'
+#' A fit from [fit_solomon_sem()] does not take `bounds`:
+#' [equivalence_solomon()] does not accept it, and no one-sided test of its
+#' contrasts has been validated.
+#'
 #' @param fit A fit from [fit_solomon_glm()], [fit_solomon_ml()],
 #'   [fit_solomon_sem()], or [fit_solomon_sem_latent()].
 #' @param bounds Optional equivalence bounds for the sensitization contrast,
@@ -222,6 +229,11 @@
 #' Lakens, D. (2017). Equivalence tests: A practical primer for t tests,
 #' correlations, and meta-analyses. *Social Psychological and Personality
 #' Science, 8*(4), 355–362. https://doi.org/10.1177/1948550617697177
+#'
+#' Ozenne, B., Fisher, P. M., & Budtz-Jørgensen, E. (2020). Small sample
+#' corrections for Wald tests in latent variable models. *Journal of the
+#' Royal Statistical Society Series C: Applied Statistics, 69*(4), 841–861.
+#' https://doi.org/10.1111/rssc.12414
 #'
 #' Satterthwaite, F. E. (1946). An approximate distribution of estimates of
 #' variance components. *Biometrics Bulletin, 2*(6), 110–114.
@@ -260,6 +272,13 @@ plot_solomon_effects <- function(fit, bounds = NULL, alpha = 0.05, pretest_effec
   .check_flag(pretest_effects, "pretest_effects")
 
   x <- .effects_for_plot(fit)
+  # equivalence_solomon() refuses these fits, and the protocol on issue #117
+  # validates no one-sided test of them, so none is drawn.
+  if (!is.null(bounds) && inherits(fit, "solomon_sem")) {
+    stop("`bounds` are not available for a fit from fit_solomon_sem(): they draw the two ",
+         "one-sided tests of equivalence_solomon(), which accepts fits from ",
+         "fit_solomon_glm() and fit_solomon_ml().", call. = FALSE)
+  }
   several <- inherits(fit, "solomon_ngroup")
   eff <- x$effects
   if (!"df" %in% names(eff)) eff$df <- Inf

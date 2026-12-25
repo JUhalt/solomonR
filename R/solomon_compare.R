@@ -48,7 +48,11 @@
 #'   `"sem"` (requires the lavaan package). Maximum likelihood is reported
 #'   twice: with its default Satterthwaite inference (Satterthwaite, 1946;
 #'   Welch, 1947) and with van Engelenburg's (1999) large-sample Wald
-#'   inference.
+#'   inference. So are the two SEM analyses: with the default Satterthwaite
+#'   inference of [fit_solomon_sem()], which in the ANCOVA mode is that of
+#'   Ozenne et al. (2020), and with lavaan's large-sample Wald inference.
+#'   When a pretested participant has a posttest and no pretest, the SEM
+#'   ANCOVA has only the Wald row, as [fit_solomon_sem()] says in a message.
 #' @param conf_level Confidence level for intervals. Default is 0.95.
 #' @param data Optional data frame. When supplied, the other data arguments
 #'   are looked up in it first, as bare column names (`y_post = post`) or as
@@ -90,6 +94,11 @@
 #' Defining the target quantity connects statistical evidence to theory.
 #' *American Sociological Review, 86*(3), 532–565.
 #' https://doi.org/10.1177/00031224211004187
+#'
+#' Ozenne, B., Fisher, P. M., & Budtz-Jørgensen, E. (2020). Small sample
+#' corrections for Wald tests in latent variable models. *Journal of the
+#' Royal Statistical Society Series C: Applied Statistics, 69*(4), 841–861.
+#' https://doi.org/10.1111/rssc.12414
 #'
 #' Satterthwaite, F. E. (1946). An approximate distribution of estimates of
 #' variance components. *Biometrics Bulletin, 2*(6), 110–114.
@@ -304,12 +313,24 @@ compare_solomon_methods <- function(
       if (inherits(sem, "error")) {
         skipped$sem <- conditionMessage(sem)
       } else {
+        # The Wald rows come from the same lavaan fit (issue #117).
         rows$sem <- make_rows(
-          "SEM mean structure",
+          "SEM mean structure (Satterthwaite)",
           "none",
-          "separate variances by cell; lavaan Wald",
+          paste(
+            "separate variances by cell; t with Welch-Satterthwaite df",
+            "(Satterthwaite, 1946; Welch, 1947)"
+          ),
           sem$effects$contrast,
           sem$effects
+        )
+        sem_wald <- .sem_effects(sem$fit, conf_level)
+        rows$sem_wald <- make_rows(
+          "SEM mean structure (Wald)",
+          "none",
+          "separate variances by cell; lavaan's large-sample Wald inference",
+          sem_wald$contrast,
+          sem_wald
         )
       }
 
@@ -321,12 +342,25 @@ compare_solomon_methods <- function(
         if (inherits(sem_ancova, "error")) {
           skipped$sem_ancova <- conditionMessage(sem_ancova)
         } else {
-          rows$sem_ancova <- make_rows(
-            "SEM ANCOVA",
+          if (identical(sem_ancova$inference, "satterthwaite")) {
+            rows$sem_ancova <- make_rows(
+              "SEM ANCOVA (Satterthwaite)",
+              "pretest (pretested groups only)",
+              paste(
+                "separate variances by treatment group; t with the small-sample",
+                "corrections of Ozenne et al. (2020)"
+              ),
+              sem_ancova$effects$contrast,
+              sem_ancova$effects
+            )
+          }
+          sem_ancova_wald <- .sem_effects(sem_ancova$fit, conf_level)
+          rows$sem_ancova_wald <- make_rows(
+            "SEM ANCOVA (Wald)",
             "pretest (pretested groups only)",
-            "separate variances by treatment group; lavaan Wald",
-            sem_ancova$effects$contrast,
-            sem_ancova$effects
+            "separate variances by treatment group; lavaan's large-sample Wald inference",
+            sem_ancova_wald$contrast,
+            sem_ancova_wald
           )
         }
       }
