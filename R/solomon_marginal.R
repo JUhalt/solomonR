@@ -2061,7 +2061,7 @@ marginal_solomon <- function(fit, scale = c("difference", "ratio", "odds_ratio")
   effects <- table_at(estimate, std.error, df, ci)
 
   if (cr2) {
-    small_df <- is.finite(df) & df < 4
+    small_df <- .below_4_df(df)
     if (any(small_df)) {
       .warn_cr2_small_df(paste(effects$scale[small_df], effects$contrast[small_df], sep = ": "),
                          df[small_df])

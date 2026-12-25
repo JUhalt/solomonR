@@ -168,10 +168,13 @@
 #'
 #' With `pretest_effects = TRUE`, the pretest effects have a panel each, with
 #' one row for each condition. The figure then has seven panels and needs a
-#' height of about 8.5 inches for two treatments. More treatments, and names
-#' that make labels of several lines, need more: four treatments with long
-#' names and cluster-robust standard errors about 10 inches, and 13 with the
-#' pretest effects.
+#' height of about 8.5 inches for two treatments, or 9 with `bounds`. More
+#' treatments, and names that make labels of several lines, need more: four
+#' treatments with long names and cluster-robust standard errors about 10
+#' inches, and 13 with the pretest effects. All pairs of conditions
+#' (`contrasts = "pairwise"`) need the most: with such names and the pretest
+#' effects, about 10 inches for two treatments, 14.5 for three, and 20.5 for
+#' four, and 1 to 2 inches more with `bounds`.
 #'
 #' @section Equivalence bounds:
 #' With `bounds`, the Pretest x Treatment row shows the two one-sided tests
@@ -179,16 +182,16 @@
 #' `alpha` interval, the 90% interval when `alpha = 0.05`, lies inside the
 #' bounds (Schuirmann, 1987; Lakens, 2017), so that interval is drawn as a
 #' thick bar inside the thin `conf_level` interval of the fit, over a shaded
-#' band whose edges, at the bounds, are dashed lines. The thin interval is the one the fit reports for the
-#' test against zero; a 95% interval can cross a bound when the 90% interval
-#' does not, and the contrast is still statistically equivalent. The caption
-#' states both confidence levels, the scale of the bounds, and the TOST
-#' outcome: equivalent, trivial, different, or inconclusive (Lakens, 2017).
-#' On a fit with a pretest covariate and a noncollapsible link, such as the
-#' logit, the figure gives the warning that [equivalence_solomon()] gives
-#' (`solomonR_link_scale_warning`): on that scale the Pretest x Treatment
-#' contrast is nonzero whenever the pretest predicts the outcome, even
-#' without sensitization.
+#' band whose edges, at the bounds, are dashed lines. The thin interval is
+#' the one the fit reports for the test against zero; a 95% interval can
+#' cross a bound when the 90% interval does not, and the contrast is still
+#' statistically equivalent. The caption states both confidence levels, the
+#' scale of the bounds, and the TOST outcome: equivalent, trivial, different,
+#' or inconclusive (Lakens, 2017). On a fit with a pretest covariate and a
+#' noncollapsible link, such as the logit, the figure gives the warning that
+#' [equivalence_solomon()] gives (`solomonR_link_scale_warning`): on that
+#' scale the Pretest x Treatment contrast is nonzero whenever the pretest
+#' predicts the outcome, even without sensitization.
 #'
 #' A fit from [fit_solomon_sem()] does not take `bounds`:
 #' [equivalence_solomon()] does not accept it, and no one-sided test of its
@@ -429,16 +432,16 @@ plot_solomon_effects <- function(fit, bounds = NULL, alpha = 0.05, pretest_effec
   # figure of ordinary width.
   reference <- .reference_label(eff$df)
   lines <- if (several) {
-    n <- length(comparisons)
+    across <- .adjusted_across(fit, length(comparisons),
+                               pretest = "Pretest effect | treated" %in% contrast)
     c(sprintf("%s%% confidence intervals%s, not adjusted for multiple comparisons.", level, thin),
       sprintf("Inference: %s; %s.", x$inference, reference),
-      if (n == 1L) {
-        "With one comparison, the fit's p-values need no adjustment for multiple comparisons."
+      if (!is.null(across)) {
+        sprintf("The fit's p-values are %s.", across)
       } else if (identical(fit$adjust, "none")) {
         "The fit's p-values are not adjusted for multiple comparisons."
       } else {
-        sprintf("The fit's p-values are adjusted by %s within each contrast, across the %d comparisons.",
-                .adjust_label(fit$adjust), n)
+        "With one comparison, the treatment contrasts need no adjustment for multiple comparisons."
       })
   } else {
     c(sprintf("%s%% confidence intervals%s; %s.", level, thin, reference),

@@ -73,8 +73,9 @@ Lüdecke, 2018); what is particular to the Solomon design is where they are
 moved to. On the right is the number analyzed, "n = 27 of 50" when some
 participants were not, and the caption gives the reasons. Points with a
 circle around them are pretested participants kept without a pretest by
-\code{missing_pretest = "indicator"}, and open diamonds are the means of the
-clusters.
+\code{missing_pretest = "indicator"}. Where no points are drawn, for a binary
+outcome or with \code{show_individuals = FALSE}, the caption gives their number
+without a circle. Open diamonds are the means of the clusters.
 
 \strong{Panel B} has a row for each contrast of the fit, with its estimate, its
 interval, and its p-value unchanged from the fit's \code{effects} table, in
@@ -100,12 +101,13 @@ their scores.
 \itemize{
 \item A fit of \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, of four groups or of several treatments
 and a control. With several treatments, every comparison of the fit is
-drawn. A treatment compared with the control has that treatment's color
-and shape; any other comparison is black. The adjusted p-value is given
-in parentheses where it differs. The intervals are not adjusted: each is
-that of the unadjusted test. Intervals that match the adjusted p-values
-are easily obtained for the Bonferroni procedure but hard to derive for
-Holm's (Strassburger & Bretz, 2008).
+drawn. A treatment minus the control has that treatment's color and
+shape, whatever name \code{contrasts} gives the comparison; any other
+comparison is black. The adjusted p-value is given in parentheses where
+it differs. The intervals are not adjusted: each is that of the
+unadjusted test. Intervals that match the adjusted p-values are easily
+obtained for the Bonferroni procedure but hard to derive for Holm's
+(Strassburger & Bretz, 2008).
 \item A fit of \code{\link[=fit_solomon_ml]{fit_solomon_ml()}}.
 \item A fit of \code{\link[=solomon_from_summary]{solomon_from_summary()}}, which has no participants: panel A
 then shows each group's mean, one standard deviation either way, and n.

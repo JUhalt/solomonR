@@ -67,6 +67,31 @@ expect_figure_text_fits <- function(p, size) {
   invisible(p)
 }
 
+# The smallest distance, in inches, between the labels of neighboring rows on
+# the y axis of any panel of `p` at `size`; below 0 they overlap. The height
+# of a panel is its share of the free height, by its number of rows.
+row_label_gap <- function(p, size) {
+  local_figure_device(size[1], size[2])
+  g <- ggplot2::ggplotGrob(p)
+  free <- grid::unitType(g$heights) == "null"
+  heights <- grid::convertHeight(g$heights, "in", valueOnly = TRUE)
+  share <- ifelse(free, as.numeric(g$heights), 0) / sum(as.numeric(g$heights)[free])
+  heights[free] <- (size[2] - sum(heights[!free])) * share[free]
+  text_of <- function(grob) {
+    if (inherits(grob, "text")) return(list(grob))
+    unlist(lapply(c(grob$children, grob$grobs), text_of), recursive = FALSE)
+  }
+  gaps <- lapply(grep("^axis-l", g$layout$name), function(i) {
+    text <- text_of(g$grobs[[i]])
+    if (!length(text) || length(text[[1]]$label) < 2L) return(NULL)
+    text <- text[[1]]
+    row <- order(as.numeric(text$y))
+    block <- text_extent(as.character(text$label), text$gp$fontsize, text$gp$lineheight)[2, row]
+    diff(as.numeric(text$y)[row]) * heights[g$layout$t[i]] - (block[-1] + block[-length(block)]) / 2
+  })
+  min(unlist(gaps))
+}
+
 # Width and height, in inches, of text set at `fontsize` points.
 text_extent <- function(label, fontsize, lineheight = 1.2) {
   vapply(label, function(l) {

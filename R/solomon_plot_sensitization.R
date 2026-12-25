@@ -527,7 +527,8 @@ plot_sensitization <- function(fit, bounds = NULL, alpha = 0.05, show_observed =
     labelled(stats::aggregate(y ~ treat + pretested, data = cells$observed, FUN = mean))
   }
 
-  text <- .sensitization_text(fit, cells, adjusted, unadjusted, several, bounds, alpha)
+  text <- .sensitization_text(fit, cells, adjusted, unadjusted, several, bounds, alpha,
+                              !is.null(observed))
 
   # The two lines are pretest statuses, not conditions, so they take the
   # colors that follow those of a control and a treatment in the other
@@ -591,8 +592,10 @@ plot_sensitization <- function(fit, bounds = NULL, alpha = 0.05, show_observed =
 }
 
 # The subtitle, the caption, and the alternative text of plot_sensitization(),
-# for the fit whose means are drawn.
-.sensitization_text <- function(fit, cells, adjusted, unadjusted, several, bounds, alpha) {
+# for the fit whose means are drawn. `crosses` says whether the observed means
+# are drawn.
+.sensitization_text <- function(fit, cells, adjusted, unadjusted, several, bounds, alpha,
+                                crosses) {
   level <- format(100 * fit$conf_level)
   name <- if (unadjusted) "Pretest x Treatment, unadjusted" else "Pretest x Treatment"
   subtitle <- if (several) {
@@ -614,9 +617,7 @@ plot_sensitization <- function(fit, bounds = NULL, alpha = 0.05, show_observed =
   condition <- as.character(adjusted$treatment)
   cell <- paste0(adjusted$condition, ", ", if (several) condition else tolower(condition))
   no_interval <- .hc3_no_interval(fit, adjusted)
-  # Clusters of one size give means whose df is a whole number up to rounding
-  # error, so df are compared as .df_by_row() compares them.
-  small <- is.finite(adjusted$df) & round(adjusted$df, 6) < 4
+  small <- .below_4_df(adjusted$df)
   mean_name <- .uncapitalized(sub(" \\(.*$", "", sub("posttest ", "", cells$y_label)))
   flagged <- c("Pretest x Treatment", .solomon_pretest_order)
   flagged <- flagged[.link_scale_flags(fit, flagged)]
@@ -666,8 +667,10 @@ plot_sensitization <- function(fit, bounds = NULL, alpha = 0.05, show_observed =
   list(
     subtitle = .wrap_figure_text(subtitle, 12),
     caption = .wrap_figure_text(caption, .figure_caption_size),
-    alt = sprintf("Line plot of the %ss, one line with a pretest and one without. %s. %s.",
-                  sub("odds$", "odds value", mean_name), paste(each, collapse = "; "), subtitle)
+    alt = sprintf("Line plot of the %ss, one line with a pretest and one without%s. %s. %s.",
+                  sub("odds$", "odds value", mean_name),
+                  if (crosses) ", and the observed means as crosses" else "",
+                  paste(each, collapse = "; "), subtitle)
   )
 }
 

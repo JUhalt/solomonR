@@ -12,7 +12,7 @@ utils::globalVariables(c("at", "tost.low", "tost.high", "shape", "fill", "xmin",
 # interval is a hollow point. `rows` can hold `colour` and `shape`; they are
 # black circles otherwise. With `tost` (.tost_rows(), with `at`) and `bounds`:
 # - a grey band at the bounds, outlined by dashed lines. The band alone has a
-#   contrast of 1.25 to 1 against white, below the 3 to 1 that graphical
+#   contrast of 1.32 to 1 against white, below the 3 to 1 that graphical
 #   objects need (WCAG 2.2, success criterion 1.4.11);
 # - the 1 - 2 alpha interval of the equivalence test as a thick bar over the
 #   thin interval. When both have the same confidence level, `same_level`,
@@ -178,6 +178,27 @@ utils::globalVariables(c("at", "tost.low", "tost.high", "shape", "fill", "xmin",
          if (!inherits(fit, "solomon_ngroup") && .marginal_takes(fit$family, fit$robust)) {
            " See marginal_solomon()."
          })
+}
+
+# What the adjusted p-values of a fit with several treatments are adjusted by
+# and across, as in "adjusted by Holm's (1979) procedure: each treatment
+# contrast across the 3 comparisons". The fit adjusts each of the four
+# treatment contrasts across its comparisons, whose number is `comparisons`,
+# and the treatments' pretest effects, one for each, across the treatments
+# (.fit_solomon_ngroup()); so the two numbers differ for all pairs and for
+# custom comparisons. `pretest` says whether the figure draws the treatments'
+# pretest effects. NULL when no p-value of a row drawn is adjusted.
+.adjusted_across <- function(fit, comparisons, pretest) {
+  if (identical(fit$adjust, "none")) return(NULL)
+  treatments <- length(fit$conditions$condition) - 1L
+  across <- c(
+    if (comparisons > 1L) sprintf("each treatment contrast across the %d comparisons", comparisons),
+    if (pretest && treatments > 1L) {
+      sprintf("each treatment's pretest effect across the %d treatments", treatments)
+    }
+  )
+  if (!length(across)) return(NULL)
+  sprintf("adjusted by %s: %s", .adjust_label(fit$adjust), paste(across, collapse = ", "))
 }
 
 # Whether the finite degrees of freedom `df` differ from row to row, so that
