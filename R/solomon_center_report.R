@@ -255,7 +255,8 @@
   used <- x$pretest_center
   other <- .other_center(used)
   set <- function(center) {
-    sub("with a pretest (", "with a pretest score (", .marginal_set_phrase(n, center), fixed = TRUE)
+    sub("with a pretest (", "with a pretest score (",
+        .marginal_set_phrase(n, center, .marginal_kept(x)), fixed = TRUE)
   }
   # Short names of the contrasts that move, in the order of the table.
   phrase <- c(

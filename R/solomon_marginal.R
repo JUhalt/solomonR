@@ -1426,7 +1426,9 @@
 #'     `"analyzed"` or `"observed"`. Absent with `method = "cluster_summary"`,
 #'     which uses neither set, so that `pretest_center` is ignored there.
 #'   - `standardized`: the numbers of pretested participants each set holds
-#'     (`analyzed` and `observed`); of those outside the model, how many
+#'     (`analyzed` and `observed`), with those that
+#'     `missing_pretest = "indicator"` keeps without a pretest, who are in
+#'     both and whose number `n_missing_pretest` gives; of those outside the model, how many
 #'     have no outcome (`no_outcome`) and, when there are any, how many have
 #'     no recorded condition, with an outcome or without (`no_condition`, the
 #'     last number); and how many pretested participants
@@ -2226,15 +2228,18 @@ print.solomon_marginal <- function(x, digits = 3, ...) {
   what <- if (count) "Rates" else "Risks"
   cat("Marginal Solomon contrasts for a", if (count) "count" else "binary", "outcome\n")
   # When participants are left out of the "observed" standardization
-  # (issue #171), the line says how many it is over.
+  # (issue #171), the line says how many it is over; and those kept without
+  # a pretest (issue #142) are named apart from those with one (issue #214).
   left_out <- .marginal_left_out_n(x$standardized)
+  kept <- .marginal_kept(x)
   cat(if (x$pretest_adjusted && identical(x$pretest_center, "observed") && left_out > 0L) {
     sprintf(paste("%s standardized over the pretest among %d of the %d pretested participants",
-                  "with a pretest (pretest_center = \"observed\").\n"),
-            what, x$standardized[["observed"]], x$standardized[["observed"]] + left_out)
+                  "with a pretest%s (pretest_center = \"observed\").\n"),
+            what, x$standardized[["observed"]] - kept,
+            x$standardized[["observed"]] - kept + left_out, .marginal_kept_phrase(kept))
   } else if (x$pretest_adjusted && identical(x$pretest_center, "observed")) {
-    paste(what, "standardized over the pretest among every pretested participant with a",
-          "pretest (pretest_center = \"observed\").\n")
+    sprintf(paste("%s standardized over the pretest among every pretested participant with a",
+                  "pretest%s (pretest_center = \"observed\").\n"), what, .marginal_kept_phrase(kept))
   } else if (x$pretest_adjusted) {
     paste(what, "standardized over the pretest among pretested participants.\n")
   } else {

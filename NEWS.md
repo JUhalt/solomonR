@@ -119,6 +119,17 @@ participant with a posttest has a pretest, no result changes.
   `compare_solomon_methods()` gives it the participants with a group, so the
   method is no longer skipped.
 
+## Participants kept without a pretest in the texts of marginal_solomon() (#214)
+
+* **Bug fix.** When a fit keeps pretested participants without a pretest
+  (`missing_pretest = "indicator"`), the print and the report of
+  `marginal_solomon()` counted them among those with a pretest in the
+  sentences on `pretest_center = "observed"`. They now name them apart: "every
+  pretested participant with a pretest (58, 1 without an outcome) and the 2
+  kept without a pretest", where they gave "every pretested participant with a
+  pretest (60, 1 without an outcome)". The estimates do not change, and
+  neither does any text under `"drop"` or when no pretest is missing.
+
 ## The Solomon estimation plot (#198)
 
 * **`plot_solomon_estimation()` is new.** It draws the participants a fit

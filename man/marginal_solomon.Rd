@@ -90,7 +90,9 @@ resamples and the number that failed.
 \code{"analyzed"} or \code{"observed"}. Absent with \code{method = "cluster_summary"},
 which uses neither set, so that \code{pretest_center} is ignored there.
 \item \code{standardized}: the numbers of pretested participants each set holds
-(\code{analyzed} and \code{observed}); of those outside the model, how many
+(\code{analyzed} and \code{observed}), with those that
+\code{missing_pretest = "indicator"} keeps without a pretest, who are in
+both and whose number \code{n_missing_pretest} gives; of those outside the model, how many
 have no outcome (\code{no_outcome}) and, when there are any, how many have
 no recorded condition, with an outcome or without (\code{no_condition}, the
 last number); and how many pretested participants
