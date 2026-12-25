@@ -453,15 +453,36 @@ expect("a biased estimate with MCAR is a defect",
 expect("in S2, S3, and for described methods nothing is judged",
        { rows <- c(rows_at(25, "M1"), rows_at(28, "M1"), rows_at(12, "M4"), rows_at(8, c("M6", "M9", "M9J")), rows_at(26, c("M10", "M11")))
          length(changed(rerun(c(8L, 12L, 25L, 26L, 28L), planted(rows, 9))$decisions)) == 0L })
-broken <- function(purpose) {
+# The made-up run's agreement rows with one comparison of scenario 5 moved in
+# each of the agreement checks named.
+broken_rows <- function(checks) {
   a <- base_agreement
-  k <- which(a$scenario == 5 & a$item == which(agreement_layouts[[5]]$check == check_names[["c3"]] & agreement_layouts[[5]]$quantity == "df")[1] & a$rep == 7)
-  a$package[k] <- a$package[k] + 1
-  rerun(5L, agreement = a, purpose = purpose)
+  l <- agreement_layouts[[5]]
+  for (check in checks) {
+    quantity <- c(c1 = "estimate", c2 = "std_error", c3 = "df", c4 = "variance")[[check]]
+    k <- which(a$scenario == 5 & a$item == which(l$check == check_names[[check]] & l$quantity == quantity)[1] & a$rep == 2)
+    stopifnot(length(k) == 1L)
+    a$package[k] <- a$package[k] + 1
+  }
+  a
 }
+broken <- function(purpose, checks = "c3") rerun(5L, agreement = broken_rows(checks), purpose = purpose)
 expect("a failed agreement check: a defect in the study run, a stop outside it",
        { d <- broken("study")$decisions; grepl("^defect", verdict_of(d, "agreement check", "3. complete data")) &&
            verdict_of(d, "agreement check", "1. M2") == "passed" } && fails_with(broken("gate"), "Agreement check failed: 3. complete data (main grid, M1, df)"))
+expect("failed agreement checks 1 and 3 are counted and named in the row of the defects; checks 2 and 4 are not",
+       { d <- broken("study", c("c1", "c3"))$decisions; y <- one_row(d, "outcome", "defects")
+         o <- broken("study", c("c2", "c4"))$decisions; z <- one_row(o, "outcome", "defects")
+         why <- "(a difference exceeds the tolerance, or a value is missing)"
+         y$statistic == 2 && startsWith(y$verdict, "v1.0 is not tagged") &&
+           identical(y$detail, paste0("agreement check 1, scenario 5: M2 estimate ", why, "; agreement check 3, scenario 5: M1 df ", why)) &&
+           z$statistic == 0 && z$verdict == "none" && z$detail == "" && identical(one_row(o, "agreement check")$statistic, c(0, 1, 0, 1)) })
+expect("a miss rate of 1 in an exact cell is counted with the defects, beside a failed agreement check, and with the material failures",
+       { d <- rerun(c(5L, 8L), planted(rows_at(8, "M1", "Treatment | pretested", "1"), 9), broken_rows("c3"))$decisions
+         of <- function(name) one_row(d, "outcome", name)
+         here <- "scenario 8 (20 per group, mar_heavy): M1 occasion 1 Treatment | pretested"
+         of("defects")$statistic == 2 && startsWith(of("defects")$detail, paste0(here, "; agreement check 3, scenario 5: M1 df")) &&
+           of("material")$statistic == 1 && of("material")$detail == here && of("documented")$statistic == 1 })
 
 # One comparison of scenario 4 with other values, in replication 2, where
 # M1's fit has all its values or, `defined = FALSE`, one that is undefined.
@@ -519,9 +540,10 @@ expect("a comparison that is missing, or made on another replication, fails its 
          g <- rerun(13L, agreement = a)$agreement; b <- base_agreement; b$rep[b$scenario == 13 & b$rep == 20 & b$item == 3] <- 21L
          h <- rerun(13L, agreement = b[order(b$scenario, b$rep, b$item), ])$agreement
          sum(!g$passed) == 1L && sum(!h$passed) == 1L && grepl("not made on exactly the replications", h$detail[!h$passed]) })
-expect("a scenario in which no fit was there leaves its rows without a verdict in the study run",
-       { w <- without(27L, "M1", seq_len(R), 0); g <- rerun(27L, w$results, w$agreement)$agreement
-         anyNA(g$passed) && !any(g$passed %in% FALSE) && all(g$scenario[is.na(g$passed)] == 27) })
+expect("a scenario in which no fit was there leaves its rows without a verdict in the study run, and they are no defects",
+       { w <- without(27L, "M1", seq_len(R), 0); out <- rerun(27L, w$results, w$agreement); g <- out$agreement
+         anyNA(g$passed) && !any(g$passed %in% FALSE) && all(g$scenario[is.na(g$passed)] == 27) &&
+           one_row(out$decisions, "outcome", "defects")$statistic == 0 && all(verdict_of(out$decisions, "agreement check") == "passed") })
 expect("outside the study run, a level without a comparison stops the summary, with a message that gives no reason",
        { w <- without(28L, "M1", seq_len(R), 0); v <- without(27L, "M1", seq_len(R), 0)
          res <- w$results; res[res$scenario == 27, ] <- v$results[v$results$scenario == 27, ]

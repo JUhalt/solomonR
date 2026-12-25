@@ -633,6 +633,8 @@ name_checks <- function(x) if (nrow(x)) paste(check_labels(x), collapse = "; ") 
 # row counts, .05/C unless the call says otherwise; for the paired
 # difference between M1 and M6, the number of its MCSEs that it must
 # exceed; and for an agreement check, the number of failed rows allowed, 0.
+# The row of the defects gives .05/C, though it also counts failed rows of
+# agreement checks 1 and 3.
 decision_row <- function(rule, applies_to, verdict, statistic = NA_real_, mcse = NA_real_, p_value = NA_real_, detail = "",
                          threshold = alpha_family) {
   data.frame(rule = rule, applies_to = applies_to, statistic = statistic, mcse = mcse, p_value = p_value, threshold = threshold,
@@ -761,19 +763,25 @@ pattern_rows <- function(x) {
   do.call(rbind, out)
 }
 
+# The failed rows of agreement.csv in the agreement checks `k`, and a name
+# for each.
+failed_agreement <- function(agreement, k) {
+  agreement[agreement$check %in% check_names[k] & agreement$passed %in% FALSE, , drop = FALSE]
+}
+agreement_labels <- function(y) {
+  if (nrow(y)) paste0("scenario ", y$scenario, ": ", y$method, " ", y$quantity, " (", y$detail, ")") else character()
+}
+
 # What the agreement checks lead to (protocol, "What a failure leads to").
 agreement_rows <- function(agreement) {
-  a <- agreement[!startsWith(agreement$check, "preflight:"), , drop = FALSE]
   leads <- c(c1 = "defect, of the package or of the study code: the amendment that follows says which",
              c2 = "the shortcut is abandoned: an amendment adds scenarios with every effect at zero",
              c3 = "defect, of the package or of the study code: the amendment that follows says which",
              c4 = "defect of the study's M6, which an amendment corrects or withdraws; it does not hold up the function or the tag")
   do.call(rbind, lapply(names(check_names), function(k) {
-    y <- a[a$check == check_names[[k]], , drop = FALSE]
-    bad <- y[y$passed %in% FALSE, , drop = FALSE]
+    bad <- failed_agreement(agreement, k)
     decision_row("agreement check", check_names[[k]], if (nrow(bad)) leads[[k]] else "passed", nrow(bad),
-                 detail = paste(unique(paste0("scenario ", bad$scenario, ": ", bad$method, " ", bad$quantity, " (", bad$detail, ")")[seq_len(nrow(bad))]),
-                                collapse = "; "), threshold = 0)
+                 detail = paste(agreement_labels(bad), collapse = "; "), threshold = 0)
   }))
 }
 
@@ -788,11 +796,19 @@ decisions_table <- function(x, paired, agreement) {
     stop("The rules judge ", sum(got), " quantities in ", sum(x$exact_cell), " exact cells, not the protocol's ", family_C,
          " in 562.", call. = FALSE)
   }
-  outcome <- function(name, y, yes) {
-    decision_row("outcome", name, if (nrow(y)) yes else "none", nrow(y), detail = name_checks(y))
+  # `also` names what else belongs to the class. The posted class "Defect"
+  # holds a failed agreement check 1 or 3 too, so the row of the defects
+  # counts the failed rows of those checks with the failed checks of the
+  # rules. A failed check 2 or 4 is not in that class: its own row says what
+  # it leads to.
+  outcome <- function(name, y, yes, also = character()) {
+    n <- nrow(y) + length(also)
+    decision_row("outcome", name, if (n) yes else "none", n, detail = paste(c(if (nrow(y)) name_checks(y), also), collapse = "; "))
   }
+  bad <- failed_agreement(agreement, c("c1", "c3"))
   rest <- rbind(
-    outcome("defects", x[x$defect, ], "v1.0 is not tagged until the cause is found and fixed"),
+    outcome("defects", x[x$defect, ], "v1.0 is not tagged until the cause is found and fixed",
+            also = sprintf("agreement check %s, %s", substr(bad$check, 1L, 1L), agreement_labels(bad))),
     outcome("material failures", x[x$material, ], "documented, with whichever of (a) and (c) applies"),
     outcome("documented limitations", x[x$fails & !x$defect & !x$material, ], "documented with the conditions and the rates"),
     agreement_rows(agreement), consequence_a(x), consequence_b(x, paired), attribution_check(paired), consequence_c(x), the_hint(x),

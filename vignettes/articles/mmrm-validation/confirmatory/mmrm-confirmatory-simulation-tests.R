@@ -513,6 +513,10 @@ expect("a stopped M1: no_converged rows, M2 called and stored, M6 without a valu
        all(x$status[rows_for(8, "M1")] == code("not_converged")) && all(x$status[rows_for(8, "M2")] == code("ok")) &&
          all(x$status[rows_for(8, "M6")] == code("not_unstructured")) && x$status[rows_for(8, "M1 comparator", "structure")] == code("missing") &&
          x$estimate[rows_for(8, "M1", "structure")] == 0)
+x <- one_rep(8, behave = list(M1 = list(structure = "heterogeneous Toeplitz")))$results
+expect("an M1 that fell back keeps its own values, and M6 is not computed for it",
+       all(x$status[rows_for(8, "M1")] == code("ok")) && x$estimate[rows_for(8, "M1", "structure")] == 2 &&
+         all(x$status[rows_for(8, "M6")] == code("not_unstructured")) && all(is.na(x$std_error[rows_for(8, "M6")])))
 x <- one_rep(8, behave = list(M7 = list(stop = "another error")))$results
 expect("another error has its own status, and does not touch M1", all(x$status[rows_for(8, "M7")] == code("error")) && identical(x[rows_for(8, "M1"), ], r[rows_for(8, "M1"), ]))
 x <- one_rep(8, behave = list(M1 = list(change = function(f) { f$effects$std.error[4] <- 0; f$effects$df[9] <- NaN; f })))$results
@@ -595,12 +599,16 @@ expect("degrees of freedom that differ between the options show in check 1, twic
        identical(beyond(8, 50L, list(M8 = list(change = function(f) { f$effects$df[2] <- 41; f }))), c("1 M8 df", "1 M8 df = M7's")))
 expect("another structure of the Satterthwaite option shows in check 1",
        identical(beyond(8, 50L, list(M2 = list(structure = "heterogeneous Toeplitz"))), "1 M2 structure"))
-expect("an estimate that depends on the group means other than through them shows in check 2",
-       identical(beyond(8, 50L, list(M7 = list(change = function(f) { f$effects$estimate[1] <- f$effects$estimate[1] * 1.0001; f }))), character()) == FALSE)
 # The two calls differ in the group means alone, so a change that depends on
-# the estimates makes them differ. The other option gets the same change, so
-# that check 1 agrees.
-with_means <- function(column) function(f) { f$effects[[column]][2] <- f$effects[[column]][2] * (1 + abs(f$effects$estimate[1]) / 1000); f }
+# the estimates makes them differ. Where the other option gets the same
+# change, check 1 agrees, and only check 2 can show it. The differences are
+# above 0.001, so a tolerance of that size would show them too.
+scaled <- list(change = function(f) { f$effects$estimate[1] <- f$effects$estimate[1] * 1.01; f })
+expect("an estimate that depends on the group means other than through them shows in check 2, with and without the pretest",
+       identical(beyond(8, 50L, list(M7 = scaled)), c("1 M8 estimate", "2 M7 estimate")) &&
+         identical(beyond(8, 50L, list(M7 = scaled, M8 = scaled)), "2 M7 estimate") &&
+         identical(beyond(8, 50L, list(M1 = scaled, M2 = scaled)), "2 M1 estimate"))
+with_means <- function(column) function(f) { f$effects[[column]][2] <- f$effects[[column]][2] * (1 + abs(f$effects$estimate[1]) / 100); f }
 expect("standard errors or degrees of freedom that depend on the group means show in check 2, with and without the pretest",
        identical(beyond(8, 50L, list(M7 = list(change = with_means("df")), M8 = list(change = with_means("df")))), "2 M7 df") &&
          identical(beyond(8, 50L, list(M1 = list(change = with_means("df")), M2 = list(change = with_means("df")))), "2 M1 df") &&
