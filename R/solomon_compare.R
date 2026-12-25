@@ -339,6 +339,17 @@ compare_solomon_methods <- function(
           fit_solomon_sem(y_post, treat, pretested, y_pre = y_pre, ancova = TRUE,
                           conf_level = conf_level)
         )
+        # The corrections can be refused where the Wald test is not (issue
+        # #117). The table then has the Wald row, and the reason for the other.
+        if (inherits(sem_ancova, "solomonR_sem_satterthwaite_error")) {
+          skipped$sem_ancova <- paste(
+            conditionMessage(sem_ancova), "The table has that test, `SEM ANCOVA (Wald)`."
+          )
+          sem_ancova <- try_fit(
+            fit_solomon_sem(y_post, treat, pretested, y_pre = y_pre, ancova = TRUE,
+                            conf_level = conf_level, inference = "wald")
+          )
+        }
         if (inherits(sem_ancova, "error")) {
           skipped$sem_ancova <- conditionMessage(sem_ancova)
         } else {

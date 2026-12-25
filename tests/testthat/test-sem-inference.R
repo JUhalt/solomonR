@@ -333,6 +333,8 @@ test_that("participants without a posttest are left out of the Satterthwaite com
     expect_equal(fit$effects$df, complete$effects$df, tolerance = 1e-5)
     # Wald inference leaves nobody out, and says nothing.
     expect_silent(sem_ancova(d, estimator = est, inference = "wald"))
+    # Nor does the default when every participant has both scores.
+    expect_silent(sem_ancova(d[!is.na(d$y_post), ], estimator = est))
   }
   d$y_post[c(2, 5)] <- 0
   out <- with_messages(sem_ancova(d))
@@ -565,6 +567,9 @@ test_that("the report names the test of each mode, with its sources (#117)", {
     "The standard error and the degrees of freedom leave out 2 pretested participants with a",
     "pretest and no posttest, who do not change the estimate. The treatment effect"
   ), fixed = TRUE)
+  # Wald inference leaves them in, so its report does not say so.
+  r <- report_solomon(sem_ancova(no_post, inference = "wald"))
+  expect_false(grepl("leave out", r$method, fixed = TRUE))
   no_pre <- d
   no_pre$y_pre[i[1]] <- NA
   kept <- paste(
@@ -663,4 +668,20 @@ test_that("compare_solomon_methods() gives the SEM analyses with both inferences
   })
   expect_identical(sort(unique(r$method)), sort(labels[-3]))
   expect_identical(classes, c("solomonR_sem_fiml_message", "solomonR_sem_wald_fallback_message"))
+
+  # When the corrections are refused, the Wald row stays, and the reason for
+  # the missing row is given.
+  d <- sem_data(rep(8, 4), 2117016)
+  local_mocked_bindings(
+    .sem_ancova_satterthwaite = function(...) .stop_sem_satterthwaite("a test")
+  )
+  expect_error(sem_ancova(d), class = "solomonR_sem_satterthwaite_error")
+  out <- compare_solomon_methods(y_post, treat, pretested, y_pre, methods = "sem", data = d)
+  r <- out$results
+  expect_identical(sort(unique(r$method)), sort(labels[-3]))
+  wald <- sem_ancova(d, inference = "wald")$effects
+  expect_equal(r$estimate[r$method == labels[4]], wald$estimate)
+  expect_equal(r$p.value[r$method == labels[4]], wald$p.value)
+  expect_identical(out$skipped$method, "sem_ancova")
+  expect_match(out$skipped$reason, "The table has that test, `SEM ANCOVA (Wald)`.", fixed = TRUE)
 })

@@ -58,6 +58,8 @@
   `"SEM mean structure"` and `"SEM ANCOVA"` are now named
   `"SEM mean structure (Satterthwaite)"`, `"SEM mean structure (Wald)"`,
   `"SEM ANCOVA (Satterthwaite)"`, and `"SEM ANCOVA (Wald)"`.
+  When the corrections cannot be computed, the ANCOVA keeps its Wald row, and
+  `skipped` gives the reason.
 
 ## The Solomon estimation plot (#198)
 
