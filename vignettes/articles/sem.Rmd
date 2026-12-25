@@ -23,11 +23,11 @@ scores. This article shows the package's two SEM functions:
 The SEM functions use lavaan (Rosseel, 2012). The tests and intervals of the
 latent-variable model are lavaan's large-sample Wald results; those of the
 observed-variable model are corrected for the size of the groups by default.
-Latent-variable analysis of a
-Solomon design has a published precedent, Dukes et al. (1995), which the
-last section compares with the package's approach. The four-group models
-of the SEM functions, and the observed-variable model, are solomonR
-extensions built on established SEM methods.
+Latent-variable analysis of a Solomon design has a published precedent,
+Dukes et al. (1995), which the last section compares with the package's
+approach. The four-group models of the SEM functions, and the
+observed-variable model, are solomonR extensions built on established SEM
+methods.
 
 ## Observed outcomes
 
