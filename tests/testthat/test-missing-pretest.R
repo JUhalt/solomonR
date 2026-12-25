@@ -2312,6 +2312,7 @@ test_that("at the observed center, the participants kept put the pretest effects
   expect_true(any(grepl("Even then, the pretest effects at that mean are off, because",
                         report_solomon(count)$results, fixed = TRUE)))
   m <- suppressWarnings(marginal_solomon(count))
+  expect_identical(.observed_center_shift(m, marginal = TRUE), NA_real_)
   expect_match(mp_text(mp_block(m)), paste(
     assumes, "Even then the pretested cells are off here, because those kept without a pretest",
     "are averaged over the participants analyzed only; missing_pretest = \"drop\" is right in that",

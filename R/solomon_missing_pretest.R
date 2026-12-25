@@ -168,6 +168,9 @@
 # in all, when some were excluded for another reason. `unadjusted` says
 # that the result gives the unadjusted Pretest x Treatment too, as
 # fit_solomon_mmrm() does (issue #143): its model leaves them out as well.
+# `treatment` gives instead what that assumes for the treatment contrasts
+# (Carpenter & Smuk, 2021, Table 2), the only ones that
+# tipping_point_solomon() follows.
 .excluded_pretest_lines <- function(n, of = n, unadjusted = FALSE, treatment = FALSE) {
   who <- if (of > n) {
     sprintf("%d of them %s pretested with no pretest score.", n, if (n == 1L) "is" else "are")

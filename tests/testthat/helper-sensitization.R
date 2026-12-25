@@ -75,13 +75,24 @@ drop_sensitization_sentences <- function(sentences) {
 # - the check of the pretests by condition, which now says whose pretests it
 #   compares, and, in a fit that keeps the participants without a pretest, is
 #   no longer called a description, since what follows from it is printed
-#   (issue #142);
+#   (issue #142); when it flags nothing, that is a sentence on what the test
+#   does not show, which is taken out here;
 # - the line on the default center, when a participant with a posttest was
 #   left out for a missing covariate, so that those not analyzed are not
 #   all dropouts.
 corrected_text_as_master <- function(got, ref) {
   dropped <- any(grepl("were? dropped", ref)) || any(grepl("was dropped", ref))
   kept <- any(grepl("pre_missing", ref, fixed = TRUE))
+  if (kept) {
+    note <- strwrap(paste(
+      "The observed pretests do not differ by Welch's test (p < .05 is the package's rule). That",
+      "does not show that the loss did not depend on the condition, least of all in a small study."
+    ), width = 80, indent = 2, exdent = 2)
+    at <- match(note[1L], got)
+    if (!is.na(at) && identical(got[at + seq_along(note) - 1L], note)) {
+      got <- got[-(at + seq_along(note) - 1L)]
+    }
+  }
   corrections <- list(
     list(start = "^  Pretests missing: ", end = "check_solomon_missing\\.$", now = function(text) {
       text <- sub("^Pretests missing:", paste0(
