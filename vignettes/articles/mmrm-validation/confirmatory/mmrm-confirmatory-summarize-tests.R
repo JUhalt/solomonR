@@ -477,6 +477,14 @@ expect("failed agreement checks 1 and 3 are counted and named in the row of the 
          y$statistic == 2 && startsWith(y$verdict, "v1.0 is not tagged") &&
            identical(y$detail, paste0("agreement check 1, scenario 5: M2 estimate ", why, "; agreement check 3, scenario 5: M1 df ", why)) &&
            z$statistic == 0 && z$verdict == "none" && z$detail == "" && identical(one_row(o, "agreement check")$statistic, c(0, 1, 0, 1)) })
+expect("two failed comparisons of one agreement check count as two defects",
+       { l <- agreement_layouts[[5]]
+         a <- broken_rows("c3")
+         k <- which(a$scenario == 5 & a$item == which(l$check == check_names[["c3"]] & l$quantity == "estimate")[1] & a$rep == 2)
+         a$package[k] <- a$package[k] + 1
+         y <- one_row(rerun(5L, agreement = a, purpose = "study")$decisions, "outcome", "defects")
+         length(k) == 1L && y$statistic == 2 && grepl("scenario 5: M1 df ", y$detail, fixed = TRUE) &&
+           grepl("scenario 5: M1 estimate ", y$detail, fixed = TRUE) })
 expect("a miss rate of 1 in an exact cell is counted with the defects, beside a failed agreement check, and with the material failures",
        { d <- rerun(c(5L, 8L), planted(rows_at(8, "M1", "Treatment | pretested", "1"), 9), broken_rows("c3"))$decisions
          of <- function(name) one_row(d, "outcome", name)
