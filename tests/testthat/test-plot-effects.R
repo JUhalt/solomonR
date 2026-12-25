@@ -352,29 +352,34 @@ test_that("the caption says across what each p-value is adjusted, as the fit adj
 test_that("at the heights that the help names, no row label touches the next one", {
 
   # Long names and cluster-robust standard errors make the highest labels.
+  long <- c("No treatment at all", "Goal setting with feedback", "Weekly text reminders",
+            "Group counseling", "Financial incentives")
   d <- withr::with_seed(1980730, {
-    names <- c("No treatment at all", "Goal setting with feedback", "Weekly text reminders")
-    d <- expand.grid(i = 1:12, condition = names, pretested = 0:1, stringsAsFactors = FALSE)
+    d <- expand.grid(i = 1:12, condition = long, pretested = 0:1, stringsAsFactors = FALSE)
     d$pre <- ifelse(d$pretested == 1, stats::rnorm(nrow(d), 50, 10), NA)
     d$post <- stats::rnorm(nrow(d), 50, 10) + ifelse(is.na(d$pre), 0, (d$pre - 50) / 2)
     d$site <- paste(d$condition, d$pretested, d$i %% 4)
     d
   })
-  fit <- function(contrasts) {
-    suppressWarnings(fit_solomon_glm(post, condition, pretested, pre, control = "No treatment at all",
-                                     contrasts = contrasts, robust = "CR2", cluster = site, data = d))
+  # The smallest gap at the height that the help names, and at the inch more
+  # that it names with `bounds`.
+  gap <- function(treatments, contrasts, height) {
+    fit <- suppressWarnings(fit_solomon_glm(
+      post, condition, pretested, pre, control = long[1], contrasts = contrasts, robust = "CR2",
+      cluster = site, data = d[d$condition %in% long[seq_len(treatments + 1)], ]
+    ))
+    draw <- function(...) plot_solomon_effects(fit, pretest_effects = TRUE, ...)
+    c(row_label_gap(draw(), c(7, height)), row_label_gap(draw(bounds = 5), c(7, height + 1)))
   }
-  gap <- function(fit, height, ...) {
-    row_label_gap(plot_solomon_effects(fit, pretest_effects = TRUE, ...), c(7, height))
-  }
-  control <- fit("control")
-  pairs <- fit("pairwise")
-  expect_gt(gap(control, 8.5), 0)
-  expect_gt(gap(control, 9, bounds = 5), 0)
-  expect_gt(gap(pairs, 10), 0)
-  expect_gt(gap(pairs, 11, bounds = 5), 0)
+  # 0.02 inches are 1.4 points, so that a small difference in how a device
+  # sets the text does not make two labels touch.
+  expect_true(all(gap(2, "control", 8.5) > 0.02))
+  expect_true(all(gap(4, "control", 13) > 0.02))
+  expect_true(all(gap(2, "pairwise", 10) > 0.02))
+  expect_true(all(gap(3, "pairwise", 15) > 0.02))
+  expect_true(all(gap(4, "pairwise", 22) > 0.02))
   # The measure sees labels that overlap, as they did at 8.5 inches.
-  expect_lt(gap(pairs, 8.5), 0)
+  expect_true(all(gap(2, "pairwise", 8.5) < 0))
 })
 
 

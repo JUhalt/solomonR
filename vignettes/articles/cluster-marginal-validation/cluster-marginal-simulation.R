@@ -149,9 +149,9 @@ run_scenario <- function(s, reps, pkg_dir, allocations, effects, cache_dir) {
                                paste(rep(c("Risk difference", "Risk ratio", "Odds ratio"), each = 4),
                                      rep(contrasts, 3)),
                                paste(m$effects$scale, m$effects$contrast))
-    # Degrees of freedom below 4 in the rows studied, by the rule of the
-    # package's warning. The warning itself is not counted: since #104 it
-    # also covers the pretest effects, which this study does not report.
+    # Degrees of freedom below 4 in the rows studied. The package's warning
+    # is not counted: since #104 it also covers the pretest effects, which
+    # this study does not report.
     small_df[i] <<- any(is.finite(m$effects$df) & m$effects$df < 4)
     ratio <- m$effects$scale != "Risk difference"
     est <- ifelse(ratio, log(m$effects$estimate), m$effects$estimate)
