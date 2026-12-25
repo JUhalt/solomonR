@@ -5,7 +5,7 @@
 # the mean of its points. Panel B draws every contrast of the fit, with its
 # own interval, in three blocks on one axis of differences.
 
-utils::globalVariables(c("yy", "x0", "xend", "yend", "kept"))
+utils::globalVariables(c("yy", "x0", "xend", "yend", "kept", "sd"))
 
 #' Solomon estimation plot
 #'
