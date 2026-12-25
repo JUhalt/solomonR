@@ -423,6 +423,21 @@ choose_test <- function(decisions) {
 # the HC3 contrasts, and their estimates.
 of_shipped <- function(x, shipped) x$role == "family" & x$test %in% c(shipped, "HC3", "estimate")
 
+# The material failures of rules 1 and 2 in the shipped analysis, from which
+# the warning and the consequences both follow.
+shipped_material <- function(x, shipped) of_shipped(x, shipped) & x$material & x$rule != 3L
+
+# Whether a material failure at the group size `n` raises the warning
+# (amendment 2, "What each outcome leads to"). One with 50 per group "adds no
+# warning", and one confined to the sizes of Mai et al. (2020) is a stated
+# limit. [Reading] So failures at both, and at no other size, raise none.
+raises_warning <- function(n) !n %in% c("50", "mai")
+
+# For a contrast that fails materially with 50 per group, "the BM contrasts
+# are then considered by amendment" (amendment 2). The HC3 contrasts are
+# rule 1's Holm families and rule 2's intervals; an omnibus test is not one.
+considers_bm <- function(x) x$n == "50" & x$test == "HC3"
+
 # solomonR_small_cell_warning (amendment 2, "What each outcome leads to"),
 # from the material failures of the shipped analysis. k* is the smallest
 # number of treatments with one, and n* the smallest studied size at and
@@ -433,37 +448,43 @@ of_shipped <- function(x, shipped) x$role == "family" & x$test %in% c(shipped, "
 warning_rule <- function(material) {
   none <- list(k_star = NA_integer_, n_star = NA_integer_)
   if (!nrow(material)) return(c(none, verdict = "no warning: the shipped analysis has no material failure"))
-  equal <- as.integer(material$n[material$n != "mai"])
-  if (!length(equal)) {
-    return(c(none, verdict = "no warning: the material failures are confined to the sizes of Mai et al. (2020), a stated limit that names unequal group sizes"))
-  }
-  if (all(equal == 50L)) {
-    return(c(none, verdict = "no warning: the material failures are with 50 per group, a stated limit whose cause is investigated"))
+  at_50 <- any(material$n == "50")
+  bm <- if (any(considers_bm(material))) "; for the contrasts, an amendment considers the BM contrasts" else ""
+  if (!any(raises_warning(material$n))) {
+    mai <- if (any(material$n == "mai")) {
+      paste(if (at_50) "at" else "confined to", "the sizes of Mai et al. (2020), a stated limit that names unequal group sizes")
+    }
+    limits <- c(mai, if (at_50) "with 50 per group, a stated limit whose cause is investigated")
+    return(c(none, verdict = paste0("no warning: the material failures are ", paste(limits, collapse = ", and "), bm)))
   }
   k_star <- min(material$k)
-  if (any(equal == 50L)) {
+  if (at_50) {
     return(list(k_star = k_star, n_star = NA_integer_,
-                verdict = "a warning, but n* is not defined, because 50 per group has a material failure too: an amendment decides"))
+                verdict = paste0("a warning, but n* is not defined, because 50 per group has a material failure too: an amendment decides", bm)))
   }
-  n_star <- if (any(equal == 25L)) 50L else 25L
+  n_star <- if (any(material$n == "25")) 50L else 25L
   list(k_star = k_star, n_star = n_star,
        verdict = paste0("a warning with ", k_star, " or more treatments and any group below ", n_star,
                         " analyzable participants, provisional until an amendment has added groups of 15 and 20"))
 }
 
-# What a failing rate leads to.
+# What a failing rate leads to. A material failure at the sizes of Mai et al.
+# (2020) is a stated limit of its own unless another one raises the warning
+# (warning_rule()).
 consequences <- function(decisions, shipped) {
   ours <- of_shipped(decisions, shipped)
-  mai_only <- all(decisions$n[ours & decisions$material & decisions$rule != 3L] == "mai")
+  warned <- any(raises_warning(decisions$n[shipped_material(decisions, shipped)]))
   ifelse(!decisions$fails, "",
          ifelse(decisions$role == "BM verdict", ifelse(decisions$material, "an amendment decides, if #116 changes the default to the BM contrasts",
                                                        "a stated limit, if #116 changes the default to the BM contrasts"),
                 ifelse(!ours, "none: the test does not ship",
                        ifelse(decisions$rule == 3L, "defect",
                               ifelse(!decisions$material, "stated limit",
-                                     ifelse(decisions$n == "50", "stated limit without a warning; its cause is investigated",
-                                            ifelse(mai_only, "stated limit that names unequal group sizes",
-                                                   "stated limit and classed warning")))))))
+                                     ifelse(decisions$n == "50",
+                                            paste0("stated limit without a warning; its cause is investigated",
+                                                   ifelse(considers_bm(decisions), ", and an amendment considers the BM contrasts", "")),
+                                            ifelse(warned, "stated limit and classed warning",
+                                                   "stated limit that names unequal group sizes")))))))
 }
 
 # The verdicts in one table: each rule and what it covers, the choice of the
@@ -486,8 +507,7 @@ verdict_table <- function(decisions, selection, shipped, supplementary, agreemen
   }
   d <- decisions
   fam <- d$role == "family"
-  failed <- d[of_shipped(d, shipped) & d$material & d$rule != 3L, , drop = FALSE]
-  warn <- warning_rule(failed)
+  warn <- warning_rule(d[shipped_material(d, shipped), , drop = FALSE])
   flagged <- supplementary$shipped & supplementary$flagged
   out <- rbind(
     row("1", "omnibus tests, AHT-I", fam & d$test == "AHT-I"),

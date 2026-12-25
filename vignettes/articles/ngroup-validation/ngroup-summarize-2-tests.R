@@ -10,9 +10,10 @@
 # every expected value is known before the code runs. Nothing is drawn at
 # random, and the package is not loaded. The thresholds, counts, and
 # operating characteristics are those that amendment 2 on issue #45 posts
-# ("Replications", "Decision rules"). The tests of whole summaries plant one
-# failure at a time in a made-up study run in which no rule fails, and look
-# for the verdict that amendment 2 gives it, and for no other.
+# ("Replications", "Decision rules"). The tests of whole summaries plant a
+# failure, or a few that belong together, in a made-up study run in which no
+# rule fails, and look for the verdict that amendment 2 gives it, and for no
+# other.
 #
 # tools/check-validation-scripts.R runs every .R file of this folder; this
 # one has nothing to scale down, so SOLOMONR_SMOKE_DIR and
@@ -133,6 +134,10 @@ expect("the shipped analysis has 1,224 rates in levels A to C: 168, 336, 48, 448
 expect("the same number if AHT-G ships, and the other tests and the BM contrasts are listed beside it",
        sum(supplementary_rates("AHT-G")$shipped) == 1224L && all(c("current", "AHT-G", "WJ", "BM") %in% extra$test[!extra$shipped]) &&
          !any(extra$test == "WJ" & extra$method == "M1") && !any(extra$rule == 3L))
+expect("the mark of the shipped analysis follows the test that ships", all(vapply(c("AHT-I", "AHT-G"), function(ships) {
+  y <- supplementary_rates(ships)
+  identical(y$shipped, y$test == ships | y$test == "HC3") && sum(y$test == ships) == 168L
+}, TRUE)))
 kept <- scenarios
 scenarios$effects[1] <- "S3"
 expect("the summary stops if the recount is not 8,284", fails_with(judged_rates(scenarios[-112, ]), "not amendment 2's 8,284"))
@@ -175,6 +180,15 @@ expect("levels A to C: 313 rejections and 4,687 coverages are not flagged, 314 a
        identical(c(rate(1, 313, level = alpha_supplementary)$fails, rate(1, 314, level = alpha_supplementary)$fails,
                    rate(2, 4687, level = alpha_supplementary)$fails, rate(2, 4686, level = alpha_supplementary)$fails), c(FALSE, TRUE, FALSE, TRUE)))
 
+one_of_A <- function(rule, count) {
+  one <- data.frame(scenario = 113L, rule = rule, method = "M1", test = "AHT-I", measure = c("type1_omnibus", "coverage")[rule], contrast = "x",
+                    comparison = "", shipped = TRUE, stringsAsFactors = FALSE)
+  flag_supplementary(one, data.frame(one[rate_key], estimate = count / R5, mcse = 0.003, count = count, n_success = R5))$flagged
+}
+expect("every one of them is flagged, not only one that would be material in the main grid",
+       identical(vapply(c(313, 314, 459, 460, 5000), one_of_A, TRUE, rule = 1L), c(FALSE, TRUE, TRUE, TRUE, TRUE)) &&
+         identical(vapply(c(4687, 4686, 4541, 4540, 0), one_of_A, TRUE, rule = 2L), c(FALSE, TRUE, TRUE, TRUE, TRUE)))
+
 # ---- The choice of the test, the warning, and the consequences ------------------------------------------------
 
 made <- function(...) {
@@ -196,7 +210,7 @@ expect("if both fail materially, AHT-I ships", ships(test = c("AHT-I", "AHT-G"),
          grepl("an amendment", choose_test(made(test = c("AHT-I", "AHT-G"), fails = TRUE, material = TRUE))$reason[1]))
 expect("a material failure of a Holm family does not enter the choice",
        ships(test = "HC3", measure = "fwer_holm_control", fails = TRUE, material = TRUE) == "AHT-I")
-warn <- function(k, n) warning_rule(data.frame(k = as.integer(k), n = n, stringsAsFactors = FALSE))
+warn <- function(k, n, test = "AHT-I") warning_rule(data.frame(k = as.integer(k), n = n, test = rep_len(test, length(k)), stringsAsFactors = FALSE))
 star <- function(x) c(x$k_star, x$n_star)
 expect("no warning without a material failure", all(is.na(star(warn(integer(), character())))) && grepl("^no warning", warn(integer(), character())$verdict))
 expect("k* is the smallest number of treatments with a material failure, and n* the smallest size without one at and above it",
@@ -205,6 +219,15 @@ expect("k* is the smallest number of treatments with a material failure, and n* 
 expect("n* stays provisional until sizes 15 and 20 are added", grepl("provisional until an amendment has added groups of 15 and 20", warn(3, "10")$verdict))
 expect("a material failure confined to the sizes of Mai et al. adds no warning", all(is.na(star(warn(2, "mai")))) && grepl("unequal group sizes", warn(2, "mai")$verdict))
 expect("a material failure with 50 per group alone adds no warning", all(is.na(star(warn(3, "50")))) && grepl("cause is investigated", warn(3, "50")$verdict))
+expect("failures at the sizes of Mai et al. and with 50 per group, and nowhere else, add no warning, and the verdict names both limits",
+       identical(warn(c(2, 3), c("mai", "50")), list(k_star = NA_integer_, n_star = NA_integer_, verdict = paste0(
+         "no warning: the material failures are at the sizes of Mai et al. (2020), a stated limit that names unequal group sizes, ",
+         "and with 50 per group, a stated limit whose cause is investigated"))))
+expect("for a contrast that fails with 50 per group, and for no other failure, the verdict says that an amendment considers the BM contrasts", {
+  says <- function(...) grepl("; for the contrasts, an amendment considers the BM contrasts$", warn(...)$verdict)
+  says(3, "50", "HC3") && says(c(2, 3), c("mai", "50"), "HC3") && says(c(3, 3), c("10", "50"), c("AHT-I", "HC3")) && !says(3, "50") && !says(2, "mai", "HC3") &&
+    !says(c(3, 3), c("10", "50"), c("HC3", "AHT-I")) && !says(3, "25", "HC3")
+})
 expect("with failures at 10 and at 50 no size meets n*'s definition", identical(star(warn(c(3, 3), c("10", "50"))), c(3L, NA)) && grepl("an amendment decides", warn(c(3, 3), c("10", "50"))$verdict))
 expect("a failure at the sizes of Mai et al. counts for k* when it is not alone", identical(star(warn(c(2, 3), c("mai", "10"))), c(2L, 25L)))
 leads <- function(x, shipped = "AHT-I") consequences(x, shipped)[-(1:2)]
@@ -214,6 +237,19 @@ expect("the tiers: stated limit, stated limit and warning, defect, and nothing f
 expect("a material failure with 50 per group, and one confined to unequal sizes, have their own",
        identical(leads(made(test = "AHT-I", n = c("50", "10"), fails = TRUE, material = TRUE)), c("stated limit without a warning; its cause is investigated", "stated limit and classed warning")) &&
          identical(leads(made(test = "HC3", n = "mai", rule = 2L, fails = TRUE, material = TRUE)), "stated limit that names unequal group sizes"))
+expect("together they keep the two: neither raises a warning",
+       identical(leads(made(test = "AHT-I", n = c("mai", "50"), fails = TRUE, material = TRUE)),
+                 c("stated limit that names unequal group sizes", "stated limit without a warning; its cause is investigated")))
+expect("a material failure at unequal sizes joins the warning that one with 10 or 25 per group raises",
+       all(vapply(c("10", "25"), function(n) {
+         identical(leads(made(test = "HC3", n = c("mai", n), rule = 2L, fails = TRUE, material = TRUE)), rep("stated limit and classed warning", 2))
+       }, TRUE)))
+expect("a material failure of a test that does not ship, or one that is not material, changes no other rate's consequence",
+       identical(leads(made(test = c("HC3", "AHT-G", "AHT-I"), n = c("mai", "10", "10"), fails = TRUE, material = c(TRUE, TRUE, FALSE))),
+                 c("stated limit that names unequal group sizes", "none: the test does not ship", "stated limit")))
+expect("a contrast that fails materially with 50 per group leads to an amendment on the BM contrasts, an omnibus test does not",
+       identical(leads(made(test = c("HC3", "HC3", "AHT-I"), n = "50", rule = c(1L, 2L, 1L), fails = TRUE, material = TRUE)),
+                 paste0("stated limit without a warning; its cause is investigated", c(rep(", and an amendment considers the BM contrasts", 2), ""))))
 expect("the BM contrasts' failures lead to nothing unless #116 changes the default",
        identical(leads(made(test = "BM", role = "BM verdict", rule = 2L, fails = TRUE, material = c(FALSE, TRUE))),
                  c("a stated limit, if #116 changes the default to the BM contrasts", "an amendment decides, if #116 changes the default to the BM contrasts")))
@@ -440,10 +476,21 @@ expect("the patterns compare each group with 5% of its rates", {
   near(all_of$expected, 0.05 * all_of$rates) && sum(all_of$rates) == nrow(dec) && all(y$flagged == 0L) &&
     setequal(y$by, c("all", "treatments", "group size", "test or contrast", "spread"))
 })
-reject_all <- function(run, scenario, method, test, contrast, value = 1e-9) {
+expect("and by the factors that amendment 2 names, with every rate counted once by each", {
+  y <- base$patterns
+  s <- scenarios[dec$scenario, ]
+  want <- list(treatments = as.character(s$k), `group size` = s$n, `test or contrast` = dec$contrast, spread = s$spread)
+  setequal(want$spread, c("equal", "unequal")) && all(vapply(names(want), function(f) {
+    counts <- tapply(y$rates[y$by == f], y$value[y$by == f], sum)
+    theirs <- table(want[[f]])
+    setequal(names(counts), names(theirs)) && all(counts[names(theirs)] == theirs)
+  }, TRUE))
+})
+# A rejection in the first `reps` replications of the made-up run.
+reject_all <- function(run, scenario, method, test, contrast, value = 1e-9, reps = n_made) {
   l <- layout_of(scenarios[scenario, ])
   hit <- l$row[l$method == method & l$test == test & l$contrast == contrast]
-  run$results$p_value[run$results$scenario == scenario & run$results$row %in% hit] <- value
+  run$results$p_value[run$results$scenario == scenario & run$results$row %in% hit & run$results$rep <= reps] <- value
   run
 }
 expect_only <- function(x, scenario, method, test, contrast) {
@@ -456,6 +503,9 @@ expect("a planted material failure of AHT-I alone: AHT-G ships, and AHT-I's fail
        expect_only(one, first3, "M1", "AHT-I", "Condition | pretested") && one$selection$test[one$selection$ships] == "AHT-G" &&
          one$decisions$consequence[one$decisions$verdict != "passes"] == "none: the test does not ship" &&
          grepl("^no warning", one$verdicts$verdict[one$verdicts$rule == "small-cell warning"]))
+expect("and levels A to C mark AHT-G and the HC3 contrasts as the shipped analysis",
+       sum(one$supplementary$shipped) == 1224L && setequal(one$supplementary$test[one$supplementary$shipped], c("AHT-G", "HC3")) &&
+         setequal(base$supplementary$test[base$supplementary$shipped], c("AHT-I", "HC3")))
 both <- summarize_run(reject_all(reject_all(run, first3, "M1", "AHT-I", "Condition | pretested"), first3, "M1", "AHT-G", "Condition | pretested"), "study")
 expect("planted in both: AHT-I ships with a warning from three treatments and below 25 per group",
        both$selection$test[both$selection$ships] == "AHT-I" && setequal(both$decisions$consequence, c("", "stated limit and classed warning", "none: the test does not ship")) &&
@@ -476,9 +526,69 @@ shifted$results$estimate[i] <- shifted$results$estimate[i] + 1
 shifted <- summarize_run(shifted, "study")
 expect("a planted bias is a defect", expect_only(shifted, first3, "M1", "estimate", "Pretest main effect") &&
          shifted$decisions$consequence[shifted$decisions$verdict != "passes"] == "defect" && grepl("defect", shifted$verdicts$verdict[8]))
-level_A <- summarize_run(reject_all(run, 113L, "M1", "AHT-I", "Condition | pretested"), "study")
-expect("a planted failure in level A is flagged and not judged", all(level_A$decisions$verdict == "passes") && sum(level_A$supplementary$flagged) == 1L &&
-         level_A$supplementary$scenario[level_A$supplementary$flagged] == 113L && sum(level_A$`supplementary-ranges`$flagged) == 1L)
+# Two limits that add no warning, in one run: no interval of a contrast holds
+# its true value at the sizes of Mai et al., nor of another with 50 per group.
+miss_all <- function(run, scenario, method, contrast, comparison) {
+  l <- layout_of(scenarios[scenario, ])
+  hit <- l$row[l$method == method & l$test == "HC3" & l$contrast == contrast & l$comparison == comparison]
+  run$results$covered[run$results$scenario == scenario & run$results$row %in% hit] <- 0L
+  run
+}
+at_mai <- which(scenarios$level == "main" & scenarios$n == "mai")[1]
+at_50 <- which(scenarios$k == 3L & scenarios$n == "50")[1]
+two <- summarize_run(miss_all(miss_all(run, at_mai, "M1", "Treatment | pretested", "T1 vs Control"), at_50, "M2", "Pretest x Treatment", "T2 vs Control"), "study")
+expect("planted material failures at the sizes of Mai et al. and with 50 per group: two stated limits and no warning, in both tables", {
+  y <- two$decisions[two$decisions$verdict != "passes", ]
+  identical(y$scenario, c(at_mai, at_50)) && all(y$verdict == "fails materially") &&
+    identical(y$consequence, c("stated limit that names unequal group sizes",
+                               "stated limit without a warning; its cause is investigated, and an amendment considers the BM contrasts")) &&
+    identical(two$verdicts$verdict[two$verdicts$rule == "small-cell warning"], paste0(
+      "no warning: the material failures are at the sizes of Mai et al. (2020), a stated limit that names unequal group sizes, ",
+      "and with 50 per group, a stated limit whose cause is investigated; for the contrasts, an amendment considers the BM contrasts"))
+})
+# The same for every set of sizes, planted in the decisions themselves, and
+# for each kind of rate that can raise the warning. The two tables must tell
+# the same story.
+kinds <- list(omnibus = dec$test == "AHT-I", family = dec$test == "HC3" & dec$rule == 1L, interval = dec$test == "HC3" & dec$rule == 2L)
+size_sets <- unlist(lapply(1:4, function(m) utils::combn(c("10", "25", "50", "mai"), m, simplify = FALSE)), recursive = FALSE)
+tell <- function(kind, sizes) {
+  x <- dec
+  i <- vapply(sizes, function(n) which(kinds[[kind]] & x$n == n)[1L], 0L)
+  x$fails <- x$material <- seq_len(nrow(x)) %in% i
+  y <- verdict_table(x, base$selection, "AHT-I", base$supplementary, base$agreement)$table
+  list(verdict = y$verdict[y$rule == "small-cell warning"], consequence = unname(consequences(x, "AHT-I")[i]))
+}
+expect("the verdict on the warning and the consequences agree for every set of sizes, for omnibus tests, Holm families, and intervals",
+       length(size_sets) == 15L && all(vapply(names(kinds), function(kind) all(vapply(size_sets, function(sizes) {
+         x <- tell(kind, sizes)
+         warned <- any(c("10", "25") %in% sizes)
+         bm <- if (kind == "omnibus") "" else ", and an amendment considers the BM contrasts"
+         want <- c(`10` = "stated limit and classed warning", `25` = "stated limit and classed warning",
+                   `50` = paste0("stated limit without a warning; its cause is investigated", bm),
+                   mai = if (warned) "stated limit and classed warning" else "stated limit that names unequal group sizes")
+         says <- function(pattern) grepl(pattern, x$verdict)
+         identical(x$consequence, unname(want[sizes])) && says("^a warning") == warned && says("^no warning: the material failures are") != warned &&
+           says("unequal group sizes") == ("mai" %in% sizes && !warned) && says("50 per group") == ("50" %in% sizes) &&
+           says("considers the BM contrasts") == ("50" %in% sizes && kind != "omnibus")
+       }, TRUE)), TRUE)))
+# In one more run, three rates between the limits: 60 of 60 and 12 of 60
+# rejections in level A, of which the second would not be material in the
+# main grid, and 7 of 60 in the main grid, which passes rule 1 and is above
+# the unadjusted .05.
+unequal <- which(scenarios$k == 3L & scenarios$n == "10" & scenarios$effects == "S0" & scenarios$spread == "unequal")[1]
+level_A <- reject_all(run, 113L, "M1", "AHT-I", "Condition | pretested")
+level_A <- reject_all(level_A, 114L, "M2", "AHT-I", "Condition | pretested", reps = 12L)
+level_A <- summarize_run(reject_all(level_A, unequal, "M1", "AHT-I", "Condition | unpretested", reps = 7L), "study")
+expect("planted failures in level A are flagged, material or not, and not judged",
+       all(level_A$decisions$verdict == "passes") && identical(level_A$supplementary$scenario[level_A$supplementary$flagged], c(113L, 114L)) &&
+         identical(level_A$supplementary$count[level_A$supplementary$flagged], c(60, 12)) &&
+         12 >= smallest_above(n_made, 0.05, alpha_supplementary) && 12 < smallest_above(n_made, 0.075, alpha_supplementary) &&
+         sum(level_A$`supplementary-ranges`$flagged) == 2L && grepl("^2 flagged", level_A$verdicts$verdict[level_A$verdicts$rule == "levels A, B, and C"]))
+expect("the patterns count a rate above the unadjusted .05 that passes its rule, once for each factor", {
+  y <- level_A$patterns[level_A$patterns$flagged > 0L, ]
+  identical(smallest_above(n_made, 0.05, 0.05), 7) && all(y$flagged == 1L) && all(y$applies_to == "omnibus tests, AHT-I") &&
+    identical(stats::setNames(y$value, y$by), c(all = "all", treatments = "3", `group size` = "10", `test or contrast` = "Condition | unpretested", spread = "unequal"))
+})
 defect <- run
 defect$agreement$difference[defect$agreement$scenario == 9L][1] <- 1e-6
 defect <- summarize_run(defect, "study")
