@@ -168,13 +168,13 @@
 #'
 #' With `pretest_effects = TRUE`, the pretest effects have a panel each, with
 #' one row for each condition. The figure then has seven panels and needs a
-#' height of about 8.5 inches for two treatments, or 9 with `bounds`. More
+#' height of about 8.5 inches for two treatments, or 9.5 with `bounds`. More
 #' treatments, and names that make labels of several lines, need more: four
 #' treatments with long names and cluster-robust standard errors about 10
 #' inches, and 13 with the pretest effects. All pairs of conditions
 #' (`contrasts = "pairwise"`) need the most: with such names and the pretest
-#' effects, about 10 inches for two treatments, 14.5 for three, and 20.5 for
-#' four, and 1 to 2 inches more with `bounds`.
+#' effects, at least about 11 inches for two treatments, 16 for three, and
+#' 23 for four, and 1 inch more with `bounds`.
 #'
 #' @section Equivalence bounds:
 #' With `bounds`, the Pretest x Treatment row shows the two one-sided tests

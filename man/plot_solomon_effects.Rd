@@ -81,13 +81,13 @@ outcome, not adjusted for the other comparisons.
 
 With \code{pretest_effects = TRUE}, the pretest effects have a panel each, with
 one row for each condition. The figure then has seven panels and needs a
-height of about 8.5 inches for two treatments, or 9 with \code{bounds}. More
+height of about 8.5 inches for two treatments, or 9.5 with \code{bounds}. More
 treatments, and names that make labels of several lines, need more: four
 treatments with long names and cluster-robust standard errors about 10
 inches, and 13 with the pretest effects. All pairs of conditions
 (\code{contrasts = "pairwise"}) need the most: with such names and the pretest
-effects, about 10 inches for two treatments, 14.5 for three, and 20.5 for
-four, and 1 to 2 inches more with \code{bounds}.
+effects, at least about 11 inches for two treatments, 16 for three, and
+23 for four, and 1 inch more with \code{bounds}.
 }
 
 \section{Equivalence bounds}{

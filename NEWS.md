@@ -132,7 +132,8 @@ record.
 * Captions start at the edge of the figure, wrap at its width, and have a
   true minus sign. The alternative text of `plot_solomon_effects()` gives
   every contrast drawn with its interval, and that of `plot_sensitization()`
-  every adjusted mean with its interval and the test of sensitization.
+  every adjusted mean with its interval, and the sensitization contrast or,
+  with several treatments, its joint test.
 * The subtitle of `plot_solomon_means()` names `plot_solomon_estimation()`
   for the contrasts.
 
@@ -966,6 +967,19 @@ smaller fixes from the same record, at the end of the list.
   `pre_missing`, in any fit, with a pretest or without, as no covariate
   can be named `pre_obs` or `condition` (#174): such a covariate now
   stops with an error of class `solomonR_covariate_error`. Rename it.
+* **The validation study is reported** in a new article, "Missing
+  Pretests: Validating the Default", with 5,000 replications of 472
+  scenarios. `"indicator"` passed every rule posted on #142 when the
+  loss of pretests did not depend on the treatment arm, so by those rules
+  it is to become the default for gaussian, logistic, and Poisson fits.
+  This entry changes no default. When the loss does depend on the arm,
+  which the study described without a rule, `"indicator"` was biased for
+  Treatment | pretested by 0.12 to 0.25 SD, with coverage down to .077,
+  against 0 to 0.04 SD under `"drop"`, and the arm check found that loss in
+  33% of studies with 50 per group and 87% with 200. `"drop"` biases the
+  pretest effects unless pretests are lost completely at random within each
+  arm. The two weighted forms of the indicator method failed and are not
+  adopted. The Validation Evidence page has the study's main results.
 
 ## fit_solomon_mmrm(): corrected help text and a print note (#57)
 

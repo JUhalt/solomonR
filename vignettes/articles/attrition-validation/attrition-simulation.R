@@ -609,11 +609,17 @@ check_names <- c(c1 = "1. identity", c2 = "2. package = study", c3 = "3. equivar
 # them; the package takes its estimate from the proportions themselves. So
 # the estimate is compared with the proportions, the standard error with
 # MU's, and the p-value and the limits with those that this estimate and
-# MU's standard error give. These are values of the element's row. MU's own
-# stored estimate, p-value, and limits, of which rule B judges the estimate,
-# are then compared with no second computation in part D; in parts A to C,
-# check 2 compares them with the element. Treatment | pretested, for which
-# the protocol names the proportions only, is compared in its estimate.
+# MU's standard error give. These are values of the element's row.
+# MU's own stored estimate, p-value, and limits of the unadjusted
+# Pretest x Treatment, of which rule B judges the estimate, are compared
+# with the same numbers (`mu_own_quantities`), within 1e-6: the
+# maintainer's decision of December 24, 2026 (Amendment 1 of the protocol).
+# The protocol has that tolerance for part C, whose model is fitted by
+# iteration, as the logit fit is. In parts A to C, check 2 compares MU's
+# values with the element. Treatment | pretested, for which the protocol
+# names the proportions only, is compared in its estimate. The raw pretest
+# effects of MU, which rule B judges too, are named by check 2 in no part,
+# and have no second computation.
 # [Reading] Check 3: "every estimate" is every contrast that the study
 # stores for MA and MU, the pretest effects at the observed center included,
 # and I-hat and the shifts are those of the new element.
@@ -623,6 +629,12 @@ check_names <- c(c1 = "1. identity", c2 = "2. package = study", c3 = "3. equivar
 # is at most .6707^100, below 1e-17, and the summary fails the check if it
 # was not made.
 rows_of_effects <- c("estimate", "std_error", "p_value", "conf_low", "conf_high")
+# The comparisons of MU's own values in part D, by the stored value: their
+# names in agreement.csv say what is compared with what.
+mu_own_quantities <- c(estimate = "MU's own estimate = observed proportions",
+                       p_value = "MU's own p_value = proportions and MU's std_error",
+                       conf_low = "MU's own conf_low = proportions and MU's std_error",
+                       conf_high = "MU's own conf_high = proportions and MU's std_error")
 agreement_layout <- function(s) {
   one <- function(check, made, needs, quantity, method = "", center = "", occasion = "", comparison = "",
                   contrast = "") {
@@ -635,7 +647,7 @@ agreement_layout <- function(s) {
   add <- function(x) out[[length(out) + 1L]] <<- x
   # The new element belongs to MA's result, so its unadjusted rows need MA
   # as well as MU (in part D, for the standard error and what follows from
-  # it).
+  # it). MU's own values in part D need MU alone.
   pxt_rows <- function(method, occasion, comparison, contrast) {
     add(one("c2", "every", if (method == "MA") "MA" else "MA MU", rows_of_effects, method, occasion = occasion,
             comparison = comparison, contrast = contrast))
@@ -648,6 +660,8 @@ agreement_layout <- function(s) {
     add(one("c2", "every", "MA", "observed proportions", "MU", contrast = c(contrast_pxt, contrasts_all[3L])))
     add(one("c2", "every", "MA MU", setdiff(rows_of_effects, "estimate"), "MU", contrast = contrast_pxt))
     add(shift_rows())
+    # Last, so that the other comparisons keep their numbers.
+    add(one("c2", "every", "MU", unname(mu_own_quantities), "MU", contrast = contrast_pxt))
   } else {
     for (t in occasion_labels(s)) for (j in comps) {
       if (s$part != "C") add(one("c1", "every", "MA MU", "gap = -b (difference)", comparison = j))
@@ -704,7 +718,24 @@ checks_every <- function(d, s, MA, MU, vals, own) {
   }
   element_columns <- c(estimate = "estimate", std_error = "std.error", p_value = "p.value", conf_low = "conf.low",
                        conf_high = "conf.high")
-  if (!ok[["MA"]]) return(NULL)
+  if (s$part == "D") {
+    # The contrasts of the observed proportions, and what they and MU's
+    # standard error give (the delta method's reference is the normal
+    # distribution). MU's own values are compared with them whether or not
+    # MA gave a result.
+    p <- function(t, r) mean(d$yb[d$treat == t & d$pretested == r], na.rm = TRUE)
+    pretested <- p(1L, 1L) - p(0L, 1L)
+    pxt <- pretested - (p(1L, 0L) - p(0L, 0L))
+    if (ok[["MU"]]) {
+      mu <- at("MU", "", "", contrast_pxt)
+      se <- mu$std_error
+      given <- c(estimate = pxt, std_error = se, p_value = 2 * stats::pnorm(-abs(pxt / se)), conf_low = pxt - z_95 * se,
+                 conf_high = pxt + z_95 * se)
+      stored <- names(mu_own_quantities)
+      add(pair_frame("c2", unname(mu_own_quantities), unlist(mu[stored]), given[stored], "MU", contrast = contrast_pxt))
+    }
+  }
+  if (!ok[["MA"]]) return(do.call(rbind, out))
   sc <- result_of(MA, s)$sensitization_check
   shifts <- function() {
     a <- match(own$arms$arm, sc$arms$condition)
@@ -717,18 +748,13 @@ checks_every <- function(d, s, MA, MU, vals, own) {
     row <- function(analysis, contrast) e[e$analysis == analysis & e$contrast == contrast, , drop = FALSE]
     add(pair_frame("c2", rows_of_effects, unlist(row("standardized", contrast_pxt)[element_columns]),
                    unlist(at("MA", "", "", contrast_pxt)), "MA", contrast = contrast_pxt))
-    p <- function(t, r) mean(d$yb[d$treat == t & d$pretested == r], na.rm = TRUE)
-    pretested <- p(1L, 1L) - p(0L, 1L)
-    pxt <- pretested - (p(1L, 0L) - p(0L, 0L))
     add(pair_frame("c2", "observed proportions",
                    c(row("unadjusted", contrast_pxt)$estimate, row("unadjusted", contrasts_all[3L])$estimate),
                    c(pxt, pretested), "MU", contrast = c(contrast_pxt, contrasts_all[3L])))
     if (ok[["MU"]]) {
-      # The delta method's reference is the normal distribution.
-      se <- at("MU", "", "", contrast_pxt)$std_error
-      add(pair_frame("c2", setdiff(rows_of_effects, "estimate"),
-                     unlist(row("unadjusted", contrast_pxt)[element_columns[setdiff(rows_of_effects, "estimate")]]),
-                     c(se, 2 * stats::pnorm(-abs(pxt / se)), pxt - z_95 * se, pxt + z_95 * se), "MU", contrast = contrast_pxt))
+      others <- setdiff(rows_of_effects, "estimate")
+      add(pair_frame("c2", others, unlist(row("unadjusted", contrast_pxt)[element_columns[others]]), given[others], "MU",
+                     contrast = contrast_pxt))
     }
     add(shifts())
     return(do.call(rbind, out))

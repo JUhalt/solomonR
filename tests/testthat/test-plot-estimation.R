@@ -294,6 +294,15 @@ test_that("the Holm sentence counts the fit's comparisons and treatments (test 3
   expect_no_match(single, "treatment contrast across", fixed = TRUE)
   expect_match(single, "pretest effect across the 2 treatments", fixed = TRUE)
   expect_no_match(caption(adjust = "none"), "adjusted by", fixed = TRUE)
+  # Without the pretest effects, their adjustment is not named.
+  bare <- function(...) {
+    flat(plot_solomon_estimation(est_mai(...), pretest_effects = FALSE)$labels$caption)
+  }
+  expect_match(bare(contrasts = "pairwise"),
+               "each treatment contrast across the 3 comparisons. The intervals are not adjusted.",
+               fixed = TRUE)
+  expect_no_match(bare(contrasts = list(Any = c(Control = -1, RP = 0.5, GS = 0.5))), "adjusted by",
+                  fixed = TRUE)
 
   fit <- est_mai()
   rows <- panel_b(plot_solomon_estimation(fit))
@@ -335,6 +344,25 @@ test_that("a comparison has a treatment's color only when it is that treatment m
   expect_identical(heading(p), "Treatment effect: each comparison of the fit")
   only <- plot_solomon_estimation(est_mai(contrasts = renamed[1]), pretest_effects = FALSE)
   expect_identical(heading(only), "Treatment effect: treatment minus control")
+
+  # Weights of +1 and -1 are not enough: here two more conditions have a
+  # weight, so the comparison is not A minus the control.
+  d <- withr::with_seed(1980790, {
+    d <- expand.grid(i = 1:8, condition = c("Control", "A", "B", "C"), pretested = 0:1,
+                     stringsAsFactors = FALSE)
+    d$pre <- ifelse(d$pretested == 1, stats::rnorm(nrow(d), 50, 10), NA)
+    d$post <- stats::rnorm(nrow(d), 50, 10)
+    d
+  })
+  four <- suppressWarnings(fit_solomon_glm(
+    post, condition, pretested, pre, control = "Control", data = d,
+    contrasts = list(Mixed = c(Control = -1, A = 1, B = 0.5, C = -0.5), Plain = c(Control = -1, A = 1))
+  ))
+  rows <- panel_b(plot_solomon_estimation(four, pretest_effects = FALSE))
+  mixed <- rows$comparison == "Mixed"
+  expect_identical(sum(mixed), 4L)
+  expect_true(all(rows$colour[mixed] == "black"))
+  expect_true(all(rows$colour[!mixed] == .solomon_palette(c("Control", "A", "B", "C"))[["A"]]))
 })
 
 
