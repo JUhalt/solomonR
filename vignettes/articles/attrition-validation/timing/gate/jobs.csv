@@ -1,0 +1,5 @@
+"chunk","runner_os","runner_arch","image_os","image_version","cpus","cpu_model","avx2","fma","memory_gb","workers","tasks","run_id","run_attempt","resumes","recorded_utc","task_files","worker_seconds","first_start","last_finish"
+"0001","Linux","X64","ubuntu24","20261129.29.1","4","AMD EPYC 9V74 80-Core Processor","TRUE","TRUE","15.6","4","50","51802156577","1","0","2026-12-25T14:53:16Z",50,175.187,"2026-12-25T14:52:30.041Z","2026-12-25T14:53:15.961Z"
+"0002","Linux","X64","ubuntu24","20261129.29.1","4","AMD EPYC 7763 64-Core Processor","TRUE","TRUE","15.6","4","50","51802156577","1","0","2026-12-25T14:53:52Z",50,249.775,"2026-12-25T14:52:43.251Z","2026-12-25T14:53:51.911Z"
+"0003","Linux","X64","ubuntu24","20261129.29.1","4","INTEL(R) XEON(R) PLATINUM 8573C","TRUE","TRUE","15.6","4","50","51802156577","1","0","2026-12-25T14:53:09Z",50,214.829,"2026-12-25T14:52:06.714Z","2026-12-25T14:53:09.498Z"
+"0004","Linux","X64","ubuntu24","20261129.29.1","4","AMD EPYC 7763 64-Core Processor","TRUE","TRUE","15.6","4","50","51802156577","1","0","2026-12-25T14:53:59Z",50,268.645,"2026-12-25T14:52:45.884Z","2026-12-25T14:53:58.981Z"

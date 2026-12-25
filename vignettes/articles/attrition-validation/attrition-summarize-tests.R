@@ -421,9 +421,16 @@ expect("tolerances of parts A and B: 1e-8, then 1e-10 for the contrasts' rows an
          all(tol_of(i)[l$check == "1. identity"] == 1e-8) && all(tol_of(i)[c2 & rows] == 1e-10) && all(tol_of(i)[c2 & !rows] == 1e-8) &&
            all(tol_of(i)[l$check == "3. equivariance"] == 1e-10) && all(tol_of(i)[l$check == "4. no dropouts' rows"] == 0)
        }, TRUE)))
-expect("tolerances of part C, 1e-6 throughout, and of part D, 1e-10 for the contrasts' rows and 1e-8 for the shifts",
+# MU's own values in part D (Amendment 1), by the names of agreement.csv.
+own_D <- c("MU's own estimate = observed proportions", "MU's own p_value = proportions and MU's std_error",
+           "MU's own conf_low = proportions and MU's std_error", "MU's own conf_high = proportions and MU's std_error")
+expect("tolerances of part C, 1e-6 throughout, and of part D, 1e-10 for the contrasts' rows, 1e-8 for the shifts, and 1e-6 for MU's own values",
        all(tol_of(39) == 1e-6) &&
-         identical(tol_of(43), ifelse(agreement_layouts[[43]]$quantity %in% c("shift", "shift SE"), 1e-8, 1e-10)) && sum(tol_of(43) == 1e-8) == 4L)
+         all(vapply(43:50, function(i) {
+           q <- agreement_layouts[[i]]$quantity
+           identical(tol_of(i), ifelse(q %in% c("shift", "shift SE"), 1e-8, ifelse(q %in% own_D, 1e-6, 1e-10))) &&
+             identical(as.integer(table(factor(tol_of(i), c(1e-10, 1e-8, 1e-6)))), c(11L, 4L, 4L))
+         }, TRUE)))
 item_of <- function(i, check, quantity = NULL, method = NULL) {
   l <- agreement_layouts[[i]]
   which(l$check == check_names[[check]] & (if (is.null(quantity)) TRUE else l$quantity == quantity) & (if (is.null(method)) TRUE else l$method == method))[1L]
@@ -460,6 +467,27 @@ expect("part D: a difference in any field of the unadjusted row fails, by its ow
          identical(failed_checks(tampered(44L, item, off_by(1.2e-10))), paste0("2/44/", q)) &&
            length(failed_checks(tampered(44L, item, off_by(0.8e-10)))) == 0L
        }, TRUE)))
+expect("part D: each of MU's own values fails above 1e-6 on either side, by its own name, and passes at 1e-7 and just below 1e-6",
+       all(vapply(own_D, function(q) {
+         item <- item_of(44L, "c2", q, "MU")
+         all(vapply(c(0.01, 1.1e-6, -1.1e-6), function(by) identical(failed_checks(tampered(44L, item, off_by(by))), paste0("2/44/", q)), TRUE)) &&
+           all(vapply(c(1e-7, -1e-7, 0.9e-6), function(by) length(failed_checks(tampered(44L, item, off_by(by)))) == 0L, TRUE))
+       }, TRUE)))
+own_gone <- function(method) {
+  st <- stopping(46L, method, seq_len(R))
+  a <- st$agreement
+  attr(a, "scenario") <- 46L
+  list(a = a, results = st$results)
+}
+expect("part D: MU's own values are compared where MA stopped, and must be; where MU stopped they have no verdict",
+       { x <- own_gone("MA")
+         y <- own_gone("MU")
+         k <- which(x$a$scenario == 46 & x$a$item == item_of(46L, "c2", own_D[1]))[5]
+         z <- x$a
+         z$made[k] <- FALSE
+         z$package[k] <- z$direct[k] <- NA
+         !any(sub("^2/46/", "", failed_checks(x$a, x$results)) %in% own_D) && all(paste0("2/46/", own_D) %in% failed_checks(y$a, y$results)) &&
+           paste0("2/46/", own_D[1]) %in% failed_checks(z, x$results) })
 expect("a missing value of the package fails", identical(failed_checks(tampered(8L, item_of(8L, "c2", "I"), function(a, k) { a$package[k[2]] <- NA; a })), "2/8/I"))
 both_missing <- tampered(8L, item_of(8L, "c2", "I"), function(a, k) { a$package[k[2]] <- a$direct[k[2]] <- NA; a })
 flagged <- base_results
@@ -487,6 +515,13 @@ expect("a failed check 2 in the study run: D1, with every other verdict void",
        identical(d$verdict[d$rule == "D1"], "defect: v1.0 is not tagged until the cause is found and fixed") &&
          grepl("agreement check 2. package = study failed in part B", d$detail[d$rule == "D1"], fixed = TRUE) &&
          all(startsWith(d$verdict[!d$rule %in% c("D1", "D8")], "void")))
+badD <- tampered(45L, item_of(45L, "c2", own_D[1]), off_by(0.01))
+b <- run(agreement = badD)
+expect("0.01 in one replication of MU's own estimate in part D, in the study run: check 2 fails there alone, D1, every other verdict void",
+       identical(b$agreement[b$agreement$passed %in% FALSE, "quantity"], own_D[1]) && identical(b$agreement[b$agreement$passed %in% FALSE, "scenario"], 45L) &&
+         identical(b$decisions$verdict[b$decisions$rule == "D1"], "defect: v1.0 is not tagged until the cause is found and fixed") &&
+         grepl("agreement check 2. package = study failed in part D", b$decisions$detail[b$decisions$rule == "D1"], fixed = TRUE) &&
+         all(startsWith(b$decisions$verdict[!b$decisions$rule %in% c("D1", "D8")], "void")))
 bad3 <- tampered(6L, item_of(6L, "c3", "estimate"), off_by(1))
 b <- run(agreement = bad3)
 d <- b$decisions
@@ -520,6 +555,9 @@ for (purpose in c("test", "gate")) {
            all(is.na(x$agreement$scenario)))
   expect(paste0("a ", purpose, " run stops at a failed check of any number, and names the scenario"),
          fails_with(run(agreement = bad2, purpose = purpose), "(scenarios 34)") && fails_with(run(agreement = bad3, purpose = purpose), "3. equivariance"))
+  expect(paste0("a ", purpose, " run stops at 0.01 in MU's own estimate in part D, and says what was compared"),
+         fails_with(run(agreement = badD, purpose = purpose), "(part D, MU, MU's own estimate = observed proportions)") &&
+           fails_with(run(agreement = badD, purpose = purpose), "(scenarios 45)"))
 }
 expect("no agreement rows at all stop every summary, and the message says so",
        all(vapply(c("test", "gate", "study"), function(p) {

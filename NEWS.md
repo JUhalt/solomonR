@@ -345,6 +345,20 @@ of a Solomon study use.
   `marginal_solomon()`, the means that the figure draws, the results of
   `fit_solomon_glm()`, and those of `family = "negative_binomial"`, which
   estimates theta, are as before.
+* **The simulation study of these reports** is in the new article
+  *Attrition by Treatment Arm: Validating the Report of Pretest x
+  Treatment* and on the Validation Evidence page (50 scenarios, 5,000
+  replications each; rules posted on #143 before the run). No estimate
+  departed from its predicted value, and no test rejected a true null
+  hypothesis too often where its assumption held. The unadjusted test was
+  right where both pretest conditions of each arm lost the same kinds of
+  participants, and the adjusted one where only the pretested control
+  group lost selectively; the data cannot show which is the case. Both
+  intervals for I covered it too rarely in some scenarios (the one that
+  treats b as fixed in 26 of 48 tests, the other in 5 of 48), so by the
+  posted rule the prints of `fit_solomon_glm()` and `fit_solomon_mmrm()`
+  are to give I without an interval. That change is separate: this entry
+  changes no output.
 
 ## No significance test of a baseline difference after random assignment (#192)
 
@@ -819,6 +833,19 @@ smaller fixes from the same record, at the end of the list.
   `pre_missing`, in any fit, with a pretest or without, as no covariate
   can be named `pre_obs` or `condition` (#174): such a covariate now
   stops with an error of class `solomonR_covariate_error`. Rename it.
+* **The validation study is reported** in a new article, "Missing
+  Pretests: Validating the Default", with 5,000 replications of 472
+  scenarios. `"indicator"` passed every rule posted on #142 when the
+  loss of pretests did not depend on the treatment arm, so by those rules
+  it is to become the default for gaussian, logistic, and Poisson fits.
+  This entry changes no default. When the loss does depend on the arm,
+  which the study described without a rule, `"indicator"` was biased for
+  Treatment | pretested by 0.12 to 0.25 SD, with coverage down to .077,
+  against 0 to 0.04 SD under `"drop"`, and the arm check found that loss in
+  33% of studies with 50 per group and 87% with 200. `"drop"` biases the
+  pretest effects unless pretests are lost completely at random within each
+  arm. The two weighted forms of the indicator method failed and are not
+  adopted. The Validation Evidence page has the study's main results.
 
 ## fit_solomon_mmrm(): corrected help text and a print note (#57)
 

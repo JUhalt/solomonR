@@ -193,6 +193,8 @@ articles:
       - articles/mi-validation
       - articles/mmrm-validation
       - articles/ngroup-validation
+      - articles/missing-pretest-validation
+      - articles/attrition-validation
 
   - title: "References"
     navbar: References
