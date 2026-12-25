@@ -609,9 +609,9 @@ Dp <- cell(p, part = "D")
 db <- function(method, contrast) span(cell(Dp, measure = "bias", method = method, contrast = contrast)$estimate, b3)
 ```
 
-For `marginal_solomon()` the rules judge the observed 2 x 2 of proportions. Its
-`Pretest x Treatment` was unbiased as predicted, with a bias of
-`r db("MU", PT)` on the risk-difference scale. The standardized one, which uses the
+For `marginal_solomon()` the rules judge the `Pretest x Treatment` and the pretest
+effects of the observed proportions. All were unbiased as predicted. The bias of
+`Pretest x Treatment` was `r db("MU", PT)` on the risk-difference scale. The standardized one, which uses the
 pretest, was off by `r db("MA", PT)`, and `Treatment | unpretested` by
 `r db("MA", TU)`; the protocol describes these without a rule. No I is given on this
 scale, because no exact identity holds there.
@@ -851,8 +851,9 @@ The study covers its `r nrow(scen)` scenarios and nothing beyond them.
   groups only, alike with and without a pretest (M7).
 - **The mixed model** was studied with two occasions, one kind of loss before the first,
   and loss at the second that depended on the group and the first posttest only.
-- **Binary outcomes:** the study judges the bias of the unadjusted contrasts on the
-  risk-difference scale. It does not judge the tests or intervals there.
+- **Binary outcomes:** the study judges the bias of the unadjusted
+  `Pretest x Treatment` and the unadjusted pretest effects on the risk-difference
+  scale, with one kind of loss (M2). It does not judge the tests or intervals there.
 - **Not covered at all:** covariates in all groups; pretested participants without a
   pretest (see [Missing Pretests](missing-pretest-validation.html)); clustered designs; counts and
   the log link; risk and odds ratios; more than two occasions;
