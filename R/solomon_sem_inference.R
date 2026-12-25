@@ -278,13 +278,13 @@
 # The inference that a result of fit_solomon_sem() holds. A result saved
 # before the argument existed holds lavaan's Wald inference.
 .sem_inference <- function(fit) {
-  if (is.null(fit$inference)) "wald" else fit$inference
+  if (is.null(fit[["inference"]])) "wald" else fit[["inference"]]
 }
 
 # Whether Satterthwaite inference was asked for and Wald inference was
 # given, because the ANCOVA mode kept participants without a pretest.
 .sem_fell_back <- function(fit) {
-  identical(.sem_inference(fit), "wald") && identical(fit$inference_requested, "satterthwaite")
+  identical(.sem_inference(fit), "wald") && identical(fit[["inference_requested"]], "satterthwaite")
 }
 
 # Which test a result of fit_solomon_sem() holds: "wald" for lavaan's z test;
@@ -295,7 +295,12 @@
 # variances. The print, the report, and the figures name the test from it.
 .sem_test <- function(fit) {
   if (!identical(.sem_inference(fit), "satterthwaite")) return("wald")
-  ml <- identical(fit$estimator, "ML")
+  # Without a stored name, the estimator is that of the lavaan fit.
+  estimator <- fit[["estimator"]]
+  if (is.null(estimator) && !is.null(fit[["fit"]])) {
+    estimator <- .sem_lavaan_estimator(fit[["fit"]])
+  }
+  ml <- identical(estimator, "ML")
   equal <- isTRUE(fit$equal_var)
   if (identical(fit$mode, "ancova_pretested")) {
     if (!equal) "ozenne" else if (ml) "ancova" else "hc2"

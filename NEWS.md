@@ -34,8 +34,8 @@
   Wald inference, as a second message says
   (`solomonR_sem_wald_fallback_message`).
 * It also says when participants with a pretest and no posttest are left out
-  of the default inference, which they do not change
-  (`solomonR_sem_complete_cases_message`).
+  of the default inference (`solomonR_sem_complete_cases_message`). They do
+  not change the estimated treatment effect.
 * A group that cannot give a variance, with fewer than two participants or
   with scores all alike, is refused with an error that names the group. Before,
   lavaan stopped with a message about its own data.
