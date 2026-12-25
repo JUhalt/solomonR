@@ -337,7 +337,7 @@ equivalence bounds belong in study planning.
 With a binary outcome and the logit link, the contrasts are log odds ratios.
 With a pretest in the model, some of them do not compare like with like,
 because the odds ratio is noncollapsible (Daniel et al., 2021), and
-`plot_solomon_estimation()` marks those with a dagger. `marginal_solomon()`
+`plot_solomon_estimation()` marks those with a section sign. `marginal_solomon()`
 gives the same questions as differences between risks, and the figure draws
 them when it is given the result:
 

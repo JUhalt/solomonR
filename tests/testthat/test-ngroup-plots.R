@@ -483,7 +483,7 @@ test_that("the caption names the p-value adjustment and says intervals are not a
   p <- plot_solomon_effects(mai_fit())
   expect_match(p$labels$caption, "confidence intervals, not adjusted for multiple comparisons")
   expect_match(gsub("\n", " ", p$labels$caption),
-               "Holm's (1979) procedure within each contrast, across the 2 comparisons", fixed = TRUE)
+               "Holm's (1979) procedure: each treatment contrast across the 2 comparisons.", fixed = TRUE)
   # The inference label has its own line, so that no line is cut off.
   expect_match(p$labels$caption, "comparisons.\nInference: HC3 heteroskedasticity-consistent",
                fixed = TRUE)

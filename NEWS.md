@@ -16,10 +16,11 @@
   `fit_solomon_ml()`, and `solomon_from_summary()`. `bounds` adds the
   equivalence test of the sensitization contrast, and `marginal` draws the
   risk or rate differences of `marginal_solomon()`. A contrast that does not
-  compare like with like on the scale of a link has a dagger, and a
-  Pretest x Treatment unadjusted for the pretest (#143) is named.
+  compare like with like on the scale of a link has a section sign (§), and
+  a Pretest x Treatment unadjusted for the pretest (#143) is named.
 * The caption says who was analyzed, why the others were not, and which
-  inference the intervals use. The alternative text gives every number.
+  inference the intervals use. The alternative text gives every estimate of
+  a contrast with its interval, and names the marks of the groups.
 * The figure's height depends on the design. `attr(p, "height_in")` gives it
   in inches, for a width of 7.
 
@@ -49,7 +50,10 @@ These are the rows S3 to S7, E1 to E6, U2, U3, and U5 to U7 of the figures
 record.
 
 * **The pretest effects in the forest plot.** `plot_solomon_effects()` has
-  `pretest_effects = FALSE`; with `TRUE` it draws them too.
+  `pretest_effects = FALSE`; with `TRUE` it draws them too. With several
+  treatments, the caption says across what the fit adjusts the p-values of
+  each kind: a treatment contrast across the comparisons, and a treatment's
+  pretest effect across the treatments.
 * **What a link scale does not compare.** With a pretest score and the logit
   or the log link, `plot_solomon_effects()` marks the contrasts that do not
   compare like with like and `plot_sensitization()` names them, with
@@ -65,9 +69,23 @@ record.
   fit is; the figures and reports said "log ratio of means".
 * `plot_sensitization()` checks `alpha` without `bounds` too.
 * Captions start at the edge of the figure, wrap at its width, and have a
-  true minus sign. Both figures have alternative text with every number.
+  true minus sign. The alternative text of `plot_solomon_effects()` gives
+  every contrast drawn with its interval, and that of `plot_sensitization()`
+  every adjusted mean with its interval, and the sensitization contrast or,
+  with several treatments, its joint test.
 * The subtitle of `plot_solomon_means()` names `plot_solomon_estimation()`
   for the contrasts.
+
+## Contrasts with exactly 4 degrees of freedom (bug fix)
+
+* With cluster-robust (CR2) standard errors, `fit_solomon_glm()` and
+  `marginal_solomon()` warn of contrasts with fewer than 4 Satterthwaite
+  degrees of freedom, where Tipton (2015) advises that p-values not be
+  trusted. The comparison with 4 did not allow for rounding error. With
+  three clusters of equal size in each group, a contrast of two groups can
+  have exactly 4, and the warning named some of these contrasts and not
+  others. It now names none of them. The degrees of freedom, the intervals,
+  and the p-values are as they were.
 
 ## Changes of default in the figures of the data (#198)
 
@@ -888,6 +906,19 @@ smaller fixes from the same record, at the end of the list.
   `pre_missing`, in any fit, with a pretest or without, as no covariate
   can be named `pre_obs` or `condition` (#174): such a covariate now
   stops with an error of class `solomonR_covariate_error`. Rename it.
+* **The validation study is reported** in a new article, "Missing
+  Pretests: Validating the Default", with 5,000 replications of 472
+  scenarios. `"indicator"` passed every rule posted on #142 when the
+  loss of pretests did not depend on the treatment arm, so by those rules
+  it is to become the default for gaussian, logistic, and Poisson fits.
+  This entry changes no default. When the loss does depend on the arm,
+  which the study described without a rule, `"indicator"` was biased for
+  Treatment | pretested by 0.12 to 0.25 SD, with coverage down to .077,
+  against 0 to 0.04 SD under `"drop"`, and the arm check found that loss in
+  33% of studies with 50 per group and 87% with 200. `"drop"` biases the
+  pretest effects unless pretests are lost completely at random within each
+  arm. The two weighted forms of the indicator method failed and are not
+  adopted. The Validation Evidence page has the study's main results.
 
 ## fit_solomon_mmrm(): corrected help text and a print note (#57)
 
