@@ -377,10 +377,13 @@ test_that("the latent ANCOVA is reported with its own constraints and freed para
 
 test_that("the SEM reports give the pretest effects after the treatment contrasts (#110)", {
   skip_if_not_installed("lavaan")
-  # "95% CI [low, high], z = statistic, p = value" for row i of `e`.
+  # "95% CI [low, high], z = statistic, p = value" for row i of `e`, or
+  # "t(df) = statistic" when the degrees of freedom are finite (#117).
   clause <- function(e, i) {
-    sprintf("95%% CI [%s, %s], z = %s, p %s", .apa_num(e$conf.low[i], 2),
-            .apa_num(e$conf.high[i], 2), .apa_num(e$statistic[i], 2), apa_p(e$p.value[i]))
+    sprintf("95%% CI [%s, %s], %s = %s, p %s", .apa_num(e$conf.low[i], 2),
+            .apa_num(e$conf.high[i], 2),
+            if (is.finite(e$df[i])) sprintf("t(%.1f)", e$df[i]) else "z",
+            .apa_num(e$statistic[i], 2), apa_p(e$p.value[i]))
   }
   sentence <- function(e, subject) {
     e <- e[match(.solomon_pretest_order, e$contrast), ]

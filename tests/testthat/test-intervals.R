@@ -221,13 +221,13 @@ test_that("ML intervals use a normal reference distribution", {
 })
 
 
-test_that("SEM intervals match lavaan", {
+test_that("SEM intervals match lavaan under Wald inference", {
 
   testthat::skip_if_not_installed("lavaan")
 
   data(solomon_demo, package = "solomonR")
 
-  sem <- with(solomon_demo, fit_solomon_sem(y_post, treat, pretested))
+  sem <- with(solomon_demo, fit_solomon_sem(y_post, treat, pretested, inference = "wald"))
 
   pe <- lavaan::parameterEstimates(sem$fit)
   pe <- pe[pe$op == ":=", ]

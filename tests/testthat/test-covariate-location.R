@@ -583,7 +583,7 @@ test_that("a shift of the pretest changes no SEM ANCOVA or comparison of methods
   }
   ref <- methods(0)
   shifted <- methods(1e6)
-  expect_true("SEM ANCOVA" %in% shifted$method)
+  expect_true(any(startsWith(shifted$method, "SEM ANCOVA")))
   expect_equal(shifted, ref, tolerance = 1e-6)
 
   # The latent ANCOVA, with every pretest item shifted.

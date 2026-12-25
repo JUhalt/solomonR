@@ -118,9 +118,11 @@ test_that("the observed SEM gives the pretest effects of the GLM without a prete
   sens <- sem$effects$estimate[sem$effects$contrast == "Pretest x Treatment"]
   expect_equal(s$estimate[2] - s$estimate[1], sens, tolerance = 1e-8)
 
-  # Wald z tests with lavaan's intervals, as for the other contrasts. The
-  # standard errors are those of differences between independent group
-  # means, with each group's maximum-likelihood variance (divisor n).
+  # With Wald inference, z tests with lavaan's intervals, as for the other
+  # contrasts. The standard errors are those of differences between
+  # independent group means, with each group's maximum-likelihood variance
+  # (divisor n). The default inference is tested in test-sem-inference.R.
+  s <- pretest_rows(fit_solomon_sem(y_post, treat, pretested, inference = "wald", data = d))
   expect_equal(s$statistic, s$estimate / s$std.error, tolerance = 1e-8)
   expect_equal(s$conf.low, s$estimate - stats::qnorm(0.975) * s$std.error, tolerance = 1e-6)
   n <- with(d, tapply(y_post, list(pretested, treat), length))
