@@ -323,10 +323,12 @@ knitr::kable(data.frame(
 
 **The pretests and the losses cannot tell M2 from M5.** The pretested groups lose
 the same participants in both, so the pretests, the loss rates, and the estimate
-of I have the same distribution. Only the posttest means of the unpretested
-control group differ, and a true effect could explain that as well. The right test
-differs because that group, which has no pretest, lost its low-baseline
-participants in M2 and a random part of them in M5.
+of I have the same distribution. Only the posttests of the unpretested control
+group differ. In M2 their mean is higher (by 0.18 SD at a correlation of .5 and 0.28
+at .8) and their SD smaller (.97 and .92 instead of 1), and a true effect that varies
+between participants could explain both. The right test differs because that group,
+which has no pretest, lost its low-baseline participants in M2 and a random part of
+them in M5.
 
 ## Design
 
@@ -370,8 +372,8 @@ stopifnot(second_lost("treatment", .5) == second_lost("treatment", .8), first_ke
 **Loss.** "By baseline" means that low scorers are lost more often (in M3, high
 scorers in the treated groups). About a third of the posttests
 (`r pct(1 - first_kept)`) are lost in each group, 45% in the treated groups of M4. So
-in every mechanism but M4 this loss does not differ between the arms in *how many*,
-only in *whom*.
+in every mechanism but M4 this loss does not differ between the arms in *how many*;
+if they differ, it is only in *whom*.
 
 **Part C has a second loss.** Of the participants with a first posttest,
 `r pct(second_lost("treatment", .5))` lose the second one in the treated groups, and
@@ -775,7 +777,15 @@ share <- cell(p[!is.na(p$scenario), ], measure = "share_I_at_least_0.05_SD")
   sets, so they are not independent, and the smallest p-value of rule B is
   `r r3(min(cell(tests, rule = "B")$p_value))`, against a threshold of .000056. The
   level tests were flagged in `r flagged("rule L", "n = 50")` with 50 per group and in
-  `r flagged("rule L", "n = 200")` with 200.
+  `r flagged("rule L", "n = 200")` with 200. For rule C, whose tests ask only
+  whether an interval misses I too often, it was
+  `r flagged("rule C, I-fixed", "all tests")` for I-fixed and
+  `r flagged("rule C, I-delta", "all tests")` for I-delta:
+  `r flagged("rule C, I-delta", "n = 50")` with 50 per group and
+  `r flagged("rule C, I-delta", "n = 200")` with 200. So I-delta covered I somewhat
+  too rarely with 50 per group in more conditions than the
+  `r sum(tests$rule == "C" & tests$interval == "I-delta" & tests$p_value < tests$threshold)`
+  in which it departed.
 
 #### Tests of the loss
 
@@ -861,8 +871,8 @@ mats <- cell(fixed_mat, part = "A")
 stopifnot(setequal(unique(mats$mech), c("M2", "M3", "M4", "M5")), all(mats$n[mats$mech != "M3"] == 50))
 s11 <- cell(pxt, scenario = 11)
 kr <- cell(tests, rule = "L", part = "C", n = 50)
-ratio <- function(mech, size) {
-  x <- cell(A, measure = "model_se_relative_error", contrast = BI, interval = "I-fixed", mech = mech, rho = .5, n = size)$estimate
+ratio <- function(mech, size, r = .5) {
+  x <- cell(A, measure = "model_se_relative_error", contrast = BI, interval = "I-fixed", mech = mech, rho = r, n = size)$estimate
   r2(1 + x / 100)
 }
 exp_row <- function(a, b) data.frame(`Expected in advance` = a, Found = b, check.names = FALSE)
@@ -876,6 +886,9 @@ knitr::kable(rbind(
   exp_row("Its standard error is .88 (M2, M5), .67 (M3), and .89 (M4) times the SD of the estimate at a correlation of .5",
           sprintf("At 200 per group %s, %s, %s, and %s; at 50, %s, %s, %s, and %s", ratio("M2", 200), ratio("M5", 200), ratio("M3", 200), ratio("M4", 200),
                   ratio("M2", 50), ratio("M5", 50), ratio("M3", 50), ratio("M4", 50))),
+  exp_row("The same at a correlation of .8: .97 (M2, M5), .90 (M3), and .98 (M4)",
+          sprintf("At 200 per group %s, %s, %s, and %s; at 50, %s, %s, %s, and %s", ratio("M2", 200, .8), ratio("M5", 200, .8), ratio("M3", 200, .8), ratio("M4", 200, .8),
+                  ratio("M2", 50, .8), ratio("M5", 50, .8), ratio("M3", 50, .8), ratio("M4", 50, .8))),
   exp_row("With two treatments: about .928 (T2a) and .926 (T2b, T2 against control) at a correlation of .5, and .946 at .8",
           sprintf("T2a %s at .5 and %s at .8; T2b %s and %s",
                   span(cell(C, interval = "I-fixed", mech = "T2a", rho = .5)$coverage), span(cell(C, interval = "I-fixed", mech = "T2a", rho = .8)$coverage),
