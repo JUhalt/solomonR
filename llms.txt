@@ -1100,6 +1100,15 @@ stable.
   rates of overlapping four-group analyses and of the tests of
   Steyn’s (2009) sequence.
 
+- [Missing Pretests: Validating the
+  Default](https://juhalt.github.io/solomonR/articles/missing-pretest-validation.md):
+
+  Simulation study of how fit_solomon_glm() and marginal_solomon()
+  handle pretested participants without a pretest: bias, coverage, and
+  precision when they are kept by the missing-indicator method or
+  dropped, the check of the arms, and the losses under which each
+  handling is wrong.
+
 ### References
 
 - [References and the Solomon

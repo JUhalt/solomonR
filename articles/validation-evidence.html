@@ -76,6 +76,7 @@
     <li><a class="dropdown-item" href="../articles/mi-validation.html">Missing Posttests: Validating the Sensitivity Analysis</a></li>
     <li><a class="dropdown-item" href="../articles/mmrm-validation.html">Longitudinal Designs: Validating the Repeated-Measures Analysis</a></li>
     <li><a class="dropdown-item" href="../articles/ngroup-validation.html">Designs With Several Treatments: Validating the Joint Model</a></li>
+    <li><a class="dropdown-item" href="../articles/missing-pretest-validation.html">Missing Pretests: Validating the Default</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>References</h6></li>
     <li><a class="dropdown-item" href="../articles/references.html">References and the Solomon Literature</a></li>
@@ -136,7 +137,7 @@ designs, are covered by their own studies.</p>
 <col width="1%">
 <col width="1%">
 <col width="17%">
-<col width="64%">
+<col width="65%">
 <col width="2%">
 </colgroup>
 <thead><tr class="header">
@@ -299,6 +300,20 @@ Steyn’s (2009) sequence, Scheffe post hoc tests<br>Tests of Steyn’s
 (2009) sequence, Holm-adjusted pairwise t tests</td>
 <td align="right">0</td>
 </tr>
+<tr class="even">
+<td align="left"><a href="https://juhalt.github.io/solomonR/articles/missing-pretest-validation.html">Missing
+pretests: keeping or dropping the participants</a></td>
+<td align="left"><a href="https://github.com/JUhalt/solomonR/issues/142" class="external-link">#142</a></td>
+<td align="right">472</td>
+<td align="left">5000 per scenario; 999 bootstrap resamples</td>
+<td align="left">fit_solomon_glm() with every pretest, before any was
+removed<br>fit_solomon_glm(missing_pretest =
+“indicator”)<br>fit_solomon_glm(missing_pretest =
+“drop”)<br>fit_solomon_glm() without the pretest<br>Mean imputation at
+the pretest center, and two weighted forms of “indicator” (in the
+article only)<br>check_solomon_missing(), check of the arms</td>
+<td align="right">0</td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -327,7 +342,10 @@ scenario, method, estimand, and performance measure:
 <ul>
 <li>the scenario’s design settings;</li>
 <li>the value and its Monte Carlo standard error (MCSE);</li>
-<li>the numbers of successful and failed fits;</li>
+<li>the numbers of successful and failed fits (in the study of missing
+pretests, no fit failed: <code>n_failed</code> counts withheld bootstrap
+intervals, and estimates or standard errors that do not exist, except
+where the note says that they are not counted);</li>
 <li>a note.</li>
 </ul>
 </li>
@@ -343,6 +361,11 @@ empty value and a note giving the reason, rather than omitted. For
 example, the historical Test I has no analytic power benchmark, because
 it combines one-sided p-values.</li>
 </ul>
+<p>One study is in <code>benchmarks.csv</code> in part. The study of
+missing pretests has 359,720 rows of its own; the table takes the bias
+and coverage of the analyses that the package offers, and the rejection
+rates of the check of the arms. The rest is in that study’s
+<code>performance.csv.gz</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="maximum-likelihood-inference">Maximum-likelihood inference<a class="anchor" aria-label="anchor" href="#maximum-likelihood-inference"></a>
@@ -1110,13 +1133,208 @@ replications when no treatment was sensitized. See the <a href="https://juhalt.g
 article</a>.</p>
 </div>
 <div class="section level2">
+<h2 id="missing-pretests">Missing pretests<a class="anchor" aria-label="anchor" href="#missing-pretests"></a>
+</h2>
+<p>Some pretested participants have a posttest but no pretest.
+<code>missing_pretest = "indicator"</code> keeps them by the
+missing-indicator method (Groenwold et al., 2012), and
+<code>"drop"</code> leaves them out. The study compared both with the
+analysis of the same data before any pretest was removed, for
+continuous, binary, and count outcomes and for two treatments. Its rules
+allow for Monte Carlo error: bias within 0.02 SD of the complete data,
+and no coverage both below .925 and more than .025 below that of the
+complete data.</p>
+<table class="table">
+<caption>Continuous outcomes, one treatment. The scenarios in which
+posttests were lost in the pretested groups only are left out.</caption>
+<colgroup>
+<col width="21%">
+<col width="25%">
+<col width="14%">
+<col width="14%">
+<col width="11%">
+<col width="12%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Contrast</th>
+<th align="left">Pretests</th>
+<th align="left">Analysis</th>
+<th align="left">Largest bias (SD)</th>
+<th align="left">Mean coverage</th>
+<th align="left">Lowest coverage</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Treatment | pretested</td>
+<td align="left">Loss does not depend on the arm</td>
+<td align="left">Complete pretests</td>
+<td align="left">0.007</td>
+<td align="left">0.952</td>
+<td align="left">0.939</td>
+</tr>
+<tr class="even">
+<td align="left">Treatment | pretested</td>
+<td align="left">Loss does not depend on the arm</td>
+<td align="left">“indicator”</td>
+<td align="left">0.008</td>
+<td align="left">0.953</td>
+<td align="left">0.942</td>
+</tr>
+<tr class="odd">
+<td align="left">Treatment | pretested</td>
+<td align="left">Loss does not depend on the arm</td>
+<td align="left">“drop”</td>
+<td align="left">0.072</td>
+<td align="left">0.949</td>
+<td align="left">0.742</td>
+</tr>
+<tr class="even">
+<td align="left">Treatment | pretested</td>
+<td align="left">Loss does not depend on the arm</td>
+<td align="left">No pretest</td>
+<td align="left">0.011</td>
+<td align="left">0.951</td>
+<td align="left">0.940</td>
+</tr>
+<tr class="odd">
+<td align="left">Treatment | pretested</td>
+<td align="left">Loss depends on the arm</td>
+<td align="left">Complete pretests</td>
+<td align="left">0.003</td>
+<td align="left">0.950</td>
+<td align="left">0.946</td>
+</tr>
+<tr class="even">
+<td align="left">Treatment | pretested</td>
+<td align="left">Loss depends on the arm</td>
+<td align="left">“indicator”</td>
+<td align="left">0.249</td>
+<td align="left">0.578</td>
+<td align="left">0.077</td>
+</tr>
+<tr class="odd">
+<td align="left">Treatment | pretested</td>
+<td align="left">Loss depends on the arm</td>
+<td align="left">“drop”</td>
+<td align="left">0.042</td>
+<td align="left">0.937</td>
+<td align="left">0.887</td>
+</tr>
+<tr class="even">
+<td align="left">Treatment | pretested</td>
+<td align="left">Loss depends on the arm</td>
+<td align="left">No pretest</td>
+<td align="left">0.003</td>
+<td align="left">0.950</td>
+<td align="left">0.945</td>
+</tr>
+<tr class="odd">
+<td align="left">Pretest main effect</td>
+<td align="left">Loss does not depend on the arm</td>
+<td align="left">Complete pretests</td>
+<td align="left">0.006</td>
+<td align="left">0.952</td>
+<td align="left">0.943</td>
+</tr>
+<tr class="even">
+<td align="left">Pretest main effect</td>
+<td align="left">Loss does not depend on the arm</td>
+<td align="left">“indicator”</td>
+<td align="left">0.006</td>
+<td align="left">0.953</td>
+<td align="left">0.944</td>
+</tr>
+<tr class="odd">
+<td align="left">Pretest main effect</td>
+<td align="left">Loss does not depend on the arm</td>
+<td align="left">“drop”</td>
+<td align="left">0.361</td>
+<td align="left">0.750</td>
+<td align="left">0.007</td>
+</tr>
+<tr class="even">
+<td align="left">Pretest main effect</td>
+<td align="left">Loss does not depend on the arm</td>
+<td align="left">No pretest</td>
+<td align="left">0.006</td>
+<td align="left">0.952</td>
+<td align="left">0.943</td>
+</tr>
+<tr class="odd">
+<td align="left">Pretest main effect</td>
+<td align="left">Loss depends on the arm</td>
+<td align="left">Complete pretests</td>
+<td align="left">0.002</td>
+<td align="left">0.951</td>
+<td align="left">0.947</td>
+</tr>
+<tr class="even">
+<td align="left">Pretest main effect</td>
+<td align="left">Loss depends on the arm</td>
+<td align="left">“indicator”</td>
+<td align="left">0.002</td>
+<td align="left">0.952</td>
+<td align="left">0.947</td>
+</tr>
+<tr class="odd">
+<td align="left">Pretest main effect</td>
+<td align="left">Loss depends on the arm</td>
+<td align="left">“drop”</td>
+<td align="left">0.162</td>
+<td align="left">0.766</td>
+<td align="left">0.443</td>
+</tr>
+<tr class="even">
+<td align="left">Pretest main effect</td>
+<td align="left">Loss depends on the arm</td>
+<td align="left">No pretest</td>
+<td align="left">0.002</td>
+<td align="left">0.951</td>
+<td align="left">0.947</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>
+<strong>Loss that does not depend on the arm.</strong>
+<code>"indicator"</code> passed every rule, so by the protocol it is to
+become the default for gaussian, logistic, and Poisson fits. This page
+changes no default: it was <code>"drop"</code> in the version studied, a
+new one is a separate change, and the help page of
+<code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code> states that of the version you use.
+<code>"drop"</code>, which the rules did not judge, biases the pretest
+effects unless pretests are lost completely at random within each
+arm.</li>
+<li>
+<strong>Loss that depends on the arm.</strong>
+<code>"indicator"</code> is then badly biased for the treatment
+contrasts that use the pretest. The check of the arms in
+<code><a href="../reference/check_solomon_missing.html">check_solomon_missing()</a></code> detected that loss in 33% of
+studies with 50 participants per group and 87% with 200. The protocol
+described this case and did not judge it. The check kept its level in
+the study, so by the protocol it may now warn; that is a separate change
+too.</li>
+<li>
+<strong>Posttests lost by baseline in the pretested groups
+only</strong> bias the pretest effects at the default pretest center
+under every analysis, complete pretests included.</li>
+</ul>
+<p>See the <a href="https://juhalt.github.io/solomonR/articles/missing-pretest-validation.html">full
+article</a>, which also reports the weighted forms that failed, the
+documented limitations, and where the run departed from its
+protocol.</p>
+</div>
+<div class="section level2">
 <h2 id="rerunning-a-study">Rerunning a study<a class="anchor" aria-label="anchor" href="#rerunning-a-study"></a>
 </h2>
-<p>The scripts of the studies on this page record a commit with their
-results (<a href="https://github.com/JUhalt/solomonR/issues/152" class="external-link">issue
-#152</a>), except two: the post hoc investigation of Test I in the study
-of the historical Tests A-I (<code>test-i-investigation.R</code>) and
-the agreement table of the study of missing posttests
+<p>The study of missing pretests ran through the <a href="https://github.com/JUhalt/solomonR/blob/master/tools/sim/README.md" class="external-link">simulation
+harness</a>, which loads the package at a commit named in advance and
+records it as <code>package_sha</code> in
+<code>run-information.csv</code>. What follows is about the other
+studies. Their scripts record a commit with their results (<a href="https://github.com/JUhalt/solomonR/issues/152" class="external-link">issue #152</a>),
+except two: the post hoc investigation of Test I in the study of the
+historical Tests A-I (<code>test-i-investigation.R</code>) and the
+agreement table of the study of missing posttests
 (<code>mi-agreement.R</code>). In the study of designs with several
 treatments, <code>ngroup-summarize.R</code> records the commits that
 <code>ngroup-simulation.R</code> passes to it. The commit is:</p>
@@ -1206,8 +1424,9 @@ that comparison out and makes every other one.</p>
 <p>A new study joins this page by:</p>
 <ol style="list-style-type: decimal">
 <li>posting its protocol to a GitHub issue before running;</li>
-<li>committing its script, <code>performance.csv</code>, and
-<code>run-information.csv</code> in a folder under
+<li>committing its script, <code>performance.csv</code> (or
+<code>performance.csv.gz</code>, when the table is too large to store as
+it is), and <code>run-information.csv</code> in a folder under
 <code>vignettes/articles/</code> whose name ends in
 <code>-validation</code>;</li>
 <li>adding a section for it to
@@ -1242,6 +1461,11 @@ community intervention trials. <em>Statistics in Medicine, 15</em>(11),
 Docs. Retrieved November 7, 2026, from <a href="https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives" class="external-link uri">https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives</a></p>
 <p>Git Project. (n.d.). <em>git-archive</em>. Git documentation.
 Retrieved November 7, 2026, from <a href="https://git-scm.com/docs/git-archive" class="external-link uri">https://git-scm.com/docs/git-archive</a></p>
+<p>Groenwold, R. H. H., White, I. R., Donders, A. R. T., Carpenter, J.
+R., Altman, D. G., &amp; Moons, K. G. M. (2012). Missing covariate data
+in clinical research: When and when not to use the missing-indicator
+method for analysis. <em>Canadian Medical Association Journal,
+184</em>(11), 1265–1269. <a href="https://doi.org/10.1503/cmaj.110977" class="external-link uri">https://doi.org/10.1503/cmaj.110977</a></p>
 <p>Mallinckrodt, C. H., Lane, P. W., Schnell, D., Peng, Y., &amp;
 Mancuso, J. P. (2008). Recommendations for the primary analysis of
 continuous endpoints in longitudinal clinical trials. <em>Drug

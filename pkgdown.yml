@@ -16,6 +16,7 @@ articles:
   articles/invariance-validation: invariance-validation.html
   articles/mi-validation: mi-validation.html
   articles/missing-and-repeated: missing-and-repeated.html
+  articles/missing-pretest-validation: missing-pretest-validation.html
   articles/ml-validation: ml-validation.html
   articles/mmrm-validation: mmrm-validation.html
   articles/ngroup-validation: ngroup-validation.html
@@ -33,7 +34,7 @@ articles:
   articles/teaching: teaching.html
   articles/validation-evidence: validation-evidence.html
   articles/worked-example: worked-example.html
-last_built: 2026-12-25T09:44Z
+last_built: 2026-12-25T13:47Z
 urls:
   reference: https://juhalt.github.io/solomonR/reference
   article: https://juhalt.github.io/solomonR/articles

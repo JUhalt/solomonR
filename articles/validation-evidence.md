@@ -38,7 +38,10 @@ repository](https://github.com/JUhalt/solomonR/tree/master/vignettes/articles/va
   performance measure:
   - the scenario’s design settings;
   - the value and its Monte Carlo standard error (MCSE);
-  - the numbers of successful and failed fits;
+  - the numbers of successful and failed fits (in the study of missing
+    pretests, no fit failed: `n_failed` counts withheld bootstrap
+    intervals, and estimates or standard errors that do not exist,
+    except where the note says that they are not counted);
   - a note.
 
 Two conventions keep the tables honest:
@@ -49,6 +52,11 @@ Two conventions keep the tables honest:
   note giving the reason, rather than omitted. For example, the
   historical Test I has no analytic power benchmark, because it combines
   one-sided p-values.
+
+One study is in `benchmarks.csv` in part. The study of missing pretests
+has 359,720 rows of its own; the table takes the bias and coverage of
+the analyses that the package offers, and the rejection rates of the
+check of the arms. The rest is in that study’s `performance.csv.gz`.
 
 ## Maximum-likelihood inference
 
@@ -408,15 +416,78 @@ significant interaction in 0.111 to 0.217 of replications when no
 treatment was sensitized. See the [full
 article](https://juhalt.github.io/solomonR/articles/ngroup-validation.html).
 
+## Missing pretests
+
+Some pretested participants have a posttest but no pretest.
+`missing_pretest = "indicator"` keeps them by the missing-indicator
+method (Groenwold et al., 2012), and `"drop"` leaves them out. The study
+compared both with the analysis of the same data before any pretest was
+removed, for continuous, binary, and count outcomes and for two
+treatments. Its rules allow for Monte Carlo error: bias within 0.02 SD
+of the complete data, and no coverage both below .925 and more than .025
+below that of the complete data.
+
+| Contrast | Pretests | Analysis | Largest bias (SD) | Mean coverage | Lowest coverage |
+|:---|:---|:---|:---|:---|:---|
+| Treatment \| pretested | Loss does not depend on the arm | Complete pretests | 0.007 | 0.952 | 0.939 |
+| Treatment \| pretested | Loss does not depend on the arm | “indicator” | 0.008 | 0.953 | 0.942 |
+| Treatment \| pretested | Loss does not depend on the arm | “drop” | 0.072 | 0.949 | 0.742 |
+| Treatment \| pretested | Loss does not depend on the arm | No pretest | 0.011 | 0.951 | 0.940 |
+| Treatment \| pretested | Loss depends on the arm | Complete pretests | 0.003 | 0.950 | 0.946 |
+| Treatment \| pretested | Loss depends on the arm | “indicator” | 0.249 | 0.578 | 0.077 |
+| Treatment \| pretested | Loss depends on the arm | “drop” | 0.042 | 0.937 | 0.887 |
+| Treatment \| pretested | Loss depends on the arm | No pretest | 0.003 | 0.950 | 0.945 |
+| Pretest main effect | Loss does not depend on the arm | Complete pretests | 0.006 | 0.952 | 0.943 |
+| Pretest main effect | Loss does not depend on the arm | “indicator” | 0.006 | 0.953 | 0.944 |
+| Pretest main effect | Loss does not depend on the arm | “drop” | 0.361 | 0.750 | 0.007 |
+| Pretest main effect | Loss does not depend on the arm | No pretest | 0.006 | 0.952 | 0.943 |
+| Pretest main effect | Loss depends on the arm | Complete pretests | 0.002 | 0.951 | 0.947 |
+| Pretest main effect | Loss depends on the arm | “indicator” | 0.002 | 0.952 | 0.947 |
+| Pretest main effect | Loss depends on the arm | “drop” | 0.162 | 0.766 | 0.443 |
+| Pretest main effect | Loss depends on the arm | No pretest | 0.002 | 0.951 | 0.947 |
+
+Continuous outcomes, one treatment. The scenarios in which posttests
+were lost in the pretested groups only are left out. {.table}
+
+- **Loss that does not depend on the arm.** `"indicator"` passed every
+  rule, so by the protocol it is to become the default for gaussian,
+  logistic, and Poisson fits. This page changes no default: it was
+  `"drop"` in the version studied, a new one is a separate change, and
+  the help page of
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
+  states that of the version you use. `"drop"`, which the rules did not
+  judge, biases the pretest effects unless pretests are lost completely
+  at random within each arm.
+- **Loss that depends on the arm.** `"indicator"` is then badly biased
+  for the treatment contrasts that use the pretest. The check of the
+  arms in
+  [`check_solomon_missing()`](https://juhalt.github.io/solomonR/reference/check_solomon_missing.md)
+  detected that loss in 33% of studies with 50 participants per group
+  and 87% with 200. The protocol described this case and did not judge
+  it. The check kept its level in the study, so by the protocol it may
+  now warn; that is a separate change too.
+- **Posttests lost by baseline in the pretested groups only** bias the
+  pretest effects at the default pretest center under every analysis,
+  complete pretests included.
+
+See the [full
+article](https://juhalt.github.io/solomonR/articles/missing-pretest-validation.html),
+which also reports the weighted forms that failed, the documented
+limitations, and where the run departed from its protocol.
+
 ## Rerunning a study
 
-The scripts of the studies on this page record a commit with their
-results ([issue \#152](https://github.com/JUhalt/solomonR/issues/152)),
-except two: the post hoc investigation of Test I in the study of the
-historical Tests A-I (`test-i-investigation.R`) and the agreement table
-of the study of missing posttests (`mi-agreement.R`). In the study of
-designs with several treatments, `ngroup-summarize.R` records the
-commits that `ngroup-simulation.R` passes to it. The commit is:
+The study of missing pretests ran through the [simulation
+harness](https://github.com/JUhalt/solomonR/blob/master/tools/sim/README.md),
+which loads the package at a commit named in advance and records it as
+`package_sha` in `run-information.csv`. What follows is about the other
+studies. Their scripts record a commit with their results ([issue
+\#152](https://github.com/JUhalt/solomonR/issues/152)), except two: the
+post hoc investigation of Test I in the study of the historical Tests
+A-I (`test-i-investigation.R`) and the agreement table of the study of
+missing posttests (`mi-agreement.R`). In the study of designs with
+several treatments, `ngroup-summarize.R` records the commits that
+`ngroup-simulation.R` passes to it. The commit is:
 
 - the environment variable `SOLOMONR_COMMIT`, when it is set and not
   empty;
@@ -511,9 +582,10 @@ leaves that comparison out and makes every other one.
 A new study joins this page by:
 
 1.  posting its protocol to a GitHub issue before running;
-2.  committing its script, `performance.csv`, and `run-information.csv`
-    in a folder under `vignettes/articles/` whose name ends in
-    `-validation`;
+2.  committing its script, `performance.csv` (or `performance.csv.gz`,
+    when the table is too large to store as it is), and
+    `run-information.csv` in a folder under `vignettes/articles/` whose
+    name ends in `-validation`;
 3.  adding a section for it to `validation-evidence/build-benchmarks.R`;
 4.  if its script records a commit, copying the `validation_commit()`
     block of an existing study’s script into it unchanged, calling it
@@ -554,6 +626,12 @@ Retrieved November 7, 2026, from
 
 Git Project. (n.d.). *git-archive*. Git documentation. Retrieved
 November 7, 2026, from <https://git-scm.com/docs/git-archive>
+
+Groenwold, R. H. H., White, I. R., Donders, A. R. T., Carpenter, J. R.,
+Altman, D. G., & Moons, K. G. M. (2012). Missing covariate data in
+clinical research: When and when not to use the missing-indicator method
+for analysis. *Canadian Medical Association Journal, 184*(11),
+1265–1269. <https://doi.org/10.1503/cmaj.110977>
 
 Mallinckrodt, C. H., Lane, P. W., Schnell, D., Peng, Y., & Mancuso, J.
 P. (2008). Recommendations for the primary analysis of continuous
