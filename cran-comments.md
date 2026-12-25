@@ -1,23 +1,43 @@
 ## Status
 
 Not submitted. This file records the pre-submission checks (#84) for the
-v1.0.0 submission, which follows the maintainer's sign-off (#85).
+v1.0.0 submission, which follows the maintainer's sign-off (#85). The checks
+are repeated on the release candidate, and this file is updated with their
+results before it is used.
 
 ## Test environments
 
-* Local: Windows 11, R 4.6.1, `R CMD check --as-cran`.
-* GitHub Actions: Windows, macOS, and Ubuntu (R release); Ubuntu (R devel,
-  also with `--as-cran`; R oldrel-1; R 4.5.0, the minimum).
-* win-builder: R-release (R 4.6.1) and R-devel.
-* mac-builder: macOS 14.4 (Apple M1), R 4.6.1 Patched.
+Version 0.8.2.9000, December 2026:
+
+* Local: Windows 11, R 4.6.2, `R CMD check --as-cran --no-manual`.
+* GitHub Actions, `R CMD check --as-cran --no-manual`: Windows and macOS
+  (R 4.6.2); Ubuntu (R devel; R 4.6.2; R 4.5.3, oldrel-1; R 4.5.0, the
+  minimum; R 4.6.2 without 'lavaan' and 'mmrm').
+
+Version 0.8.0.9000, October 2026, to be repeated:
+
+* win-builder: R-release (R 4.6.1), 1 note, whose causes in the package have
+  been fixed. No result was received for R-devel.
+* mac-builder: macOS (Apple M1), R 4.6.1 Patched, no notes.
 
 ## R CMD check results
 
-0 errors | 0 warnings | 1 note
+GitHub Actions, without the CRAN incoming checks: 0 errors | 0 warnings |
+0 notes.
 
-* This is a new submission.
-* Possibly misspelled words in DESCRIPTION: "Engelenburg" is the surname of
-  the author of van Engelenburg (1999), cited in the description.
+Local: 0 errors | 0 warnings | 2 notes. A third note, a column name that was
+not declared, was fixed, and the code was checked again.
 
-The note "Version contains large components" in development versions
-(0.8.0.9000) does not apply to a release version.
+* CRAN incoming feasibility:
+  * This is a new submission.
+  * "Version contains large components" does not apply to a release version.
+  * Two URLs at ojs.lib.ua.edu: the server's certificate expired on
+    December 20, 2026. Both pages exist.
+* Examples with CPU or elapsed time above 5 s: the computer was at full load
+  with other programs. No example takes 5 s on GitHub Actions.
+
+win-builder may also list "Engelenburg" as misspelled in DESCRIPTION. It is
+the surname of the author of van Engelenburg (1999), cited there.
+
+Tests that take long are skipped on CRAN. The other tests and the examples
+exercise every exported function.
