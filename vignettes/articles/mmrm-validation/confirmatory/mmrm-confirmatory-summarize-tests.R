@@ -505,8 +505,10 @@ expect("two missing values agree only where the fit's own values are undefined",
 expect("a relative tolerance is a share of the second value: check 1's standard errors, 1e-6",
        agrees("c1", "std_error", 100 + 5e-5, 100) && !agrees("c1", "std_error", 100 + 2e-4, 100) &&
          agrees("c1", "std_error", .01 + 5e-9, .01) && !agrees("c1", "std_error", .01 + 5e-8, .01))
-expect("an absolute one is not: check 2's estimates, 1e-6",
-       !agrees("c2", "estimate", 100 + 5e-5, 100) && agrees("c2", "estimate", .01 + 5e-7, .01) && !agrees("c2", "estimate", .01 + 2e-6, .01))
+expect("an absolute one is not: check 2's estimates",
+       { l <- agreement_layouts[[4]]; tol <- unique(l$tolerance[l$check == check_names[["c2"]] & l$quantity == "estimate"])
+         length(tol) == 1L && !agrees("c2", "estimate", 100 + 50 * tol, 100) && agrees("c2", "estimate", .01 + tol / 2, .01) &&
+           !agrees("c2", "estimate", .01 + 2 * tol, .01) })
 
 # Failed and fallback fits: the results and, as replicate() stores them, the
 # comparisons that then were not made.
