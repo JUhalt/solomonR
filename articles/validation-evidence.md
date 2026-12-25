@@ -475,9 +475,100 @@ article](https://juhalt.github.io/solomonR/articles/missing-pretest-validation.h
 which also reports the weighted forms that failed, the documented
 limitations, and where the run departed from its protocol.
 
+## Attrition by treatment arm
+
+When the treatment changes who drops out before the posttest,
+`Pretest x Treatment` adjusted for the pretest and the same contrast
+unadjusted can disagree. The package reports both: for continuous
+outcomes in the print of the fit, with I, the bias that the adjusted
+test has if the pretested and the unpretested groups of each arm lose
+the same kinds of participants, and for a logistic fit in
+[`marginal_solomon()`](https://juhalt.github.io/solomonR/reference/marginal_solomon.md),
+without I. The study knew in advance which test is right in each
+scenario. Its rules allow for Monte Carlo error: a bias may not differ
+from its predicted value, a test may not reject a true null hypothesis
+in more than 5% of data sets, and a 95% interval for I may not miss I in
+more than 5%.
+
+| Loss of posttests | Right test, by design | Adjusted: bias (SD) | Adjusted: rejection rate | Unadjusted: bias (SD) | Unadjusted: rejection rate |
+|:---|:---|:---|:---|:---|:---|
+| At random, in every group (M0) | both | 0.000 | 0.049 | -0.001 | 0.050 |
+| By baseline, in every group (M1) | both | 0.000 | 0.049 | 0.001 | 0.047 |
+| By baseline in the control groups, at random in the treated groups (M2) | unadjusted | 0.179 | 0.199 | 0.001 | 0.053 |
+| By baseline in the pretested control group only, at random elsewhere (M5) | adjusted | -0.003 | 0.054 | -0.181 | 0.193 |
+
+Pretest x Treatment in four of the study’s mechanisms, true value 0, 200
+participants per group, pretest-posttest correlation .5. {.table}
+
+- **Bias and level.** None of the 526 tests of bias and none of the 274
+  tests of the level found a departure.
+- **The data cannot show which test is right.** The primary test has to
+  be chosen before the data are seen.
+- **The intervals for I failed.** The interval that treats the pretest’s
+  slope as fixed (I-fixed), which the version studied prints, covered I
+  too rarely in 26 of 48 tests. The one that adds the slope’s variance
+  (I-delta) did so in 5 of 48, all with 50 participants per group. By
+  the protocol,
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
+  and
+  [`fit_solomon_mmrm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mmrm.md)
+  are to print I without an interval; that is a separate change.
+
+The next table lists every condition in which an interval covered I too
+rarely. The protocol calls those that are not material documented
+limitations. The scenarios of
+[`fit_solomon_mmrm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mmrm.md)
+have two posttest occasions. The table names their loss before the first
+one; some participants also lose the second posttest, depending on the
+first.
+
+| Tier | Function | Loss of posttests | n | Correlation | Quantity | Interval | Coverage (MCSE) |
+|:---|:---|:---|:---|:---|:---|:---|:---|
+| material | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | control groups by baseline, treated groups at random (M2) | 50 | .5 | I | I-fixed | 0.8854 (0.0045) |
+| material | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | control and treated groups by baseline, in opposite directions (M3) | 50 | .5 | I | I-fixed | 0.7918 (0.0057) |
+| material | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | control and treated groups by baseline, in opposite directions (M3) | 50 | .8 | I | I-fixed | 0.9040 (0.0042) |
+| material | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | control and treated groups by baseline, in opposite directions (M3) | 200 | .5 | I | I-fixed | 0.8070 (0.0056) |
+| material | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | control groups by baseline, treated groups at random and more often (M4) | 50 | .5 | I | I-fixed | 0.9092 (0.0041) |
+| material | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | pretested control group by baseline, the others at random (M5) | 50 | .5 | I | I-fixed | 0.8898 (0.0044) |
+| material | [`fit_solomon_mmrm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mmrm.md) | control groups by baseline, treated groups at random (M2) | 50 | .5 | I, occasion 1 | I-fixed | 0.8898 (0.0044) |
+| material | [`fit_solomon_mmrm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mmrm.md) | control groups by baseline, treated groups at random (M2) | 50 | .5 | I, occasion 2 | I-fixed | 0.8176 (0.0055) |
+| material | [`fit_solomon_mmrm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mmrm.md) | control groups by baseline, treated groups at random (M2) | 200 | .5 | I, occasion 2 | I-fixed | 0.8624 (0.0049) |
+| documented | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | control groups by baseline, treated groups at random (M2) | 50 | .5 | I | I-delta | 0.9276 (0.0037) |
+| documented | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | control groups by baseline, treated groups at random (M2) | 50 | .8 | I | I-fixed | 0.9364 (0.0035) |
+| documented | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | control groups by baseline, treated groups at random (M2) | 200 | .5 | I | I-fixed | 0.9128 (0.0040) |
+| documented | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | control and treated groups by baseline, in opposite directions (M3) | 50 | .8 | I | I-delta | 0.9340 (0.0035) |
+| documented | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | control and treated groups by baseline, in opposite directions (M3) | 200 | .8 | I | I-fixed | 0.9136 (0.0040) |
+| documented | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | control groups by baseline, treated groups at random and more often (M4) | 50 | .8 | I | I-fixed | 0.9368 (0.0034) |
+| documented | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | control groups by baseline, treated groups at random and more often (M4) | 200 | .5 | I | I-fixed | 0.9150 (0.0039) |
+| documented | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | pretested control group by baseline, the others at random (M5) | 50 | .5 | I | I-delta | 0.9296 (0.0036) |
+| documented | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | pretested control group by baseline, the others at random (M5) | 50 | .8 | I | I-fixed | 0.9354 (0.0035) |
+| documented | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | pretested control group by baseline, the others at random (M5) | 200 | .5 | I | I-fixed | 0.9106 (0.0040) |
+| documented | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | control groups by baseline, both treatments at random (T2a) | 50 | .5 | I, T1 vs C | I-fixed | 0.9178 (0.0039) |
+| documented | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | control groups by baseline, both treatments at random (T2a) | 50 | .5 | I, T2 vs C | I-fixed | 0.9144 (0.0040) |
+| documented | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | control groups by baseline, both treatments at random (T2a) | 200 | .5 | I, T1 vs C | I-fixed | 0.9238 (0.0038) |
+| documented | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | control groups by baseline, both treatments at random (T2a) | 200 | .5 | I, T2 vs C | I-fixed | 0.9286 (0.0036) |
+| documented | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | control groups and T1 by baseline, T2 at random (T2b) | 50 | .5 | I, T2 vs C | I-fixed | 0.9158 (0.0039) |
+| documented | [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md) | control groups and T1 by baseline, T2 at random (T2b) | 200 | .5 | I, T2 vs C | I-fixed | 0.9228 (0.0038) |
+| documented | [`fit_solomon_mmrm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mmrm.md) | control groups by baseline, treated groups at random (M2) | 50 | .5 | I, occasion 1 | I-delta | 0.9336 (0.0035) |
+| documented | [`fit_solomon_mmrm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mmrm.md) | control groups by baseline, treated groups at random (M2) | 50 | .5 | I, occasion 2 | I-delta | 0.9128 (0.0040) |
+| documented | [`fit_solomon_mmrm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mmrm.md) | control groups by baseline, treated groups at random (M2) | 50 | .8 | I, occasion 1 | I-fixed | 0.9374 (0.0034) |
+| documented | [`fit_solomon_mmrm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mmrm.md) | control groups by baseline, treated groups at random (M2) | 50 | .8 | I, occasion 2 | I-fixed | 0.9144 (0.0040) |
+| documented | [`fit_solomon_mmrm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mmrm.md) | control groups by baseline, treated groups at random (M2) | 200 | .5 | I, occasion 1 | I-fixed | 0.9114 (0.0040) |
+| documented | [`fit_solomon_mmrm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mmrm.md) | control groups by baseline, treated groups at random (M2) | 200 | .8 | I, occasion 2 | I-fixed | 0.9284 (0.0036) |
+
+Coverage of the 95% intervals for the predicted bias I, where it departs
+from .95. The correlation is that of the pretest and the first posttest.
+{.table}
+
+See the [full
+article](https://juhalt.github.io/solomonR/articles/attrition-validation.html),
+which also has the other contrasts, the power of both tests, and what
+the study did not cover.
+
 ## Rerunning a study
 
-The study of missing pretests ran through the [simulation
+The studies of missing pretests and of attrition by treatment arm ran
+through the [simulation
 harness](https://github.com/JUhalt/solomonR/blob/master/tools/sim/README.md),
 which loads the package at a commit named in advance and records it as
 `package_sha` in `run-information.csv`. What follows is about the other

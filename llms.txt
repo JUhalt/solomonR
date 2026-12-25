@@ -1109,6 +1109,15 @@ stable.
   dropped, the check of the arms, and the losses under which each
   handling is wrong.
 
+- [Attrition by Treatment Arm: Validating the Report of Pretest x
+  Treatment](https://juhalt.github.io/solomonR/articles/attrition-validation.md):
+
+  Simulation study of the two Pretest x Treatment tests that solomonR
+  reports, adjusted and unadjusted for the pretest, when the treatment
+  changes who drops out: which test is right in which situation, how far
+  off the other one is, and whether the intervals for its predicted bias
+  can be trusted.
+
 ### References
 
 - [References and the Solomon

@@ -77,6 +77,7 @@
     <li><a class="dropdown-item" href="../articles/mmrm-validation.html">Longitudinal Designs: Validating the Repeated-Measures Analysis</a></li>
     <li><a class="dropdown-item" href="../articles/ngroup-validation.html">Designs With Several Treatments: Validating the Joint Model</a></li>
     <li><a class="dropdown-item" href="../articles/missing-pretest-validation.html">Missing Pretests: Validating the Default</a></li>
+    <li><a class="dropdown-item" href="../articles/attrition-validation.html">Attrition by Treatment Arm: Validating the Report of Pretest x Treatment</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>References</h6></li>
     <li><a class="dropdown-item" href="../articles/references.html">References and the Solomon Literature</a></li>
@@ -113,6 +114,10 @@
 
     
     
+<style>
+/* A wide table scrolls under its caption, which stays in view. */
+table > caption { display: block; position: sticky; left: 0; }
+</style>
 <p>This page gathers the simulation studies that check
 <code>solomonR</code>’s methods. Each study followed the ADEMP structure
 of Morris, White and Crowther (2019):</p>
@@ -137,7 +142,7 @@ designs, are covered by their own studies.</p>
 <col width="1%">
 <col width="1%">
 <col width="17%">
-<col width="65%">
+<col width="64%">
 <col width="2%">
 </colgroup>
 <thead><tr class="header">
@@ -312,6 +317,18 @@ removed<br>fit_solomon_glm(missing_pretest =
 “drop”)<br>fit_solomon_glm() without the pretest<br>Mean imputation at
 the pretest center, and two weighted forms of “indicator” (in the
 article only)<br>check_solomon_missing(), check of the arms</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left"><a href="https://juhalt.github.io/solomonR/articles/attrition-validation.html">Attrition
+by treatment arm: the report of Pretest x Treatment</a></td>
+<td align="left"><a href="https://github.com/JUhalt/solomonR/issues/143#issuecomment-7054236914" class="external-link">#143</a></td>
+<td align="right">50</td>
+<td align="left">5000 per scenario</td>
+<td align="left">fit_solomon_glm(), HC3, one and two
+treatments<br>fit_solomon_mmrm(), Kenward-Roger<br>marginal_solomon(),
+delta method<br>each with and without the pretest<br>Two 95% intervals
+for the predicted bias I of the adjusted Pretest x Treatment</td>
 <td align="right">0</td>
 </tr>
 </tbody>
@@ -1325,9 +1342,475 @@ documented limitations, and where the run departed from its
 protocol.</p>
 </div>
 <div class="section level2">
+<h2 id="attrition-by-treatment-arm">Attrition by treatment arm<a class="anchor" aria-label="anchor" href="#attrition-by-treatment-arm"></a>
+</h2>
+<p>When the treatment changes who drops out before the posttest,
+<code>Pretest x Treatment</code> adjusted for the pretest and the same
+contrast unadjusted can disagree. The package reports both: for
+continuous outcomes in the print of the fit, with I, the bias that the
+adjusted test has if the pretested and the unpretested groups of each
+arm lose the same kinds of participants, and for a logistic fit in
+<code><a href="../reference/marginal_solomon.html">marginal_solomon()</a></code>, without I. The study knew in advance
+which test is right in each scenario. Its rules allow for Monte Carlo
+error: a bias may not differ from its predicted value, a test may not
+reject a true null hypothesis in more than 5% of data sets, and a 95%
+interval for I may not miss I in more than 5%.</p>
+<table class="table">
+<caption>Pretest x Treatment in four of the study’s mechanisms, true
+value 0, 200 participants per group, pretest-posttest correlation
+.5.</caption>
+<colgroup>
+<col width="38%">
+<col width="11%">
+<col width="10%">
+<col width="13%">
+<col width="11%">
+<col width="14%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Loss of posttests</th>
+<th align="left">Right test, by design</th>
+<th align="left">Adjusted: bias (SD)</th>
+<th align="left">Adjusted: rejection rate</th>
+<th align="left">Unadjusted: bias (SD)</th>
+<th align="left">Unadjusted: rejection rate</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">At random, in every group (M0)</td>
+<td align="left">both</td>
+<td align="left">0.000</td>
+<td align="left">0.049</td>
+<td align="left">-0.001</td>
+<td align="left">0.050</td>
+</tr>
+<tr class="even">
+<td align="left">By baseline, in every group (M1)</td>
+<td align="left">both</td>
+<td align="left">0.000</td>
+<td align="left">0.049</td>
+<td align="left">0.001</td>
+<td align="left">0.047</td>
+</tr>
+<tr class="odd">
+<td align="left">By baseline in the control groups, at random in the
+treated groups (M2)</td>
+<td align="left">unadjusted</td>
+<td align="left">0.179</td>
+<td align="left">0.199</td>
+<td align="left">0.001</td>
+<td align="left">0.053</td>
+</tr>
+<tr class="even">
+<td align="left">By baseline in the pretested control group only, at
+random elsewhere (M5)</td>
+<td align="left">adjusted</td>
+<td align="left">-0.003</td>
+<td align="left">0.054</td>
+<td align="left">-0.181</td>
+<td align="left">0.193</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>
+<strong>Bias and level.</strong> None of the 526 tests of bias and
+none of the 274 tests of the level found a departure.</li>
+<li>
+<strong>The data cannot show which test is right.</strong> The
+primary test has to be chosen before the data are seen.</li>
+<li>
+<strong>The intervals for I failed.</strong> The interval that
+treats the pretest’s slope as fixed (I-fixed), which the version studied
+prints, covered I too rarely in 26 of 48 tests. The one that adds the
+slope’s variance (I-delta) did so in 5 of 48, all with 50 participants
+per group. By the protocol, <code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code> and
+<code><a href="../reference/fit_solomon_mmrm.html">fit_solomon_mmrm()</a></code> are to print I without an interval; that
+is a separate change.</li>
+</ul>
+<p>The next table lists every condition in which an interval covered I
+too rarely. The protocol calls those that are not material documented
+limitations. The scenarios of <code><a href="../reference/fit_solomon_mmrm.html">fit_solomon_mmrm()</a></code> have two
+posttest occasions. The table names their loss before the first one;
+some participants also lose the second posttest, depending on the
+first.</p>
+<table class="table">
+<caption>Coverage of the 95% intervals for the predicted bias I, where
+it departs from .95. The correlation is that of the pretest and the
+first posttest.</caption>
+<colgroup>
+<col width="6%">
+<col width="13%">
+<col width="45%">
+<col width="2%">
+<col width="7%">
+<col width="8%">
+<col width="5%">
+<col width="10%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Tier</th>
+<th align="left">Function</th>
+<th align="left">Loss of posttests</th>
+<th align="left">n</th>
+<th align="left">Correlation</th>
+<th align="left">Quantity</th>
+<th align="left">Interval</th>
+<th align="left">Coverage (MCSE)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">material</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">control groups by baseline, treated groups at random
+(M2)</td>
+<td align="left">50</td>
+<td align="left">.5</td>
+<td align="left">I</td>
+<td align="left">I-fixed</td>
+<td align="left">0.8854 (0.0045)</td>
+</tr>
+<tr class="even">
+<td align="left">material</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">control and treated groups by baseline, in opposite
+directions (M3)</td>
+<td align="left">50</td>
+<td align="left">.5</td>
+<td align="left">I</td>
+<td align="left">I-fixed</td>
+<td align="left">0.7918 (0.0057)</td>
+</tr>
+<tr class="odd">
+<td align="left">material</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">control and treated groups by baseline, in opposite
+directions (M3)</td>
+<td align="left">50</td>
+<td align="left">.8</td>
+<td align="left">I</td>
+<td align="left">I-fixed</td>
+<td align="left">0.9040 (0.0042)</td>
+</tr>
+<tr class="even">
+<td align="left">material</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">control and treated groups by baseline, in opposite
+directions (M3)</td>
+<td align="left">200</td>
+<td align="left">.5</td>
+<td align="left">I</td>
+<td align="left">I-fixed</td>
+<td align="left">0.8070 (0.0056)</td>
+</tr>
+<tr class="odd">
+<td align="left">material</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">control groups by baseline, treated groups at random
+and more often (M4)</td>
+<td align="left">50</td>
+<td align="left">.5</td>
+<td align="left">I</td>
+<td align="left">I-fixed</td>
+<td align="left">0.9092 (0.0041)</td>
+</tr>
+<tr class="even">
+<td align="left">material</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">pretested control group by baseline, the others at
+random (M5)</td>
+<td align="left">50</td>
+<td align="left">.5</td>
+<td align="left">I</td>
+<td align="left">I-fixed</td>
+<td align="left">0.8898 (0.0044)</td>
+</tr>
+<tr class="odd">
+<td align="left">material</td>
+<td align="left"><code><a href="../reference/fit_solomon_mmrm.html">fit_solomon_mmrm()</a></code></td>
+<td align="left">control groups by baseline, treated groups at random
+(M2)</td>
+<td align="left">50</td>
+<td align="left">.5</td>
+<td align="left">I, occasion 1</td>
+<td align="left">I-fixed</td>
+<td align="left">0.8898 (0.0044)</td>
+</tr>
+<tr class="even">
+<td align="left">material</td>
+<td align="left"><code><a href="../reference/fit_solomon_mmrm.html">fit_solomon_mmrm()</a></code></td>
+<td align="left">control groups by baseline, treated groups at random
+(M2)</td>
+<td align="left">50</td>
+<td align="left">.5</td>
+<td align="left">I, occasion 2</td>
+<td align="left">I-fixed</td>
+<td align="left">0.8176 (0.0055)</td>
+</tr>
+<tr class="odd">
+<td align="left">material</td>
+<td align="left"><code><a href="../reference/fit_solomon_mmrm.html">fit_solomon_mmrm()</a></code></td>
+<td align="left">control groups by baseline, treated groups at random
+(M2)</td>
+<td align="left">200</td>
+<td align="left">.5</td>
+<td align="left">I, occasion 2</td>
+<td align="left">I-fixed</td>
+<td align="left">0.8624 (0.0049)</td>
+</tr>
+<tr class="even">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">control groups by baseline, treated groups at random
+(M2)</td>
+<td align="left">50</td>
+<td align="left">.5</td>
+<td align="left">I</td>
+<td align="left">I-delta</td>
+<td align="left">0.9276 (0.0037)</td>
+</tr>
+<tr class="odd">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">control groups by baseline, treated groups at random
+(M2)</td>
+<td align="left">50</td>
+<td align="left">.8</td>
+<td align="left">I</td>
+<td align="left">I-fixed</td>
+<td align="left">0.9364 (0.0035)</td>
+</tr>
+<tr class="even">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">control groups by baseline, treated groups at random
+(M2)</td>
+<td align="left">200</td>
+<td align="left">.5</td>
+<td align="left">I</td>
+<td align="left">I-fixed</td>
+<td align="left">0.9128 (0.0040)</td>
+</tr>
+<tr class="odd">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">control and treated groups by baseline, in opposite
+directions (M3)</td>
+<td align="left">50</td>
+<td align="left">.8</td>
+<td align="left">I</td>
+<td align="left">I-delta</td>
+<td align="left">0.9340 (0.0035)</td>
+</tr>
+<tr class="even">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">control and treated groups by baseline, in opposite
+directions (M3)</td>
+<td align="left">200</td>
+<td align="left">.8</td>
+<td align="left">I</td>
+<td align="left">I-fixed</td>
+<td align="left">0.9136 (0.0040)</td>
+</tr>
+<tr class="odd">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">control groups by baseline, treated groups at random
+and more often (M4)</td>
+<td align="left">50</td>
+<td align="left">.8</td>
+<td align="left">I</td>
+<td align="left">I-fixed</td>
+<td align="left">0.9368 (0.0034)</td>
+</tr>
+<tr class="even">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">control groups by baseline, treated groups at random
+and more often (M4)</td>
+<td align="left">200</td>
+<td align="left">.5</td>
+<td align="left">I</td>
+<td align="left">I-fixed</td>
+<td align="left">0.9150 (0.0039)</td>
+</tr>
+<tr class="odd">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">pretested control group by baseline, the others at
+random (M5)</td>
+<td align="left">50</td>
+<td align="left">.5</td>
+<td align="left">I</td>
+<td align="left">I-delta</td>
+<td align="left">0.9296 (0.0036)</td>
+</tr>
+<tr class="even">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">pretested control group by baseline, the others at
+random (M5)</td>
+<td align="left">50</td>
+<td align="left">.8</td>
+<td align="left">I</td>
+<td align="left">I-fixed</td>
+<td align="left">0.9354 (0.0035)</td>
+</tr>
+<tr class="odd">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">pretested control group by baseline, the others at
+random (M5)</td>
+<td align="left">200</td>
+<td align="left">.5</td>
+<td align="left">I</td>
+<td align="left">I-fixed</td>
+<td align="left">0.9106 (0.0040)</td>
+</tr>
+<tr class="even">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">control groups by baseline, both treatments at random
+(T2a)</td>
+<td align="left">50</td>
+<td align="left">.5</td>
+<td align="left">I, T1 vs C</td>
+<td align="left">I-fixed</td>
+<td align="left">0.9178 (0.0039)</td>
+</tr>
+<tr class="odd">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">control groups by baseline, both treatments at random
+(T2a)</td>
+<td align="left">50</td>
+<td align="left">.5</td>
+<td align="left">I, T2 vs C</td>
+<td align="left">I-fixed</td>
+<td align="left">0.9144 (0.0040)</td>
+</tr>
+<tr class="even">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">control groups by baseline, both treatments at random
+(T2a)</td>
+<td align="left">200</td>
+<td align="left">.5</td>
+<td align="left">I, T1 vs C</td>
+<td align="left">I-fixed</td>
+<td align="left">0.9238 (0.0038)</td>
+</tr>
+<tr class="odd">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">control groups by baseline, both treatments at random
+(T2a)</td>
+<td align="left">200</td>
+<td align="left">.5</td>
+<td align="left">I, T2 vs C</td>
+<td align="left">I-fixed</td>
+<td align="left">0.9286 (0.0036)</td>
+</tr>
+<tr class="even">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">control groups and T1 by baseline, T2 at random
+(T2b)</td>
+<td align="left">50</td>
+<td align="left">.5</td>
+<td align="left">I, T2 vs C</td>
+<td align="left">I-fixed</td>
+<td align="left">0.9158 (0.0039)</td>
+</tr>
+<tr class="odd">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code></td>
+<td align="left">control groups and T1 by baseline, T2 at random
+(T2b)</td>
+<td align="left">200</td>
+<td align="left">.5</td>
+<td align="left">I, T2 vs C</td>
+<td align="left">I-fixed</td>
+<td align="left">0.9228 (0.0038)</td>
+</tr>
+<tr class="even">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_mmrm.html">fit_solomon_mmrm()</a></code></td>
+<td align="left">control groups by baseline, treated groups at random
+(M2)</td>
+<td align="left">50</td>
+<td align="left">.5</td>
+<td align="left">I, occasion 1</td>
+<td align="left">I-delta</td>
+<td align="left">0.9336 (0.0035)</td>
+</tr>
+<tr class="odd">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_mmrm.html">fit_solomon_mmrm()</a></code></td>
+<td align="left">control groups by baseline, treated groups at random
+(M2)</td>
+<td align="left">50</td>
+<td align="left">.5</td>
+<td align="left">I, occasion 2</td>
+<td align="left">I-delta</td>
+<td align="left">0.9128 (0.0040)</td>
+</tr>
+<tr class="even">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_mmrm.html">fit_solomon_mmrm()</a></code></td>
+<td align="left">control groups by baseline, treated groups at random
+(M2)</td>
+<td align="left">50</td>
+<td align="left">.8</td>
+<td align="left">I, occasion 1</td>
+<td align="left">I-fixed</td>
+<td align="left">0.9374 (0.0034)</td>
+</tr>
+<tr class="odd">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_mmrm.html">fit_solomon_mmrm()</a></code></td>
+<td align="left">control groups by baseline, treated groups at random
+(M2)</td>
+<td align="left">50</td>
+<td align="left">.8</td>
+<td align="left">I, occasion 2</td>
+<td align="left">I-fixed</td>
+<td align="left">0.9144 (0.0040)</td>
+</tr>
+<tr class="even">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_mmrm.html">fit_solomon_mmrm()</a></code></td>
+<td align="left">control groups by baseline, treated groups at random
+(M2)</td>
+<td align="left">200</td>
+<td align="left">.5</td>
+<td align="left">I, occasion 1</td>
+<td align="left">I-fixed</td>
+<td align="left">0.9114 (0.0040)</td>
+</tr>
+<tr class="odd">
+<td align="left">documented</td>
+<td align="left"><code><a href="../reference/fit_solomon_mmrm.html">fit_solomon_mmrm()</a></code></td>
+<td align="left">control groups by baseline, treated groups at random
+(M2)</td>
+<td align="left">200</td>
+<td align="left">.8</td>
+<td align="left">I, occasion 2</td>
+<td align="left">I-fixed</td>
+<td align="left">0.9284 (0.0036)</td>
+</tr>
+</tbody>
+</table>
+<p>See the <a href="https://juhalt.github.io/solomonR/articles/attrition-validation.html">full
+article</a>, which also has the other contrasts, the power of both
+tests, and what the study did not cover.</p>
+</div>
+<div class="section level2">
 <h2 id="rerunning-a-study">Rerunning a study<a class="anchor" aria-label="anchor" href="#rerunning-a-study"></a>
 </h2>
-<p>The study of missing pretests ran through the <a href="https://github.com/JUhalt/solomonR/blob/master/tools/sim/README.md" class="external-link">simulation
+<p>The studies of missing pretests and of attrition by treatment arm ran
+through the <a href="https://github.com/JUhalt/solomonR/blob/master/tools/sim/README.md" class="external-link">simulation
 harness</a>, which loads the package at a commit named in advance and
 records it as <code>package_sha</code> in
 <code>run-information.csv</code>. What follows is about the other
