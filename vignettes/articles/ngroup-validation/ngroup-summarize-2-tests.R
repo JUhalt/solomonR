@@ -416,6 +416,15 @@ expect("decisions.csv lists all 8,284 rates and the 4,492 of the BM contrasts, e
 expect("without a planted failure every rate passes, AHT-I ships, and nothing follows",
        all(dec$verdict == "passes") && all(dec$consequence == "") && base$selection$test[base$selection$ships] == "AHT-I" &&
          grepl("^no warning", base$verdicts$verdict[base$verdicts$rule == "small-cell warning"]) && !any(base$supplementary$flagged))
+# With 60 replications the two levels have different thresholds.
+expect("the main grid is judged at .05/C and levels A to C at .05/1,224", {
+  limits <- function(x, level) {
+    identical(x$threshold, ifelse(x$rule == 1L, smallest_above(n_made, 0.05, level), ifelse(x$rule == 2L, largest_below(n_made, 0.95, level), z_limit(level))))
+  }
+  limits(dec, alpha_family) && limits(base$supplementary, alpha_supplementary) &&
+    smallest_above(n_made, 0.05, alpha_family) != smallest_above(n_made, 0.05, alpha_supplementary) &&
+    largest_below(n_made, 0.95, alpha_family) != largest_below(n_made, 0.95, alpha_supplementary)
+})
 expect("the verdicts name every part of the rules with its number of rates",
        identical(base$verdicts$rates[1:9], c(448L, 448L, 1428L, 168L, 1904L, 992L, 1904L, 992L, 8284L - 448L)) &&
          identical(base$verdicts$rates[12:13], c(1596L, 2896L)))
