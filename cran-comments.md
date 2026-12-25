@@ -27,8 +27,7 @@ incoming checks: 0 errors | 0 warnings | 0 notes. To be repeated: the contrast
 figures (#198) and the changes for #84 came later.
 
 Local: 0 errors | 0 warnings | 2 notes. A third note, an import that the code
-did not use, was fixed, and the package was checked again without its examples,
-tests, and vignettes.
+did not use, was fixed, and a second complete check gives these two.
 
 * CRAN incoming feasibility:
   * This is a new submission.

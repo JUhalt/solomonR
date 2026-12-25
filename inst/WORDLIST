@@ -43,6 +43,7 @@ CHMP
 CMD
 CRC
 Cai
+cauchit
 Chabris
 Cheung
 Chidebe
@@ -56,6 +57,8 @@ Crowther
 Cumsille
 D'Agostino
 dabestr
+data's
+de
 DLS
 DeHaven
 DeRouen
@@ -148,6 +151,7 @@ Krieger
 Krleža
 Kunzmann
 Kvalem
+labelings
 Lian
 Liao
 LISREL
@@ -344,6 +348,7 @@ Witton
 Yamaguchi
 Yoshi
 Zeger
+Zeileis
 Zhang
 Zhao
 al
@@ -382,12 +387,14 @@ dplyr's
 dr
 edu
 educsci
+EJS
 ema
 eprint
 eric
 estimand
 estimands
 et
+Éthier
 eu
 europa
 evaluasie
@@ -395,6 +402,7 @@ factorially
 familywise
 frac
 gatekeeping
+Geyer
 ggplot
 git's
 glm
@@ -413,6 +421,7 @@ ijasp
 ije
 interdependency
 intracluster
+invertible
 jcb
 jclinepi
 jesp
@@ -430,6 +439,7 @@ lv
 maintainer's
 maintainer’s
 mathrm
+maxit
 misspecification
 misspecifications
 misspecified
@@ -487,6 +497,7 @@ ss
 standardizations
 standardizers
 statug
+strata's
 stringi
 stringr
 studentization
@@ -501,6 +512,7 @@ tidyselect
 ua
 uk
 unblinded
+unclassed
 unclustered
 undercovered
 underpowered
