@@ -377,11 +377,14 @@ test_that("the unadjusted contrast's assumption is given when it is the primary 
 
 test_that("the warning names 10 participants, and how many more", {
   d <- ma_data()
-  d$treat[c(1:7, 91:93)] <- NA
-  r <- ma_capture(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
-  expect_match(r$messages[[ma_class]],
-               "Check participants 1, 2, 3, 4, 5, 6, 7, 91, 92, 93 (row numbers of the data):",
-               fixed = TRUE)
+  # Ten and eleven, the numbers at the limit.
+  for (more in c("", ", and 1 more")) {
+    d$treat[c(1:7, 91:93, if (nzchar(more)) 94)] <- NA
+    r <- ma_capture(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
+    expect_match(r$messages[[ma_class]], paste0(
+      "Check participants 1, 2, 3, 4, 5, 6, 7, 91, 92, 93", more, " (row numbers of the data):"
+    ), fixed = TRUE)
+  }
   d$treat[c(1:7, 91:95)] <- NA
   r <- ma_capture(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
   expect_match(r$messages[[ma_class]], paste(
@@ -578,13 +581,18 @@ test_that("the SEM functions say who has no group", {
   expect_match(ma_print(latent$invariance), ma_heading, fixed = TRUE)
   ma_check(function(d) invariance_solomon(d, items, d$treat, d$pretested), function(x) x$tests)
 
-  # Of lavaan's warnings only the one on the missing groups is left out. An
-  # item in much smaller units than the others gives another.
+  # Of lavaan's warnings when it fits the models, only the one on the missing
+  # groups is left out: another, given here before each of the three fits, is
+  # passed on.
+  cfa <- lavaan::cfa
+  testthat::local_mocked_bindings(cfa = function(...) {
+    warning("another warning of lavaan", call. = FALSE)
+    do.call(cfa, list(...))
+  }, .package = "lavaan")
   d <- ma_other()
-  d$i1 <- 1000 * d$i1
   r <- ma_capture(invariance_solomon(d, items, d$treat, d$pretested))
   expect_identical(sum(r$classes == ma_class), 1L)
-  expect_match(r$messages, "observed variances", all = FALSE)
+  expect_identical(sum(r$messages == "another warning of lavaan"), 3L)
   expect_no_match(r$messages, "contains missing values")
 })
 
