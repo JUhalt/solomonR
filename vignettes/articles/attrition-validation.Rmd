@@ -104,6 +104,8 @@ C$coverage <- 1 - C$statistic
 delta_off <- cell(C, interval = "I-delta", verdict = c("departs", "material failure"))
 fixed_off <- cell(C, interval = "I-fixed", verdict = c("departs", "material failure"))
 fixed_mat <- cell(C, interval = "I-fixed", verdict = "material failure")
+fixed_mild <- cell(C, interval = "I-fixed", part = "A", mech = c("M2", "M4", "M5"), n = 200, rho = .8)
+stopifnot(nrow(fixed_mild) == 3L, all(fixed_mild$verdict == "pass"))
 rate <- cell(p, measure = "rejection_rate")
 pxt <- cell(rate, contrast = PT, effects = "E0")
 pxt <- pxt[pxt$part != "D", ]
@@ -111,11 +113,24 @@ pxt <- pxt[pxt$part != "D", ]
 u_fails <- function(x) x$mech %in% c("M2", "M3", "M4", "M6", "M7", "T2a") | (x$mech == "T2b" & x$comparison == "T2 vs C")
 ```
 
+```{=html}
+<style>
+/* On a phone: figures keep a readable size and scroll sideways. */
+@media (max-width: 575.98px) {
+  p:has(> img.r-plt) { overflow-x: auto; }
+  img.r-plt { width: 660px; max-width: none; }
+}
+/* A wide table scrolls under its caption, which stays in view. */
+table > caption { display: block; position: sticky; left: 0; }
+</style>
+```
+
 In the Solomon four-group design, `Pretest x Treatment` asks whether taking a
 pretest changes the treatment's effect. When the treatment changes *who* drops
 out before the posttest, that test can be wrong. `fit_solomon_glm()`,
 `fit_solomon_mmrm()`, and `marginal_solomon()` therefore report it twice,
-adjusted for the pretest and unadjusted. This article reports the simulation
+adjusted for the pretest and unadjusted. (For a logistic fit only
+`marginal_solomon()` does.) This article reports the simulation
 study of those reports. The aims, data, methods, rules, and expected results
 were posted on
 [issue #143](https://github.com/JUhalt/solomonR/issues/143#issuecomment-7054236914)
@@ -173,9 +188,9 @@ share_n <- function(size) one(p[is.na(p$scenario), ], measure = "share_I_at_leas
 ```
 
 - **The predictions held.** None of the `r n_of("B")` tests of bias found an
-  estimate that departs from its predicted value, and none of the
-  `r n_of("L")` tests of the level found a rejection rate above .05. No fit
-  failed.
+  estimate that differs from its predicted value by more than chance explains, and
+  none of the `r n_of("L")` tests of the level found a rejection rate that exceeds
+  .05 by more than chance explains. No fit failed.
 - **Which test is right depends on who drops out.**
     - *The arms lose different kinds of participants, alike in the pretested
       and the unpretested groups:* the unadjusted test is right. The adjusted
@@ -192,8 +207,9 @@ share_n <- function(size) one(p[is.na(p$scenario), ], measure = "share_I_at_leas
   be chosen before the data are seen.
 - **Neither interval for I passed.** I-fixed covered I too rarely in
   `r departs("C", interval = "I-fixed")` of `r n_of("C", interval = "I-fixed")`
-  tests, `r material("C", interval = "I-fixed")` of them by a material margin,
-  with coverage down to `r r3(min(C$coverage))` instead of .95. I-delta did so in
+  tests, `r material("C", interval = "I-fixed")` of them by a *material* margin
+  (I-fixed was shown to miss I in more than 7.5% of data sets, not only in more than
+  5%), with coverage down to `r r3(min(C$coverage))` instead of .95. I-delta did so in
   `r departs("C", interval = "I-delta")` of
   `r n_of("C", interval = "I-delta")`, never by a material margin, with
   coverage down to `r r3(min(cell(C, interval = "I-delta")$coverage))`. By the
@@ -320,11 +336,33 @@ correlates .5 or .8 with the baseline. Groups have 50 or 200 participants. The
 data keep a row for everyone randomized. In parts A to C the true effects are 0
 everywhere.
 
+```{r losses}
+# The integrated retention rates that the run's preflight checked against data.
+pre <- read_study("preflight.csv")
+kept <- function(what, rho) {
+  i <- which(pre$check == sprintf("target: part C, M2, rho %s: %s", rho, what))
+  stopifnot(length(i) == 1L, pre$passed[i])
+  as.numeric(sub("^integrated ([0-9.]+);.*$", "\\1", pre$detail[i]))
+}
+first_kept <- kept("retention, control pretested", .5)
+second_lost <- function(arm, rho) 1 - kept(sprintf("retention at occasion 2, %s pretested", arm), rho)
+missing_2 <- function(arm, rho) 1 - first_kept * (1 - second_lost(arm, rho))
+stopifnot(second_lost("treatment", .5) == second_lost("treatment", .8), first_kept == kept("retention, treatment pretested", .8))
+```
+
 **Loss.** "By baseline" means that low scorers are lost more often (in M3, high
-scorers in the treated groups). About a
-third of the posttests are lost in each group (45% in the treated groups of M4),
-so in every mechanism but M4 the arms do not differ in *how many* they lose, only
-in *whom*.
+scorers in the treated groups). About a third of the posttests
+(`r pct(1 - first_kept)`) are lost in each group, 45% in the treated groups of M4. So
+in every mechanism but M4 this loss does not differ between the arms in *how many*,
+only in *whom*.
+
+**Part C has a second loss.** Of the participants with a first posttest,
+`r pct(second_lost("treatment", .5))` lose the second one in the treated groups, and
+`r pct(second_lost("control", .5))` (correlation .5) or `r pct(second_lost("control", .8))`
+(.8) in the control groups. At the second occasion close to half of the posttests are
+then missing: `r pct(missing_2("treatment", .5))` in the treated groups, and
+`r pct(missing_2("control", .5))` or `r pct(missing_2("control", .8))` in the control
+groups. There the arms do differ in how many they lose.
 
 ```{r parts}
 knitr::kable(data.frame(
@@ -337,12 +375,14 @@ knitr::kable(data.frame(
   row.names = FALSE, caption = "The four parts of the study. Each combines both group sizes with both correlations, except M6, which has the correlation .5 only. Part D has each with and without effects.")
 ```
 
-**Methods,** all with the package's defaults: HC3 standard errors for
-`fit_solomon_glm()` (Long & Ervin, 2000), Kenward-Roger degrees of freedom for
-`fit_solomon_mmrm()`, and the pretest effects at
-`pretest_center = "analyzed"`. `marginal_solomon()` is used with
-`method = "delta"`. In the study's files the analysis with the pretest is `MA`
-and the one without it `MU`.
+**Methods.** The two fitting functions run with the package's defaults: HC3
+standard errors for `fit_solomon_glm()` (Long & Ervin, 2000), Kenward-Roger degrees
+of freedom for `fit_solomon_mmrm()`, and the pretest effects at
+`pretest_center = "analyzed"`. `marginal_solomon()` does not. Its default is a
+bootstrap, and the study uses `method = "delta"`. The estimates do not depend on the
+method, and the rules judge only their bias. So the default intervals and tests of
+`marginal_solomon()` were not studied. In the study's files the analysis with the
+pretest is `MA` and the one without it `MU`.
 
 **Predictions.** The predicted value of each estimate follows from the loss by
 numerical integration, without simulation. Where the predicted value is 0, the
@@ -424,6 +464,9 @@ ggplot(bf, aes(mech, bias, colour = test, shape = test, group = test)) +
        caption = "One treatment, n = 200 per group. Points: measured. Horizontal marks: predicted.") + theme_study
 ```
 
+In this article's figures each test, or interval, has a shape and a color of its
+own, the colors after Okabe and Ito (2008).
+
 The points lie on the predictions. Over parts A to C, the largest departure of a
 judged `Pretest x Treatment` from its predicted value was
 `r b3(max(abs(cell(p, measure = "departure", contrast = PT, part = c("A", "B", "C"))$estimate)))`
@@ -499,7 +542,9 @@ knitr::kable(data.frame(Contrast = rows$label, tab, check.names = FALSE), row.na
   repairs only a part.
 - **`Treatment | unpretested`** was off by `r b2(one(dep, mech = "M2", method = "MA", contrast = TU, value = "target"))`
   SD in M2 and M4 and by twice that in M3. It is the same number in both
-  analyses. Nothing in the data corrects it.
+  analyses, so neither corrects it. The study did not examine covariates recorded
+  in all four groups. By the help of `fit_solomon_glm()`, adjusting for them can
+  reach selection in the unpretested groups too.
 - **The pretest effects at the default center** were off in opposite directions
   in the two arms when the arms lost different participants, so their average,
   the main effect, was nearly right in M2 to M4. In M5 all three were off.
@@ -537,9 +582,11 @@ ggplot(cf, aes(where, coverage, colour = interval, shape = interval, group = int
   theme_study + theme(axis.text.x = element_text(angle = 60, hjust = 1))
 ```
 
-- **I-fixed is too narrow whenever the arms' selection differs,** which is when I
-  matters. It leaves out the uncertainty of b, whose part of the variance is
-  (s~T~ − s~C~)^2^ times that of b.
+- **I-fixed leaves out the uncertainty of b,** whose part of the variance is
+  (s~T~ − s~C~)^2^ times that of b. So by its formula it is too narrow whenever the
+  arms' selection differs, which is when I matters. The shortfall can be too small
+  to see: with 200 per group and a correlation of .8, the study does not show it in
+  M2, M4, and M5 (coverage `r span(fixed_mild$coverage)`).
 - **I-delta was close to .95 with 200 participants per group:** coverage
   `r rg("I-delta", 200)`, and no departure. With 50 per group it was
   `r rg("I-delta", 50)`, and `r nrow(delta_off)` of its 24 tests departed. It was
@@ -648,10 +695,12 @@ chance, because its bias of
 The protocol announced these results as descriptions, whatever they are.
 
 ```{r described}
-sel <- function(mech, measure) cell(A, mech = mech, measure = measure)
+# Every scenario with the mechanism: M2 is also the loss of parts C and D.
+sel <- function(mech, measure) cell(p, mech = mech, measure = measure)
 wald <- function(mech, size) span(cell(sel(mech, "rejection_rate_equal_shifts"), n = size)$estimate)
 fish <- function(mech) span(sel(mech, "rejection_rate_loss_by_arm")$estimate)
 g_of <- function(mech) b2(mean(sel(mech, "mean_g")$estimate))
+stopifnot(nrow(sel("M2", "rejection_rate_loss_by_arm")) == 16L)
 t67 <- cell(A, measure = "bias", mech = c("M6", "M7"), n = 200)
 cov67 <- function(kind) span(cell(A, measure = "coverage", contrast = BI, interval = kind, mech = c("M6", "M7"))$estimate)
 obs <- cell(A, measure = "bias", center = "observed", mech = "M2", n = 200, rho = .5)
@@ -665,12 +714,13 @@ share <- cell(p[!is.na(p$scenario), ], measure = "share_I_at_least_0.05_SD")
 
 - **Equal loss rates say nothing about the bias.** Fisher's test of loss by arm
   rejected at rates of `r fish("M2")` in M2, where the adjusted test is wrong, and
-  of `r fish("M0")` in M0, where it is right. With one treatment it reacted only in M4,
-  where the loss rates differ (`r fish("M4")`).
+  of `r fish("M0")` in M0, where it is right. It reacted only in M4, where the loss
+  rates differ (`r fish("M4")`).
 - **The test of equal selection shifts finds the selection, not the right test.**
   The Wald test compares the pretested arms. In M2 it rejected at rates of
   `r wald("M2", 50)` with 50 per group and `r wald("M2", 200)` with 200. In M5, where
   the adjusted test is right, the rates were `r wald("M5", 50)` and `r wald("M5", 200)`.
+  The [first table below](#tests-of-the-loss) has both tests for every mechanism.
 - **The completers' pretest difference** between the arms (Hedges' g) averaged
   `r g_of("M2")` in M2, `r g_of("M5")` in M5, and `r g_of("M3")` in M3.
 - **Loss by what the pretest does not capture (M6, M7).** With 200 per group, the
@@ -681,7 +731,9 @@ share <- cell(p[!is.na(p$scenario), ], measure = "share_I_at_least_0.05_SD")
   in M7. `Treatment | unpretested` was off by
   `r b3(one(t67, mech = "M6", method = "MA", contrast = TU))`,
   `r b3(one(t67, mech = "M7", method = "MA", contrast = TU, rho = .5))`, and
-  `r b3(one(t67, mech = "M7", method = "MA", contrast = TU, rho = .8))`. There I-fixed
+  `r b3(one(t67, mech = "M7", method = "MA", contrast = TU, rho = .8))`. The
+  [second table below](#loss-the-pretest-does-not-capture) sets these beside their
+  predicted values. There I-fixed
   covered I at rates of `r cov67("I-fixed")` and I-delta at `r cov67("I-delta")`, over
   both group sizes.
 - **I by chance.** With no difference between the arms (M0, M1), the estimate of I
@@ -705,6 +757,38 @@ share <- cell(p[!is.na(p$scenario), ], measure = "share_I_at_least_0.05_SD")
   `r r3(min(cell(tests, rule = "B")$p_value))`, against a threshold of 0.000056. The
   level tests were flagged in `r flagged("rule L", "n = 50")` with 50 per group and in
   `r flagged("rule L", "n = 200")` with 200.
+
+#### Tests of the loss
+
+```{r loss-tests-table}
+mechs10 <- c(paste0("M", 0:7), "T2a", "T2b")
+knitr::kable(data.frame(
+  Loss = sprintf("%s (%s)", loss[mechs10], mechs10),
+  Scenarios = vapply(mechs10, function(m) sum(scen$mech == m), 0L),
+  `Fisher's test of loss by arm` = vapply(mechs10, fish, ""),
+  `Wald test, n = 50` = vapply(mechs10, wald, "", size = 50),
+  `Wald test, n = 200` = vapply(mechs10, wald, "", size = 200), check.names = FALSE), row.names = FALSE,
+  caption = "Rejection rates at .05 of the two tests of the loss: the lowest and highest over the scenarios with each mechanism, or one value where all round to it. The Wald test is of equal selection shifts. M2 includes parts C and D. In part C, a loss is having no posttest at either occasion. With two treatments, Fisher's test has a simulated p-value.")
+```
+
+#### Loss the pretest does not capture
+
+```{r m67-table}
+dep67 <- cell(A, measure = "departure", mech = c("M6", "M7"), n = 200)
+rows67 <- rows[!rows$contrast %in% PT & rows$center != "raw", ]
+entry67 <- function(mech, rho) vapply(seq_len(nrow(rows67)), function(i) {
+  x <- cell(dep67, mech = mech, rho = rho, method = rows67$method[i], contrast = rows67$contrast[i], center = rows67$center[i])
+  stopifnot(nrow(x) == 1L, x$role == "described")
+  paste0(b3(x$estimate + x$target), " (", b3(x$target), ")")
+}, "")
+mcse67 <- cell(dep67, contrast = rows67$contrast, center = rows67$center)$mcse
+knitr::kable(data.frame(Contrast = rows67$label, `M6, correlation .5` = entry67("M6", .5), `M7, correlation .5` = entry67("M7", .5),
+                        `M7, correlation .8` = entry67("M7", .8), check.names = FALSE), row.names = FALSE,
+             caption = sprintf("Bias in SD units, measured and in parentheses predicted by integration, for the contrasts that the protocol describes without a rule in M6 and M7. n = 200 per group. The MCSE is %s to %s.",
+                               b4(min(mcse67)), b4(max(mcse67))))
+```
+
+#### The mixed model and the binary outcome
 
 ```{r described-table}
 x5 <- function(part, method, contrast, occ, center = "") {
@@ -837,27 +921,36 @@ stopifnot(!anyNA(se_five), all(delta_off$n == 50))
   the rates of the Wald test above agree with it. The comparison was not announced.
 - *The bias that offsets the interaction in M5* under [Power](#power) is a reading of the announced power
   values.
+- *How close the large-sample formula was* (below the table of
+  [expected results](#what-was-expected-and-what-was-found)). The protocol announced the formula's values, but
+  not this judgment of it, which rests on no test.
 
 ## Limits
 
 The study covers its `r nrow(scen)` scenarios and nothing beyond them.
 
-- **What was not varied.** About a third of the posttests were lost (45% in one arm of
-  M4), with one strength of selection; correlations were .5 and .8; groups were
+- **What was not varied.** About a third of the posttests were lost (45% in the treated
+  groups of M4, and `r pct(missing_2("control", .8))` to
+  `r pct(missing_2("treatment", .5))` at the second occasion of part C), with one
+  strength of selection; correlations were .5 and .8; groups were
   equal, with 50 or 200 participants; errors were normal, with equal slopes and
   variances; and a pretest had no effect of its own.
 - **Both premises failing at once** was not simulated.
 - **Loss that depends on the posttest itself** was studied in one form: in the control
   groups only, alike with and without a pretest (M7).
 - **The mixed model** was studied with two occasions, one kind of loss before the first,
-  and loss at the second that depended on the group and the first posttest only.
+  and loss at the second that depended on the group and the first posttest only. Later
+  loss that depends on baseline beyond the first posttest was not studied.
 - **Binary outcomes:** the study judges the bias of the unadjusted
   `Pretest x Treatment` and the unadjusted pretest effects on the risk-difference
-  scale, with one kind of loss (M2). It does not judge the tests or intervals there.
+  scale, with one kind of loss (M2). It does not judge the tests or intervals there, and
+  it did not run the bootstrap, which is the default of `marginal_solomon()`.
 - **Not covered at all:** covariates in all groups; pretested participants without a
   pretest (see [Missing Pretests](missing-pretest-validation.html)); clustered designs; counts and
-  the log link; risk and odds ratios; more than two occasions;
-  `tipping_point_solomon()`; standard errors other than HC3 in `fit_solomon_glm()`.
+  the log link; binomial and Poisson families on the identity link; risk and odds
+  ratios; more than two occasions; `tipping_point_solomon()`; a chance-corrected
+  contrast and bounds, which the decision record considered; and standard errors other
+  than HC3 in `fit_solomon_glm()`.
 
 ## What this means for users
 
@@ -868,14 +961,17 @@ The study covers its `r nrow(scen)` scenarios and nothing beyond them.
   kinds of participants each arm loses. If the pretest itself may drive people out of one
   arm, that premise is in doubt. The adjusted test then needs unpretested groups whose
   losses are balanced.
-- **Report both.** The package prints both whenever a pretest is given. If they
-  disagree, say which premise your conclusion needs.
+- **Report both.** With a pretest, the print of `fit_solomon_glm()` gives both on
+  the identity and log links, and that of `fit_solomon_mmrm()` gives both at each
+  occasion. On the logit link and every other link the print gives the adjusted one
+  only. For a logistic fit, `marginal_solomon()` then gives both. If they disagree, say
+  which premise your conclusion needs.
 - **Do not let equal loss rates reassure you,** and do not pick a test by a significance
   test on the pretests. Neither can tell the situations apart.
 - **Read I as a size, not as a finding.** It says how far off the adjusted test would be
   if premise A holds. In small studies an I above 0.05 SD is common by chance. The version studied
-  prints it with the I-fixed interval, which is too narrow when the arms lost
-  different kinds of participants.
+  prints it with the I-fixed interval, which can cover it far too rarely when the arms
+  lost different kinds of participants.
 - **Do not trust `Treatment | unpretested`** when the arms may have lost different kinds of
   participants. The adjusted `Treatment | pretested` is protected only if loss in the
   pretested groups depended on nothing beyond the pretest and the arm.

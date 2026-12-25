@@ -640,9 +640,10 @@ where the run departed from its protocol.
 
 When the treatment changes who drops out before the posttest,
 `Pretest x Treatment` adjusted for the pretest and the same contrast
-unadjusted can disagree. The package reports both, with I, the bias that the
-adjusted test has if the pretested and the unpretested groups of each arm lose
-the same kinds of participants. The study knew in advance which test is right in
+unadjusted can disagree. The package reports both: for continuous outcomes in
+the print of the fit, with I, the bias that the adjusted test has if the
+pretested and the unpretested groups of each arm lose the same kinds of
+participants, and for a logistic fit in `marginal_solomon()`, without I. The study knew in advance which test is right in
 each scenario. Its rules allow for Monte Carlo error: a bias may not differ from
 its predicted value, a test may not reject a true null hypothesis in more than
 5% of data sets, and a 95% interval for I may not miss I in more than 5%.
