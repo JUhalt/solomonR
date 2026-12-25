@@ -149,7 +149,7 @@ derives both):
 I = −b(s~T~ − s~C~). Here b is the slope of the posttest on the pretest, and
 s~T~ and s~C~ say how far the completers' mean pretest lies from that of
 everyone pretested, in the treated and in the control arm. The package prints
-an estimate of I in outcome units and in units of the posttest's SD. It stores
+an estimate of I in outcome units and in units of the SD of the posttest. It stores
 two 95% intervals for it:
 
 - **I-fixed** treats b as known. The version studied prints this one.
@@ -382,7 +382,7 @@ utc <- function(x) as.POSIXct(sub("Z$", "", x), format = "%Y-%m-%dT%H:%M:%OS", t
   pretested dropouts have been deleted (`r compared("4")`).
 - **Predictions against data.** Before the run, 115 predicted quantities were
   compared with data sets of a million participants per group, and all agreed.
-- **A recomputation from the raw files.** After the run, separate code recomputed
+- **A second computation from the raw files.** After the run, separate code recomputed
   every measure, test, and decision from the `r big(as.integer(run$tasks))` task
   files, with the predictions derived again. All values agreed to rounding, and
   all verdicts were the same. For 100 data sets it also drew the data again with
@@ -638,7 +638,7 @@ hides it. In M5 at a correlation of .8 and 200 per group, the unadjusted test
 found a true interaction of 0.3 SD in
 `r pct(one(pw("M5", "MU"), n = 200, rho = .8))` of data sets, no more than by
 chance, because its bias of
-`r b2(one(bias_m5, n = 200, rho = .8))` SD cancelled the interaction.
+`r b2(one(bias_m5, n = 200, rho = .8))` SD offset the interaction.
 
 ### Described without a rule
 
@@ -832,7 +832,7 @@ stopifnot(!anyNA(se_five), all(delta_off$n == 50))
   show what does.
 - *M2 and M5 look alike to a researcher.* This follows from how the two were built, and
   the rates of the Wald test above agree with it. The comparison was not announced.
-- *The cancelling bias in M5* under [Power](#power) is a reading of the announced power
+- *The bias that offsets the interaction in M5* under [Power](#power) is a reading of the announced power
   values.
 
 ## Limits
