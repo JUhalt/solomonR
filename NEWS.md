@@ -66,8 +66,8 @@ record.
   bar of the equivalence test hid the fit's 95% interval; it is now
   translucent.
 * **The joint test in words.** With several treatments and a logistic or a
-  Poisson model, the subtitle of `plot_sensitization()` gives the test as
-  "chi-square(2) = ", not with the Greek letter. The encodings in which the
+  Poisson model, the subtitle of `plot_sensitization()` gives a joint test
+  that is not an F test as "chi-square(2) = ", not with the Greek letter. The encodings in which the
   `pdf()` device writes text by default in most languages have no chi, so a
   figure saved with it showed a dot in its place.
 * A quasi-Poisson fit is on the scale of the log rate ratio, as a Poisson
