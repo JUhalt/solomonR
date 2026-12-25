@@ -42,7 +42,7 @@ test_that("GLM contrasts recover known Solomon estimands", {
     error
 
   fit <- fit_solomon_glm(
-    y = y,
+    y_post = y,
     treat = treat,
     pretested = pretested,
     robust = "none"
@@ -170,7 +170,7 @@ test_that("Wald R2 is not reported for non-Gaussian GLMs", {
   )
 
   fit <- fit_solomon_glm(
-    y = y,
+    y_post = y,
     treat = treat,
     pretested = pretested,
     family = stats::binomial(),

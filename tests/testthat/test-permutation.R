@@ -21,7 +21,7 @@ test_that("permutation test returns valid scalar results", {
     stats::rnorm(4 * n)
 
   fit <- fit_solomon_glm(
-    y = y,
+    y_post = y,
     treat = treat,
     pretested = pretested,
     robust = "HC3"
