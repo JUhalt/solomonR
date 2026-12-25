@@ -233,8 +233,14 @@ test_that("the warning on missing pretests counts the participants with a group"
       r <- ma_capture(fit_solomon_glm(y_post, treat, pretested, y_pre, control = control,
                                       missing_pretest = handling, data = d))
       expect_identical(r$classes, c(ma_class, ma_pre))
-      # Three of those with a group lack the pretest; two have a posttest.
+      # Three of those with a group lack the pretest; two have a posttest,
+      # and nothing else is missing for them.
       expect_match(r$messages[[ma_pre]], "^3 pretested participant\\(s\\) have missing pretest scores")
+      expect_match(r$messages[[ma_pre]], if (handling == "drop") {
+        "missing_pretest = \"indicator\" keeps those who have a posttest. See"
+      } else {
+        "scores. The 2 with a posttest are kept by the missing-indicator method"
+      }, fixed = TRUE)
       expect_identical(sum(r$value$n_missing_pretest), 2L)
       expect_identical(r$value$n_missing_assignment, ma_counts(treat = 1))
     }
@@ -255,9 +261,9 @@ test_that("the note on the pretest's center says who has no recorded condition",
       suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, control = control,
                                        data = data, ...))
     }
-    said <- function(fit, printed, reported) {
-      expect_match(ma_print(fit), sprintf("(%d participants, %s)", n, printed), fixed = TRUE)
-      expect_match(ma_results(fit), sprintf("; %d participants, %s)", n, reported), fixed = TRUE)
+    said <- function(fit, printed, reported, of = n, end = ")") {
+      expect_match(ma_print(fit), sprintf("(%d participants, %s%s", of, printed, end), fixed = TRUE)
+      expect_match(ma_results(fit), sprintf("; %d participants, %s)", of, reported), fixed = TRUE)
     }
 
     # Only the condition is missing, with a posttest and without.
@@ -290,6 +296,26 @@ test_that("the note on the pretest's center says who has no recorded condition",
     expect_identical(as.integer(fit$pretest_n), c(n - 3L, n, 0L, 2L))
     said(fit, "3 not analyzed, 2 of them without a recorded treatment condition",
          "3 of them not analyzed, 2 without a recorded treatment condition")
+
+    # With participants kept without a pretest, who are not in the center:
+    # three lack the pretest, one of them the condition too. Of the others,
+    # two lack the condition and one the posttest.
+    d <- base
+    d$treat[pre[c(1:2, 9)]] <- NA
+    d$y_post[pre[3]] <- NA
+    d$y_pre[pre[7:9]] <- NA
+    for (center in c("analyzed", "observed")) {
+      fit <- fit_to(d, pretest_center = center)
+      expect_identical(sum(fit$n_missing_pretest), 2L)
+      expect_identical(fit$pretest_n, c(analyzed = n - 6L, observed = n - 3L, no_posttest = 1L,
+                                        no_condition = 2L))
+      expect_equal(fit$pretest_mean_observed, mean(base$y_pre[pre[-(7:9)]]), tolerance = 1e-12)
+      expect_equal(fit$pretest_mean_analyzed, mean(base$y_pre[pre[-c(1:3, 7:9)]]),
+                   tolerance = 1e-12)
+      said(fit, "3 not analyzed, 1 of them without a posttest and 2 without a recorded treatment condition",
+           "3 of them not analyzed, 1 without a posttest and 2 without a recorded treatment condition",
+           of = n - 3L, end = if (center == "observed") "; pretest_center = \"observed\")" else ")")
+    }
 
     # A participant whose pretest indicator is missing is in neither number.
     d <- base
@@ -351,6 +377,11 @@ test_that("the unadjusted contrast's assumption is given when it is the primary 
 
 test_that("the warning names 10 participants, and how many more", {
   d <- ma_data()
+  d$treat[c(1:7, 91:93)] <- NA
+  r <- ma_capture(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
+  expect_match(r$messages[[ma_class]],
+               "Check participants 1, 2, 3, 4, 5, 6, 7, 91, 92, 93 (row numbers of the data):",
+               fixed = TRUE)
   d$treat[c(1:7, 91:95)] <- NA
   r <- ma_capture(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
   expect_match(r$messages[[ma_class]], paste(
@@ -546,6 +577,28 @@ test_that("the SEM functions say who has no group", {
   expect_identical(latent$invariance$n_missing_assignment, ma_counts(2, 1, 1))
   expect_match(ma_print(latent$invariance), ma_heading, fixed = TRUE)
   ma_check(function(d) invariance_solomon(d, items, d$treat, d$pretested), function(x) x$tests)
+
+  # Of lavaan's warnings only the one on the missing groups is left out. An
+  # item in much smaller units than the others gives another.
+  d <- ma_other()
+  d$i1 <- 1000 * d$i1
+  r <- ma_capture(invariance_solomon(d, items, d$treat, d$pretested))
+  expect_identical(sum(r$classes == ma_class), 1L)
+  expect_match(r$messages, "observed variances", all = FALSE)
+  expect_no_match(r$messages, "contains missing values")
+})
+
+test_that("fit_solomon_mmrm() gives the rows and the participants that lack a code", {
+  # Three rows of two participants lack a code that another row gives, and
+  # every row of a third lacks `treat`.
+  id <- rep(1:4, each = 3)
+  treat <- ma_na(rep(c(1L, 0L, 1L, 0L), each = 3), c(2, 3, 7:9))
+  pretested <- ma_na(rep(c(1L, 1L, 0L, 0L), each = 3), 5)
+  r <- ma_capture(.mmrm_missing_assignment(treat, pretested, id,
+                                           keep = !is.na(treat) & !is.na(pretested)))
+  expect_identical(r$value, ma_counts(treat = 1))
+  expect_identical(r$classes, c(ma_class, "simpleWarning"))
+  expect_match(r$messages[["simpleWarning"]], "^3 row\\(s\\) of 2 participant\\(s\\) are left out")
 })
 
 test_that("fit_solomon_mmrm() counts each participant once", {
