@@ -380,12 +380,12 @@ test_that("a group that cannot give a variance is refused before the fit (#117)"
       for (equal in c(FALSE, TRUE)) {
         mean <- function(d) sem_mean(d, estimator = est, equal_var = equal, inference = inference)
         ancova <- function(d) sem_ancova(d, estimator = est, equal_var = equal, inference = inference)
-        expect_error(mean(single), text("posttest", "pretested treatment group"), fixed = TRUE)
-        expect_error(ancova(single), text("posttest", "pretested treatment group"), fixed = TRUE)
+        expect_error(mean(single), text("posttest", "pretested treated group"), fixed = TRUE)
+        expect_error(ancova(single), text("posttest", "pretested treated group"), fixed = TRUE)
         expect_error(mean(constant), text("posttest",
-          "pretested control and unpretested treatment groups"), fixed = TRUE)
+          "pretested control and unpretested treated groups"), fixed = TRUE)
         expect_error(mean(empty), text("posttest", "unpretested control group"), fixed = TRUE)
-        expect_error(ancova(flat), text("pretest", "pretested treatment group"), fixed = TRUE)
+        expect_error(ancova(flat), text("pretest", "pretested treated group"), fixed = TRUE)
       }
     }
   }

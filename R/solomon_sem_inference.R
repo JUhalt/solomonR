@@ -196,7 +196,8 @@
 # Stops before the fit when a group cannot give a variance: lavaan needs at
 # least two participants in each group whose posttests, and in the ANCOVA
 # mode whose pretests, differ, and it stops otherwise with a message about
-# its own data. `values` lists the scores by their name in the message.
+# its own data. `values` lists the scores by their name in the message, which
+# names the groups as the other texts on these models do (.sem_group_names).
 .check_sem_groups <- function(values, group) {
   for (what in names(values)) {
     distinct <- tapply(values[[what]], group, function(v) length(unique(.present(v))),
@@ -212,9 +213,6 @@
     }
   }
 }
-
-.sem_group_names <- c(P1 = "pretested treatment", P0 = "pretested control",
-                      U1 = "unpretested treatment", U0 = "unpretested control")
 
 # The pretested participants in the ANCOVA mode with one of the two scores:
 # `no_pretest` have a posttest and no pretest, and `no_posttest` have a
