@@ -142,6 +142,25 @@ participant with a posttest has a pretest, no result changes.
   and `covariates_by_condition` of the result. The gap and the other fits were
   right, and other covariates give what they gave.
 
+## check_solomon_missing() says why the gap is missing (#160)
+
+* When the model behind the gap between the centers could not be fitted to
+  the data, `check_solomon_missing()` left the gap and the line on the
+  unpretested groups' dropouts out of its print without a word. It now gives
+  one line in their place, with the error message of the fit: "Gap between the
+  centers, and the offset for the unpretested groups' dropouts: not computed,
+  because the model behind both could not be fitted to these data: contrasts
+  can be applied only to factors with 2 or more levels." The new element
+  `gap_error` returns the message.
+* The pretest effects with the participants without a pretest kept and
+  dropped (item 7c), which are missing when, for example, no participant of a
+  pretested group has both scores, get the same line and the element
+  `missing_pretest_effects_error`. The help said that
+  `missing_pretest_effects` is always given when a pretested participant with
+  a posttest lacks a pretest; it now names this case.
+* Both elements are in the result only when a fit failed. Nothing changes when
+  the fits succeed.
+
 ## The Solomon estimation plot (#198)
 
 * **`plot_solomon_estimation()` is new.** It draws the participants a fit

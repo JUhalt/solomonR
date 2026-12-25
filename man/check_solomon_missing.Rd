@@ -54,7 +54,8 @@ Without numeric \code{y_pre} no fit is made, but a covariate named
 \code{pre_obs}, \code{condition}, or \code{log_exposure}, names reserved in every
 fit, stops all the same. When the fit fails on a covariate's values,
 for example on a factor with one level among the participants
-analyzed, the gap and the delta line are left out without a message.}
+analyzed, the print says that the gap and the delta line could not be
+computed, with the fit's error message (\code{gap_error} under Value).}
 }
 \value{
 An object of class \code{solomon_missing}, a list with:
@@ -113,6 +114,12 @@ and, when pretested participants without a pretest are in the model,
 \code{share}, the p of item 4.
 \item \code{unpretested}: for each unpretested group, \code{condition}, \code{n},
 \code{posttest_missing}, \code{m0}, and \code{delta}, the offset the default assumes.
+\item \code{gap_error}: only when the model behind \code{gap} and \code{unpretested} could
+not be fitted to the data, so that both are \code{NULL}: the error message
+of \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. It happens, for example, when a covariate has
+one level among the participants analyzed, or when no participant of a
+pretested group has both scores. When a posttest is missing, the print
+gives it in place of items 4 and 5.
 \item \code{covariates}: one table for each covariate, and for each column of a
 matrix column: by pretest condition and
 level, \code{n}, \code{posttest_missing}, \code{share}, \code{analyzed_share}, \code{p.value},
@@ -139,7 +146,12 @@ with), its Welch \code{std.error}, \code{statistic}, \code{df}, and \code{p.valu
 \code{observable}, that share times the difference with minus without.
 \item \code{missing_pretest_effects}: when a pretested participant with a
 posttest lacks a pretest, the pretest effects with them \code{kept} and
-\code{dropped}, and the \code{difference} (item 7c); otherwise \code{NULL}.
+\code{dropped}, and the \code{difference} (item 7c); otherwise \code{NULL}, and also
+\code{NULL} when the model behind them could not be fitted to the data, for
+example because no participant of a pretested group has both scores.
+\item \code{missing_pretest_effects_error}: only in that last case, the error
+message of \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, which the print gives in place of item
+7c.
 \item \code{missing_pretest_arm_check}: when a pretested participant with a
 posttest lacks a pretest, the arm check (item 7d), in the columns of
 \code{missing_pretest_arm_check} in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}; otherwise \code{NULL}.

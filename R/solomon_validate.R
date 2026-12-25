@@ -579,7 +579,8 @@
 #'   `pre_obs`, `condition`, or `log_exposure`, names reserved in every
 #'   fit, stops all the same. When the fit fails on a covariate's values,
 #'   for example on a factor with one level among the participants
-#'   analyzed, the gap and the delta line are left out without a message.
+#'   analyzed, the print says that the gap and the delta line could not be
+#'   computed, with the fit's error message (`gap_error` under Value).
 #' @return An object of class `solomon_missing`, a list with:
 #'   - `by_cell`: the counts in each Solomon cell, in the columns `group`,
 #'     `cell`, `pretested`, `treat`, `n`, `posttest_missing`,
@@ -633,6 +634,12 @@
 #'     `share`, the p of item 4.
 #'   - `unpretested`: for each unpretested group, `condition`, `n`,
 #'     `posttest_missing`, `m0`, and `delta`, the offset the default assumes.
+#'   - `gap_error`: only when the model behind `gap` and `unpretested` could
+#'     not be fitted to the data, so that both are `NULL`: the error message
+#'     of [fit_solomon_glm()]. It happens, for example, when a covariate has
+#'     one level among the participants analyzed, or when no participant of a
+#'     pretested group has both scores. When a posttest is missing, the print
+#'     gives it in place of items 4 and 5.
 #'   - `covariates`: one table for each covariate, and for each column of a
 #'     matrix column: by pretest condition and
 #'     level, `n`, `posttest_missing`, `share`, `analyzed_share`, `p.value`,
@@ -659,7 +666,12 @@
 #'     `observable`, that share times the difference with minus without.
 #'   - `missing_pretest_effects`: when a pretested participant with a
 #'     posttest lacks a pretest, the pretest effects with them `kept` and
-#'     `dropped`, and the `difference` (item 7c); otherwise `NULL`.
+#'     `dropped`, and the `difference` (item 7c); otherwise `NULL`, and also
+#'     `NULL` when the model behind them could not be fitted to the data, for
+#'     example because no participant of a pretested group has both scores.
+#'   - `missing_pretest_effects_error`: only in that last case, the error
+#'     message of [fit_solomon_glm()], which the print gives in place of item
+#'     7c.
 #'   - `missing_pretest_arm_check`: when a pretested participant with a
 #'     posttest lacks a pretest, the arm check (item 7d), in the columns of
 #'     `missing_pretest_arm_check` in [fit_solomon_glm()]; otherwise `NULL`.
