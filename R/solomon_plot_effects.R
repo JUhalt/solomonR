@@ -143,8 +143,8 @@
 #' interval, not the gap between the two effects, shows whether they differ:
 #' without any sensitization, one of the two is often significant and the
 #' other not, so that comparing their significance misleads (Gelman & Stern,
-#' 2006). On the scale of a link, a dagger marks the contrasts that do not
-#' compare like with like when the fit has a pretest score, for which
+#' 2006). On the scale of a link, a section sign marks the contrasts that do
+#' not compare like with like when the fit has a pretest score, for which
 #' [equivalence_solomon()] warns (Daniel et al., 2021).
 #'
 #' For a fit with `sensitization_contrast = "unadjusted"` (issue #143), the
@@ -165,10 +165,13 @@
 #'
 #' With `pretest_effects = TRUE`, the pretest effects have a panel each, with
 #' one row for each condition. The figure then has seven panels and needs a
-#' height of about 8.5 inches for two treatments. More treatments, and names
-#' that make labels of several lines, need more: four treatments with long
-#' names and cluster-robust standard errors about 10 inches, and 13 with the
-#' pretest effects.
+#' height of about 8.5 inches for two treatments, or 9.5 with `bounds`. More
+#' treatments, and names that make labels of several lines, need more: four
+#' treatments with long names and cluster-robust standard errors about 10
+#' inches, and 13 with the pretest effects. All pairs of conditions
+#' (`contrasts = "pairwise"`) need the most: with such names and the pretest
+#' effects, at least about 11 inches for two treatments, 16 for three, and
+#' 23 for four, and 1 inch more with `bounds`.
 #'
 #' @section Equivalence bounds:
 #' With `bounds`, the Pretest x Treatment row shows the two one-sided tests
@@ -176,16 +179,16 @@
 #' `alpha` interval, the 90% interval when `alpha = 0.05`, lies inside the
 #' bounds (Schuirmann, 1987; Lakens, 2017), so that interval is drawn as a
 #' thick bar inside the thin `conf_level` interval of the fit, over a shaded
-#' band whose edges, at the bounds, are dashed lines. The thin interval is the one the fit reports for the
-#' test against zero; a 95% interval can cross a bound when the 90% interval
-#' does not, and the contrast is still statistically equivalent. The caption
-#' states both confidence levels, the scale of the bounds, and the TOST
-#' outcome: equivalent, trivial, different, or inconclusive (Lakens, 2017).
-#' On a fit with a pretest covariate and a noncollapsible link, such as the
-#' logit, the figure gives the warning that [equivalence_solomon()] gives
-#' (`solomonR_link_scale_warning`): on that scale the Pretest x Treatment
-#' contrast is nonzero whenever the pretest predicts the outcome, even
-#' without sensitization.
+#' band whose edges, at the bounds, are dashed lines. The thin interval is
+#' the one the fit reports for the test against zero; a 95% interval can
+#' cross a bound when the 90% interval does not, and the contrast is still
+#' statistically equivalent. The caption states both confidence levels, the
+#' scale of the bounds, and the TOST outcome: equivalent, trivial, different,
+#' or inconclusive (Lakens, 2017). On a fit with a pretest covariate and a
+#' noncollapsible link, such as the logit, the figure gives the warning that
+#' [equivalence_solomon()] gives (`solomonR_link_scale_warning`): on that
+#' scale the Pretest x Treatment contrast is nonzero whenever the pretest
+#' predicts the outcome, even without sensitization.
 #'
 #' @param fit A fit from [fit_solomon_glm()], [fit_solomon_ml()],
 #'   [fit_solomon_sem()], or [fit_solomon_sem_latent()].
@@ -381,7 +384,7 @@ plot_solomon_effects <- function(fit, bounds = NULL, alpha = 0.05, pretest_effec
   own <- if (several) as.character(eff$comparison) else contrast
   labels <- if (several) own else
     paste0(contrast, ifelse(sensitization & unadjusted, ", unadjusted for the pretest", ""))
-  mark <- paste0(.df_text(eff$df), ifelse(flagged, " \u2020", ""))
+  mark <- paste0(.df_text(eff$df), ifelse(flagged, paste0(" ", .link_scale_mark), ""))
   labels <- mapply(.marked_label, labels, mark, MoreArgs = list(width = 34L), USE.NAMES = FALSE)
   written <- character()
   exact <- TRUE
@@ -410,16 +413,16 @@ plot_solomon_effects <- function(fit, bounds = NULL, alpha = 0.05, pretest_effec
   # figure of ordinary width.
   reference <- .reference_label(eff$df)
   lines <- if (several) {
-    n <- length(comparisons)
+    across <- .adjusted_across(fit, length(comparisons),
+                               pretest = "Pretest effect | treated" %in% contrast)
     c(sprintf("%s%% confidence intervals%s, not adjusted for multiple comparisons.", level, thin),
       sprintf("Inference: %s; %s.", x$inference, reference),
-      if (n == 1L) {
-        "With one comparison, the fit's p-values need no adjustment for multiple comparisons."
+      if (!is.null(across)) {
+        sprintf("The fit's p-values are %s.", across)
       } else if (identical(fit$adjust, "none")) {
         "The fit's p-values are not adjusted for multiple comparisons."
       } else {
-        sprintf("The fit's p-values are adjusted by %s within each contrast, across the %d comparisons.",
-                .adjust_label(fit$adjust), n)
+        "With one comparison, the treatment contrasts need no adjustment for multiple comparisons."
       })
   } else {
     c(sprintf("%s%% confidence intervals%s; %s.", level, thin, reference),
@@ -436,7 +439,7 @@ plot_solomon_effects <- function(fit, bounds = NULL, alpha = 0.05, pretest_effec
       one_line(.hc3_no_interval_caption(fit$hc3_leverage, no_interval, between))
     },
     if (unadjusted) one_line(.unadjusted_caption(fit)),
-    if (any(flagged)) .link_scale_text(fit, unique(contrast[flagged]), "\u2020 "),
+    if (any(flagged)) .link_scale_text(fit, unique(contrast[flagged]), paste0(.link_scale_mark, " ")),
     if (!is.null(tost)) {
       outcomes <- if (several) {
         paste0("TOST outcomes, not adjusted for multiple comparisons: ",
@@ -471,8 +474,8 @@ plot_solomon_effects <- function(fit, bounds = NULL, alpha = 0.05, pretest_effec
 }
 
 # A row label on lines of `width` characters, with its `mark`: ", df 5.9",
-# a dagger, both, or "". The df stay with their number, on a line of their own
-# when the last line has no room for them.
+# the mark of a link scale, both, or "". The df stay with their number, on a
+# line of their own when the last line has no room for them.
 .marked_label <- function(label, mark, width) {
   label <- .wrap_labels(label, width)
   last <- nchar(sub("^.*\n", "", label))

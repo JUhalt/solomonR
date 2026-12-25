@@ -3091,7 +3091,7 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
   }
 
   if (robust == "CR2") {
-    small_df <- is.finite(effects$df) & effects$df < 4
+    small_df <- .below_4_df(effects$df)
     if (any(small_df)) {
       .warn_cr2_small_df(effects$contrast[small_df], effects$df[small_df])
     }

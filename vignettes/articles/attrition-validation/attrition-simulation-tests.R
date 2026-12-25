@@ -270,9 +270,9 @@ expect("rows per replication: 38, 62, 61, and 41 in parts A to D, the same in ev
 expect("no row twice in a layout, and none in an agreement layout",
        all(vapply(layout_keys, anyDuplicated, 0L) == 0L) && all(vapply(agreement_keys, anyDuplicated, 0L) == 0L))
 count_checks <- function(i) as.integer(table(factor(agreement_layouts[[i]]$check, check_names)))
-expect("the comparisons of each check: part A 1, 27, 54, 2; part B 2, 52, 89, 0; part C 0, 60, 112, 0; part D 0, 15, 0, 0",
+expect("the comparisons of each check: part A 1, 27, 54, 2; part B 2, 52, 89, 0; part C 0, 60, 112, 0; part D 0, 19, 0, 0",
        identical(lapply(c(1L, 31L, 39L, 43L), count_checks),
-                 list(c(1L, 27L, 54L, 2L), c(2L, 52L, 89L, 0L), c(0L, 60L, 112L, 0L), c(0L, 15L, 0L, 0L))))
+                 list(c(1L, 27L, 54L, 2L), c(2L, 52L, 89L, 0L), c(0L, 60L, 112L, 0L), c(0L, 19L, 0L, 0L))))
 
 # ---- The package calls ---------------------------------------------------------------------------------------------
 
@@ -502,9 +502,29 @@ converged[2:3, ] <- normal_rows(MU$effects[2:3, ], prop + 2e-9)
 DU <- list(fit = MU, marginal = list(effects = transform(converged, scale = "Risk difference")))
 vD <- list(MA = effect_values(D, "MA", s43), MU = effect_values(DU, "MU", s43))
 pD <- checks_every(d0, s43, D, DU, vD, own)
-at_D <- function(quantity, method = "MU") pD$direct[pD$quantity == quantity & pD$method == method]
-expect("part D's comparisons: the standardized row, both unadjusted rows, and the shifts, all equal",
-       setequal(agreement_key(pD), agreement_keys[[43]]) && nrow(pD) == 15L && max(abs(pD$package - pD$direct)) < 1e-12)
+at_D <- function(quantity, method = "MU", side = "direct") pD[[side]][pD$quantity == quantity & pD$method == method]
+# The names of the comparisons of MU's own values, written out.
+own_D <- c("MU's own estimate = observed proportions", "MU's own p_value = proportions and MU's std_error",
+           "MU's own conf_low = proportions and MU's std_error", "MU's own conf_high = proportions and MU's std_error")
+expect("part D's comparisons: the standardized row, both unadjusted rows, and the shifts, all equal, and MU's own four values",
+       setequal(agreement_key(pD), agreement_keys[[43]]) && nrow(pD) == 19L &&
+         max(abs(pD$package - pD$direct)[!pD$quantity %in% own_D]) < 1e-12)
+expect("part D: MU's own values come last, so the other comparisons keep the numbers under which they are stored",
+       all(vapply(43:50, function(i) {
+         l <- agreement_layouts[[i]]
+         five <- c("estimate", "std_error", "p_value", "conf_low", "conf_high")
+         identical(l$quantity, c(five, rep("observed proportions", 2), five[-1], "shift", "shift", "shift SE", "shift SE", own_D)) &&
+           identical(l$method, rep(c("MA", "MU", "", "MU"), c(5, 6, 4, 4)))
+       }, TRUE)))
+expect("part D: MU's stored estimate, p-value, and limits, 2e-9 from the proportions, against what these and MU's standard error give",
+       { se <- MU$effects$std.error[2]
+         near(vapply(own_D, at_D, 0, side = "package"), unlist(converged[2, c("estimate", "p.value", "conf.low", "conf.high")])) &&
+           near(vapply(own_D, at_D, 0), c(prop[1], 2 * pnorm(-abs(prop[1] / se)), prop[1] - 1.959963984540054 * se, prop[1] + 1.959963984540054 * se)) &&
+           near(at_D(own_D[1], side = "package") - at_D(own_D[1]), 2e-9, 1e-15) })
+expect("part D: MU's own values need MU alone, and only Pretest x Treatment has them: the raw pretest effects have no second computation",
+       { l <- agreement_layouts[[43]]
+         all(l$needs[l$quantity %in% own_D] == "MU") && all(l$contrast[l$quantity %in% own_D] == contrast_pxt) &&
+           !any(l$contrast %in% contrasts_pretest) })
 expect("part D: the unadjusted row is compared with the proportions and with what they and MU's standard error give",
        near(at_D("observed proportions"), prop) && near(at_D("std_error"), MU$effects$std.error[2]) &&
          near(at_D("p_value"), 2 * pnorm(-abs(prop[1] / MU$effects$std.error[2]))) &&
@@ -514,7 +534,7 @@ expect("part D: a wrong value in any field of the rows compared, or in a shift, 
            x <- D
            x$marginal$sensitization_check <- edit(x$marginal$sensitization_check)
            p <- checks_every(d0, s43, x, DU, vD, own)
-           paste(p$method, p$quantity)[abs(p$package - p$direct) > 1e-10]
+           paste(p$method, p$quantity)[abs(p$package - p$direct) > protocol_tolerance(p, "D")]
          }
          fields <- c(std.error = "std_error", p.value = "p_value", conf.low = "conf_low", conf.high = "conf_high")
          one_row <- function(row, col) wrong_D(function(e) { e$estimates[[col]][row] <- e$estimates[[col]][row] + 1.3e-10; e })
@@ -526,6 +546,10 @@ expect("part D: a wrong value in any field of the rows compared, or in a shift, 
 expect("part D: without MU the standard error and what follows from it are not compared, the proportions are",
        { p <- checks_every(d0, s43, D, simpleError("x"), vD, own)
          identical(sort(agreement_key(p)), sort(agreement_keys[[43]][agreement_layouts[[43]]$needs == "MA"])) && nrow(p) == 11L })
+expect("part D: without MA, MU's own values are still compared, and nothing else; without both, nothing",
+       { p <- checks_every(d0, s43, simpleError("x"), DU, vD, own)
+         identical(p$quantity, own_D) && identical(p$direct, unname(vapply(own_D, at_D, 0))) } &&
+         is.null(checks_every(d0, s43, simpleError("x"), simpleError("x"), vD, own)))
 
 # ---- Agreement checks 3 and 4 ------------------------------------------------------------------------------------------------
 
@@ -628,8 +652,35 @@ scenario_data <- function(s) if (s$part == "D") d0 else in_part_A(s)
 s43$n <- 12L
 rD <- replicate_attrition(s43, 1L)
 expect("a replication of part D fills its layouts, and stores the study's own g, which the element does not give",
-       identical(rD$results$row, 1:41) && identical(rD$agreement$item, 1:15) && all(rD$agreement$made) &&
+       identical(rD$results$row, 1:41) && identical(rD$agreement$item, 1:19) && all(rD$agreement$made) &&
          near(rD$results$estimate[layouts[[43]]$contrast == "g"], own_decomposition(d0, s43, D, DU)$cmp$g))
+# Errors planted in MU's own result: the names of the comparisons that the
+# summary then fails, through a whole replication and its stored rows.
+failed_D <- function(columns = character(), by = 0, contrast = contrast_pxt, MA_of = function(d) D) {
+  x <- DU
+  i <- x$marginal$effects$contrast == contrast
+  for (col in columns) x$marginal$effects[[col]][i] <- x$marginal$effects[[col]][i] + by
+  pkg_fits$D$MA <<- MA_of
+  pkg_fits$D$MU <<- function(d) x
+  r <- replicate_attrition(s43, 1L)
+  stored <- data.frame(scenario = 43L, rep = 1L, r$results)
+  it <- agreement_items(data.frame(rep = 1L, r$agreement), s43, scenario_values(stored, 1L, nrow(stored), s43))
+  it$quantity[it$beyond | it$skipped | it$misplaced | it$never]
+}
+own_columns <- c("estimate", "p.value", "conf.low", "conf.high")
+expect("part D: MU's own values 2e-9 from the proportions fail no comparison", length(failed_D()) == 0L)
+expect("part D: 0.01 planted in MU's estimate fails its own comparison, and no other",
+       identical(failed_D("estimate", 0.01), own_D[1]) && identical(failed_D("estimate", -0.01), own_D[1]))
+expect("part D: a p-value or a limit of MU off by more than 1e-6 fails its own comparison, and so does the estimate",
+       all(vapply(1:4, function(j) identical(failed_D(own_columns[j], 1.1e-6), own_D[j]) && identical(failed_D(own_columns[j], -1.1e-6), own_D[j]), TRUE)))
+expect("part D: a difference of 1e-7 in any of MU's own values, or in all four, passes",
+       all(vapply(own_columns, function(col) length(failed_D(col, 1e-7)) == 0L && length(failed_D(col, -1e-7)) == 0L, TRUE)) &&
+         length(failed_D(own_columns, 1e-7)) == 0L)
+expect("part D: an error in MU's raw pretest effects is seen by no comparison (check 2 names them in no part)",
+       length(failed_D(own_columns, 0.01, contrasts_pretest[1])) == 0L && length(failed_D(own_columns, 0.01, contrasts_pretest[2])) == 0L)
+expect("part D: where MA stops, MU's own values are compared, and 0.01 in the estimate still fails",
+       length(failed_D(MA_of = function(d) stop("made to stop"))) == 0L &&
+         identical(failed_D("estimate", 0.01, MA_of = function(d) stop("made to stop")), own_D[1]))
 scenario_data <- in_part_A
 use_mini()
 sim_clock$agreement <- 0

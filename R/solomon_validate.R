@@ -96,8 +96,15 @@
   )
 }
 
+# Which of the Satterthwaite degrees of freedom `df` are below 4. When the
+# clusters have one size, df are often whole numbers, which are computed with
+# rounding error, so that some contrasts with exactly 4 came out as below it
+# and others did not. They are rounded first, as .df_by_row() rounds them.
+.below_4_df <- function(df) is.finite(df) & round(df, 6) < 4
+
 # Classed warning for CR2 contrasts with Satterthwaite degrees of freedom
 # below 4, where Tipton (2015, p. 389) advises that p-values not be trusted.
+# .below_4_df() says which contrasts those are.
 .warn_cr2_small_df <- function(contrasts, df) {
   warning(structure(
     class = c("solomonR_small_df_warning", "warning", "condition"),

@@ -5,7 +5,7 @@
 # the mean of its points. Panel B draws every contrast of the fit, with its
 # own interval, in three blocks on one axis of differences.
 
-utils::globalVariables(c("yy", "x0", "xend", "yend", "kept"))
+utils::globalVariables(c("yy", "x0", "xend", "yend", "kept", "sd"))
 
 #' Solomon estimation plot
 #'
@@ -29,8 +29,9 @@ utils::globalVariables(c("yy", "x0", "xend", "yend", "kept"))
 #' moved to. On the right is the number analyzed, "n = 27 of 50" when some
 #' participants were not, and the caption gives the reasons. Points with a
 #' circle around them are pretested participants kept without a pretest by
-#' `missing_pretest = "indicator"`, and open diamonds are the means of the
-#' clusters.
+#' `missing_pretest = "indicator"`. Where no points are drawn, for a binary
+#' outcome or with `show_individuals = FALSE`, the caption gives their number
+#' without a circle. Open diamonds are the means of the clusters.
 #'
 #' **Panel B** has a row for each contrast of the fit, with its estimate, its
 #' interval, and its p-value unchanged from the fit's `effects` table, in
@@ -53,12 +54,13 @@ utils::globalVariables(c("yy", "x0", "xend", "yend", "kept"))
 #' @section Which fits it draws:
 #' - A fit of [fit_solomon_glm()], of four groups or of several treatments
 #'   and a control. With several treatments, every comparison of the fit is
-#'   drawn. A treatment compared with the control has that treatment's color
-#'   and shape; any other comparison is black. The adjusted p-value is given
-#'   in parentheses where it differs. The intervals are not adjusted: each is
-#'   that of the unadjusted test. Intervals that match the adjusted p-values
-#'   are easily obtained for the Bonferroni procedure but hard to derive for
-#'   Holm's (Strassburger & Bretz, 2008).
+#'   drawn. A treatment minus the control has that treatment's color and
+#'   shape, whatever name `contrasts` gives the comparison; any other
+#'   comparison is black. The adjusted p-value is given in parentheses where
+#'   it differs. The intervals are not adjusted: each is that of the
+#'   unadjusted test. Intervals that match the adjusted p-values are easily
+#'   obtained for the Bonferroni procedure but hard to derive for Holm's
+#'   (Strassburger & Bretz, 2008).
 #' - A fit of [fit_solomon_ml()].
 #' - A fit of [solomon_from_summary()], which has no participants: panel A
 #'   then shows each group's mean, one standard deviation either way, and n.
@@ -68,7 +70,7 @@ utils::globalVariables(c("yy", "x0", "xend", "yend", "kept"))
 #' observed proportions of a binary outcome, without bars, and panel B the
 #' contrasts on the scale of the link. For a binary outcome or a count,
 #' `marginal` puts both panels on the outcome's scale. On a link scale a
-#' dagger marks the contrasts that do not compare like with like when the fit
+#' section sign marks the contrasts that do not compare like with like when the fit
 #' has a pretest score, for which [equivalence_solomon()] warns (Daniel et
 #' al., 2021).
 #'
@@ -546,6 +548,8 @@ plot_solomon_estimation <- function(fit, bounds = NULL, alpha = 0.05, marginal =
     family <- if (glm) stats::family(fit$model) else stats::gaussian()
     rows <- people$rows[people$rows$analyzed, , drop = FALSE]
     points <- data.frame(id = rows$cell, x = as.numeric(rows$y), kept = FALSE)
+    kept <- .kept_rows(if (glm) fit else list())
+    if (!is.null(kept)) points$kept <- kept[.glm_rows_used(fit)]
     out$kind <- if (family$family %in% c("binomial", "quasibinomial")) "binary" else
       if (identical(family$family, "gaussian") && identical(family$link, "identity")) "adjusted" else
         "raw"
@@ -560,8 +564,6 @@ plot_solomon_estimation <- function(fit, bounds = NULL, alpha = 0.05, marginal =
         as.numeric(fit$data$y_post) - cells$adjusted[rows$cell] - slope * x_c
       }
       points$x <- cells$adjusted[rows$cell] + residual
-      kept <- .kept_rows(if (glm) fit else list())
-      if (!is.null(kept)) points$kept <- kept[.glm_rows_used(fit)]
     }
     if (!is.null(marginal)) {
       value <- .marginal_cells(marginal)
@@ -594,12 +596,18 @@ plot_solomon_estimation <- function(fit, bounds = NULL, alpha = 0.05, marginal =
   v[is.finite(v)]
 }
 
+# Whether panel A draws a point for each participant. The scores of a binary
+# outcome are 0 or 1, and its proportions show them all.
+.draws_points <- function(a, individuals) {
+  !is.null(a$points) && a$kind != "binary" && individuals
+}
+
 .estimation_cell_layers <- function(a, in_panel, show_individuals) {
   cells <- a$cells
   at <- function(id) cells$at[match(id, cells$id)]
   points <- a$points
   layers <- list()
-  if (!is.null(points) && a$kind != "binary" && show_individuals) {
+  if (.draws_points(a, show_individuals)) {
     points$yy <- at(points$id)
     for (i in unique(points$id)) {
       k <- points$id == i
@@ -657,18 +665,16 @@ utils::globalVariables("bar")
 # ---- Panel B -------------------------------------------------------------------
 
 # The treatment that the comparison `comparison` sets against the control,
-# such as "RP" for "RP vs Control", or NA for any other comparison. The
-# weights decide it when the fit has them: a set of weights can carry any
-# name.
+# such as "RP" for "RP vs Control", or NA for any other comparison. When the
+# fit has weights, they decide it, +1 for the treatment and -1 for the
+# control: a set of weights can carry any name.
 .compared_treatment <- function(comparison, conditions, weights = NULL) {
-  treatment <- conditions[-1][match(comparison, paste(conditions[-1], "vs", conditions[1]))]
-  if (is.na(treatment) || is.null(weights)) return(treatment)
-  w <- weights[comparison, ]
-  if (isTRUE(w[[treatment]] == 1) && isTRUE(w[[conditions[1]]] == -1) && sum(w != 0) == 2L) {
-    treatment
-  } else {
-    NA_character_
+  if (is.null(weights)) {
+    return(conditions[-1][match(comparison, paste(conditions[-1], "vs", conditions[1]))])
   }
+  w <- weights[comparison, conditions]
+  treatment <- conditions[-1][w[-1] == 1]
+  if (length(treatment) == 1L && w[[1]] == -1 && sum(w != 0) == 2L) treatment else NA_character_
 }
 
 # The rows of the effects table in the order of the panel: treatment effects,
@@ -697,7 +703,9 @@ utils::globalVariables("bar")
   } else {
     comparisons <- unique(eff$comparison[eff$contrast %in% .solomon_contrast_order])
     treated <- vapply(comparisons, .compared_treatment, "", conditions, weights, USE.NAMES = FALSE)
-    short <- ifelse(is.na(treated), comparisons, treated)
+    # A comparison that `contrasts` gave a name of its own keeps it.
+    short <- ifelse(!is.na(treated) & comparisons == paste(treated, "vs", conditions[1]),
+                    treated, comparisons)
     wanted <- rbind(
       do.call(rbind, lapply(seq_along(comparisons), function(i) {
         plan("treatment", c("Treatment | pretested", "Treatment | unpretested",
@@ -808,7 +816,7 @@ utils::globalVariables("bar")
     named[sensitization] <- paste0(named[sensitization], ", unadjusted for the pretest")
   }
   left_b <- .wrap_row_labels(named, chars)
-  left_b[rows$flag] <- paste0(left_b[rows$flag], " \u2020")
+  left_b[rows$flag] <- paste(left_b[rows$flag], .link_scale_mark)
   for (i in which(sensitization)) {
     parts <- rows$identity[[i]]$text
     if (!length(parts)) next
@@ -844,7 +852,9 @@ utils::globalVariables("bar")
 
   scale <- .estimation_scale(fit, marginal)
   shown <- .estimation_shown(a$kind, individuals, !is.null(marginal),
-                             any(.estimation_adjustments(fit, a)))
+                             any(.estimation_adjustments(fit, a)),
+                             clusters = !is.null(a$clusters),
+                             circles = .draws_points(a, individuals) && any(a$points$kept))
   caption <- .wrap_figure_text(
     c(.estimation_caption_a(fit, marginal, a, individuals),
       .estimation_caption_b(fit, marginal, a, b, tost, alpha, scale, no_interval)),
@@ -890,22 +900,33 @@ utils::globalVariables("bar")
 }
 
 # What panel A shows: the title of the panel, and the words for the
-# alternative text. Without the participants' points (`individuals`), only the
-# bars or the groups' means are drawn. `adjusted` says whether the model has a
-# pretest or covariates.
-.estimation_shown <- function(kind, individuals, marginal, adjusted) {
-  say <- function(title, text) c(title = title, text = text)
+# alternative text, which name every kind of mark in the panel. Without the
+# participants' points (`individuals`), only the bars or the groups' means are
+# drawn. `adjusted` says whether the model has a pretest or covariates,
+# `clusters` whether the means of the clusters are drawn, and `circles`
+# whether participants kept without a pretest are circled.
+.estimation_shown <- function(kind, individuals, marginal, adjusted, clusters = FALSE,
+                              circles = FALSE) {
+  say <- function(title, text, bars = NULL) {
+    with <- c(bars,
+              if (clusters) sprintf("the %s of each cluster", if (kind == "binary") "proportion" else "mean"),
+              if (circles) "a circle around each participant kept without a pretest")
+    c(title = title,
+      text = paste0(text, if (length(with)) paste(", with", .series_and(with))))
+  }
   mean <- if (adjusted) "adjusted mean" else "mean"
   switch(
     kind,
     summary = say("Published group means and standard deviations",
                   "the mean and standard deviation of each group"),
     binary = say(if (marginal) "Observed proportions, with the risks of marginal_solomon()" else
-                   "Observed proportion in each group", "the observed proportion of each group"),
+                   "Observed proportion in each group", "the observed proportion of each group",
+                 if (marginal) "its risk from marginal_solomon()"),
     raw = if (individuals) {
       say(if (marginal) "Observed counts, with the rates of marginal_solomon()" else
             "Observed scores of the participants analyzed",
-          "the observed scores of the participants analyzed")
+          "the observed scores of the participants analyzed",
+          if (marginal) "the rate of each group from marginal_solomon()")
     } else if (marginal) {
       say("Rates of marginal_solomon()", "the rate of each group from marginal_solomon()")
     } else {
@@ -947,15 +968,16 @@ utils::globalVariables("bar")
 
 # Where the model compares the pretested participants: the center in the
 # words of plot_sensitization() (.sensitization_adjustment()), which give
-# the other center when the two differ.
-.estimation_center <- function(fit) {
+# the other center when the two differ. Points are moved to it and bars
+# stand at it: `by` is the preposition.
+.estimation_center <- function(fit, by) {
   if (inherits(fit, "solomon_ml")) return(sprintf("the mean pretest (%s)", .num(fit$pretest_mean)))
   text <- .sensitization_adjustment(fit, fit$pretest_mean)
   text <- gsub("\n", " ", sub("\\.\nPretested participants kept.*$", "", text))
   paste0(
     .minus_numbers(sub("^Adjusted means: pretested groups at ", "", text)),
     if (.has_missing_indicator(fit)) {
-      sprintf(" and to the share kept without a pretest (%s)", .prop(.kept_share(fit)))
+      sprintf(" and %s the share kept without a pretest (%s)", by, .prop(.kept_share(fit)))
     }
   )
 }
@@ -998,14 +1020,20 @@ utils::globalVariables("bar")
       .unassigned_text(a$people)
     )
   }
+  # Circled where their points are drawn, and named without a circle where
+  # no point is.
   kept <- sum(a$points$kept)
+  who <- sprintf("%d pretested %s", kept, if (kept == 1L) "participant" else "participants")
   c(paste(c(
     paste("A:", marks),
     "No group has an interval: no test of the fit is about one group's mean.",
     analyzed,
     if (kept) {
-      sprintf("Circled: %d pretested %s kept without a pretest (missing-indicator method).",
-              kept, if (kept == 1L) "participant" else "participants")
+      sprintf(if (.draws_points(a, individuals)) {
+        "Circled: %s kept without a pretest (missing-indicator method)."
+      } else {
+        "Kept without a pretest: %s (missing-indicator method)."
+      }, who)
     },
     if (!is.null(a$clusters)) {
       sprintf("Open diamonds: the %s of the clusters.",
@@ -1017,7 +1045,7 @@ utils::globalVariables("bar")
 # What panel A draws for a linear model: where its points were moved to, or,
 # without points, where its bars are.
 .moved_text <- function(fit, individuals, pretest, covariates) {
-  center <- if (pretest) .estimation_center(fit)
+  center <- if (pretest) .estimation_center(fit, by = if (individuals) "to" else "at")
   if (!individuals) {
     at <- c(if (covariates) "all groups at the covariates' means",
             if (pretest) paste("pretested groups at", center))
@@ -1091,7 +1119,7 @@ utils::globalVariables("bar")
       sprintf("%s: %s.", if (is.null(marginal)) "Not estimated by this fit" else
         "Not in the result of marginal_solomon()", .series_and(b$not_estimated))
     },
-    if (any(rows$flag)) .link_scale_text(fit, unique(rows$contrast[rows$flag]), "\u2020 "),
+    if (any(rows$flag)) .link_scale_text(fit, unique(rows$contrast[rows$flag]), paste0(.link_scale_mark, " ")),
     if (b$unadjusted) sub("^\n", "", gsub("=\n", "= ", .unadjusted_caption(fit))),
     if (identical(marginal$sensitization_check$contrast, "unadjusted")) {
       paste("The fit names the Pretest x Treatment unadjusted for the pretest as primary; the",
@@ -1120,21 +1148,14 @@ utils::globalVariables("bar")
   )
 }
 
-# What the p-values in parentheses are adjusted across, counted from the fit.
+# What the p-values in parentheses are adjusted across.
 .estimation_multiplicity <- function(fit, b) {
-  if (!b$several || identical(fit$adjust, "none")) return(NULL)
-  comparisons <- length(b$comparisons)
-  treatments <- length(b$conditions) - 1L
-  across <- c(
-    if (comparisons > 1L) sprintf("each treatment contrast across the %d comparisons", comparisons),
-    if (treatments > 1L && any(b$rows$contrast == "Pretest effect | treated")) {
-      sprintf("each treatment's pretest effect across the %d treatments", treatments)
-    }
-  )
-  if (!length(across)) return(NULL)
+  if (!b$several) return(NULL)
+  across <- .adjusted_across(fit, length(b$comparisons),
+                             pretest = any(b$rows$contrast == "Pretest effect | treated"))
+  if (is.null(across)) return(NULL)
   sprintf(paste("Each p is the test of its own interval; in parentheses, where it differs, the p",
-                "adjusted by %s: %s. The intervals are not adjusted."),
-          .adjust_label(fit$adjust), paste(across, collapse = ", "))
+                "%s. The intervals are not adjusted."), across)
 }
 
 

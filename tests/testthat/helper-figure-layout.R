@@ -20,6 +20,24 @@ local_figure_device <- function(width, height, env = parent.frame()) {
   withr::defer(grDevices::dev.off(device), envir = env)
 }
 
+# Expects that the pdf() device can write all text of `p` in ISO Latin 1, its
+# encoding on Linux; Windows has a larger one. With the variable set, as
+# R CMD check --as-cran sets it, a character without a code is an error. R
+# writes a hyphen for a minus sign and for an en dash, which is no loss.
+expect_latin1_text <- function(p, size) {
+  withr::local_envvar("_R_CHECK_MBCS_CONVERSION_FAILURE_" = "true")
+  grDevices::pdf(NULL, width = size[1], height = size[2], encoding = "ISOLatin1.enc")
+  device <- grDevices::dev.cur()
+  # An error while drawing leaves the device locked, and closing it then warns.
+  withr::defer(suppressWarnings(grDevices::dev.off(device)))
+  lost <- tryCatch({
+    suppressWarnings(grid::grid.draw(ggplot2::ggplotGrob(p)))
+    NULL
+  }, error = conditionMessage)
+  expect(is.null(lost), paste("The pdf() device cannot write this figure's text on Linux:", lost))
+  invisible(p)
+}
+
 # Widths and heights, in inches, of the columns and rows of the gtable of a
 # plot drawn `width` by `height` inches, with one panel or several.
 figure_geometry <- function(g, width, height) {
@@ -65,6 +83,31 @@ expect_figure_text_fits <- function(p, size) {
     )
   }
   invisible(p)
+}
+
+# The smallest distance, in inches, between the labels of neighboring rows on
+# the y axis of any panel of `p` at `size`; below 0 they overlap. The height
+# of a panel is its share of the free height, by its number of rows.
+row_label_gap <- function(p, size) {
+  local_figure_device(size[1], size[2])
+  g <- ggplot2::ggplotGrob(p)
+  free <- grid::unitType(g$heights) == "null"
+  heights <- grid::convertHeight(g$heights, "in", valueOnly = TRUE)
+  share <- ifelse(free, as.numeric(g$heights), 0) / sum(as.numeric(g$heights)[free])
+  heights[free] <- (size[2] - sum(heights[!free])) * share[free]
+  text_of <- function(grob) {
+    if (inherits(grob, "text")) return(list(grob))
+    unlist(lapply(c(grob$children, grob$grobs), text_of), recursive = FALSE)
+  }
+  gaps <- lapply(grep("^axis-l", g$layout$name), function(i) {
+    text <- text_of(g$grobs[[i]])
+    if (!length(text) || length(text[[1]]$label) < 2L) return(NULL)
+    text <- text[[1]]
+    row <- order(as.numeric(text$y))
+    block <- text_extent(as.character(text$label), text$gp$fontsize, text$gp$lineheight)[2, row]
+    diff(as.numeric(text$y)[row]) * heights[g$layout$t[i]] - (block[-1] + block[-length(block)]) / 2
+  })
+  min(unlist(gaps))
 }
 
 # Width and height, in inches, of text set at `fontsize` points.

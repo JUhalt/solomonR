@@ -1,0 +1,17 @@
+"item","value"
+"chunk","plan"
+"runner_os","Linux"
+"runner_arch","X64"
+"image_os","ubuntu24"
+"image_version","20261129.29.1"
+"cpus","4"
+"cpu_model","AMD EPYC 9V45 96-Core Processor"
+"avx2","TRUE"
+"fma","TRUE"
+"memory_gb","15.6"
+"workers",NA
+"tasks",NA
+"run_id","51337140039"
+"run_attempt","1"
+"resumes","0"
+"recorded_utc","2026-12-23T12:55:35Z"
