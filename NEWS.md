@@ -829,9 +829,9 @@ smaller fixes from the same record, at the end of the list.
   Treatment | pretested by 0.12 to 0.25 SD, with coverage down to .077,
   against 0 to 0.04 SD under `"drop"`, and the arm check found that loss in
   33% of studies with 50 per group and 87% with 200. `"drop"` biases the
-  pretest effects unless pretests are lost completely at random. The two
-  weighted forms of the indicator method failed and are not adopted. The
-  Validation Evidence page has the study's main results.
+  pretest effects unless pretests are lost completely at random within each
+  arm. The two weighted forms of the indicator method failed and are not
+  adopted. The Validation Evidence page has the study's main results.
 
 ## fit_solomon_mmrm(): corrected help text and a print note (#57)
 
