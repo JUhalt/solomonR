@@ -12,6 +12,14 @@
 ^ROADMAP\.md$
 ^cran-comments\.md$
 ^CITATION\.cff$
+^CRAN-SUBMISSION$
+^Rplots\.pdf$
+^\.claude$
+^\.quarto$
+^\.Ruserdata$
+^\.httr-oauth$
+^.*\.Rcheck$
+^.*\.tar\.gz$
 ^vignettes/articles$
 ^data-raw$
 ^tools$
