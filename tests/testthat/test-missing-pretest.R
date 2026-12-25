@@ -1595,6 +1595,67 @@ test_that("plot_sensitization() follows the rule at one kept participant and und
 })
 
 
+test_that("equivalence_solomon() stops for a pretest effect without a standard error, and says why", {
+  d <- mp_data()
+  d$y_pre <- ifelse(d$pretested == 1, 50 + seq_len(nrow(d)) %% 17, NA)
+  rows <- which(d$pretested == 1 & !is.na(d$y_post))
+  one <- d
+  one$y_pre[rows[5]] <- NA
+  alike <- d
+  alike$y_pre[rows[c(5, 20, 50)]] <- NA
+  alike[rows[c(5, 20, 50)], c("passed", "visits")] <- 0
+  fit <- function(d, outcome, ...) {
+    d$out <- d[[outcome]]
+    suppressWarnings(fit_solomon_glm(
+      out, treat, pretested, y_pre, data = d,
+      family = switch(outcome, y_post = stats::gaussian(), passed = stats::binomial(), visits = stats::poisson()),
+      ...
+    ))
+  }
+  test <- function(fit, contrast, ...) suppressWarnings(equivalence_solomon(fit, bounds = 1, contrast = contrast, ...))
+  leverage <- sprintf("leverage is 1 (row %d of the data). Refit with `robust = \"none\"`", rows[5])
+  separated <- function(scale) {
+    paste("which has none: every pretested participant kept without a pretest has the same outcome,",
+          sprintf("so that effect is infinite on the %s scale. A fit with `missing_pretest = \"drop\"` gives one.", scale))
+  }
+  cases <- list(
+    list(one, "y_post", "HC3", leverage), list(one, "y_post", "none", NULL),
+    # A single participant kept with a binary outcome always separates it, and
+    # another covariance gives no standard error then.
+    list(one, "passed", "HC3", separated("log-odds")), list(one, "passed", "none", separated("log-odds")),
+    list(alike, "passed", "HC3", separated("log-odds")), list(alike, "visits", "HC3", separated("log")),
+    list(alike, "visits", "none", separated("log"))
+  )
+  for (case in cases) {
+    info <- paste(case[[2]], case[[3]])
+    kept <- fit(case[[1]], case[[2]], robust = case[[3]])
+    dropped <- fit(case[[1]], case[[2]], robust = case[[3]], missing_pretest = "drop")
+    for (contrast in mp_pretest) {
+      if (is.null(case[[4]])) {
+        expect_s3_class(test(kept, contrast), "solomon_equivalence")
+      } else {
+        expect_error(test(kept, contrast), case[[4]], fixed = TRUE, info = info)
+      }
+      expect_s3_class(test(dropped, contrast), "solomon_equivalence")
+    }
+    # The treatment contrasts have their tests.
+    for (contrast in mp_treatment) {
+      expect_equal(test(kept, contrast)$estimate, test(dropped, contrast)$estimate, tolerance = 1e-5,
+                   info = paste(info, contrast))
+    }
+  }
+  # Several treatments: the condition's pretest effect, and the average.
+  six <- mp_six()
+  six$passed <- as.integer(six$y_post > 0.3)
+  six$passed[six$pretested == 1 & is.na(six$y_pre)] <- 1L
+  several <- suppressWarnings(fit_solomon_glm(passed, cond, pretested, y_pre, data = six, control = "Control",
+                                              family = stats::binomial()))
+  expect_error(test(several, "Pretest effect | treated", comparison = "A"), separated("log-odds"), fixed = TRUE)
+  expect_error(test(several, "Pretest main effect"), separated("log-odds"), fixed = TRUE)
+  expect_s3_class(test(several, "Pretest x Treatment", comparison = "A vs Control"), "solomon_equivalence")
+})
+
+
 # ---- check_solomon_missing() -------------------------------------------------------
 
 test_that("check_solomon_missing() gives items 7a to 7d for participants without a pretest", {
@@ -2510,6 +2571,13 @@ test_that("a covariate level that only the kept participants have names the indi
   expect_error(fit(covariates = "session"), "collinear with other terms of the model: session",
                fixed = TRUE)
   expect_s3_class(fit(covariates = "session", missing_pretest = "drop"), "solomon_glm")
+  # Two levels that only they have repeat it together, and not when one of
+  # them has a level that others have.
+  d$session[which(without)[1:2]] <- "ill"
+  expect_error(fit(covariates = "session"), hint, fixed = TRUE)
+  expect_s3_class(fit(covariates = "session", missing_pretest = "drop"), "solomon_glm")
+  d$session[which(without)[1]] <- "noon"
+  expect_s3_class(fit(covariates = "session"), "solomon_glm")
   # Another cause does not name it.
   d$one <- 1
   message <- tryCatch(fit(covariates = "one"), error = conditionMessage)
@@ -2522,6 +2590,55 @@ test_that("a covariate level that only the kept participants have names the indi
   expect_error(suppressWarnings(
     fit_solomon_glm(y_post, cond, pretested, y_pre, control = "Control", data = six,
                     covariates = "session")), hint, fixed = TRUE)
+})
+
+test_that("check_solomon_missing() gives the gap when a covariate rules out the default fit", {
+  d <- mp_data()
+  without <- which(d$pretested == 1 & is.na(d$y_pre))
+  d$session <- rep_len(c("morning", "noon"), nrow(d))
+  d$session[without] <- "absent"
+  six <- mp_six()
+  without6 <- which(six$pretested == 1 & is.na(six$y_pre))
+  six$session <- rep_len(c("morning", "noon"), nrow(six))
+  six$session[without6] <- "absent"
+  check <- list(
+    function(d) check_solomon_missing(y_post, treat, pretested, y_pre, data = d, covariates = "session"),
+    function(d) check_solomon_missing(y_post, cond, pretested, y_pre, control = "Control", data = d,
+                                      covariates = "session")
+  )
+  fit <- list(
+    function(d, ...) suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
+                                                      covariates = "session", robust = "none", ...)),
+    function(d, ...) suppressWarnings(fit_solomon_glm(y_post, cond, pretested, y_pre, data = d,
+                                                      control = "Control", covariates = "session",
+                                                      robust = "none", ...))
+  )
+  said <- paste("come from a fit with missing_pretest = \"drop\": these covariates have levels that",
+                "only the participants without a pretest have, so the default fit")
+  data <- list(d, six)
+  rows <- list(without, without6)
+  for (i in 1:2) {
+    expect_error(fit[[i]](data[[i]]), "One of the other terms is pre_missing", fixed = TRUE)
+    s <- fit[[i]](data[[i]], missing_pretest = "drop")$pretest_sensitivity
+    m <- check[[i]](data[[i]])
+    expect_equal(m$gap[["gap"]], s$difference$difference[1])
+    expect_equal(m$gap[["slope"]], s$slope)
+    expect_false("share" %in% names(m$gap))
+    expect_equal(m$unpretested$delta, s$delta$delta)
+    expect_match(mp_flat(m), "Gap between the centers: b m1 (completers - dropouts)", fixed = TRUE)
+    expect_match(mp_flat(m), said, fixed = TRUE)
+    # It takes both fits to compare the handlings.
+    expect_null(m$missing_pretest_effects)
+    # One of them with a level that others have: the default fit is made.
+    one <- data[[i]]
+    one$session[rows[[i]][!is.na(one$y_post[rows[[i]]])][1]] <- "noon"
+    m <- check[[i]](one)
+    expect_equal(m$gap[["gap"]], fit[[i]](one)$pretest_sensitivity$difference$difference[1])
+    expect_true("share" %in% names(m$gap))
+    expect_null(attr(m$gap, "missing_pretest"))
+    expect_no_match(mp_flat(m), said, fixed = TRUE)
+    expect_false(is.null(m$missing_pretest_effects))
+  }
 })
 
 test_that("different rates alone add no warning, whatever Fisher's test says", {

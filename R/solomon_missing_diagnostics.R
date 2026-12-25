@@ -32,7 +32,8 @@
 # each pretest condition, with Hedges' g between each treatment and the
 # control (Groenwold et al., 2014, p. 1157).
 # Items 4 and 5 come from an identity-link fit_solomon_glm() of the data,
-# with the default `missing_pretest`, "indicator"; item 7c from one with
+# with the default `missing_pretest`, "indicator" (or, when the covariates
+# do not allow it, with "drop"); item 7c from one with
 # missing_pretest = "indicator", which returns the pretest effects under
 # both handlings; the selection by arm and I of item 3 from one with the
 # pretest and without the covariates, under HC3 (`sensitization_check`,
@@ -505,14 +506,24 @@
   # default handling of the pretested participants without a pretest. Under
   # "indicator" the gap between the centers has the share of the pretested
   # participants in the model who have a pretest as a factor (`share`).
+  # When each of those participants has a level of a covariate that only
+  # they have, the levels repeat the indicator and that fit cannot be made.
+  # Neither item needs them, so both then come from the fit without them,
+  # which `gap` records in its attribute `missing_pretest` and the print says.
   fit <- .diagnostic_fit(y_post, treat, pretested, y_pre, covariates = covariates,
                          robust = "none", control = control)
+  without_them <- is.null(fit) && any_kept
+  if (without_them) {
+    fit <- .diagnostic_fit(y_post, treat, pretested, y_pre, covariates = covariates,
+                           robust = "none", control = control, missing_pretest = "drop")
+  }
   s <- if (!is.null(fit)) fit$pretest_sensitivity
   if (!is.null(s)) {
     out$gap <- c(slope = s$slope, m1 = s$m1, analyzed = s$pretest_means[["analyzed"]],
                  not_analyzed = s$pretest_means[["not_analyzed"]],
                  gap = s$difference$difference[1], predicted = s$predicted)
     if (.has_missing_indicator(fit)) out$gap[["share"]] <- 1 - fit$missing_pretest_share
+    if (without_them) attr(out$gap, "missing_pretest") <- "drop"
     unpretested <- attrition$groups[attrition$groups$pretested == 0L,
                                     c("condition", "n", "posttest_missing"), drop = FALSE]
     # The fit's conditions come in the same order, the control first, but a
@@ -813,6 +824,13 @@
         "completely at random, b (1 - p) m1 (completers - dropouts); missing_pretest = \"drop\" is",
         "right in that case."
       ), .observed_center_amount(rest, digits, num))))
+    }
+    if (identical(attr(g, "missing_pretest"), "drop")) {
+      lines <- c(lines, wrap(paste(
+        "The gap, and what is said of the unpretested groups, come from a fit with",
+        "missing_pretest = \"drop\": these covariates have levels that only the participants",
+        "without a pretest have, so the default fit, which keeps them, cannot be made."
+      )))
     }
   }
   u <- x$unpretested

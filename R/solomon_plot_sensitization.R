@@ -362,9 +362,10 @@
 #' effects; the caption gives the number kept. With one such participant
 #' the pretested groups' means have no HC3 interval, by the rule of "HC3 at
 #' leverage 1" in [fit_solomon_glm()]. When every such participant has the
-#' same binary outcome, or a count of 0, those means are infinite on the
-#' model's scale, and the figure stops with an error of class
-#' `solomonR_missing_pretest_separation_error`. With `missing_pretest =
+#' same binary outcome, as a single one always does, or a count of 0, those
+#' means are infinite on the model's scale, and the figure stops with an
+#' error of class `solomonR_missing_pretest_separation_error`;
+#' [plot_solomon_estimation()] draws such a fit. With `missing_pretest =
 #' "drop"`, the figure leaves them out, as the fit does; see
 #' "Pretested participants without a pretest" in [fit_solomon_glm()] for
 #' what each handling assumes. Because neither model has a

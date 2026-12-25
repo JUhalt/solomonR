@@ -564,7 +564,10 @@
 #' scores and are left out otherwise. [validate_solomon()] leaves out all
 #' of them. Items 4 and 5 come from a linear fit with the default of
 #' `missing_pretest` in [fit_solomon_glm()], `"indicator"`, and item 3 from
-#' one with `"drop"`.
+#' one with `"drop"`. When the covariates have levels that only the pretested
+#' participants without a pretest have, the default fit cannot be made; items
+#' 4 and 5 then come from one with `"drop"`, and the print says so, while
+#' item 7c, which needs both, is left out.
 #'
 #' @param y_post Numeric posttest scores.
 #' @param treat Treatment indicator coded 0/1 (or logical); or a factor or

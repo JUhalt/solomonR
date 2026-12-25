@@ -68,6 +68,19 @@
 #' arms; for the unadjusted one, that both pretest conditions of each arm
 #' lost the same kinds of participants.
 #'
+#' @section Pretested participants without a pretest:
+#' The test needs the standard error of the contrast, and stops when the fit
+#' has none. In a fit that keeps pretested participants without a pretest
+#' (`missing_pretest = "indicator"`, the default of linear, logistic, and
+#' Poisson fits of [fit_solomon_glm()]), a pretest effect has no standard
+#' error in two cases: under HC3, when exactly one such participant is kept,
+#' and in a logistic or a count fit, when all of them have the same binary
+#' outcome, as a single one always does, or a count of 0. `robust = "none"`
+#' does not help in the second case. `missing_pretest = "drop"` gives a
+#' standard error in both, under another assumption (see "Pretested
+#' participants without a pretest" in [fit_solomon_glm()]). The treatment
+#' contrasts, Pretest x Treatment among them, keep their standard errors.
+#'
 #' @section Inference:
 #' Each one-sided test uses the estimate, standard error, and reference
 #' distribution of the fitted model: t with the model's degrees of freedom for
@@ -303,11 +316,19 @@ equivalence_solomon <- function(
 
   # A contrast without a standard error cannot be tested. Under HC3 that is
   # a contrast that depends on a participant whose leverage is 1 (issue
-  # #173).
+  # #173). Under any covariance it is a pretest effect when the indicator of
+  # a missing pretest separates the outcome (issue #142): refitting with
+  # another covariance does not help then.
   if (!is.finite(row$std.error)) {
     stop(
       "The equivalence test needs the standard error of the ", contrast, " contrast, ",
-      if (length(fit$hc3_leverage)) {
+      if (pretest && .pretest_effects_separated(fit)) {
+        paste0(
+          "which has none: every pretested participant kept without a pretest has the same ",
+          "outcome, so that effect is infinite on the ", .separation_scale(fit$family),
+          " scale. A fit with `missing_pretest = \"drop\"` gives one."
+        )
+      } else if (length(fit$hc3_leverage)) {
         paste0(
           "which is undefined under HC3: the contrast depends on a participant whose ",
           "leverage is 1 (", .hc3_rows_phrase(fit$hc3_leverage), "). ",

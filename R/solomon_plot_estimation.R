@@ -74,6 +74,13 @@ utils::globalVariables(c("yy", "x0", "xend", "yend", "kept", "sd"))
 #' has a pretest score, for which [equivalence_solomon()] warns (Daniel et
 #' al., 2021).
 #'
+#' When the pretested participants kept without a pretest all have the same
+#' binary outcome, or a count of 0, the pretest effects are infinite on the
+#' link scale (see "Pretested participants without a pretest" in
+#' [fit_solomon_glm()]). The figure then draws the other contrasts, and the
+#' caption names the pretest effects as not estimated; `marginal` draws them
+#' too.
+#'
 #' For a fit with `sensitization_contrast = "unadjusted"` (issue #143), the
 #' Pretest x Treatment row comes from the model without the pretest. It is
 #' then not the difference between the effects drawn above it, so its label
@@ -531,12 +538,27 @@ plot_solomon_estimation <- function(fit, bounds = NULL, alpha = 0.05, marginal =
 # of the group intercepts give this for least squares, and those of the
 # likelihood for fit_solomon_ml(), which weight the residuals of a group
 # alike. They do not for another family or link.
+#
+# The model's adjusted means are asked for only for `adjusted`, which alone
+# draws them. When every pretested participant kept without a pretest has the
+# same outcome, those of a logistic or a count model do not exist
+# (.indicator_cells()), and the figure is drawn without them (issue #142).
 .estimation_cells <- function(fit, marginal) {
-  cells <- .solomon_cell_table(fit)
+  glm <- inherits(fit, c("solomon_glm", "solomon_ngroup"))
+  family <- if (glm) stats::family(fit$model) else stats::gaussian()
+  kind <- if (!inherits(fit, .participant_fits)) {
+    "summary"
+  } else if (family$family %in% c("binomial", "quasibinomial")) {
+    "binary"
+  } else if (identical(family$family, "gaussian") && identical(family$link, "identity")) {
+    "adjusted"
+  } else {
+    "raw"
+  }
+  cells <- .solomon_cell_table(fit, adjusted = kind == "adjusted")
   cells$id <- seq_len(nrow(cells))
-  out <- list(several = inherits(fit, c("solomon_ngroup", "solomon_summary_ngroup")))
-  if (!inherits(fit, .participant_fits)) {
-    out$kind <- "summary"
+  out <- list(several = inherits(fit, c("solomon_ngroup", "solomon_summary_ngroup")), kind = kind)
+  if (kind == "summary") {
     out$conditions <- if (out$several) fit$conditions$condition else c("Control", "Treatment")
     cells$sd <- fit$cells$sd
     cells$bar <- cells$mean
@@ -544,17 +566,12 @@ plot_solomon_estimation <- function(fit, bounds = NULL, alpha = 0.05, marginal =
     people <- .fit_participants(fit)
     out$conditions <- people$conditions
     out$people <- people
-    glm <- !inherits(fit, "solomon_ml")
-    family <- if (glm) stats::family(fit$model) else stats::gaussian()
     rows <- people$rows[people$rows$analyzed, , drop = FALSE]
     points <- data.frame(id = rows$cell, x = as.numeric(rows$y), kept = FALSE)
     kept <- .kept_rows(if (glm) fit else list())
     if (!is.null(kept)) points$kept <- kept[.glm_rows_used(fit)]
-    out$kind <- if (family$family %in% c("binomial", "quasibinomial")) "binary" else
-      if (identical(family$family, "gaussian") && identical(family$link, "identity")) "adjusted" else
-        "raw"
     cells$bar <- NA_real_
-    if (out$kind == "adjusted") {
+    if (kind == "adjusted") {
       cells$bar <- cells$adjusted
       residual <- if (glm) {
         as.numeric(fit$model$y - fit$model$fitted.values)
@@ -579,7 +596,7 @@ plot_solomon_estimation <- function(fit, bounds = NULL, alpha = 0.05, marginal =
       out$clusters <- stats::aggregate(x ~ cluster + id, data = points, FUN = mean)
       cells$n_clusters <- tabulate(out$clusters$id, nrow(cells))
     }
-    if (out$kind == "binary") cells$events <- as.integer(round(cells$mean * cells$n_analyzed))
+    if (kind == "binary") cells$events <- as.integer(round(cells$mean * cells$n_analyzed))
     points$condition <- factor(cells$condition[points$id], levels = out$conditions)
     out$points <- points
     out$family <- family

@@ -447,7 +447,10 @@ The checks on the pretest (items 2 to 5 and 7) need numeric pretest
 scores and are left out otherwise. \code{\link[=validate_solomon]{validate_solomon()}} leaves out all
 of them. Items 4 and 5 come from a linear fit with the default of
 \code{missing_pretest} in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, \code{"indicator"}, and item 3 from
-one with \code{"drop"}.
+one with \code{"drop"}. When the covariates have levels that only the pretested
+participants without a pretest have, the default fit cannot be made; items
+4 and 5 then come from one with \code{"drop"}, and the print says so, while
+item 7c, which needs both, is left out.
 }
 
 \examples{

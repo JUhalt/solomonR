@@ -1360,8 +1360,10 @@ stouffer_solomon <- function(p) {
 #' pretests lost completely at random, it rejected in 12% to 13% of the data
 #' sets at an ICC of .05, 20% to 21% at .10, and 30% to 31% at .20 (4,000
 #' data sets for each case). When every cluster had participants of both
-#' conditions, it rejected in 4% to 5%. The print and [report_solomon()] of
-#' a CR2 fit say that the test ignores the clusters.
+#' conditions, it rejected in 4% to 5%. The print of a CR2 fit says that the
+#' test ignores the clusters whenever it gives the test's result.
+#' [report_solomon()] mentions the check only when the test rejects, and says
+#' so then.
 #'
 #' **What dropping assumes.**
 #'
@@ -1483,6 +1485,18 @@ stouffer_solomon <- function(p) {
 #' `solomonR_missing_pretest_separation_warning` says so; the treatment
 #' contrasts keep theirs. [marginal_solomon()] estimates the pretest effects
 #' from standardized risks or rates, which are defined.
+#'
+#' A pretest effect without a standard error has no equivalence test, so
+#' [equivalence_solomon()] stops for it. When the outcome is separated,
+#' [plot_sensitization()] stops too, because the adjusted means it draws for
+#' the pretested groups are infinite. [plot_solomon_estimation()] draws the
+#' fit, without the pretest effects unless `marginal` gives them.
+#'
+#' **A covariate that marks the same participants.** When each of these
+#' participants has a level of a covariate that only they have, such as a
+#' session recorded as "absent", those levels repeat the indicator. The fit
+#' then stops with the error on collinear terms, which names the indicator.
+#' `"drop"` leaves the levels out with the participants.
 #'
 #' **Other links.** On a link other than the identity, a pretest effect
 #' at the indicator's mean averages, on the link scale, the fitted values of

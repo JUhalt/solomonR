@@ -122,6 +122,13 @@ section sign marks the contrasts that do not compare like with like when the fit
 has a pretest score, for which \code{\link[=equivalence_solomon]{equivalence_solomon()}} warns (Daniel et
 al., 2021).
 
+When the pretested participants kept without a pretest all have the same
+binary outcome, or a count of 0, the pretest effects are infinite on the
+link scale (see "Pretested participants without a pretest" in
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}). The figure then draws the other contrasts, and the
+caption names the pretest effects as not estimated; \code{marginal} draws them
+too.
+
 For a fit with \code{sensitization_contrast = "unadjusted"} (issue #143), the
 Pretest x Treatment row comes from the model without the pretest. It is
 then not the difference between the effects drawn above it, so its label
