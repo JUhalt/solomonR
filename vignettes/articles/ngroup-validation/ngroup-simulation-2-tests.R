@@ -1,7 +1,7 @@
 # Unit tests of the second issue #45 simulation script
 # (ngroup-simulation-2.R): its scenarios, data, true values, layouts, and
-# methods against known answers, its agreement checks against planted errors,
-# and its registration. Run from the package root:
+# methods against known answers, its agreement checks and its preflight
+# against planted errors, and its registration. Run from the package root:
 #
 #   Rscript vignettes/articles/ngroup-validation/ngroup-simulation-2-tests.R
 #
@@ -190,6 +190,14 @@ expect("the conventional standard errors and p-values are those of lm()", {
   j <- row3("Treatment | unpretested", "T2 vs Control")
   near(unlist(a$contrasts[["M3 conventional"]][j, c("std_error", "statistic", "p_value")]), s[2:4]) && a$contrasts[["M3 conventional"]]$df[j] == 88
 })
+expect("the 95% limits are those of confint(), and in every set a true value at a limit has p = .05", {
+  j <- row3("Treatment | unpretested", "T2 vs Control")
+  near(unlist(a$contrasts[["M3 conventional"]][j, c("conf_low", "conf_high")]), stats::confint(m2)["cond2", ]) &&
+    all(vapply(a$contrasts, function(z) {
+      p_at <- function(value) 2 * stats::pt(-abs(z$estimate - value) / z$std_error, z$df)
+      all(z$conf_low < z$estimate & z$estimate < z$conf_high) && near(p_at(z$conf_low), rep(.05, nrow(z))) && near(p_at(z$conf_high), rep(.05, nrow(z)))
+    }, TRUE))
+})
 expect("the classical F test of the interaction is the analysis of variance's",
        near(a$omnibus[["M3 classical"]][c("statistic", "p_value"), 2], unlist(stats::anova(m2)["cond:P", c("F value", "Pr(>F)")])))
 # AHT-I in M2 with n per group: the degrees of freedom of a conditional test
@@ -374,6 +382,49 @@ expect("a warning of the package's calls reaches the harness under the checks' o
        length(heard) == 6L && all(vapply(heard, inherits, TRUE, agreement_warning_class)) && conditionMessage(heard[[1]]) == "agreement check 1: simpleWarning: a plain warning")
 fit_solomon_glm <- quiet_fit
 
+# ---- The preflight (amendment 3, "Stops before any task") -----------------------------------------------------------------------
+
+# Stand-ins again: the package's tables are the direct computation's on the
+# preflight's own data, and every agreement comparison has a difference of
+# 0. Each error is planted alone, and must fail its own check alone.
+two <- fixed_data(2)
+package_tables <- local({
+  z <- analyze(two$des, two$d$y, two$d$x)
+  list(effects = own_effects(two$des, z$contrasts[["M1 HC3"]], "control"),
+       omnibus = data.frame(own_omnibus(z$omnibus[["M1 AHT-I"]]), reference = "F", method = "AHT, HC2 (Pustejovsky & Tipton, 2018)", stringsAsFactors = FALSE))
+})
+kept <- list(fit = fit_solomon_glm, rows = agreement_rows, scenarios = scenarios)
+preflight_with <- function(change = identity, robust = c("HC3", "none", "CR2"), item = 0L, k = 4L, difference = 1.01e-8, table = kept$scenarios) {
+  fit_solomon_glm <<- function(...) change(package_tables)
+  formals(fit_solomon_glm) <<- c(formals(fit_solomon_glm), list(robust = robust))
+  agreement_rows <<- function(des, d, a, rep) {
+    data.frame(item = agreement_items$item, compared = 1L, difference = ifelse(agreement_items$item == item & des$k == k, difference, 0))
+  }
+  scenarios <<- table
+  on.exit({
+    fit_solomon_glm <<- kept$fit
+    agreement_rows <<- kept$rows
+    scenarios <<- kept$scenarios
+  })
+  preflight_ngroup()
+}
+failed_checks <- function(...) which(!preflight_with(...)$passed)
+expect("the preflight makes its ten checks, and all pass without an error", {
+  x <- preflight_with()
+  nrow(x) == 10L && nrow(x) == preflight_checks && all(x$passed) && identical(names(x), c("check", "passed", "detail"))
+})
+expect("another default of `robust`, another omnibus test, a lost column, and a lost or renamed row or quantity of the effects each fail their check",
+       identical(failed_checks(robust = c("none", "HC3")), 1L) && identical(failed_checks(function(x) { x$omnibus$method[4] <- "Wald"; x }), 2L) &&
+         identical(failed_checks(function(x) { x$omnibus$reference <- NULL; x }), 3L) && identical(failed_checks(function(x) { x$effects <- x$effects[-1, ]; x }), 4L) &&
+         identical(failed_checks(function(x) { x$effects$comparison[1] <- "T9 vs Control"; x }), 4L) && identical(failed_checks(function(x) { x$effects$p.adjusted <- NULL; x }), 4L))
+expect("a difference above 1e-8 in any agreement check, with two, three, or four treatments, fails that check, and one of 1e-8 passes", {
+  first_item <- match(unique(agreement_items$check), agreement_items$check)
+  length(first_item) == 5L && all(vapply(2:4, function(k) identical(vapply(first_item, function(i) failed_checks(item = i, k = k), 0L), 5:9), TRUE)) &&
+    !length(failed_checks(item = 1L, difference = 1e-8)) && identical(failed_checks(item = 1L, difference = Inf), 5L)
+})
+expect("a scenario table without all 136 scenarios fails the last check", identical(failed_checks(table = scenarios[-136, ]), 10L))
+expect("the stand-ins are gone", identical(fit_solomon_glm, kept$fit) && identical(agreement_rows, kept$rows) && identical(scenarios, kept$scenarios))
+
 # ---- One replication through the study's own function ---------------------------------------------------------------------------
 
 set.seed(9452011, kind = "L'Ecuyer-CMRG", normal.kind = "Inversion", sample.kind = "Rejection")
@@ -382,6 +433,14 @@ z <- replicate_ngroup(one(65L), 51L)
 expect("a replication after the 50th stores its 177 rows and no agreement rows",
        identical(names(z$results), c("row", "estimate", "std_error", "p_value", "covered", "df")) && identical(z$results$row, 1:177) && is.null(z$agreement) &&
          identical(sim_clock$agreement, 0) && identical(unname(vapply(z$results, typeof, "")), c("integer", "double", "double", "double", "integer", "double")))
+# The checks of replication 50, with a stand-in that takes a tenth of a
+# second, on the same data set as before.
+set.seed(9452011, kind = "L'Ecuyer-CMRG", normal.kind = "Inversion", sample.kind = "Rejection")
+agreement_rows <- function(des, d, a, rep) { Sys.sleep(0.1); data.frame(item = 1L, compared = rep, difference = 0) }
+timed <- replicate_ngroup(one(65L), 50L)
+agreement_rows <- kept$rows
+expect("the 50th replication makes its checks, and their time goes to the agreement clock, which the gate's projection counts once",
+       identical(timed$agreement$compared, 50L) && identical(timed$results, z$results) && sim_clock$agreement > 0.05)
 
 # ---- Registration (amendment 2, "Random numbers" and "Run"; amendment 3) ----------------------------------------------------------
 
