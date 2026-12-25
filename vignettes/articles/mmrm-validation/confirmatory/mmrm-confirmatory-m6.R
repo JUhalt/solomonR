@@ -123,8 +123,17 @@ m6_loglik <- function(design, beta, sigma) {
   value - 0.5 * log_det - 0.5 * (n_obs - p) * log(2 * pi)
 }
 
+# The inverse of a covariance matrix or of A, and NULL where it is not
+# positive definite. Only the factorization's error is caught: any other
+# is a fault of the code, and stops the task.
+m6_inverse <- function(x) {
+  R <- tryCatch(chol(x), error = function(e) NULL)
+  if (is.null(R)) NULL else chol2inv(R)
+}
+
 # The negative Hessian of the restricted log-likelihood at (beta, sigma), in
-# its blocks: `beta` (A), `cross` (beta by theta), and `theta`.
+# its blocks: `beta` (A), `cross` (beta by theta), and `theta`. NULL where
+# the inverse of a covariance matrix, or of A, does not exist.
 m6_information <- function(design, beta = design$beta, sigma = design$sigma) {
   p <- length(beta)
   m <- design$n_occasions
@@ -139,7 +148,8 @@ m6_information <- function(design, beta = design$beta, sigma = design$sigma) {
   # derivatives and the cross block.
   sets <- lapply(design$sets, function(s) {
     v <- s$occasions
-    W <- chol2inv(chol(sigma[[s$group]][v, v, drop = FALSE]))
+    W <- m6_inverse(sigma[[s$group]][v, v, drop = FALSE])
+    if (is.null(W)) return(NULL)
     r <- s$y - matrix(s$stacked %*% beta, nrow(s$y))
     P <- lapply(seq_along(v), function(a) Reduce(`+`, lapply(seq_along(v), function(b) W[a, b] * s$X[[b]])))
     # The elements that these participants bear on: both occasions observed.
@@ -147,6 +157,7 @@ m6_information <- function(design, beta = design$beta, sigma = design$sigma) {
     list(n = nrow(s$y), W = W, u = r %*% W, P = P, X = s$X, j = j, at = (s$group - 1L) * q + j,
          a = match(e$a[j], v), b = match(e$b[j], v))
   })
+  if (any(vapply(sets, is.null, TRUE))) return(NULL)
   for (s in sets) {
     for (a in seq_along(s$P)) A <- A + crossprod(s$X[[a]], s$P[[a]])
     for (i in seq_along(s$j)) {
@@ -164,7 +175,8 @@ m6_information <- function(design, beta = design$beta, sigma = design$sigma) {
     }
   }
   A <- (A + t(A)) / 2
-  A_inverse <- chol2inv(chol(A))
+  A_inverse <- m6_inverse(A)
+  if (is.null(A_inverse)) return(NULL)
   # Second pass: the block of theta, whose terms within a participant are 0
   # for two elements of different groups.
   for (s in sets) {
@@ -196,27 +208,37 @@ m6_information <- function(design, beta = design$beta, sigma = design$sigma) {
 }
 
 # The covariance of the fixed effects: the usual one, (X'V^-1 X)^-1, and
-# M6's, the block of the inverse of the observed information. NA where the
-# information has no inverse.
+# M6's, the block of the inverse of the observed information. NA where an
+# inverse does not exist, so that the study's rows are undefined.
 m6_covariance <- function(design) {
+  name <- function(x) { dimnames(x) <- list(design$names, design$names); x }
   i <- m6_information(design)
+  if (is.null(i)) {
+    none <- name(matrix(NA_real_, length(design$beta), length(design$beta)))
+    return(list(usual = none, observed = none))
+  }
   G <- i$usual %*% i$cross
   schur <- i$theta - crossprod(i$cross, G)
   inner <- tryCatch(solve(schur), error = function(e) NULL)
   observed <- if (is.null(inner)) i$usual * NA_real_ else i$usual + G %*% inner %*% t(G)
-  name <- function(x) { dimnames(x) <- list(design$names, design$names); x }
   list(usual = name(i$usual), observed = name((observed + t(observed)) / 2))
 }
 
 # The same block from a numerical Hessian of m6_loglik() (agreement check
-# 4: stats::optimHess() with steps of 1e-4).
+# 4: stats::optimHess() with steps of 1e-4). NA where it has no inverse, or
+# where optimHess() stops because a step leaves the region in which the
+# covariance matrices are positive definite. The likelihood is computed once
+# before, outside of the tryCatch(), so that a fault in it is not taken for
+# that.
 m6_covariance_numeric <- function(design, step = 1e-4) {
   p <- length(design$beta)
   m <- design$n_occasions
   par <- c(design$beta, m6_theta(design$sigma))
   value <- function(x) -m6_loglik(design, x[seq_len(p)], m6_sigma(x[-seq_len(p)], m))
-  h <- stats::optimHess(par, value, control = list(ndeps = rep(step, length(par))))
-  inverse <- tryCatch(solve(h), error = function(e) h * NA_real_)
+  q <- length(par)
+  value(par)
+  inverse <- tryCatch(solve(stats::optimHess(par, value, control = list(ndeps = rep(step, q)))),
+                      error = function(e) matrix(NA_real_, q, q))
   out <- inverse[seq_len(p), seq_len(p), drop = FALSE]
   dimnames(out) <- list(design$names, design$names)
   out

@@ -33,7 +33,7 @@
 # that the summary takes both of its paths for warnings.
 #
 # Preflight. The table of plan/preflight.csv, which the summary requires,
-# with its 10 checks, made up as passed. The preflight itself is not run: it
+# with its 11 checks, made up as passed. The preflight itself is not run: it
 # draws data and calls the package's functions.
 
 merge_test_pattern <- local({

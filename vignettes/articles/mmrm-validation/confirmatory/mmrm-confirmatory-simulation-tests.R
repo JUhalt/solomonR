@@ -89,8 +89,11 @@ expect("the correlations: .6 to the lag; S3's as posted, with smallest eigenvalu
        near(correlations$main, outer(0:3, 0:3, function(i, j) .6^abs(i - j))) &&
          identical(correlations$S3[1, 2:4], c(.5, .4, .4)) && identical(correlations$S3[cbind(c(2, 3, 2), c(3, 4, 4))], c(.4, .8, .5)) &&
          isSymmetric(correlations$S3) && near(min(eigen(correlations$S3)$values), .19, .005))
-expect("the smoke scenarios cover M9, M10, M11, check 4 with two and with four matrices, and S3",
-       { m <- unlist(lapply(smoke_scenarios, function(i) methods_of(scenarios[i, ]))); all(c("M9", "M10", "M11", "M6", "M7") %in% m) && 27L %in% smoke_scenarios })
+expect("the smoke scenarios together run every method and make every agreement check, on every method that it needs, and include S3",
+       { runs <- function(i) unlist(lapply(i, function(j) methods_of(scenarios[j, ])))
+         made <- function(i) unlist(lapply(i, function(j) paste(agreement_layouts[[j]]$check, agreement_layouts[[j]]$needs)))
+         setequal(runs(smoke_scenarios), runs(1:28)) && setequal(made(smoke_scenarios), made(1:28)) && length(unique(made(1:28))) == 8L &&
+           "S3" %in% scenarios$level[smoke_scenarios] && !anyDuplicated(smoke_scenarios) })
 runs_in <- function(m) which(vapply(1:28, function(i) m %in% methods_of(scenarios[i, ]), TRUE))
 expect("the methods' scenarios: M1 and M2 everywhere; M7 and M8 in the main grid; M6 there and in S1",
        identical(runs_in("M1"), 1:28) && identical(runs_in("M2"), 1:28) && identical(runs_in("M7"), 1:20) && identical(runs_in("M8"), 1:20) &&
@@ -328,6 +331,19 @@ for (k in c(2L, 4L)) {
          near(V6$observed, solve(ours)[1:4, 1:4], 1e-10) && near(V6$usual, solve(A), 1e-10) && identical(rownames(V6$observed), names(f$beta_est)))
 }
 expect("theta and the matrices it stands for", { s2 <- design$sigma; identical(m6_sigma(m6_theta(s2), 3L), s2) && length(m6_theta(s2)) == 24L })
+expect("M6 is NA, and stops nothing, where a covariance matrix or X'V^-1 X has no inverse",
+       { bad <- design; bad$sigma[[2]][1, 1] <- -1; flat <- f; flat$tmb_data$x_matrix[, "c"] <- 0
+         none <- function(V) identical(dim(V$observed), c(4L, 4L)) && all(is.na(V$observed)) && all(is.na(V$usual)) && identical(rownames(V$observed), names(f$beta_est))
+         none(m6_covariance(bad)) && none(m6_covariance(m6_design(flat))) })
+# A matrix whose smallest eigenvalue is 1e-4, so that the Hessian's steps
+# leave the positive definite matrices: the analytic information is there,
+# the numerical one is not.
+edge <- f
+edge$cov[[1]] <- tcrossprod(c(1, .8, .6)) + diag(1e-4, 3)
+edge$beta_vcov <- diag(4)
+expect("a numerical Hessian that cannot be computed is NA, so that check 4 fails and the task does not stop",
+       { p <- check_hessian(edge); all(is.finite(p$package)) && all(is.na(p$direct[1:4])) && p$direct[5] == 0 && length(p$direct) == 5L })
+expect("an error of the likelihood itself still stops", fails_with(m6_covariance_numeric({ long_beta <- design; long_beta$beta <- c(design$beta, 1); long_beta }), "non-conformable"))
 expect("M6 refuses another structure than the unstructured", fails_with(m6_design({ f$tmb_data$cov_type <- "toeph"; f }), "unstructured"))
 
 # ---- The version of mmrm, and the run's purpose -------------------------------------------------------------------
@@ -502,6 +518,10 @@ expect("another error has its own status, and does not touch M1", all(x$status[r
 x <- one_rep(8, behave = list(M1 = list(change = function(f) { f$effects$std.error[4] <- 0; f$effects$df[9] <- NaN; f })))$results
 expect("a standard error of 0 or degrees of freedom that are not finite are undefined",
        identical(which(x$status[rows_for(8, "M1")] == code("undefined")), c(4L, 9L)))
+x <- one_rep(8, behave = list(M1 = list(change = function(f) { f$model$cov[[1]][1, 1] <- -1; f })))$results
+expect("an M6 whose matrices have no inverse is undefined, a failed fit of M6 alone, and M1's rows are unchanged",
+       all(x$status[rows_for(8, "M6")] == code("undefined")) && all(is.na(x$std_error[rows_for(8, "M6")])) && code("undefined") %in% failed_codes &&
+         identical(x[!rows_for(8, "M6"), ], r[!rows_for(8, "M6"), ]))
 x <- one_rep(8, behave = list(M1 = list(change = function(f) { f$sensitization_check <- list(comparator_error = "did not converge"); f })))$results
 expect("a failed extra fit (#143) is stored apart, and M1's rows are unchanged",
        x$estimate[rows_for(8, "M1 comparator", "structure")] == 0 && identical(x[rows_for(8, "M1"), ], r[rows_for(8, "M1"), ]))
@@ -577,6 +597,14 @@ expect("another structure of the Satterthwaite option shows in check 1",
        identical(beyond(8, 50L, list(M2 = list(structure = "heterogeneous Toeplitz"))), "1 M2 structure"))
 expect("an estimate that depends on the group means other than through them shows in check 2",
        identical(beyond(8, 50L, list(M7 = list(change = function(f) { f$effects$estimate[1] <- f$effects$estimate[1] * 1.0001; f }))), character()) == FALSE)
+# The two calls differ in the group means alone, so a change that depends on
+# the estimates makes them differ. The other option gets the same change, so
+# that check 1 agrees.
+with_means <- function(column) function(f) { f$effects[[column]][2] <- f$effects[[column]][2] * (1 + abs(f$effects$estimate[1]) / 1000); f }
+expect("standard errors or degrees of freedom that depend on the group means show in check 2, with and without the pretest",
+       identical(beyond(8, 50L, list(M7 = list(change = with_means("df")), M8 = list(change = with_means("df")))), "2 M7 df") &&
+         identical(beyond(8, 50L, list(M1 = list(change = with_means("df")), M2 = list(change = with_means("df")))), "2 M1 df") &&
+         "2 M7 std_error" %in% beyond(8, 50L, list(M7 = list(change = with_means("std.error")))))
 expect("a wrong M6 shows in check 4", identical(beyond(8, 1L, more = list(check_hessian = function(model) pair(c(rep(1, 15), 0), c(rep(1.001, 15), 0)))), "4 M6 variance"))
 # Check 3 on complete data: the direct side is the script's own; the package
 # side is the stand-in's, whose estimates are those of fit_solomon_glm() in

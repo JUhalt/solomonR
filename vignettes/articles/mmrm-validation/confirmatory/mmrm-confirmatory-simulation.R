@@ -28,9 +28,10 @@
 # Smoke mode (issue #140): with SOLOMONR_SMOKE_DIR set, the contract plans,
 # runs, and summarizes the scenarios in `smoke_scenarios` in that folder, in
 # this process, with SOLOMONR_SMOKE_REPS replications (default 2), the
-# code-testing base seed, the preflight, and every agreement check; it stops
-# if an agreement check fails. tools/check-validation-scripts.R runs it. Only
-# there may mmrm be another version than the protocol's 0.3.18.
+# code-testing base seed, the preflight, every method, and every agreement
+# check; it stops if an agreement check fails.
+# tools/check-validation-scripts.R runs it. Only there may mmrm be another
+# version than the protocol's 0.3.18.
 #
 # ADEMP in brief (the protocol has the details):
 # - Aims: whether the 95% intervals of fit_solomon_mmrm() hold their error
@@ -171,9 +172,10 @@ runs_M9 <- function(s) {
 # S2, S3, and M9").
 scenario_limit <- function(s) if (s$level %in% c("S2", "S3")) described_reps else Inf
 
-# [Reading] The smoke scenarios: the smallest sizes, with M9 (4 and 8), M10
-# and M11 (24), and S3's covariance (27).
-smoke_scenarios <- c(4L, 8L, 24L, 27L)
+# [Reading] The smoke scenarios: small ones that together run every method
+# and make every agreement check. 1: complete data, for check 3; 4 and 8: M9;
+# 11: M4; 24: M10 and M11; 27: S3's covariance.
+smoke_scenarios <- c(1L, 4L, 8L, 11L, 24L, 27L)
 
 # ---- Data ----------------------------------------------------------------------------
 
@@ -608,8 +610,8 @@ call_jackknife <- function(d, structures = NULL) {
 
 # M6 from M1's fit, and M10O from M10's: the estimates and degrees of
 # freedom of that fit, with standard errors from the observed information.
-# A variance that is negative, or an information without an inverse, gives no
-# standard error, and the row is undefined.
+# A variance that is negative, or a matrix without an inverse on the way to
+# it (m6_covariance()), gives no standard error, and the row is undefined.
 values_observed <- function(model, first, slopes, center) {
   V <- m6_covariance(m6_design(model))$observed
   variance <- contrast_variance(contrast_weights(names(model$beta_est)), V)
