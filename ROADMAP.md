@@ -468,8 +468,10 @@ the audit:
   - [x] The pretest center when posttests are missing: the analyzed
     center stays the default, for reasons set out in a decision record,
     and the observed center is offered and printed beside it — [#135](https://github.com/JUhalt/solomonR/issues/135); merged in [PR #145](https://github.com/JUhalt/solomonR/pull/145)
-  - [ ] Pretested participants without a pretest, whom every fit with a
-    pretest drops — [#142](https://github.com/JUhalt/solomonR/issues/142)
+  - [ ] Pretested participants without a pretest: `fit_solomon_glm()` keeps
+    them by default in linear, logistic, and Poisson fits, as its
+    validation study decided, and `fit_solomon_mmrm()` and
+    `fit_solomon_mi()` still leave them out — [#142](https://github.com/JUhalt/solomonR/issues/142)
   - [ ] Pretest × Treatment when attrition differs between the treatment
     arms — [#143](https://github.com/JUhalt/solomonR/issues/143)
   - [x] `fit_solomon_glm()` with a covariate far from zero, or on a scale

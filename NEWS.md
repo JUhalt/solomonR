@@ -52,11 +52,24 @@ participant with a posttest has a pretest, no result changes.
   center when the two differ, with the amount for a linear fit;
   `check_solomon_missing()` gives the amount with the gap between the
   centers, and `analysis_plan_solomon()` says it in words.
-* **A call that ran before can now stop.** When only the participants
-  without a pretest have a level of a covariate, such as a session recorded
-  as "absent", that level repeats the indicator. The default fit then stops
-  with the error on collinear terms, which names the indicator. The fit runs
-  with `missing_pretest = "drop"`, which leaves the level out with them.
+* **A call that ran before can now stop.** Each of these runs with
+  `missing_pretest = "drop"`.
+  - *The fit*, when each participant kept without a pretest has a level of
+    a covariate that only such participants have, such as a session recorded
+    as "absent". Those levels repeat the indicator, and the error on collinear
+    terms names it. `"drop"` leaves them out with the participants.
+  - *`plot_sensitization()`* for a logistic or a Poisson fit, when all the
+    participants kept without a pretest have the same binary outcome, or a
+    count of 0. A single one kept in a logistic fit is always such a case,
+    so this is common when few pretests are missing. The adjusted means of
+    the pretested groups are then infinite on the model's scale, and that
+    figure draws them. `plot_solomon_estimation()` draws such a fit, and with
+    `marginal` also its pretest effects, on the outcome's scale.
+  - *`equivalence_solomon()`* for a pretest effect, in the same case, and
+    under HC3 also when exactly one participant is kept, in any family. The
+    pretest effect then has no standard error, and the message says why. The
+    tests of the other contrasts, Pretest x Treatment among them, run as
+    before.
 * **The arm check may now warn.** It kept its level in the study, so, when
   Welch's (1947) t test finds that the conditions' observed pretests differ
   (p < .05), the print of a fit that keeps these participants and
@@ -67,13 +80,16 @@ participant with a posttest has a pretest, no result changes.
   loss did not depend on the condition. A difference in the shares without a
   pretest alone adds nothing. Welch's test ignores clusters, and the study
   had no clustered design: when whole clusters were assigned to the
-  conditions, the test rejects too often. The print and `report_solomon()` of
-  a cluster-robust (CR2) fit say so.
+  conditions, the test rejects too often. The print of a cluster-robust (CR2)
+  fit says so whenever it gives the test's result. `report_solomon()` mentions
+  the check only when the test rejects, and says so then.
 * **`check_solomon_missing()`** gives Treatment | pretested, adjusted for the
   pretest and raw, beside Pretest x Treatment when pretested participants
   lack a pretest (the new element `raw_treatment_pretested`). The adjusted
   rows and the gap between the centers now come from the default fit; the
-  selection by arm still comes from a fit with `"drop"`.
+  selection by arm still comes from a fit with `"drop"`. So does the gap when
+  `covariates` have levels that only these participants have, which rule out
+  the default fit; the print then says so.
 * **Not changed.** Every other family and link, such as
   `"negative_binomial"`, still leaves these participants out by default,
   because the study did not cover them. `fit_solomon_mmrm()` and
@@ -993,8 +1009,8 @@ smaller fixes from the same record, at the end of the list.
   Pretests: Validating the Default", with 5,000 replications of 472
   scenarios. `"indicator"` passed every rule posted on #142 when the
   loss of pretests did not depend on the treatment arm, so by those rules
-  it is to become the default for gaussian, logistic, and Poisson fits.
-  This entry changes no default. When the loss does depend on the arm,
+  it is now the default for gaussian, logistic, and Poisson fits, as the
+  first section of these notes says. When the loss does depend on the arm,
   which the study described without a rule, `"indicator"` was biased for
   Treatment | pretested by 0.12 to 0.25 SD, with coverage down to .077,
   against 0 to 0.04 SD under `"drop"`, and the arm check found that loss in
