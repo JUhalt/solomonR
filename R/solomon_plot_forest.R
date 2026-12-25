@@ -159,9 +159,9 @@ utils::globalVariables(c("at", "tost.low", "tost.high", "shape", "fill", "xmin",
 }
 
 # The mark of the contrasts that .warn_link_scale() warns about: a section
-# sign. The pdf() device writes text in an 8-bit encoding, ISO Latin 1 on
-# Linux, which has a section sign but no dagger: a dagger becomes a dot there,
-# and under R CMD check --as-cran an error.
+# sign. The pdf() device writes text in an 8-bit encoding, by default ISO
+# Latin 1 on Linux and macOS, which has a section sign but no dagger: a dagger
+# becomes a dot there, and under R CMD check --as-cran an error.
 .link_scale_mark <- "\u00a7"
 
 # Why the flagged contrasts `contrasts` of a fit do not compare like with

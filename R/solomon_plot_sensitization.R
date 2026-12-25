@@ -275,7 +275,9 @@
   stat <- if (identical(row$reference, "F")) {
     sprintf("F(%s, %s) = %s", .df_fmt(row$df1), .df_fmt(row$df2), statistic)
   } else {
-    sprintf("%s(%s) = %s", intToUtf8(c(0x03C7, 0x00B2)), .df_fmt(row$df1), statistic)
+    # In words: like the dagger that .link_scale_mark replaced, a chi is not in
+    # ISO Latin 1, in which the pdf() device writes text on Linux and macOS.
+    sprintf("chi-square(%s) = %s", .df_fmt(row$df1), statistic)
   }
   sprintf("%s: %s, %s", test, stat, .apa_p(row$p.value, md = FALSE))
 }
