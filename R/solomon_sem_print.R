@@ -224,5 +224,8 @@ print.solomon_sem <- function(x, digits = 3, ...) {
     )
   }
 
+  # Participants left out for a missing treatment or pretest assignment
+  # (issue #213).
+  .missing_assignment_output(x)
   invisible(x)
 }

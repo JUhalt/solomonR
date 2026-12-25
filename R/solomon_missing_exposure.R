@@ -13,12 +13,12 @@
 # no exposure is filled in.
 #
 # A participant whose condition or pretest indicator is missing is in no
-# group. The model leaves them out too, whatever else they lack, with no
-# warning that says so, and none of the counts below has them. A pretested
-# one whose condition is missing is counted elsewhere: with a pretest, among
-# the observed pretests and the pretested participants not analyzed
-# (.pretest_centers()); without one, in the warning on missing pretests
-# (.warn_missing_pretest()).
+# group. The model leaves them out too, whatever else they lack; the fit
+# counts them in `n_missing_assignment` (issue #213;
+# R/solomon_missing_assignment.R), and none of the counts below has them. A
+# pretested one with a pretest whose condition is missing is also among the
+# observed pretests and the pretested participants not analyzed
+# (.pretest_centers()), whose number names them.
 #
 # Who is counted. Every participant left out who has the posttest, the
 # condition, and the pretest indicator is counted once, by the first of

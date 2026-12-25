@@ -79,6 +79,11 @@ other center when the two inferred pretests differ.
 (with a recorded group), those without a posttest
 (\code{posttest_missing}), and their \code{share}, for the attrition line of
 the print and the report; \code{NULL} with group means.
+\item \code{n_missing_assignment}: with individual data, the number of
+participants left out because \code{treat}, \code{pretested}, or both are
+missing, named as in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. The function gives the
+classed warning \code{solomonR_missing_assignment_warning} when there are
+any.
 }
 
 Solomon (1949) gave point estimates without a test, so the result has

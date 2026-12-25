@@ -227,8 +227,11 @@ test_that("the slope test of an N-group design needs every pretested group", {
   # Participants without a condition are left out of the test.
   d <- mai2020
   d$condition[which(d$pretested == 1)[1]] <- NA
-  a2 <- check_solomon_assumptions(post_behavior, condition, pretested, pre_behavior,
-                                  control = "Control", data = d)
+  expect_warning(
+    a2 <- check_solomon_assumptions(post_behavior, condition, pretested, pre_behavior,
+                                    control = "Control", data = d),
+    "belong to no group of the design", fixed = TRUE
+  )
   pre <- d[d$pretested == 1 & !is.na(d$condition) & is.finite(d$pre_behavior) &
              is.finite(d$post_behavior), ]
   aov <- stats::anova(stats::lm(post_behavior ~ condition * pre_behavior, data = pre))
@@ -239,8 +242,10 @@ test_that("the slope test of an N-group design needs every pretested group", {
 test_that("the four-group slope test and its element names are unchanged", {
   d <- solomon_example
   a <- check_solomon_assumptions(y_post, treat, pretested, y_pre, data = d)
+  # The last one was added by issue #213.
   expect_named(a, c("brown_forsythe_4cell_p", "brown_forsythe_unpre_p",
-                    "shapiro_p_by_cell", "ancova_slope_homogeneity_p"))
+                    "shapiro_p_by_cell", "ancova_slope_homogeneity_p",
+                    "n_missing_assignment"))
   pre <- d[d$pretested == 1, ]
   aov <- stats::anova(stats::lm(y_post ~ factor(treat) * y_pre, data = pre))
   expect_equal(a$ancova_slope_homogeneity_p,
@@ -285,12 +290,18 @@ test_that("baseline_solomon() leaves out a participant with no pretest indicator
   i <- which(d$pretested == 1 & d$condition == "GS" & !is.na(d$pre_behavior))[1]
   d$pretested[i] <- NA
 
-  b <- baseline_solomon(pre_behavior, condition, pretested, control = "Control",
-                        data = d)
+  # The comparison says so and counts them (issue #213).
+  expect_warning(
+    b <- baseline_solomon(pre_behavior, condition, pretested, control = "Control",
+                          data = d),
+    "belong to no group of the design", fixed = TRUE
+  )
+  expect_identical(b$n_missing_assignment, c(treat = 0L, pretested = 1L, both = 0L))
+  others <- names(b) != "n_missing_assignment"
   expect_identical(
-    b,
+    b[others],
     baseline_solomon(pre_behavior, condition, pretested, control = "Control",
-                     data = d[-i, ])
+                     data = d[-i, ])[others]
   )
   full <- baseline_solomon(pre_behavior, condition, pretested, control = "Control",
                            data = mai2020)

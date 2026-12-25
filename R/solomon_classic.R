@@ -470,6 +470,10 @@
 #'     \item `conf_level`: the confidence level of the intervals.
 #'     \item `settings`: the options used.
 #'     \item `g_post`: Hedges' g for Groups 3 and 4, with its interval.
+#'     \item `n_missing_assignment`: the number of participants left out because
+#'       `treat`, `pretested`, or both are missing, named as in
+#'       [fit_solomon_glm()]. The function gives the classed warning
+#'       `solomonR_missing_assignment_warning` when there are any.
 #'     \item `ancova`, `t_unpretested`, and `stouffer`: legacy elements, kept
 #'       for existing code and not part of the stable interface. `tests`
 #'       holds the same analyses as Tests E, H, and I.
@@ -611,6 +615,9 @@ fit_solomon_classic <- function(
     stop("pretested must be coded 0/1.")
   }
 
+  # The participants in no group, whom every test leaves out (issue #213).
+  missing_assignment <- .missing_assignment(treat, pretested)
+
   df <- data.frame(
     y_post = y_post,
     treat = treat,
@@ -682,7 +689,7 @@ fit_solomon_classic <- function(
   # Pretested groups: Tests E, F, G
   # ----------------------------------------------------------
 
-  idx_pre <- df$pretested == 1L &
+  idx_pre <- df$pretested %in% 1L &
     stats::complete.cases(
       df$y_post,
       df$y_pre,
@@ -742,7 +749,7 @@ fit_solomon_classic <- function(
   # Test H: treatment comparison among unpretested groups
   # ----------------------------------------------------------
 
-  idx_un <- df$pretested == 0L &
+  idx_un <- df$pretested %in% 0L &
     stats::complete.cases(
       df$y_post,
       df$treat
@@ -1017,6 +1024,7 @@ fit_solomon_classic <- function(
         alpha_levels = alpha_levels
       ),
       g_post = g_post,
+      n_missing_assignment = missing_assignment,
 
       # Legacy fields
       ancova = ancova_legacy,

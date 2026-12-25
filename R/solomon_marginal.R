@@ -41,10 +41,12 @@
 # the fit's data; `n`, the number of pretested participants the default
 # standardizes over (`analyzed`, those in the model), the number this set
 # standardizes over (`observed`), the number of those outside the model
-# who have no outcome (`no_outcome`), and the numbers of pretested
-# participants with a pretest who are outside the model and left out of
-# this set for want of a covariate (`missing_covariate`) or for a level
-# the model does not have (`unseen_level`); and `left_out`, for the note
+# who have a condition but no outcome (`no_outcome`), and the numbers of
+# pretested participants with a pretest who are outside the model and left
+# out of this set for want of a covariate (`missing_covariate`) or for a
+# level the model does not have (`unseen_level`), and, when there are any,
+# the number in this set but outside the model whose condition was not
+# recorded (`no_condition`; issue #213); and `left_out`, for the note
 # (.marginal_left_out_note()): `missing`, the covariates that those
 # counted under `missing_covariate` lack; `unseen`, the levels of those
 # counted under `unseen_level`, a list named by covariate; and `also` and
@@ -102,8 +104,10 @@
   }
   analyzed <- sum(X_model[, "pretested"] == 1)
   n <- c(analyzed = analyzed, observed = analyzed + sum(extra),
-         no_outcome = sum(extra & is.na(d$y)), missing_covariate = sum(no_covariate),
-         unseen_level = sum(new_level))
+         no_outcome = sum(extra & is.na(d$y) & !is.na(d$treat)),
+         missing_covariate = sum(no_covariate), unseen_level = sum(new_level))
+  unknown <- sum(extra & is.na(d$treat))
+  if (unknown > 0L) n <- c(n, no_condition = unknown)
   storage.mode(n) <- "integer"
   if (!any(extra)) {
     return(list(
@@ -1423,7 +1427,9 @@
 #'     which uses neither set, so that `pretest_center` is ignored there.
 #'   - `standardized`: the numbers of pretested participants each set holds
 #'     (`analyzed` and `observed`); of those outside the model, how many
-#'     have no outcome (`no_outcome`); and how many pretested participants
+#'     have no outcome (`no_outcome`) and, when there are any, how many have
+#'     no recorded condition, with an outcome or without (`no_condition`, the
+#'     last number); and how many pretested participants
 #'     with a pretest are outside the model and left out of the `observed`
 #'     set because they lack a covariate (`missing_covariate`, whatever
 #'     their other covariates) or else have a covariate level that no
@@ -2331,6 +2337,10 @@ print.solomon_marginal <- function(x, digits = 3, ...) {
 #'   - `sensitization`: the verdict of the historical rule, `TRUE` or
 #'     `FALSE`.
 #'   - `alpha`: the significance level of the rule.
+#'   - `n_missing_assignment`: the number of participants left out because
+#'     `treat`, `pretested`, or both are missing, named as in
+#'     [fit_solomon_glm()]. The function gives the classed warning
+#'     `solomonR_missing_assignment_warning` when there are any.
 #'
 #'   The tests are of two-by-two tables, not of the Solomon contrasts, so
 #'   the result has no effects table; see [solomon_output].
@@ -2378,6 +2388,8 @@ fisher_solomon <- function(y_post, treat, pretested, alpha = 0.05,
   pretested <- .solomon_indicator(pretested, "pretested")
   .solomon_check_lengths(y_post = y_post, treat = treat, pretested = pretested)
 
+  # The participants in no group, whom the tests leave out (issue #213).
+  missing_assignment <- .missing_assignment(treat, pretested)
   ok <- !is.na(y_post) & !is.na(treat) & !is.na(pretested)
   test_rows <- function(rows, label) {
     tab <- table(factor(treat[rows], levels = c(1, 0)), factor(y_post[rows], levels = c(1, 0)))
@@ -2407,7 +2419,8 @@ fisher_solomon <- function(y_post, treat, pretested, alpha = 0.05,
     list(
       tests = tests,
       sensitization = sig_pre && !sig_un,
-      alpha = alpha
+      alpha = alpha,
+      n_missing_assignment = missing_assignment
     ),
     class = "solomon_fisher"
   )
@@ -2426,6 +2439,10 @@ print.solomon_fisher <- function(x, digits = 3, ...) {
   print(tab, row.names = FALSE)
   cat(sprintf("\nHistorical rule (significant among pretested, not among unpretested, alpha = %s): %s\n",
               format(x$alpha), if (x$sensitization) "sensitization declared" else "not declared"))
+  if (.has_missing_assignment(x)) {
+    .missing_assignment_output(x)
+    cat("\n")
+  }
   cat(.wrap_lines(paste(
     "Caution: this rule compares significance, not effects, and is not a test of",
     "the Pretest x Treatment interaction. See marginal_solomon()."

@@ -95,6 +95,12 @@ occasion; \code{NULL} without \code{y_pre}.
 column for each occasion.
 \item \code{excluded}: the number of pretested participants left out because
 their pretest was missing (see Details).
+\item \code{n_missing_assignment}: the number of participants left out because
+\code{treat}, \code{pretested}, or both are missing, each counted once and
+named as in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. The function gives the classed
+warning \code{solomonR_missing_assignment_warning} when there are any.
+When only some rows of a participant lack a code, those rows are left
+out, with a warning, and the participant is not counted.
 \item \code{pretest} (whether pretest scores were supplied) and \code{data} (the
 design indicators of each participant, and whether they were
 analyzed: with a posttest at some occasion), which solomonR's own

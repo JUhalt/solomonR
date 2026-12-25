@@ -91,7 +91,9 @@ resamples and the number that failed.
 which uses neither set, so that \code{pretest_center} is ignored there.
 \item \code{standardized}: the numbers of pretested participants each set holds
 (\code{analyzed} and \code{observed}); of those outside the model, how many
-have no outcome (\code{no_outcome}); and how many pretested participants
+have no outcome (\code{no_outcome}) and, when there are any, how many have
+no recorded condition, with an outcome or without (\code{no_condition}, the
+last number); and how many pretested participants
 with a pretest are outside the model and left out of the \code{observed}
 set because they lack a covariate (\code{missing_covariate}, whatever
 their other covariates) or else have a covariate level that no

@@ -24,7 +24,7 @@ test_that("mai2020 runs and returns every component", {
   expect_s3_class(fit, "solomon_steyn")
   expect_named(fit, c("equivalence", "history", "testing", "classic", "reliability",
                       "regression", "attrition", "effects", "path", "conclusions",
-                      "notes", "n", "conditions", "settings"))
+                      "notes", "n", "n_missing_assignment", "conditions", "settings"))
   expect_identical(fit$settings$k, 2L)
   expect_identical(fit$conditions$condition, c("Control", "RP", "GS"))
   expect_identical(fit$n$group, c("EG1", "EG2", "CG1", "CG2.1", "CG2.2", "CG3"))

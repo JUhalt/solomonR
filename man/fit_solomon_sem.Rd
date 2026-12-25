@@ -60,6 +60,12 @@ mode gives \code{Treatment | pretested}
 \item \code{conf_level}: the confidence level of the intervals
 \item \code{estimator}: \code{"MLR"} or \code{"ML"}, which \code{\link[=report_solomon]{report_solomon()}}
 reports
+\item \code{n_missing_assignment}: the number of participants left out
+because \code{treat}, \code{pretested}, or both are missing, named as in
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}; with \code{ancova = TRUE}, which uses the pretested
+groups, those known to be unpretested are not counted. The function
+gives the classed warning \code{solomonR_missing_assignment_warning} when
+there are any
 }
 
 The \code{effects} table, \code{conf_level}, and \code{\link[=solomon_output]{tidy()}},

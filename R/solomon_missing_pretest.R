@@ -401,7 +401,7 @@
   p <- 1 - m
   in_observed <- .in_pretest_center(df, kept)
   in_analyzed <- in_observed & in_model
-  parts <- .pretest_center_parts(x, in_observed, in_model, is.na(df$y))
+  parts <- .pretest_center_parts(x, in_observed, in_model, is.na(df$y), .no_condition(df))
   differ <- parts$n[["observed"]] > parts$n[["analyzed"]]
   other_center <- .other_center(pretest_center)
   shift <- (centers[[other_center]] - centers[[pretest_center]]) / scale

@@ -76,6 +76,10 @@ change"), \code{NA} when it does not change within the range; and
 posttests.
 \item \code{missing}: the posttests missing in each group, as in
 \code{\link[=fit_solomon_mi]{fit_solomon_mi()}}.
+\item \code{n_missing_assignment}: the number of participants left out because
+\code{treat}, \code{pretested}, or both are missing, named as in
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. The function gives the classed warning
+\code{solomonR_missing_assignment_warning} when there are any.
 \item \code{pretest} (whether pretest scores were supplied) and \code{data} (the
 design indicators), which solomonR's own functions use.
 }

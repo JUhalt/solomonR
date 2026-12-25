@@ -41,6 +41,11 @@ summary.solomon_glm <- function(object, digits = 3, ...) {
   if (!is.null(object$sensitization_check)) {
     res$sensitization_check <- object$sensitization_check
   }
+  # The participants left out for a missing treatment or pretest assignment
+  # (issue #213). Fits made by earlier versions do not count them.
+  if (!is.null(object$n_missing_assignment)) {
+    res$n_missing_assignment <- object$n_missing_assignment
+  }
   # The participants left out for a missing covariate (issue #193), for the
   # block printed when there is one. Fits without covariates, and fits made
   # by earlier versions, have none.
@@ -72,6 +77,7 @@ print.summary.solomon_glm <- function(x, digits = 3, ...) {
   .center_output(x, digits)
   .sensitization_output(x, digits)
   .missing_pretest_output(x, digits)
+  .missing_assignment_output(x)
   .missing_covariate_output(x)
   .missing_exposure_output(x)
   invisible(x)

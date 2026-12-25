@@ -547,6 +547,9 @@
   terms <- make.names(paste0("treat_", cond$treatments), unique = TRUE)
   weights <- .ngroup_weights(contrasts, cond$control, cond$treatments)
 
+  # Participants in no group, as in the four-group model (issue #213).
+  missing_assignment <- .missing_assignment(cond$condition, pretested, unadjusted)
+
   df <- data.frame(
     y = y_post,
     condition = cond$condition,
@@ -558,12 +561,13 @@
 
   if (!is.null(y_pre)) {
 
-    n_incidental <- sum(pretested == 1L & is.na(y_pre), na.rm = TRUE)
+    no_pretest <- !is.na(cond$condition) & pretested %in% 1L & is.na(y_pre)
+    n_incidental <- sum(no_pretest)
 
     # The warning names the handling (issue #142).
     if (n_incidental > 0L) {
       .warn_missing_pretest(
-        n_incidental, sum(pretested == 1L & is.na(y_pre) & !is.na(y_post), na.rm = TRUE),
+        n_incidental, sum(no_pretest & !is.na(y_post)),
         .n_missing_pretest_kept(pretested, y_pre,
                                 list(y_post, cond$condition, covariates, exposure)),
         missing_pretest, unadjusted
@@ -1236,6 +1240,7 @@
     missing_pretest_share = missing$missing_pretest_share,
     missing_pretest_sensitivity = missing$missing_pretest_sensitivity,
     missing_pretest_arm_check = missing$missing_pretest_arm_check,
+    n_missing_assignment = missing_assignment,
     n_missing_covariate = missing_covariate$by_group,
     missing_covariates = missing_covariate$by_covariate,
     missing_pretest_covariate_rows = if (!is.null(lacks_both)) which(lacks_both),
@@ -1426,6 +1431,9 @@ print.solomon_ngroup <- function(x, digits = 3, ...) {
   .sensitization_output(x, digits)
   # Pretested participants without a pretest (issue #142).
   .missing_pretest_output(x, digits)
+  # Participants left out for a missing treatment or pretest assignment
+  # (issue #213).
+  .missing_assignment_output(x)
   # Participants left out for a missing covariate (issue #193).
   .missing_covariate_output(x)
   # Participants left out for a missing exposure (issue #206).

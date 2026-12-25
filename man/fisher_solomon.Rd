@@ -40,6 +40,10 @@ combined, in the columns \code{condition}, \code{events_treatment},
 \item \code{sensitization}: the verdict of the historical rule, \code{TRUE} or
 \code{FALSE}.
 \item \code{alpha}: the significance level of the rule.
+\item \code{n_missing_assignment}: the number of participants left out because
+\code{treat}, \code{pretested}, or both are missing, named as in
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. The function gives the classed warning
+\code{solomonR_missing_assignment_warning} when there are any.
 }
 
 The tests are of two-by-two tables, not of the Solomon contrasts, so

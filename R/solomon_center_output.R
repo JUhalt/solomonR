@@ -141,11 +141,26 @@
 # posttest" or "5 not analyzed, 3 of them without a posttest", from
 # `pretest_n` (`n`). `posttest` words the lack of a posttest; `of_them`
 # words the phrase for the report, which follows a count of participants,
-# as in "44 of them without a posttest".
+# as in "44 of them without a posttest". Those whose treatment condition was
+# not recorded, whom the missing posttests do not explain, are named as
+# such, each participant once (issue #213): "2 without a recorded treatment
+# condition", or "6 not analyzed, 3 of them without a posttest and 2
+# without a recorded treatment condition".
 .center_outside_phrase <- function(n, posttest = "without a posttest", of_them = FALSE) {
   outside <- n[["observed"]] - n[["analyzed"]]
   none <- n[["no_posttest"]]
+  unknown <- .n_no_condition(n)
   lead <- if (of_them) "%d of them" else "%d"
+  if (unknown > 0L) {
+    condition <- "without a recorded treatment condition"
+    if (unknown == outside) return(sprintf(paste(lead, "%s"), outside, condition))
+    first <- if (of_them) "%d %s" else "%d of them %s"
+    return(paste0(sprintf(paste(lead, "not analyzed, "), outside), if (none > 0L) {
+      paste(sprintf(first, none, posttest), "and", unknown, condition)
+    } else {
+      sprintf(first, unknown, condition)
+    }))
+  }
   if (none == outside) {
     sprintf(paste(lead, "%s"), outside, posttest)
   } else if (none == 0L) {
@@ -155,6 +170,12 @@
   } else {
     sprintf("%d not analyzed, %d of them %s", outside, none, posttest)
   }
+}
+
+# How many of the participants that `n` counts outside the model have no
+# recorded treatment condition; 0 when it does not name them.
+.n_no_condition <- function(n) {
+  if ("no_condition" %in% names(n)) n[["no_condition"]] else 0L
 }
 
 # The label of each pretest effect in the printed table: the contrast, with
@@ -474,7 +495,8 @@
     return(sprintf("the %d pretested participants analyzed", n[["analyzed"]]))
   }
   outside <- .center_outside_phrase(
-    c(analyzed = n[["analyzed"]], observed = n[["observed"]], no_posttest = n[["no_outcome"]]),
+    c(analyzed = n[["analyzed"]], observed = n[["observed"]], no_posttest = n[["no_outcome"]],
+      no_condition = .n_no_condition(n)),
     "without an outcome"
   )
   left_out <- .marginal_left_out_n(n)

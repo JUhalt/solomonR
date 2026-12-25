@@ -288,7 +288,9 @@ test_that("the note names every covariate and level, and a missing covariate (#1
   d$z[lost[6:7]] <- NA
   d$site[lost[7]] <- "E"
   covariates <- data.frame(z = d$z, site = factor(d$site), s2 = d$s2, stringsAsFactors = FALSE)
-  fit <- unseen_fit(d, covariates = covariates)
+  # The one without a recorded condition is named in a warning (issue #213).
+  expect_warning(fit <- unseen_fit(d, covariates = covariates),
+                 "belong to no group of the design", fixed = TRUE)
   expect_identical(fit$model$xlevels, list(site = c("A", "B", "C"), s2 = c("u", "v")))
   keep <- !(d$site %in% c("D", "E") | d$s2 == "w" | is.na(d$z))
   fit_without <- unseen_fit(d[keep, ], covariates = covariates[keep, ])

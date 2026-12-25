@@ -294,6 +294,21 @@ fit_solomon_ml <- function(
     y_pre = y_pre
   )
 
+  # The model takes complete data, so a missing treatment or pretest
+  # assignment stops it, as a missing score does (issue #213).
+  missing_assignment <- .missing_assignment_counts(treat, pretested)
+  if (sum(missing_assignment) > 0L) {
+    stop(
+      "fit_solomon_ml() requires `treat` and `pretested` for every participant. For ",
+      sum(missing_assignment), " participant(s), ",
+      .missing_assignment_reason(missing_assignment, c("`treat`", "`pretested`"), "is", "are",
+                                 c("lacks", "lack")),
+      ". Check ", .lower_first(.participants_by_row(which(.unassigned(treat, pretested)))),
+      ": the design sets both for every participant.",
+      call. = FALSE
+    )
+  }
+
   if (any(is.na(df$y_post))) {
     stop(
       "fit_solomon_ml() currently requires observed posttest scores. ",

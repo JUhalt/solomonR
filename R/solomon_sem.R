@@ -321,6 +321,12 @@
 #'     \item `conf_level`: the confidence level of the intervals
 #'     \item `estimator`: `"MLR"` or `"ML"`, which [report_solomon()]
 #'       reports
+#'     \item `n_missing_assignment`: the number of participants left out
+#'       because `treat`, `pretested`, or both are missing, named as in
+#'       [fit_solomon_glm()]; with `ancova = TRUE`, which uses the pretested
+#'       groups, those known to be unpretested are not counted. The function
+#'       gives the classed warning `solomonR_missing_assignment_warning` when
+#'       there are any
 #'   }
 #'
 #'   The `effects` table, `conf_level`, and [`tidy()`][solomon_output],
@@ -357,6 +363,8 @@ fit_solomon_sem <- function(y_post, treat, pretested, y_pre = NULL,
 
   if (!ancova) {
     # ---- 4-group mean-structure SEM (no pretest covariate) ----
+    # The participants in no group, whom lavaan leaves out (issue #213).
+    missing_assignment <- .missing_assignment(treat, pretested)
     df <- data.frame(y_post = y_post, treat = treat, pretested = pretested)
     grp <- with(df, interaction(pretested, treat, drop = TRUE))
     lvl <- c("1.1","1.0","0.1","0.0")  # P1, P0, U1, U0
@@ -395,13 +403,16 @@ fit_solomon_sem <- function(y_post, treat, pretested, y_pre = NULL,
     fm <- .sem_fit_measures(fit)
 
     structure(list(mode = "mean", fit = fit, effects = eff, fitmeasures = fm,
-                   conf_level = conf_level, estimator = estimator),
+                   conf_level = conf_level, estimator = estimator,
+                   n_missing_assignment = missing_assignment),
               class = "solomon_sem")
 
   } else {
     # ---- ANCOVA in pretested groups only (P1 vs P0) ----
     if (is.null(y_pre)) stop("ancova = TRUE requires y_pre to be supplied.")
-    keep <- pretested == 1
+    # Those who may be pretested but are in neither pretested group.
+    missing_assignment <- .missing_assignment_pretested(treat, pretested)
+    keep <- pretested %in% 1L & !is.na(treat)
     # The pretest centered at its mean, which changes only the intercepts and
     # the pretest's means (issue #137).
     df <- data.frame(y_post = y_post[keep], y_pre = y_pre[keep] - mean(y_pre[keep], na.rm = TRUE),
@@ -443,7 +454,8 @@ fit_solomon_sem <- function(y_post, treat, pretested, y_pre = NULL,
     fm2 <- .sem_fit_measures(fit2)
 
     structure(list(mode = "ancova_pretested", fit = fit2, effects = eff2, fitmeasures = fm2,
-                   conf_level = conf_level, estimator = estimator),
+                   conf_level = conf_level, estimator = estimator,
+                   n_missing_assignment = missing_assignment),
               class = "solomon_sem")
   }
 }

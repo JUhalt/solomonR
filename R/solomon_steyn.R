@@ -431,6 +431,10 @@
 #'   - `conclusions`: one plain-language summary for each step.
 #'   - `notes`: skipped steps and data notes.
 #'   - `n`: counts of participants, posttests, and pretests in each group.
+#'   - `n_missing_assignment`: the number of participants left out because
+#'     `treat`, `pretested`, or both are missing, named as in
+#'     [fit_solomon_glm()]. The function gives the classed warning
+#'     `solomonR_missing_assignment_warning` when there are any.
 #'   - `conditions`: the control and the interventions (`condition` and
 #'     `role`).
 #'   - `settings`: `alpha`, `include_unpretested_control`, `posthoc`, `k`,
@@ -559,6 +563,9 @@ fit_solomon_steyn <- function(y_post, treat, pretested, y_pre = NULL,
   notes <- character(0)
   note <- function(...) notes <<- c(notes, paste0(...))
 
+  # The note says so in the print, and the warning and the count as in the
+  # other analyses (issue #213).
+  missing_assignment <- .missing_assignment(condition, pretested)
   assigned <- !is.na(condition) & !is.na(pretested)
   if (any(!assigned)) {
     note(sum(!assigned), " participant(s) with a missing condition or pretest ",
@@ -1315,6 +1322,7 @@ fit_solomon_steyn <- function(y_post, treat, pretested, y_pre = NULL,
       conclusions = conclusions,
       notes = notes,
       n = n_tab,
+      n_missing_assignment = missing_assignment,
       conditions = data.frame(
         condition = lev,
         role = c("control", rep("treatment", k)),

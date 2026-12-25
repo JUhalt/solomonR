@@ -2464,7 +2464,9 @@
 #   left_out     optional character: sentences that follow the numbers
 #                analyzed, on participants left out for a missing
 #                covariate (issue #193) or a missing exposure (issue
-#                #206); NULL for none.
+#                #206); NULL for none. report_solomon() puts the sentence on
+#                a missing treatment or pretest assignment (issue #213)
+#                before them.
 # The solomon_steyn handler is .report_steyn() in R/solomon_steyn.R; it is
 # called through a wrapper because that file is collated after this one.
 .report_handlers <- list(
@@ -2866,8 +2868,12 @@ report_solomon <- function(fit, design = NULL, digits = 2, format = c("text", "m
     list(
       method = parts$method,
       results = parts$results,
+      # The participants left out for a missing treatment or pretest
+      # assignment (issue #213), for every result that counts them, and
+      # then those of the handler (a missing covariate or exposure).
       design = .report_design(parts$cells, design, parts$groups, parts$design_text,
-                              parts$baseline_text, parts$left_out),
+                              parts$baseline_text,
+                              c(.missing_assignment_sentence(fit), parts$left_out)),
       table = parts$table,
       references = refs,
       format = format

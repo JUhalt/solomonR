@@ -80,6 +80,45 @@ participant with a posttest has a pretest, no result changes.
 * No other result changes: not with HC3, the default, nor with CR2, nor with
   any other family.
 
+## Participants without a treatment or pretest assignment are named (#213)
+
+* `fit_solomon_glm()` leaves out a participant whose `treat` or `pretested`
+  is missing, who is in no group of the design, and until now said nothing
+  about it. The fit now gives a classed warning,
+  `solomonR_missing_assignment_warning`, with their number, whether they lack
+  `treat`, `pretested`, or both, and their row numbers in the data (the first
+  10, and how many more). The print, `summary()`, and the design statement of
+  `report_solomon()` give the numbers too, and the new element
+  `n_missing_assignment` returns them. This holds with one treatment and with
+  several. No estimate changes, and nothing changes when both variables are
+  complete.
+* Each of these participants is counted once, and only there, whatever else
+  they lack. The warning on missing pretests no longer counts a pretested
+  participant without a recorded treatment condition.
+* When a pretested participant with a pretest has no recorded treatment
+  condition, the note on the pretest's center says so: "(60 participants, 5
+  not analyzed, 3 of them without a posttest and 2 without a recorded
+  treatment condition)". It gave them only as not analyzed. `pretest_n` counts
+  them as `no_condition`, an element it has only when there are any, and so
+  does `standardized` of a `marginal_solomon()` result.
+* The same warning, count, and lines are in the other functions that take one
+  row for each participant: `fit_solomon_mi()`, `tipping_point_solomon()`,
+  `fit_solomon_mmrm()` (which takes a row for each posttest and counts each
+  participant once), `fit_solomon_sem()`, `fit_solomon_sem_latent()`,
+  `invariance_solomon()`, `fit_solomon_classic()`, `fit_solomon_1949()`,
+  `fit_solomon_steyn()`, `fisher_solomon()`, `compare_solomon_methods()`,
+  `baseline_solomon()`, and `check_solomon_assumptions()`.
+* `fit_solomon_mmrm()` also warns when only some rows of a participant lack
+  `treat` or `pretested`: it leaves those rows out, as before.
+* **Bug fixes.** With a missing `pretested`, `fit_solomon_classic()` and the
+  four-group `baseline_solomon()` stopped with a message about something else;
+  they now leave the participant out. With a missing `treat` in a pretested
+  group, the four-group `check_solomon_assumptions()` left its slope test out
+  without saying so; it now computes it. `fit_solomon_ml()`, which needs
+  complete data, stopped with an error of R's; it now names what is missing.
+  `compare_solomon_methods()` gives it the participants with a group, so the
+  method is no longer skipped.
+
 ## The Solomon estimation plot (#198)
 
 * **`plot_solomon_estimation()` is new.** It draws the participants a fit

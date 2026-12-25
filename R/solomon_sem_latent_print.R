@@ -85,6 +85,9 @@ print.solomon_sem_latent <- function(x, digits = 3, ...) {
       cat(sprintf("  %s: %.*f%s\n", ef2$contrast[1], digits, ef2$estimate[1], ci2))
     }
   }
+  # Participants left out for a missing treatment or pretest assignment
+  # (issue #213).
+  .missing_assignment_output(x)
   invisible(x)
 }
 
