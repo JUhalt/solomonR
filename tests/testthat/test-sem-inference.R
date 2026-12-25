@@ -575,7 +575,8 @@ test_that("the report names the test of each mode, with its sources (#117)", {
   r <- report_solomon(fell_back)
   expect_true(endsWith(r$method, paste(
     kept, "The treatment effect was tested with a Wald z test, because the small-sample",
-    "corrections that the analysis would otherwise use need the pretest of every participant."
+    "corrections that the analysis would otherwise use are not derived for participants without",
+    "a pretest."
   )))
   # The estimate then has no counterpart in the classical analysis.
   expect_false(grepl("classical", r$method, fixed = TRUE))

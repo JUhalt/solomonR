@@ -1408,8 +1408,8 @@
     .sem_test(fit),
     wald = list(text = if (.sem_fell_back(fit)) {
       paste("The treatment effect was tested with a Wald z test, because the small-sample",
-            "corrections that the analysis would otherwise use need the pretest of every",
-            "participant.")
+            "corrections that the analysis would otherwise use are not derived for",
+            "participants without a pretest.")
     } else if (one) {
       "The treatment effect was tested with a Wald z test."
     } else {

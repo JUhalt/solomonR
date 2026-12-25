@@ -135,10 +135,10 @@
 #' large-sample Wald inference, and for [fit_solomon_sem()] it is the one
 #' that its `inference` names: for the four-group model Satterthwaite
 #' inference as above, for the ANCOVA mode the small-sample corrections of
-#' Ozenne et al. (2020), or lavaan's Wald inference. Contrasts a model does not estimate are
-#' omitted and named in the caption rather than drawn as zero. When the
-#' degrees of freedom differ from contrast to contrast, as with
-#' cluster-robust (CR2) standard errors, each row gives its own.
+#' Ozenne et al. (2020), or lavaan's Wald inference. Contrasts a model does
+#' not estimate are omitted and named in the caption rather than drawn as
+#' zero. When the degrees of freedom differ from contrast to contrast, as
+#' with cluster-robust (CR2) standard errors, each row gives its own.
 #'
 #' The label of Pretest x Treatment writes it out as the treatment effect
 #' with a pretest minus the one without and, with `pretest_effects = TRUE`,

@@ -47,10 +47,10 @@ used. For \code{\link[=fit_solomon_ml]{fit_solomon_ml()}}, that is its default S
 large-sample Wald inference, and for \code{\link[=fit_solomon_sem]{fit_solomon_sem()}} it is the one
 that its \code{inference} names: for the four-group model Satterthwaite
 inference as above, for the ANCOVA mode the small-sample corrections of
-Ozenne et al. (2020), or lavaan's Wald inference. Contrasts a model does not estimate are
-omitted and named in the caption rather than drawn as zero. When the
-degrees of freedom differ from contrast to contrast, as with
-cluster-robust (CR2) standard errors, each row gives its own.
+Ozenne et al. (2020), or lavaan's Wald inference. Contrasts a model does
+not estimate are omitted and named in the caption rather than drawn as
+zero. When the degrees of freedom differ from contrast to contrast, as
+with cluster-robust (CR2) standard errors, each row gives its own.
 
 The label of Pretest x Treatment writes it out as the treatment effect
 with a pretest minus the one without and, with \code{pretest_effects = TRUE},
