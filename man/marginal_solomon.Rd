@@ -383,9 +383,9 @@ run on both scales. For the treatment and pretest contrasts:
 difference was off by more than 0.005 and no log risk ratio by more
 than 0.018. The 95\% intervals held the true value in 93.3\% to 95.4\% of
 the data sets, and the tests of a true effect of 0 rejected in 4.9\% to
-6.3\%. Of the coverages, 52\% were below 95\% by a one-sided binomial test
-at .05, where chance would give 5\%, so these intervals are slightly too
-narrow. That comes from the bootstrap, not from the missing
+6.3\%. In 52\% of the cases the coverage was below 95\% by a one-sided
+binomial test at .05, where chance would give 5\%, so these intervals are
+slightly too narrow. That comes from the bootstrap, not from the missing
 pretests: on average they held the true value in 94.4\% of the
 data sets with 50 participants per group and 94.6\% with 200, and in
 94.4\% and 94.6\% when every pretest was observed. The lowest coverage

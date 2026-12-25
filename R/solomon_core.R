@@ -1282,8 +1282,8 @@ stouffer_solomon <- function(p) {
 #' sets each, 50 or 200 participants per group, and 15% or 33% of the
 #' pretests missing; for linear fits the pretest and the posttest
 #' correlated .5, .7, or .9. See the article "Missing Pretests: Validating
-#' the Default". Bias is in units of the posttest's standard deviation in
-#' the control groups. For linear fits at the default center, when losing
+#' the Default". Bias is in units of the standard deviation of the posttest
+#' in the control groups. For linear fits at the default center, when losing
 #' the pretest did not depend on the condition, whatever else drove the
 #' loss:
 #'
