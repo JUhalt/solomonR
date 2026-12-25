@@ -17,8 +17,9 @@
 #
 # tools/check-validation-scripts.R runs every .R file of this folder; this
 # one has nothing to scale down, so SOLOMONR_SMOKE_DIR and
-# SOLOMONR_SMOKE_REPS do not change it, and it writes no file. It stops with
-# status 1 if any test fails.
+# SOLOMONR_SMOKE_REPS do not change it. It writes only in R's temporary
+# folder, the files that the harness's check of a run's results reads
+# (tools/sim/check-results.R). It stops with status 1 if any test fails.
 
 # The study script's definitions, without its final sim_main() call, and
 # the made-up rows of a study run.
@@ -132,13 +133,34 @@ expect("562 exact cells: 66 for M1 and M2 each, 215 for M7 and M8 each",
        identical(as.integer(table(checks$method[checks$exact_cell %in% TRUE])[c("M1", "M2", "M7", "M8")]), c(66L, 66L, 215L, 215L)))
 expect("no outcome, no m*, no attribution, no difference between the options, and the agreement checks pass",
        all(verdict_of(dec, "outcome") == "none") && all(grepl("^no material failure in the main grid: no warning", verdict_of(dec, "(a)"))) &&
-         identical(verdict_of(dec, "(b)"), "none") && all(verdict_of(dec, "(c)") == "not triggered") &&
+         identical(verdict_of(dec, "(b)"), c("none", "none")) && all(verdict_of(dec, "(c)") == "not triggered") &&
          all(verdict_of(dec, "agreement check") == "passed") && nrow(one_row(dec, "agreement check")) == 4L)
 expect("the attribution check and the hint are there, once each",
        nrow(one_row(dec, "attribution check")) == 1L && nrow(one_row(dec, "the hint")) == 1L)
-expect("every performance row has an MCSE above 0 or a note, and every decision a number (tools/sim/check-results.R)",
+# The harness's own check of a study run's results, on the files written as
+# its contract writes them (sim_summarize()), and what that check says.
+harness_check <- function(files) {
+  dir <- tempfile("results-")
+  on.exit(unlink(dir, recursive = TRUE))
+  sim_write_kv(c(purpose = "study", protocol = "TRUE", design = "run"), file.path(dir, "plan", "plan-info.csv"))
+  for (name in names(files)) sim_write_csv(files[[name]], file.path(dir, "results", paste0(name, ".csv")))
+  said <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"),
+                                   c("--vanilla", "tools/sim/check-results.R", shQuote(file.path(dir, "results")), "study", "TRUE",
+                                     shQuote(file.path(dir, "plan"))), stdout = TRUE, stderr = TRUE))
+  list(passed = is.null(attr(said, "status")), said = paste(said, collapse = " "))
+}
+expect("every performance row has an MCSE above 0 or a note, and every decision an MCSE, threshold, or p-value",
        all((is.finite(base$performance$mcse) & base$performance$mcse > 0) | nzchar(base$performance$mcse_note)) &&
-         all(is.finite(dec$mcse) | is.finite(dec$threshold) | is.finite(dec$p_value) | is.finite(dec$statistic) | nzchar(dec$verdict)))
+         all(is.finite(dec$mcse) | is.finite(dec$threshold) | is.finite(dec$p_value)))
+expect("the harness accepts the study run's results (tools/sim/check-results.R), and refuses a decision without its basis",
+       { bare <- base; bare$decisions$threshold[is.na(bare$decisions$scenario)] <- NA
+         harness_check(base)$passed && !harness_check(bare)$passed &&
+           grepl("rows of decisions.csv give no MCSE, threshold, or p-value", harness_check(bare)$said, fixed = TRUE) })
+expect("what the other rows of decisions.csv are judged against: .05/C; an unadjusted .05; 2 MCSE; and no failed agreement row",
+       { of <- function(rule) unique(one_row(dec, rule)$threshold)
+         all(vapply(c("outcome", "(a)", "(b)", "(c)"), function(r) identical(of(r), alpha_family), TRUE)) && identical(of("the hint"), .05) &&
+           identical(of("patterns: rule 1"), .05) && identical(of("patterns: rule 3"), .05) && identical(of("attribution check"), 2) &&
+           identical(of("agreement check"), 0) })
 expect("the measures of the protocol",
        setequal(unique(base$performance$measure),
                 c("miss_rate", "miss_rate_interval_above", "miss_rate_interval_below", "bias", "bias_over_empirical_se", "empirical_se",
@@ -261,6 +283,16 @@ four <- scenario_measures(scenarios[11, ], local({
   r11$status[r11$rep <= 10 & r11$row %in% which(l$method == "M4" & l$occasion == "3")] <- status_codes[["error"]]
   scenario_values(r11, 1L, nrow(r11), scenarios[11, ])
 }))$performance
+expect("S2 and S3 above replication 2,000: the counts, and the numbers that they are of, are those of the first 2,000",
+       all(vapply(c(24L, 27L), function(j) {
+         s2 <- scenarios[j, ]
+         r2 <- merge_test_pattern$results(s2, seq_len(2003L), fill_for(s2, seq_len(2003L)))
+         v2 <- scenario_values(r2, 1L, nrow(r2), s2)
+         f2 <- scenario_failures(s2, v2)
+         of <- f2$replications[f2$kind %in% c("failed fits", "warnings", "replications in which a fit moved the random-number generator")]
+         v2$reps == 2003L && v2$run == 2000L && all(of == 2000L) && any(grepl("generator", f2$kind)) &&
+           all(scenario_measures(s2, v2)$performance$n_success == 2000L)
+       }, TRUE)))
 expect("M4 is one fit for each occasion: a failed third occasion leaves the first two alone",
        identical(unique(four$n_success[four$method == "M4" & four$occasion == "3"]), R - 10L) &&
          identical(unique(four$n_success[four$method == "M4" & four$occasion %in% c("1", "2")]), R))
@@ -288,6 +320,8 @@ expect("an exact cell counts only if 99% of the replications used the unstructur
                  c("defect", "documented limitation")))
 expect("an exact cell is judged over the unstructured fits: 484 misses, 100 of them in 80 fits that fell back, are no defect",
        identical(rate_rows(484, row = cell("1", "Treatment | pretested"), n_unstructured = 7920, count_unstructured = 420), "documented limitation"))
+expect("an exact cell that fails over its unstructured fits alone is a defect: 483 misses, all of them among 7,920 such fits",
+       identical(rate_rows(483, row = cell("1", "Treatment | pretested"), n_unstructured = 7920, count_unstructured = 483), "defect"))
 expect("a rate that cannot be computed: a defect in an exact cell, a documented limitation elsewhere, never material",
        identical(rate_rows(c(0, 0), row = c(cell("1", "Treatment | pretested"), cell("3", "Pretest main effect")), n = 0),
                  c("defect: cannot be computed", "documented limitation: cannot be computed")))
@@ -301,8 +335,9 @@ z <- qnorm(alpha_family / 2, lower.tail = FALSE)
 bias_rows <- function(bias, mcse, scenario, n = 8000) {
   test_table(tests_of(rule = "3", scenario = scenario, method = "M1", row = 1L, n = n, bias = bias, mcse = mcse), scenarios)$verdict
 }
-expect("rule 3: two-sided at .05/C; a defect with no missing posttests or MCAR, a documented limitation with MAR",
-       identical(bias_rows(c(z - .01, z + .01, -z - .01, z + .01), 1, c(1L, 1L, 2L, 4L)), c("pass", "defect", "defect", "documented limitation")))
+expect("rule 3: two-sided at .05/C; a defect with no missing posttests or MCAR, a documented limitation with MAR, moderate or heavy",
+       identical(bias_rows(c(z - .01, z + .01, -z - .01, z + .01, z + .01), 1, 1L + c(0L, 0L, 1L, 2L, 3L)),
+                 c("pass", "defect", "defect", "documented limitation", "documented limitation")))
 expect("a bias that cannot be computed counts as failed: one success, or an MCSE of 0",
        identical(bias_rows(c(0, 0), c(NA, 0), c(4L, 2L), n = c(1, 8000)), c("documented limitation: cannot be computed", "defect: cannot be computed")))
 fit_rows <- test_table(tests_of(rule = "fit failures", scenario = 4L, method = "M1", row = NA_integer_, n = 8000, count = c(119, 120, 483, 484)),
@@ -338,7 +373,26 @@ x <- table_with(data.frame(scenario = c(16L, 12L, 14L, 20L), method = "M1", coun
 paired <- data.frame(scenario = c(16L, 20L, 23L), row = c(21L, 21L, NA), n = 8000, difference = c(.0051, .0049, .01), mcse = c(.0025, .0025, .001))
 b <- consequence_b(x, paired)
 expect("consequence (b): MAR scenarios with 60 or more per group only; attributed above 2 MCSE of the paired difference",
-       nrow(b) == 2L && identical(b$verdict, c("attributed to the limit of Kenward and Molenberghs (1998)", "cause not established")))
+       identical(b$verdict[is.finite(b$mcse)], c("attributed to the limit of Kenward and Molenberghs (1998)", "cause not established")) &&
+         all(startsWith(b$applies_to[is.finite(b$mcse)], c("scenario 16 (60 ", "scenario 20 (120 "))))
+expect("consequence (b): M1's failure with MAR and 30 per group is reported with its cause not established, and the one with MCAR is not",
+       nrow(b) == 3L && identical(b$applies_to[3], "scenario 12 (30 per group, mar_heavy): M1 occasion 3 Pretest main effect") &&
+         b$verdict[3] == "cause not established" && grepl("fewer than 60 per group", b$detail[3], fixed = TRUE) && is.na(b$statistic[3]))
+# Failures of every other kind: M1 at 20 per group in S1; M2, M7, and M8 at
+# 120; the bias of M1 at 60; and failed fits of M1 at 10. The last four rows
+# are failures with MCAR or no missing posttests, or no failures.
+x <- test_table(tests_of(rule = c("1", "1", "1", "1", "3", "fit failures", "1", "3", "fit failures", "1"),
+                         scenario = c(21L, 20L, 19L, 20L, 16L, 4L, 18L, 17L, 2L, 20L), method = c("M1", "M2", "M7", "M8", "M1", "M1", "M7", "M7", "M1", "M2"),
+                         row = c(21L, 21L, 21L, 17L, 21L, NA, 21L, 21L, NA, 20L), n = 8000, count = c(600, 600, 600, 600, NA, 200, 600, NA, 200, 400),
+                         n_unstructured = 8000, count_unstructured = c(600, 600, 600, 600, NA, NA, 600, NA, NA, 400), bias = c(NA, NA, NA, NA, 1, NA, NA, 1, NA, NA),
+                         mcse = c(NA, NA, NA, NA, .1, NA, NA, .1, NA, NA)), scenarios)
+o <- consequence_b(x, paired)
+expect("consequence (b): every other failure under MAR has its cause not established, M7's and M8's among them, with the reason",
+       sum(x$fails) == 9L && nrow(o) == 7L && o$applies_to[1] == "failures of M1 with MAR and 60 or more per group" && o$verdict[1] == "none" &&
+         all(o$verdict[-1] == "cause not established") &&
+         identical(sub("^scenario ([0-9]+) .*: (M[0-9]) .*$", "\\1 \\2", o$applies_to[-1]), c("21 M1", "20 M2", "19 M7", "20 M8", "16 M1", "4 M1")) &&
+         endsWith(o$applies_to[6], ", bias") && endsWith(o$applies_to[7], " fit failures") &&
+         identical(grepl("M6 is not computed", o$detail[-1], fixed = TRUE), c(FALSE, FALSE, TRUE, TRUE, FALSE, FALSE)))
 attribution <- function(difference, mcse = .001) attribution_check(data.frame(scenario = 23L, row = NA, n = 8000, difference = difference, mcse = mcse))$verdict
 expect("the attribution check: above 2 MCSE as predicted, below -4.3 MCSE contradicted, otherwise not detected",
        startsWith(attribution(.0021), "as predicted") && startsWith(attribution(.0019), "not detected") && startsWith(attribution(-.0042), "not detected") &&
@@ -389,7 +443,8 @@ expect("a miss rate of 1 for M1's main effect at the last occasion of scenario 8
        { d <- rerun(8L, planted(rows_at(8, "M1", "Pretest main effect", "3"), 9))$decisions
          setequal(changed(d), paste(c(1, 3), "8 M1 3 Pretest main effect")) && one_row(d, "(a)", "M1, with")$statistic == 10 &&
            one_row(d, "outcome", "material")$statistic == 1 && one_row(d, "outcome", "defects")$statistic == 0 &&
-           one_row(d, "outcome", "documented")$statistic == 1 && all(verdict_of(d, "(c)") == "not triggered") })
+           one_row(d, "outcome", "documented")$statistic == 1 && all(verdict_of(d, "(c)") == "not triggered") &&
+           identical(verdict_of(d, "(b)"), c("none", rep("cause not established", 2))) })
 expect("the same for M2 only: consequence (c)",
        { d <- rerun(8L, planted(rows_at(8, "M2", "Pretest main effect", "3"), 9))$decisions
          setequal(changed(d), "1 8 M2 3 Pretest main effect") && one_row(d, "(c)", "M2")$statistic == 1 && one_row(d, "(a)", "M2, with")$statistic == 10 })
@@ -407,6 +462,30 @@ broken <- function(purpose) {
 expect("a failed agreement check: a defect in the study run, a stop outside it",
        { d <- broken("study")$decisions; grepl("^defect", verdict_of(d, "agreement check", "3. complete data")) &&
            verdict_of(d, "agreement check", "1. M2") == "passed" } && fails_with(broken("gate"), "Agreement check failed: 3. complete data (main grid, M1, df)"))
+
+# One comparison of scenario 4 with other values, in replication 2, where
+# M1's fit has all its values or, `defined = FALSE`, one that is undefined.
+agrees <- function(check, quantity, package, direct, defined = TRUE) {
+  l <- agreement_layouts[[4]]
+  a <- base_agreement[base_agreement$scenario == 4, ]
+  k <- which(a$rep == 2 & a$item == which(l$check == check_names[[check]] & l$needs == "M1" & l$quantity == quantity)[1])
+  a$package[k] <- package
+  a$direct[k] <- direct
+  x <- base_results[base_results$scenario == 4, ]
+  if (!defined) x$status[x$rep == 2 & x$row == layout_rows[[4]][["effect M1"]][5]] <- status_codes[["undefined"]]
+  y <- agreement_items(a, scenarios[4, ], scenario_values(x, 1L, nrow(x), scenarios[4, ]))
+  stopifnot(length(k) == 1L, sum(y$beyond) <= 1L, !any(y$wrong), !any(y$misplaced))
+  !any(y$beyond)
+}
+expect("a comparison with a missing value fails its check, whichever side lacks it",
+       !agrees("c1", "std_error", NA, .5) && !agrees("c1", "std_error", .5, NA) && !agrees("c1", "std_error", NA, NA) && agrees("c1", "std_error", .5, .5))
+expect("two missing values agree only where the fit's own values are undefined",
+       agrees("c1", "std_error", NA, NA, defined = FALSE) && !agrees("c1", "std_error", NA, .5, defined = FALSE))
+expect("a relative tolerance is a share of the second value: check 1's standard errors, 1e-6",
+       agrees("c1", "std_error", 100 + 5e-5, 100) && !agrees("c1", "std_error", 100 + 2e-4, 100) &&
+         agrees("c1", "std_error", .01 + 5e-9, .01) && !agrees("c1", "std_error", .01 + 5e-8, .01))
+expect("an absolute one is not: check 2's estimates, 1e-6",
+       !agrees("c2", "estimate", 100 + 5e-5, 100) && agrees("c2", "estimate", .01 + 5e-7, .01) && !agrees("c2", "estimate", .01 + 2e-6, .01))
 
 # Failed and fallback fits: the results and, as replicate() stores them, the
 # comparisons that then were not made.

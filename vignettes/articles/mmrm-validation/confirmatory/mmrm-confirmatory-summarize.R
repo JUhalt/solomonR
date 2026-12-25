@@ -620,15 +620,23 @@ test_table <- function(tests, sc) {
   x
 }
 
-name_checks <- function(x) {
-  if (!nrow(x)) return("")
-  paste(paste0("scenario ", x$scenario, " (", x$n, " per group, ", x$missing, "): ", x$method,
-               ifelse(nzchar(x$contrast), paste0(" occasion ", x$occasion, " ", x$contrast), " fit failures")), collapse = "; ")
+check_labels <- function(x) {
+  paste0("scenario ", x$scenario, " (", x$n, " per group, ", x$missing, "): ", x$method,
+         ifelse(nzchar(x$contrast), paste0(" occasion ", x$occasion, " ", x$contrast), " fit failures"))
 }
+name_checks <- function(x) if (nrow(x)) paste(check_labels(x), collapse = "; ") else ""
 
-decision_row <- function(rule, applies_to, verdict, statistic = NA_real_, mcse = NA_real_, p_value = NA_real_, detail = "") {
-  data.frame(rule = rule, applies_to = applies_to, statistic = statistic, mcse = mcse, p_value = p_value, verdict = verdict,
-             detail = detail, stringsAsFactors = FALSE)
+# The rows of decisions.csv that are no single check. Each gives its
+# `threshold`, what its verdict is judged against, because the harness
+# refuses the results of a run in which a decision has no MCSE, threshold,
+# or p-value (tools/sim/check-results.R): the level of the tests that the
+# row counts, .05/C unless the call says otherwise; for the paired
+# difference between M1 and M6, the number of its MCSEs that it must
+# exceed; and for an agreement check, the number of failed rows allowed, 0.
+decision_row <- function(rule, applies_to, verdict, statistic = NA_real_, mcse = NA_real_, p_value = NA_real_, detail = "",
+                         threshold = alpha_family) {
+  data.frame(rule = rule, applies_to = applies_to, statistic = statistic, mcse = mcse, p_value = p_value, threshold = threshold,
+             verdict = verdict, detail = detail, stringsAsFactors = FALSE)
 }
 
 # Consequence (a), a small cell: m* of a method, the smallest of 5, 10, 15,
@@ -660,16 +668,36 @@ consequence_a <- function(x) {
 # Consequence (b): each rule 1 failure of M1 in a MAR scenario with 60 or
 # more per group, attributed to the limit of Kenward and Molenberghs (1998)
 # only if M1 misses more often than M6 with M1's degrees of freedom by more
-# than 2 MCSE of the paired difference.
+# than 2 MCSE of the paired difference. "Any other failure under MAR is
+# reported with its cause not established": a row for each, whose `detail`
+# says why the comparison with M6 does not bear on it.
+# [Reading] "Any other failure under MAR" is every check that a judged method
+# fails in a scenario with MAR, S1 included: of rule 1, of rule 3, and of
+# the fit-failure rule.
 consequence_b <- function(x, paired) {
-  i <- which(x$rule == "1" & x$method == "M1" & x$fails & startsWith(x$missing, "mar") & x$n >= 60)
-  if (!length(i)) return(decision_row("(b)", "failures of M1 with MAR and 60 or more per group", "none"))
-  do.call(rbind, lapply(i, function(k) {
-    p <- paired[paired$scenario == x$scenario[k] & paired$row %in% x$row[k], ]
-    yes <- (p$difference > attribution_mcse * p$mcse) %in% TRUE
-    decision_row("(b)", name_checks(x[k, ]), if (yes) "attributed to the limit of Kenward and Molenberghs (1998)" else "cause not established",
-                 p$difference, p$mcse, detail = "M1's miss rate minus that of M6 with M1's degrees of freedom")
-  }))
+  mar <- startsWith(x$missing, "mar") & x$fails
+  compared <- x$rule == "1" & x$method == "M1" & x$n >= 60
+  i <- which(mar & compared)
+  first <- if (!length(i)) {
+    decision_row("(b)", "failures of M1 with MAR and 60 or more per group", "none")
+  } else {
+    do.call(rbind, lapply(i, function(k) {
+      p <- paired[paired$scenario == x$scenario[k] & paired$row %in% x$row[k], ]
+      yes <- (p$difference > attribution_mcse * p$mcse) %in% TRUE
+      decision_row("(b)", check_labels(x[k, ]),
+                   if (yes) "attributed to the limit of Kenward and Molenberghs (1998)" else "cause not established",
+                   p$difference, p$mcse, detail = "M1's miss rate minus that of M6 with M1's degrees of freedom",
+                   threshold = attribution_mcse)
+    }))
+  }
+  y <- x[which(mar & !compared), , drop = FALSE]
+  if (!nrow(y)) return(rbind(first, decision_row("(b)", "any other failure with MAR", "none")))
+  why <- ifelse(y$rule == "3", "a bias, on which the comparison with M6, of miss rates, does not bear",
+         ifelse(y$rule == "fit failures", "failed fits, on which the comparison with M6, of miss rates, does not bear",
+         ifelse(y$method == "M1", "a miss rate with fewer than 60 per group, for which the protocol attributes none",
+         ifelse(y$method == "M2", "a miss rate of M2; the protocol compares M1 with M6",
+                "a miss rate without the pretest, for which M6 is not computed"))))
+  rbind(first, decision_row("(b)", paste0(check_labels(y), ifelse(y$rule == "3", ", bias", "")), "cause not established", detail = why))
 }
 
 attribution_check <- function(paired) {
@@ -680,7 +708,7 @@ attribution_check <- function(paired) {
     else if (p$difference < -contradicted_mcse * p$mcse) "contradicted: a defect of the study's M6, which is investigated"
     else "not detected: the help page states the limit from the literature and says that this study did not detect it at these sizes"
   decision_row("attribution check", "S1, 120 per group, the six pretest effects at the second and third occasions", verdict,
-               p$difference, p$mcse, detail = paste(p$n, "replications"))
+               p$difference, p$mcse, detail = paste(p$n, "replications"), threshold = attribution_mcse)
 }
 
 # Consequence (c): where M2 or M8 has a material failure and M1 or M7 none.
@@ -707,7 +735,8 @@ the_hint <- function(x) {
   p <- stats::pnorm(value / mcse)
   decision_row("the hint", "M1, MAR heavy at 30 and 60 per group, Treatment | pretested at the last occasion",
                if (!is.finite(p)) "cannot be computed" else if (p < alpha_test) "described: negative at an unadjusted one-sided .05" else
-                 "described: not negative at an unadjusted one-sided .05", value, mcse, p, "mean bias; it triggers nothing")
+                 "described: not negative at an unadjusted one-sided .05", value, mcse, p, "mean bias; it triggers nothing",
+               threshold = alpha_test)
 }
 
 # For each rule and method, the number of checks flagged at an unadjusted
@@ -726,7 +755,7 @@ pattern_rows <- function(x) {
       out[[length(out) + 1L]] <- decision_row(
         paste("patterns: rule", rule), paste0(m, ", ", level),
         sprintf("described: %d of %d checks with p < .05 (unadjusted), %s expected by chance", sum(p < alpha_test), length(p),
-                format(alpha_test * length(p), digits = 4)), mean(p < alpha_test))
+                format(alpha_test * length(p), digits = 4)), mean(p < alpha_test), threshold = alpha_test)
     }
   }
   do.call(rbind, out)
@@ -744,7 +773,7 @@ agreement_rows <- function(agreement) {
     bad <- y[y$passed %in% FALSE, , drop = FALSE]
     decision_row("agreement check", check_names[[k]], if (nrow(bad)) leads[[k]] else "passed", nrow(bad),
                  detail = paste(unique(paste0("scenario ", bad$scenario, ": ", bad$method, " ", bad$quantity, " (", bad$detail, ")")[seq_len(nrow(bad))]),
-                                collapse = "; "))
+                                collapse = "; "), threshold = 0)
   }))
 }
 
