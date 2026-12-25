@@ -78,10 +78,13 @@ outcome, not adjusted for the other comparisons.
 
 With \code{pretest_effects = TRUE}, the pretest effects have a panel each, with
 one row for each condition. The figure then has seven panels and needs a
-height of about 8.5 inches for two treatments. More treatments, and names
-that make labels of several lines, need more: four treatments with long
-names and cluster-robust standard errors about 10 inches, and 13 with the
-pretest effects.
+height of about 8.5 inches for two treatments, or 9 with \code{bounds}. More
+treatments, and names that make labels of several lines, need more: four
+treatments with long names and cluster-robust standard errors about 10
+inches, and 13 with the pretest effects. All pairs of conditions
+(\code{contrasts = "pairwise"}) need the most: with such names and the pretest
+effects, about 10 inches for two treatments, 14.5 for three, and 20.5 for
+four, and 1 to 2 inches more with \code{bounds}.
 }
 
 \section{Equivalence bounds}{
@@ -91,16 +94,16 @@ With \code{bounds}, the Pretest x Treatment row shows the two one-sided tests
 \code{alpha} interval, the 90\% interval when \code{alpha = 0.05}, lies inside the
 bounds (Schuirmann, 1987; Lakens, 2017), so that interval is drawn as a
 thick bar inside the thin \code{conf_level} interval of the fit, over a shaded
-band whose edges, at the bounds, are dashed lines. The thin interval is the one the fit reports for the
-test against zero; a 95\% interval can cross a bound when the 90\% interval
-does not, and the contrast is still statistically equivalent. The caption
-states both confidence levels, the scale of the bounds, and the TOST
-outcome: equivalent, trivial, different, or inconclusive (Lakens, 2017).
-On a fit with a pretest covariate and a noncollapsible link, such as the
-logit, the figure gives the warning that \code{\link[=equivalence_solomon]{equivalence_solomon()}} gives
-(\code{solomonR_link_scale_warning}): on that scale the Pretest x Treatment
-contrast is nonzero whenever the pretest predicts the outcome, even
-without sensitization.
+band whose edges, at the bounds, are dashed lines. The thin interval is
+the one the fit reports for the test against zero; a 95\% interval can
+cross a bound when the 90\% interval does not, and the contrast is still
+statistically equivalent. The caption states both confidence levels, the
+scale of the bounds, and the TOST outcome: equivalent, trivial, different,
+or inconclusive (Lakens, 2017). On a fit with a pretest covariate and a
+noncollapsible link, such as the logit, the figure gives the warning that
+\code{\link[=equivalence_solomon]{equivalence_solomon()}} gives (\code{solomonR_link_scale_warning}): on that
+scale the Pretest x Treatment contrast is nonzero whenever the pretest
+predicts the outcome, even without sensitization.
 }
 
 \examples{

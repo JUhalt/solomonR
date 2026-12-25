@@ -19,7 +19,8 @@
   compare like with like on the scale of a link has a dagger, and a
   Pretest x Treatment unadjusted for the pretest (#143) is named.
 * The caption says who was analyzed, why the others were not, and which
-  inference the intervals use. The alternative text gives every number.
+  inference the intervals use. The alternative text gives every estimate of
+  a contrast with its interval, and names the marks of the groups.
 * The figure's height depends on the design. `attr(p, "height_in")` gives it
   in inches, for a width of 7.
 
@@ -49,7 +50,10 @@ These are the rows S3 to S7, E1 to E6, U2, U3, and U5 to U7 of the figures
 record.
 
 * **The pretest effects in the forest plot.** `plot_solomon_effects()` has
-  `pretest_effects = FALSE`; with `TRUE` it draws them too.
+  `pretest_effects = FALSE`; with `TRUE` it draws them too. With several
+  treatments, the caption says across what the fit adjusts the p-values of
+  each kind: a treatment contrast across the comparisons, and a treatment's
+  pretest effect across the treatments.
 * **What a link scale does not compare.** With a pretest score and the logit
   or the log link, `plot_solomon_effects()` marks the contrasts that do not
   compare like with like and `plot_sensitization()` names them, with
@@ -65,7 +69,9 @@ record.
   fit is; the figures and reports said "log ratio of means".
 * `plot_sensitization()` checks `alpha` without `bounds` too.
 * Captions start at the edge of the figure, wrap at its width, and have a
-  true minus sign. Both figures have alternative text with every number.
+  true minus sign. The alternative text of `plot_solomon_effects()` gives
+  every contrast drawn with its interval, and that of `plot_sensitization()`
+  every adjusted mean with its interval and the test of sensitization.
 * The subtitle of `plot_solomon_means()` names `plot_solomon_estimation()`
   for the contrasts.
 

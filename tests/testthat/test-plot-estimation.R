@@ -188,6 +188,58 @@ test_that("participants kept without a pretest are circled and counted", {
 })
 
 
+test_that("those kept without a pretest are circled where points are drawn, and named everywhere", {
+
+  d <- lost_pretests()
+  lost <- which(d$pretested == 1 & is.na(d$y_pre))
+  kept <- function(...) {
+    suppressWarnings(fit_solomon_glm(..., missing_pretest = "indicator", data = d))
+  }
+  several <- mai2020
+  several$pre_behavior[which(several$pretested == 1 & !is.na(several$pre_behavior) &
+                               !is.na(several$post_behavior))[c(5, 20, 40)]] <- NA
+  several <- suppressWarnings(fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
+                                              control = "Control", missing_pretest = "indicator",
+                                              data = several))
+  counts <- kept(visits, treat, pretested, y_pre, family = poisson())
+  cases <- list(
+    linear = list(kept(y_post, treat, pretested, y_pre), points = TRUE),
+    linear_bars = list(kept(y_post, treat, pretested, y_pre), points = FALSE),
+    several = list(several, points = TRUE),
+    count = list(counts, points = TRUE),
+    count_means = list(counts, points = FALSE),
+    # A binary outcome has no points, whatever `show_individuals` says.
+    binary = list(kept(passed, treat, pretested, y_pre, family = binomial()), points = TRUE)
+  )
+  for (name in names(cases)) {
+    fit <- cases[[name]][[1]]
+    n <- sum(.kept_rows(fit)[.glm_rows_used(fit)])
+    expect_gte(n, 3L)
+    p <- plot_solomon_estimation(fit, show_individuals = cases[[name]]$points)
+    drawn <- cases[[name]]$points && name != "binary"
+    expect_identical(!is.null(panel_points(p)), drawn, info = name)
+    circles <- Filter(function(l) identical(l$aes_params$shape, 1), p$layers)
+    expect_length(circles, as.integer(drawn))
+    caption <- flat(p$labels$caption)
+    if (drawn) {
+      expect_equal(nrow(circles[[1]]$data), n, info = name)
+      expect_match(caption, sprintf("Circled: %d pretested participants kept without a pretest (", n),
+                   fixed = TRUE)
+    } else {
+      expect_match(caption, sprintf("Kept without a pretest: %d pretested participants (", n), fixed = TRUE)
+      expect_no_match(caption, "ircled", fixed = TRUE)
+    }
+    expect_identical(grepl("circle", ggplot2::get_alt_text(p), fixed = TRUE), drawn, info = name)
+  }
+  # Points are moved to the share kept without a pretest, and bars stand at it.
+  bars <- plot_solomon_estimation(cases$linear_bars[[1]], show_individuals = FALSE)
+  expect_match(flat(bars$labels$caption), "and at the share kept without a pretest (", fixed = TRUE)
+  # The circles are around the scores of those participants.
+  circles <- Filter(function(l) identical(l$aes_params$shape, 1), plot_solomon_estimation(counts)$layers)
+  expect_equal(sort(circles[[1]]$data$x), sort(d$visits[lost]))
+})
+
+
 test_that("each block puts the minuend first, and its identity adds up", {
 
   p <- plot_solomon_estimation(est_glm())
@@ -269,6 +321,20 @@ test_that("a comparison has a treatment's color only when it is that treatment m
   expect_true(all(drawn == "black"))
   # With one treatment, every mark of inference is black.
   expect_true(all(panel_b(plot_solomon_estimation(est_glm()))$colour == "black"))
+
+  # A treatment minus the control under another name has the treatment's color
+  # and shape, and keeps its name; the control minus a treatment does not.
+  renamed <- list(Prevention = c(Control = -1, RP = 1), Reverse = c(Control = 1, GS = -1))
+  p <- plot_solomon_estimation(est_mai(contrasts = renamed), pretest_effects = FALSE)
+  rows <- panel_b(p)
+  own <- rows$comparison == "Prevention"
+  expect_true(all(rows$colour[own] == palette[["RP"]]) && all(rows$colour[!own] == "black"))
+  expect_true(all(rows$shape[own] == .solomon_shapes(c("Control", "RP", "GS"))[["RP"]]))
+  expect_true(all(startsWith(rows$left[own], "Prevention")) && all(startsWith(rows$left[!own], "Reverse")))
+  heading <- function(p) layer_of(p, "GeomText", "text")[[1]]$data$text[1]
+  expect_identical(heading(p), "Treatment effect: each comparison of the fit")
+  only <- plot_solomon_estimation(est_mai(contrasts = renamed[1]), pretest_effects = FALSE)
+  expect_identical(heading(only), "Treatment effect: treatment minus control")
 })
 
 
@@ -355,6 +421,33 @@ test_that("the panel of a link scale has the observed scores and no bars", {
     k <- d$treat == cells$treat[i] & d$pretested == cells$pretested[i]
     expect_equal(cells$mean[i], mean(d$passed[k]))
     expect_match(cells$right[i], sprintf("%d/%d", sum(d$passed[k]), sum(k)), fixed = TRUE)
+  }
+})
+
+
+test_that("a Gamma fit and a linear fit with a log link are drawn as counts are", {
+
+  # Row "Gamma, non-identity gaussian links" of section 4.4 of the record.
+  d <- est_data()
+  cases <- list(
+    list(stats::Gamma("log"), "log link", "log ratio of means"),
+    list(stats::Gamma("inverse"), "inverse link", "inverse link"),
+    list(stats::gaussian("log"), "log link", "log ratio of means")
+  )
+  for (case in cases) {
+    fit <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, family = case[[1]], data = d))
+    p <- plot_solomon_estimation(fit)
+    expect_setequal(panel_points(p)$x, d$y_post)
+    expect_length(layer_of(p, "GeomSegment", "bar"), 0L)
+    caption <- flat(p$labels$caption)
+    expect_match(caption, sprintf("No bar: the model's values are on the scale of the %s.", case[[2]]),
+                 fixed = TRUE)
+    expect_match(p$labels$x, case[[3]], fixed = TRUE)
+    rows <- panel_b(p)
+    expect_identical(rows$estimate, fit$effects$estimate[match(rows$contrast, fit$effects$contrast)])
+    # The daggers are those of .warn_link_scale(), as in the test of it above.
+    flagged <- c(.solomon_pretest_order, if (case[[1]]$link == "inverse") "Pretest x Treatment")
+    expect_setequal(rows$contrast[grepl("\u2020", rows$left, fixed = TRUE)], flagged)
   }
 })
 
@@ -472,6 +565,10 @@ test_that("`marginal` puts both panels on the outcome's scale (tests 1 and 8)", 
   expect_match(captions$bootstrap, "99 cell-stratified resamples", fixed = TRUE)
   expect_match(captions$bootstrap, "does not invert the percentile interval", fixed = TRUE)
   expect_match(captions$cluster_summary, "with no adjustment for the pretest or covariates", fixed = TRUE)
+  # The reference distribution of its intervals.
+  df <- cases$cluster_summary[[2]]$effects$df
+  expect_true(any(is.finite(df)))
+  expect_match(captions$cluster_summary, paste0("or covariates; ", .reference_label(df), "."), fixed = TRUE)
 })
 
 
@@ -659,6 +756,42 @@ test_that("the alternative text gives every row, the test, and the pattern (test
   excludes <- rows$label[rows$conf.low > 0 | rows$conf.high < 0]
   expect_gt(length(excludes), 0L)
   expect_match(alt, paste0("Intervals that exclude zero: ", paste(excludes, collapse = ", "), "."), fixed = TRUE)
+
+  # Intervals below zero exclude it too: the same data with the posttest reversed.
+  below <- plot_solomon_estimation(est_glm(data = transform(solomon_demo, y_post = -y_post)))
+  rows <- panel_b(below)
+  expect_setequal(rows$label[rows$conf.high < 0], excludes)
+  expect_false(any(rows$conf.low > 0))
+  expect_match(ggplot2::get_alt_text(below),
+               paste0("Intervals that exclude zero: ", paste(excludes, collapse = ", "), "."), fixed = TRUE)
+})
+
+
+test_that("the alternative text names every kind of mark in panel A", {
+
+  d <- est_data()
+  lead <- function(...) {
+    alt <- ggplot2::get_alt_text(plot_solomon_estimation(...))
+    sub("^Solomon estimation plot in two panels: (.*), and the estimates with their intervals\\..*$", "\\1", alt)
+  }
+  binary <- suppressWarnings(fit_solomon_glm(passed, treat, pretested, y_pre, family = binomial(),
+                                             robust = "CR2", cluster = site, data = d))
+  risks <- marginal_solomon(binary, method = "delta")
+  clusters <- "the proportion of each cluster"
+  expect_identical(lead(binary), paste("the observed proportion of each group, with", clusters))
+  expect_identical(lead(binary, marginal = risks),
+                   paste("the observed proportion of each group, with its risk from marginal_solomon() and",
+                         clusters))
+  counts <- suppressWarnings(fit_solomon_glm(visits, treat, pretested, y_pre, family = poisson(), data = d))
+  rates <- marginal_solomon(counts, method = "delta")
+  scores <- "the observed scores of the participants analyzed"
+  expect_identical(lead(counts), scores)
+  expect_identical(lead(counts, marginal = rates),
+                   paste0(scores, ", with the rate of each group from marginal_solomon()"))
+  kept <- est_glm(robust = "CR2", cluster = site, missing_pretest = "indicator", data = lost_pretests())
+  expect_identical(lead(kept),
+                   paste("the participants analyzed, around the adjusted mean of each group, with the mean",
+                         "of each cluster and a circle around each participant kept without a pretest"))
 })
 
 

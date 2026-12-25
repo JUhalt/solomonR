@@ -408,6 +408,14 @@ test_that("the alternative text gives each mean and the interaction", {
   alt <- ggplot2::get_alt_text(p)
   expect_match(alt, p$labels$subtitle, fixed = TRUE)
   for (i in 1:4) expect_match(alt, sprintf(": %.2f, 95%% CI", p$data$estimate[i]), fixed = TRUE)
+  # The crosses are named when they are drawn.
+  crosses <- "one without, and the observed means as crosses."
+  expect_match(alt, crosses, fixed = TRUE)
+  expect_match(ggplot2::get_alt_text(plot_sensitization(fit, show_observed = FALSE)), "one without. ",
+               fixed = TRUE)
+  binary <- suppressWarnings(fit_solomon_glm(as.integer(y_post > 55), treat, pretested, family = binomial(),
+                                             data = solomon_example))
+  expect_no_match(ggplot2::get_alt_text(plot_sensitization(binary)), "crosses", fixed = TRUE)
 })
 
 

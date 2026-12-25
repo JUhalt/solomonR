@@ -302,6 +302,82 @@ test_that("the pretest effects are drawn on request (E1)", {
 })
 
 
+test_that("the caption says across what each p-value is adjusted, as the fit adjusts it (E1)", {
+
+  fit6 <- function(...) {
+    fit_solomon_glm(post_behavior, condition, pretested, pre_behavior, control = "Control",
+                    data = mai2020, ...)
+  }
+  caption <- function(p) gsub("\n", " ", p$labels$caption)
+  contrasts <- function(n) sprintf("each treatment contrast across the %d comparisons", n)
+  pretest <- "each treatment's pretest effect across the 2 treatments"
+  holm <- "Holm's (1979) procedure"
+  cases <- list(
+    list(fit = fit6(), n = 2L, by = holm),
+    list(fit = fit6(contrasts = "pairwise"), n = 3L, by = holm),
+    list(fit = fit6(contrasts = "pairwise", adjust = "bonferroni"), n = 3L, by = "the Bonferroni procedure"),
+    list(fit = fit6(contrasts = list(Any = c(Control = -1, RP = 0.5, GS = 0.5))), n = 1L, by = holm)
+  )
+  for (case in cases) {
+    fit <- case$fit
+    named <- if (case$n > 1L) contrasts(case$n)
+    drawn <- caption(plot_solomon_effects(fit, pretest_effects = TRUE))
+    across <- sprintf("adjusted by %s: %s.", case$by, paste(c(named, pretest), collapse = ", "))
+    expect_match(drawn, paste("The fit's p-values are", across), fixed = TRUE)
+    # plot_solomon_estimation() says the same.
+    expect_match(caption(plot_solomon_estimation(fit)), across, fixed = TRUE)
+    # Without the pretest effects, nothing is said of them.
+    alone <- caption(plot_solomon_effects(fit))
+    expect_match(alone, if (is.null(named)) {
+      "With one comparison, the treatment contrasts need no adjustment"
+    } else {
+      sprintf("The fit's p-values are adjusted by %s: %s.", case$by, named)
+    }, fixed = TRUE)
+    # What the sentence says of the fit.
+    size <- function(contrast) switch(contrast, "Pretest effect | treated" = 2L,
+                                      "Pretest effect | control" = , "Pretest main effect" = 1L, case$n)
+    for (contrast in unique(fit$effects$contrast)) {
+      rows <- fit$effects[fit$effects$contrast == contrast, ]
+      expect_equal(rows$p.adjusted, stats::p.adjust(rows$p.value, fit$adjust, n = size(contrast)))
+    }
+  }
+  one <- fit6(contrasts = list(Any = c(Control = -1, RP = 0.5, GS = 0.5)), adjust = "none")
+  for (fit in list(fit6(adjust = "none"), one)) {
+    expect_match(caption(plot_solomon_effects(fit, pretest_effects = TRUE)),
+                 "The fit's p-values are not adjusted for multiple comparisons.", fixed = TRUE)
+  }
+})
+
+
+test_that("at the heights that the help names, no row label touches the next one", {
+
+  # Long names and cluster-robust standard errors make the highest labels.
+  d <- withr::with_seed(1980730, {
+    names <- c("No treatment at all", "Goal setting with feedback", "Weekly text reminders")
+    d <- expand.grid(i = 1:12, condition = names, pretested = 0:1, stringsAsFactors = FALSE)
+    d$pre <- ifelse(d$pretested == 1, stats::rnorm(nrow(d), 50, 10), NA)
+    d$post <- stats::rnorm(nrow(d), 50, 10) + ifelse(is.na(d$pre), 0, (d$pre - 50) / 2)
+    d$site <- paste(d$condition, d$pretested, d$i %% 4)
+    d
+  })
+  fit <- function(contrasts) {
+    suppressWarnings(fit_solomon_glm(post, condition, pretested, pre, control = "No treatment at all",
+                                     contrasts = contrasts, robust = "CR2", cluster = site, data = d))
+  }
+  gap <- function(fit, height, ...) {
+    row_label_gap(plot_solomon_effects(fit, pretest_effects = TRUE, ...), c(7, height))
+  }
+  control <- fit("control")
+  pairs <- fit("pairwise")
+  expect_gt(gap(control, 8.5), 0)
+  expect_gt(gap(control, 9, bounds = 5), 0)
+  expect_gt(gap(pairs, 10), 0)
+  expect_gt(gap(pairs, 11, bounds = 5), 0)
+  # The measure sees labels that overlap, as they did at 8.5 inches.
+  expect_lt(gap(pairs, 8.5), 0)
+})
+
+
 test_that("Pretest x Treatment is written as the difference of the rows drawn (E2)", {
 
   fit <- example_glm()
@@ -449,4 +525,9 @@ test_that("the alternative text gives every row and which intervals exclude zero
   excludes <- intersect(solomonR:::.solomon_contrast_order, excludes)
   expect_match(alt, paste0("Intervals that exclude zero: ", paste(excludes, collapse = ", "), "."),
                fixed = TRUE)
+  # Intervals below zero exclude it too: the same data with the posttest reversed.
+  reversed <- fit_solomon_glm(-y_post, treat, pretested, y_pre, data = solomon_demo)
+  expect_gt(sum(reversed$effects$conf.high < 0), 0L)
+  expect_match(ggplot2::get_alt_text(plot_solomon_effects(reversed)),
+               paste0("Intervals that exclude zero: ", paste(excludes, collapse = ", "), "."), fixed = TRUE)
 })
