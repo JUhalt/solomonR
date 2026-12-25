@@ -172,11 +172,12 @@ agreement_summary <- function(agreement, sc, reps) {
   out
 }
 
-# The preflight ran before any task; its checks must all be there and have
-# passed.
+# The preflight ran before any task; its ten checks (preflight_ngroup())
+# must all be there and have passed.
+preflight_checks <- 10L
 check_preflight <- function(preflight) {
-  if (is.null(preflight) || !nrow(preflight) || !all(as.logical(preflight$passed) %in% TRUE)) {
-    stop("The preflight's checks are missing, or one failed.", call. = FALSE)
+  if (is.null(preflight) || nrow(preflight) != preflight_checks || !all(as.logical(preflight$passed) %in% TRUE)) {
+    stop("The preflight does not have its ", preflight_checks, " checks, or one failed.", call. = FALSE)
   }
 }
 
@@ -569,10 +570,12 @@ warning_table <- function(failures, sc) {
 
 version_of <- function(pkg) if (requireNamespace(pkg, quietly = TRUE)) as.character(utils::packageVersion(pkg)) else "not installed"
 
-run_information <- function(verdict, sc) {
+# The study's items of run-information.csv. The harness adds its own,
+# among them the number of scenarios, and refuses an item that both write.
+run_information <- function(verdict) {
   packages <- c("clubSandwich", "sandwich")
   values <- c(rates_checked = family_C, level_of_each_test = format(alpha_family, digits = 15),
-              rates_of_levels_A_to_C = supplementary_C, scenarios = nrow(sc), agreement_tolerance = agreement_tolerance,
+              rates_of_levels_A_to_C = supplementary_C, agreement_tolerance = agreement_tolerance,
               agreement_checks = verdict)
   data.frame(item = c(names(values), paste0(packages, "_version"), "summarize_sha256"),
              value = c(unname(values), vapply(packages, version_of, ""), sim_sha256_text(file.path(ng_dir, "ngroup-summarize-2.R"))),
@@ -592,7 +595,7 @@ summarize_ngroup <- function(results, agreement, failures, scenarios, info, pref
   if (is.null(agreement) || !nrow(agreement)) stop("The run has no agreement rows, so no check can be judged.", call. = FALSE)
   agree <- agreement_summary(agreement, sc, reps)
   bad <- agree[!agree$passed, , drop = FALSE]
-  out <- list(agreement = agree, `run-information` = run_information(if (nrow(bad)) "failed: see agreement.csv" else "passed", sc))
+  out <- list(agreement = agree, `run-information` = run_information(if (nrow(bad)) "failed: see agreement.csv" else "passed"))
   if (nrow(bad) && !study_run) {
     stop("Agreement check failed: ", paste(unique(paste0("check ", bad$check, ", ", bad$method, ", ", bad$table, " ", bad$quantity,
                                                        " (largest difference ", format(bad$largest_difference, digits = 3), ")")), collapse = "; "),

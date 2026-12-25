@@ -338,9 +338,18 @@ expect("a code-testing run gives the agreement checks and the run information on
 expect("so does the timing gate", identical(names(summarize_run(small, "gate")), c("agreement", "run-information")))
 expect("every comparison is reported by level and number of treatments", nrow(t1$agreement) == 3L * nrow(agreement_items) && all(t1$agreement$passed) &&
          all(t1$agreement$replications == ifelse(t1$agreement$check == "2", 3L, 3L)) && all(t1$agreement$tolerance == 1e-8))
-expect("the run information has C, the scenarios, the tolerance, and the two packages' versions",
-       all(c("rates_checked", "scenarios", "agreement_tolerance", "clubSandwich_version", "sandwich_version", "agreement_checks") %in% t1$`run-information`$item) &&
+expect("the run information has C, the tolerance, and the two packages' versions",
+       all(c("rates_checked", "agreement_tolerance", "clubSandwich_version", "sandwich_version", "agreement_checks") %in% t1$`run-information`$item) &&
          t1$`run-information`$value[t1$`run-information`$item == "rates_checked"] == "8284")
+# finalize-results.R stops at an item that the study and the harness both
+# write, after the summary, so the smoke mode does not meet it.
+harness_items <- local({
+  for (e in parse(file.path("tools", "sim", "finalize-results.R"))) {
+    if (is.call(e) && identical(e[[1]], as.name("<-")) && identical(e[[2]], as.name("values"))) return(setdiff(names(e[[3]]), ""))
+  }
+})
+expect("the study writes no item of the run information that the harness writes",
+       length(harness_items) > 40L && "scenarios" %in% harness_items && !any(t1$`run-information`$item %in% harness_items))
 with_agreement <- function(change) { x <- small; x$agreement <- change(x$agreement); x }
 plant <- function(value) with_agreement(function(a) { a$difference[a$scenario == 65L & a$rep == 2L & a$item == 5L] <- value; a })
 expect("a difference of 1e-8 passes; one above it, or a missing one, stops a code-testing run",
@@ -360,7 +369,9 @@ expect("a run without agreement rows, or without a passed preflight, stops",
        fails_with(summarize_run(with_agreement(function(a) a[0, ]), "test"), "no agreement rows") && {
          x <- small
          x$preflight$passed[2] <- FALSE
-         fails_with(summarize_run(x, "test"), "preflight")
+         y <- small
+         y$preflight <- y$preflight[-1, ]
+         fails_with(summarize_run(x, "test"), "preflight") && fails_with(summarize_run(y, "test"), "preflight")
        } && fails_with(summarize_ngroup(small$results, small$agreement, NULL, small$scenarios, c(purpose = "test")), "preflight"))
 expect("the values compared: 12 or 16 effects with two treatments, 17 or 29 with three, and 22 or 46 with four",
        identical(vapply(2:4, function(k) item_counts(k)[c(1L, 13L)], integer(2)), matrix(c(12L, 16L, 17L, 29L, 22L, 46L), 2)) &&
