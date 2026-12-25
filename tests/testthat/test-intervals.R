@@ -36,15 +36,15 @@ test_that("standardized mean difference intervals are sign-consistent", {
 
 test_that("partial R2 intervals follow the noncentral F method", {
 
-  F <- 9
+  f <- 9
   df2 <- 40
   N <- 1 + df2 + 1
 
-  ci <- .partial_r2_ci(F, 1, df2)
+  ci <- .partial_r2_ci(f, 1, df2)
   lambda <- ci * N / (1 - ci)
 
-  expect_equal(stats::pf(F, 1, df2, ncp = lambda[["lower"]]), 0.975, tolerance = 1e-6)
-  expect_equal(stats::pf(F, 1, df2, ncp = lambda[["upper"]]), 0.025, tolerance = 1e-6)
+  expect_equal(stats::pf(f, 1, df2, ncp = lambda[["lower"]]), 0.975, tolerance = 1e-6)
+  expect_equal(stats::pf(f, 1, df2, ncp = lambda[["upper"]]), 0.025, tolerance = 1e-6)
 
   # Near-zero effects have a lower limit at the boundary.
   expect_equal(.partial_r2_ci(0.01, 1, df2)[["lower"]], 0)
