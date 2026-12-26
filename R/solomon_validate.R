@@ -575,8 +575,8 @@
 #' `missing_pretest` in [fit_solomon_glm()], `"indicator"`, and item 3 from
 #' one with `"drop"`. When the covariates have levels that only the pretested
 #' participants without a pretest have, the default fit cannot be made; items
-#' 4 and 5 then come from one with `"drop"`, and the print says so, while
-#' item 7c, which needs both, is left out.
+#' 4 and 5 then come from one with `"drop"`, and the print says so. For item
+#' 7c, which needs both, the print then says why it was not computed.
 #'
 #' @param y_post Numeric posttest scores.
 #' @param treat Treatment indicator coded 0/1 (or logical); or a factor or
@@ -611,8 +611,10 @@
 #'   `pre_obs`, `condition`, or `log_exposure`, names reserved in every
 #'   fit, stops all the same. When the fit fails on a covariate's values,
 #'   for example on a factor with one level among the participants
-#'   analyzed, the print says that the gap and the delta line could not be
-#'   computed, with the fit's error message (`gap_error` under Value).
+#'   analyzed, and the one with `missing_pretest = "drop"` fails too when
+#'   pretested participants lack a pretest, the print says that the gap and
+#'   the delta line could not be computed, with the fit's error message
+#'   (`gap_error` under Value).
 #' @return An object of class `solomon_missing`, a list with:
 #'   - `by_cell`: the counts in each Solomon cell, in the columns `group`,
 #'     `cell`, `pretested`, `treat`, `n`, `posttest_missing`,
@@ -704,9 +706,8 @@
 #'     `difference` (item 7c); otherwise `NULL`, and also `NULL` when the
 #'     model that keeps them could not be fitted to the data, for example
 #'     because no participant of a pretested group has both scores. When only
-#'     the model without them gives no estimates, for example because a
-#'     factor has one level among the others, `dropped` and `difference` are
-#'     `NA`.
+#'     the fit without them stops, for example because a covariate has one
+#'     value among the others, `dropped` and `difference` are `NA`.
 #'   - `missing_pretest_effects_error`: only when one of these models gives
 #'     no estimates, the error message of [fit_solomon_glm()], which the
 #'     print gives in place of item 7c or, when only `dropped` is missing,

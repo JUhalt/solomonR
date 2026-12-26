@@ -31,6 +31,7 @@ classic_fit_ending <- function(last, flow, ..., delta = 3.5) {
 
 
 test_that("the generic diagram shows the Tests A-I tree with its caution", {
+  skip_on_cran()
 
   p <- plot_classic_flow()
   expect_s3_class(p, "ggplot")
@@ -125,6 +126,7 @@ test_that("the exits of each version follow its source (F2)", {
 
 
 test_that("a path that ends at a significant test reaches Stop, and no other does (F2)", {
+  skip_on_cran()
 
   cases <- list(
     list(classic_fit_ending("D", "1988", delta = 8), TRUE), list(classic_fit_ending("E", "1988"), TRUE),

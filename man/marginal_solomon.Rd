@@ -535,6 +535,7 @@ fit <- with(d, fit_solomon_glm(passed, treat, pretested, y_pre,
                                family = binomial()))
 marginal_solomon(fit, method = "delta")
 \donttest{
+# Not run in every check: 499 bootstrap refits take some seconds.
 marginal_solomon(fit, R = 499, seed = 1)
 }
 

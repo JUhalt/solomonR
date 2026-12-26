@@ -36,15 +36,15 @@ test_that("standardized mean difference intervals are sign-consistent", {
 
 test_that("partial R2 intervals follow the noncentral F method", {
 
-  F <- 9
+  f <- 9
   df2 <- 40
   N <- 1 + df2 + 1
 
-  ci <- .partial_r2_ci(F, 1, df2)
+  ci <- .partial_r2_ci(f, 1, df2)
   lambda <- ci * N / (1 - ci)
 
-  expect_equal(stats::pf(F, 1, df2, ncp = lambda[["lower"]]), 0.975, tolerance = 1e-6)
-  expect_equal(stats::pf(F, 1, df2, ncp = lambda[["upper"]]), 0.025, tolerance = 1e-6)
+  expect_equal(stats::pf(f, 1, df2, ncp = lambda[["lower"]]), 0.975, tolerance = 1e-6)
+  expect_equal(stats::pf(f, 1, df2, ncp = lambda[["upper"]]), 0.025, tolerance = 1e-6)
 
   # Near-zero effects have a lower limit at the boundary.
   expect_equal(.partial_r2_ci(0.01, 1, df2)[["lower"]], 0)
@@ -221,13 +221,13 @@ test_that("ML intervals use a normal reference distribution", {
 })
 
 
-test_that("SEM intervals match lavaan", {
+test_that("SEM intervals match lavaan under Wald inference", {
 
   testthat::skip_if_not_installed("lavaan")
 
   data(solomon_demo, package = "solomonR")
 
-  sem <- with(solomon_demo, fit_solomon_sem(y_post, treat, pretested))
+  sem <- with(solomon_demo, fit_solomon_sem(y_post, treat, pretested, inference = "wald"))
 
   pe <- lavaan::parameterEstimates(sem$fit)
   pe <- pe[pe$op == ":=", ]

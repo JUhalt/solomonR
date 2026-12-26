@@ -294,6 +294,7 @@ test_that("without the pretested dropouts' rows, the element gives no I and says
 })
 
 test_that("several treatments give each comparison's gap and I against the control", {
+  skip_on_cran()
   d <- sens_data6()
   fit <- fit_solomon_glm(y_post, condition, pretested, y_pre, control = "C", data = d)
   sc <- fit$sensitization_check
@@ -544,6 +545,7 @@ test_that("the comparator's warnings are given once, with the fit's", {
 })
 
 test_that("fit_solomon_mmrm() gives both contrasts and I_t at each occasion", {
+  skip_on_cran()
   skip_if_not_installed("mmrm")
   source(test_path("fixtures", "missing-pretest-master.R"), local = TRUE)
   source(test_path("fixtures", "sensitization-base.R"), local = TRUE)
@@ -742,6 +744,7 @@ test_that("analysis_plan_solomon() states which Pretest x Treatment is primary",
 })
 
 test_that("with the default, every element of the base's results is unchanged", {
+  skip_on_cran()
   # fixtures/sensitization-base.rds holds results computed by the base of
   # the implementing pull request (f20dc5a), before sensitization_contrast
   # and sensitization_check were added; fixtures/sensitization-base.R made
@@ -788,6 +791,7 @@ test_that("with the default, every element of the base's results is unchanged", 
 })
 
 test_that("fits saved by the base print, summarize, report, tidy, and plot as before", {
+  skip_on_cran()
   source(test_path("fixtures", "missing-pretest-master.R"), local = TRUE)
   source(test_path("fixtures", "sensitization-base.R"), local = TRUE)
   stored <- readRDS(test_path("fixtures", "sensitization-base.rds"))
@@ -899,6 +903,7 @@ test_that("a number that rounds to 0 prints without its sign", {
 })
 
 test_that("a print that gives an interval for I says why it is missing", {
+  skip_on_cran()
   # The prints give none, by rule D6; one that gave one would say why not.
   local_mocked_bindings(.sensitization_interval = "fixed", .sensitization_interval_mmrm = "fixed")
   # Every pretested control participant keeps the posttest, and only one of
@@ -1897,6 +1902,7 @@ test_that("with the indicator and a covariate, both terms of the gap are coeffic
 })
 
 test_that("marginal_solomon() is named only for the fits it takes", {
+  skip_on_cran()
   # The rule of the pointers against what the function accepts.
   d <- text_data(n = 16)
   d$passed <- as.integer(d$y_post > 0)
@@ -1931,6 +1937,7 @@ test_that("marginal_solomon() is named only for the fits it takes", {
 })
 
 test_that("the degrees of freedom and theta named are those of the row they describe", {
+  skip_on_cran()
   d <- text_data(n = 14)
   d$y_post[c(3, 20, 33)] <- NA
   un <- text_fit(d, y_post)$fit
@@ -2368,6 +2375,7 @@ test_that("check_solomon_missing() says which fit's unadjusted contrast leaves p
 })
 
 test_that("results of the unadjusted contrast name it in their reports and figures", {
+  skip_on_cran()
   d <- text_data(n = 14)
   gone <- in_group(d, 1L, 1L)[1:3]
   d$y_pre[gone] <- NA
@@ -2942,6 +2950,7 @@ test_that("losses by a covariate related to the pretest bias the adjusted contra
 })
 
 test_that("without random assignment, complete unpretested groups are not said to be balanced", {
+  skip_on_cran()
   d <- text_data(n = 14, seed = 1439112)
   d$y_post[which(d$pretested == 1L)[1:4]] <- NA
   report <- function(fit, ...) {
@@ -3047,6 +3056,7 @@ test_that("a difference in a covariate unrelated to the pretest biases neither c
 })
 
 test_that("the mixed model accounts for losses by the observed posttests, and not for more", {
+  skip_on_cran()
   skip_if_not_installed("mmrm")
   # No effects. In `lost`, treated pretested participants with a high first
   # posttest have no second one: the second posttest's completers differ,

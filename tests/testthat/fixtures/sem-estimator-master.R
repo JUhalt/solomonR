@@ -29,6 +29,12 @@
 # the results of the code of #161 on the machine that made it (Windows, R
 # 4.6.1), and the test compares every part at testthat's default tolerance,
 # which allows for other platforms' last digits.
+#
+# Since #117 the results of master are those of `inference = "wald"`, which
+# the calls of fit_solomon_sem() below now ask for; e2a0d24 has no such
+# argument, so remove it to make the fixture again from that commit. The
+# print names the inference in a line of its own, which the test checks and
+# removes as it does the line of the estimator.
 
 # Three or four posttest indicators of a latent posttest, three pretest
 # indicators in the pretested groups, an intercept shift of the last
@@ -65,9 +71,10 @@ sem_estimator_results <- function(data) {
   for (est in c("MLR", "ML")) {
     for (mode in c("mean", "ancova")) {
       fit <- if (mode == "mean") {
-        fit_solomon_sem(y_post, treat, pretested, estimator = est, data = obs)
+        fit_solomon_sem(y_post, treat, pretested, estimator = est, inference = "wald", data = obs)
       } else {
-        fit_solomon_sem(y_post, treat, pretested, y_pre, ancova = TRUE, estimator = est, data = obs)
+        fit_solomon_sem(y_post, treat, pretested, y_pre, ancova = TRUE, estimator = est,
+                        inference = "wald", data = obs)
       }
       results[[paste("sem", mode, est)]] <- list(
         effects = fit$effects, fitmeasures = fit$fitmeasures, print = printed(fit),

@@ -580,8 +580,8 @@
   # difference, from a fit on the identity link with the covariates. When it
   # fails, as when no participant of a pretested group has both scores, the
   # element `missing_pretest_effects_error` says why (issue #160). It does so
-  # too when only the fit without them stops, as when a factor has one level
-  # among the others: the dropped effects are then NA. When all
+  # too when only the fit without them stops, as when a covariate has one
+  # value among the others: the dropped effects are then NA. When all
   # of them also lack a covariate, the fit keeps none of them, so there is
   # nothing to compare, and `missing_pretest_effects_reason` says that.
   if (any_kept) {

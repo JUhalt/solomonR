@@ -66,15 +66,15 @@
 # numerator degrees of freedom in a conventional Gaussian linear model:
 # limits for the noncentrality parameter lambda are converted with
 # lambda / (lambda + df1 + df2 + 1).
-.partial_r2_ci <- function(F, df1, df2, conf_level = 0.95) {
+.partial_r2_ci <- function(statistic, df1, df2, conf_level = 0.95) {
   alpha <- 1 - conf_level
-  cdf <- function(ncp) suppressWarnings(stats::pf(F, df1, df2, ncp = ncp))
+  cdf <- function(ncp) suppressWarnings(stats::pf(statistic, df1, df2, ncp = ncp))
 
   limit <- function(prob) {
     if (cdf(0) <= prob) {
       return(0)
     }
-    .ncp_solve(cdf, prob, 0, max(10, 2 * F * df1))
+    .ncp_solve(cdf, prob, 0, max(10, 2 * statistic * df1))
   }
 
   lambda <- c(lower = limit(1 - alpha / 2), upper = limit(alpha / 2))

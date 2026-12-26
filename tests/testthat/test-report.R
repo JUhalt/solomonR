@@ -138,6 +138,7 @@ report_examples <- list(
 )
 
 test_that("every exported analysis is reported or deliberately excluded (#111)", {
+  skip_on_cran()
   # Each analysis function has an example or an exclusion, not both.
   expect_setequal(c(names(report_examples), names(.report_exclusions)), analysis_exports())
   expect_length(intersect(names(report_examples), names(.report_exclusions)), 0L)

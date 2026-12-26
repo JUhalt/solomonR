@@ -13,6 +13,7 @@ fit_solomon_sem(
   ancova = FALSE,
   estimator = "MLR",
   conf_level = 0.95,
+  inference = c("satterthwaite", "wald"),
   data = NULL
 )
 }
@@ -38,6 +39,11 @@ lavaan directly.}
 
 \item{conf_level}{confidence level for intervals (default 0.95)}
 
+\item{inference}{The inference for the contrasts. \code{"satterthwaite"}, the
+default, gives t tests with unbiased or corrected variances and
+Satterthwaite degrees of freedom; \code{"wald"} gives lavaan's large-sample z
+tests. See "Inference".}
+
 \item{data}{Optional data frame. When supplied, the other data arguments
 are looked up in it first, as bare column names (\code{y_post = post}) or as
 strings (\code{y_post = "post"}).}
@@ -48,9 +54,10 @@ An object of class \code{solomon_sem} with:
 \item \code{mode}: \code{"mean"} or \code{"ancova_pretested"}
 \item \code{fit}: the lavaan object
 \item \code{effects}: data.frame of the contrasts, with the columns
-\code{contrast}, \code{estimate}, \code{std.error}, \code{statistic} (z), \code{df} (\code{Inf},
-for the normal reference distribution), \code{p.value}, \code{conf.low}, and
-\code{conf.high}. The four-group model gives the rows
+\code{contrast}, \code{estimate}, \code{std.error}, \code{statistic} (t, or z under
+Wald inference), \code{df} (\code{Inf} for the normal reference distribution
+of Wald inference), \code{p.value}, \code{conf.low}, and \code{conf.high}. The
+four-group model gives the rows
 \verb{ATE (avg over pretest)}, \verb{Pretest x Treatment},
 \code{Treatment | pretested}, \code{Treatment | unpretested},
 \verb{Pretest effect | control}, \verb{Pretest effect | treated}, and
@@ -66,6 +73,14 @@ because \code{treat}, \code{pretested}, or both are missing, named as in
 groups, those known to be unpretested are not counted. The function
 gives the classed warning \code{solomonR_missing_assignment_warning} when
 there are any
+\item \code{inference}: the inference of the \code{effects} table, and
+\code{inference_requested}: the one asked for, which differs from it when
+the ANCOVA mode kept participants without a pretest (see "Missing
+pretests")
+\item \code{equal_var}: whether the posttest variances were held equal
+\item \code{incomplete}: in the ANCOVA mode, the numbers of pretested
+participants with a posttest and no pretest (\code{no_pretest}) and with a
+pretest and no posttest (\code{no_posttest})
 }
 
 The \code{effects} table, \code{conf_level}, and \code{\link[=solomon_output]{tidy()}},
@@ -82,10 +97,14 @@ under the labels of \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}.
 \item ancova = TRUE: restricts to pretested groups (P1, P0) and fits y_post ~ beta*y_pre
 with group means; reports the pretested simple effect
 (\code{Treatment | pretested}). This avoids structural missingness of y_pre
-in U1/U0 and matches Huck & Sandler.
+in U1/U0.
 }
 }
 \details{
+The "Inference" section says what each mode computes. The tests are t
+tests with small-sample corrections by default, and lavaan's Wald z tests
+with \code{inference = "wald"}.
+
 With the default \code{equal_var = FALSE}, the four-group mean-structure model
 is saturated, so its global fit indices are not diagnostic. With
 \code{equal_var = TRUE} it has 3 degrees of freedom, and it differs from the
@@ -172,9 +191,6 @@ minus unpretested participants: among controls
 \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} without \code{y_pre}; see "The pretest effect" there. The
 ANCOVA mode has no unpretested groups, so it does not report them.
 
-Tests and confidence intervals for the contrasts are lavaan's Wald
-results, which use a large-sample normal reference distribution.
-
 \strong{Missing pretests} (issue #142). The four-group model uses the
 posttests only, so a pretested participant with a posttest but no
 pretest enters it. The ANCOVA mode is fitted by full-information maximum
@@ -185,21 +201,101 @@ that participant too. That assumes the pretest is missing at random
 \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} keeps such participants in a linear fit too, by the
 missing-indicator method, which assumes something else; see "Pretested
 participants without a pretest" there.
+
+In the ANCOVA mode the function says how many such participants the model
+keeps, in a message of class \code{solomonR_sem_fiml_message}. Nothing is imputed
+for them: maximum likelihood uses their posttests alone. The small-sample
+corrections of the default inference are not derived for incomplete pretests,
+so the tests are then lavaan's Wald tests, as a second message says
+(\code{solomonR_sem_wald_fallback_message}). A pretested participant with a
+pretest and no posttest does not change the estimated treatment effect. The
+default inference is then computed from the participants with both scores, and
+a message says how many were left out (\code{solomonR_sem_complete_cases_message}).
 }
+\section{Inference}{
+
+The estimates are lavaan's under either value of \code{inference}. With
+\code{"wald"}, so are the tests: z tests, whose standard errors use variances with
+the divisor \eqn{n}{n} and which rest on large samples. The default,
+\code{"satterthwaite"}, corrects the standard errors for the size of the groups
+and refers the contrasts to a t distribution.
+
+\strong{The four-group model.} With one observed variable, a free mean, and a free
+variance in each group, this is the model of robust means modeling (Fan,
+2006), which tests the equality of all the means by the model's chi-square.
+Here each contrast is tested instead. Its estimate is a weighted sum of the
+group means, \eqn{\sum_g c_g \bar{y}_g}{the sum of c_g ybar_g}.
+\itemize{
+\item With \code{"satterthwaite"}, its variance is \eqn{\sum_g c_g^2 s_g^2 / n_g}{the
+  sum of c_g^2 s_g^2 / n_g}, with \eqn{s_g^2}{s_g^2} the unbiased variance of
+the group (divisor \eqn{n_g - 1}{n_g - 1}), and it has Welch-Satterthwaite
+degrees of freedom (Satterthwaite, 1946; Welch, 1947). A contrast of two
+groups is then Welch's t test, as in \code{\link[stats:t.test]{stats::t.test()}}.
+\item With \code{"wald"}, the variances have the divisor \eqn{n_g}{n_g}, under MLR as
+under ML. That is the Eicker-Huber-White (HC0) variance of a regression on
+the groups, which is biased downward (Imbens & Kolesár, 2016).
+\item With \code{equal_var = TRUE}, MLR gives the same tests as without it, because its
+standard errors do not use the common variance. ML uses the pooled
+variance, and \code{"satterthwaite"} then gives the t tests of \code{\link[stats:lm]{stats::lm()}} with
+\eqn{N - 4}{N - 4} degrees of freedom.
+}
+
+\strong{The ANCOVA mode.} This is generalized least squares in the two pretested
+groups, with a common slope of the pretest and a residual variance for each
+group. It is the classical analysis of covariance that Huck and Sandler (1973)
+describe for these groups only with \code{equal_var = TRUE}, which holds the two
+residual variances equal.
+\itemize{
+\item With \code{"satterthwaite"}, it has the small-sample corrections of Ozenne et al.
+(2020), applied within each group. Each residual variance is corrected for
+the means and the slope estimated from the same scores, by the leverages of
+the participants. Under ML the standard error is that of the corrected
+model, and under MLR it is a robust one, from residuals corrected in the
+same way. The degrees of freedom reflect how well the two residual variances
+are estimated; for the robust standard error they are an approximation.
+\item With \code{equal_var = TRUE}, \code{"satterthwaite"} gives the t test of the classical
+analysis of covariance under ML, and the same test with an HC2 standard
+error under MLR, both with \eqn{n - 3}{n - 3} degrees of freedom.
+\item With \code{"wald"}, the standard error is lavaan's: from the information matrix
+under ML, and the Huber-White one under MLR.
+}
+
+When a group has too little information for the corrections, the function
+stops with an error that says why (class
+\code{solomonR_sem_satterthwaite_error}).
+
+The corrections apply to the \code{effects} table, and so to the print, the
+report, and the figures. Tests computed from the lavaan object in \code{fit} are
+lavaan's own. \code{\link[=fit_solomon_sem_latent]{fit_solomon_sem_latent()}} reports lavaan's Wald tests.
+}
+
 \section{Lifecycle}{
 
-Experimental. Its tests rest on large-sample theory (MLR or ML), and no
-simulation study in the package has yet checked their error rates at
-Solomon sample sizes. \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} is the validated analysis of an
-observed outcome. The defaults may change after such a study.
+Experimental. No simulation study in the package has yet checked the error
+rates of its tests at Solomon sample sizes, under either \code{inference}. One is
+planned; its protocol is posted on issue #117. \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} is the
+validated analysis of an observed outcome. The defaults may change after
+the study.
 }
 
 \examples{
 if (requireNamespace("lavaan", quietly = TRUE)) {
-  with(solomon_example, fit_solomon_sem(y_post, treat, pretested, y_pre))
+  with(solomon_example, fit_solomon_sem(y_post, treat, pretested))
+
+  # lavaan's large-sample z tests instead of the default t tests.
+  with(solomon_example, fit_solomon_sem(y_post, treat, pretested, inference = "wald"))
+
+  # The pretested groups, adjusted for the pretest.
+  with(solomon_example, fit_solomon_sem(y_post, treat, pretested, y_pre, ancova = TRUE))
 }
 }
 \references{
+Fan, W. (2006). \emph{Robust means modeling: An alternative to hypothesis testing
+of mean equality in the between-subjects design under variance heterogeneity
+and nonnormality} [Doctoral dissertation, University of Maryland, College
+Park]. Digital Repository at the University of Maryland.
+https://hdl.handle.net/1903/3786
+
 Hu, L.-t., & Bentler, P. M. (1999). Cutoff criteria for fit indexes in
 covariance structure analysis: Conventional criteria versus new
 alternatives. \emph{Structural Equation Modeling: A Multidisciplinary Journal,
@@ -208,6 +304,10 @@ alternatives. \emph{Structural Equation Modeling: A Multidisciplinary Journal,
 Huck, S. W., & Sandler, H. M. (1973). A note on the Solomon 4-group design:
 Appropriate statistical analyses. \emph{The Journal of Experimental Education,
 42}(2), 54–55. https://doi.org/10.1080/00220973.1973.11011460
+
+Imbens, G. W., & Kolesár, M. (2016). Robust standard errors in small samples:
+Some practical advice. \emph{The Review of Economics and Statistics, 98}(4),
+701–712. https://doi.org/10.1162/REST_a_00552
 
 Kenny, D. A., Kaniskan, B., & McCoach, D. B. (2015). The performance of
 RMSEA in models with small degrees of freedom. \emph{Sociological Methods &
@@ -223,12 +323,21 @@ confidence intervals and tests of close fit. \emph{Structural Equation
 Modeling: A Multidisciplinary Journal, 25}(3), 389–402.
 https://doi.org/10.1080/10705511.2017.1389611
 
+Ozenne, B., Fisher, P. M., & Budtz-Jørgensen, E. (2020). Small sample
+corrections for Wald tests in latent variable models. \emph{Journal of the Royal
+Statistical Society Series C: Applied Statistics, 69}(4), 841–861.
+https://doi.org/10.1111/rssc.12414
+
 Rosseel, Y. (2012). lavaan: An R package for structural equation modeling.
 \emph{Journal of Statistical Software, 48}(2), 1–36.
 https://doi.org/10.18637/jss.v048.i02
 
 Rubin, D. B. (1976). Inference and missing data. \emph{Biometrika, 63}(3),
 581–592. https://doi.org/10.1093/biomet/63.3.581
+
+Satterthwaite, F. E. (1946). An approximate distribution of estimates of
+variance components. \emph{Biometrics Bulletin, 2}(6), 110–114.
+https://doi.org/10.2307/3002019
 
 Shi, D., DiStefano, C., Maydeu-Olivares, A., & Lee, T. (2022). Evaluating
 SEM model fit with small degrees of freedom. \emph{Multivariate Behavioral
@@ -238,6 +347,10 @@ Shi, D., Maydeu-Olivares, A., & DiStefano, C. (2018). The relationship
 between the standardized root mean square residual and model
 misspecification in factor analysis models. \emph{Multivariate Behavioral
 Research, 53}(5), 676–694. https://doi.org/10.1080/00273171.2018.1476221
+
+Welch, B. L. (1947). The generalization of "Student's" problem when several
+different population variances are involved. \emph{Biometrika, 34}(1–2), 28–35.
+https://doi.org/10.1093/biomet/34.1-2.28
 
 Widaman, K. F., & Thompson, J. S. (2003). On specifying the null model
 for incremental fit indices in structural equation modeling.

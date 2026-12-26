@@ -91,7 +91,12 @@ jobs:
           extra-packages: any::rcmdcheck
           needs: check
 
+      # The one job that runs the tests as CRAN does, without the tests that
+      # skip_on_cran() leaves out (setup-r sets NOT_CRAN to true). The other
+      # jobs run them all.
       - uses: r-lib/actions/check-r-package@v2
+        env:
+          NOT_CRAN: false
         with:
           args: 'c("--no-manual", "--as-cran")'
           error-on: '"note"'

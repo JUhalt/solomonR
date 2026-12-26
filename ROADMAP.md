@@ -472,8 +472,8 @@ the audit:
     them by default in linear, logistic, and Poisson fits, as its
     validation study decided, and `fit_solomon_mmrm()` and
     `fit_solomon_mi()` still leave them out — [#142](https://github.com/JUhalt/solomonR/issues/142)
-  - [ ] Pretest × Treatment when attrition differs between the treatment
-    arms — [#143](https://github.com/JUhalt/solomonR/issues/143)
+  - [x] Pretest × Treatment when attrition differs between the treatment
+    arms — [#143](https://github.com/JUhalt/solomonR/issues/143); merged in [PR #225](https://github.com/JUhalt/solomonR/pull/225)
   - [x] `fit_solomon_glm()` with a covariate far from zero, or on a scale
     far from 1 — [#137](https://github.com/JUhalt/solomonR/issues/137); merged in [PR #151](https://github.com/JUhalt/solomonR/pull/151)
   - [x] `fit_solomon_glm()` drops, without saying so, a covariate given as
@@ -523,9 +523,9 @@ the audit:
   - [x] `fit_solomon_glm()` with HC3 when a participant has leverage 1:
     an internal error, undefined or rounding-dependent standard errors,
     and a refusal for a group of one without a class — [#173](https://github.com/JUhalt/solomonR/issues/173); merged in [PR #176](https://github.com/JUhalt/solomonR/pull/176)
-  - [ ] `fit_solomon_glm()` with model-based standard errors and a
+  - [x] `fit_solomon_glm()` with model-based standard errors and a
     negative-binomial family whose theta is given: the dispersion is
-    estimated, but the tests are normal — [#205](https://github.com/JUhalt/solomonR/issues/205)
+    estimated, but the tests are normal — [#205](https://github.com/JUhalt/solomonR/issues/205); merged in [PR #224](https://github.com/JUhalt/solomonR/pull/224)
   - [ ] Robustness study of the recommended inference, under a protocol
     posted before any run — [#116](https://github.com/JUhalt/solomonR/issues/116)
 - **Interface**

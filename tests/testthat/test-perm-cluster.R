@@ -323,6 +323,7 @@ test_that("cluster p-values keep the comparison made before the shared tie rule 
 })
 
 test_that("the cluster difference test does not depend on the outcome's units (#134)", {
+  skip_on_cran()
   # A difference counts as zero against the largest permuted difference, with
   # no floor, so scores a trillion times smaller give the same count. Fixed
   # data; all 4,900 allocations are enumerated, so nothing is drawn.
@@ -390,6 +391,7 @@ test_that("cluster scores without variation stop the test or give a warning (#13
 })
 
 test_that("a zero variance gives an infinite or zero cluster statistic, and Stage 1 is standardized (#134)", {
+  skip_on_cran()
   # An allocation whose arms are constant within each stratum has a zero
   # variance: its studentized statistic is +Inf, counted, or 0 when the
   # contrast is 0 too (D11), and an infinite observed statistic is allowed.

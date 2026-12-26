@@ -90,6 +90,7 @@ singular_text <- function(tests) {
 # ---- the test -----------------------------------------------------------------
 
 test_that("the omnibus tests of an HC3 fit of a Gaussian outcome are clubSandwich's AHT tests", {
+  skip_on_cran()
   cases <- list(
     list(seed = 451201, k = 2, sizes = 10, spread = 1),
     list(seed = 451202, k = 3, sizes = 10, spread = 1),
@@ -126,6 +127,7 @@ test_that("the omnibus tests of an HC3 fit of a Gaussian outcome are clubSandwic
 })
 
 test_that("the AHT tests equal a literal computation of Pustejovsky and Tipton's equations", {
+  skip_on_cran()
   # aht_literal() (helper-ngroup-aht.R) forms the CR2 adjustments, the
   # covariance, and the variances of the normalized covariance estimate
   # from their definitions, with N x N matrices and explicit inverses. It
@@ -202,6 +204,7 @@ test_that("the AHT tests keep their accuracy with a covariate far from zero", {
 })
 
 test_that("the AHT tests are those of a CR2 fit with each participant as a cluster", {
+  skip_on_cran()
   # CR2 with clusters of one participant is HC2, and the omnibus test of a
   # CR2 fit is the AHT test of clubSandwich::Wald_test(test = "HTZ").
   for (case in list(list(seed = 451207, k = 2, sizes = 9, covariate = FALSE),
@@ -223,6 +226,7 @@ test_that("the AHT tests are those of a CR2 fit with each participant as a clust
 })
 
 test_that("the AHT tests of a fit with missing_pretest = \"indicator\" are those of its model (#142)", {
+  skip_on_cran()
   # Under "indicator", the pretested participants kept without a pretest
   # have a centered pretest of 0 and the column pre_missing. The references
   # fit that model by lm(): their pretest is set to the mean of the
@@ -389,6 +393,7 @@ test_that("an AHT test is NA when a contrast it tests depends on a participant a
 # ---- a singular covariance matrix ----------------------------------------------------
 
 test_that("an AHT test whose covariance matrix is singular is NA, with a warning, and the fit returns", {
+  skip_on_cran()
   # A linear probability model in which the unpretested Control and A groups
   # all score 0: their residuals are 0, so the residuals of the unpretested
   # groups span one of the two constraints of Condition | unpretested, and
@@ -1013,6 +1018,7 @@ test_that("the warning names the small groups and the tests that compare them", 
 })
 
 test_that("the group size counts only the participants with a pretest in a pretested group (#142)", {
+  skip_on_cran()
   # "drop" leaves out the pretested participants without a pretest;
   # "indicator" keeps them and does not count them, so both name the same
   # groups, and the warning of "indicator" says why.
@@ -1139,6 +1145,7 @@ test_that("a CR2 omnibus test with 4 or fewer denominator degrees of freedom war
 # ---- the print, the report, and the figure ---------------------------------------------
 
 test_that("the print and the report name the AHT test and give df2 with a decimal", {
+  skip_on_cran()
   fit <- fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
                          control = "Control", data = mai2020)
   om <- fit$omnibus

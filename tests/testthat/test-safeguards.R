@@ -34,6 +34,7 @@ test_that("perm_solomon results are reproducible with a seed", {
 
 
 test_that("plot_perm reports the same p-value as perm_solomon", {
+  skip_on_cran()
 
   fit <- demo_glm()
 

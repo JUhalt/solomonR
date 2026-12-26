@@ -81,6 +81,7 @@ expect_same_fit <- function(a, b, except = character()) {
 # ---- the default reproduces master ------------------------------------------------
 
 test_that("with the default center, results equal those of master (a6c771a)", {
+  skip_on_cran()
   # fixtures/pretest-center-master.rds holds results computed on master
   # a6c771a, before `pretest_center` was added, on data with posttests
   # missing more often at low pretest scores, participants outside the model
@@ -607,6 +608,7 @@ test_that("model-based standard errors use the variance of the mean over every p
 })
 
 test_that("HC3 standard errors equal the jackknife over every contributing participant", {
+  skip_on_cran()
   d <- center_data()
   fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
                          pretest_center = "observed")
@@ -706,6 +708,7 @@ test_that("CR2 standard errors take the mean's variance and covariance over its 
 })
 
 test_that("the \"observed\" center needs the cluster of every participant in it", {
+  skip_on_cran()
   d <- center_data()
   outside <- which(d$pretested == 1 & is.na(d$y_post))
   no_cluster <- d
@@ -923,6 +926,7 @@ test_that("Poisson and logistic fits use every pretest in their HC3 standard err
 # ---- the other center, without a refit ------------------------------------------------------
 
 test_that("the other center's effects equal a refit at that center", {
+  skip_on_cran()
   d <- center_data(n = 40)
   d$age <- withr::with_seed(141, stats::rnorm(nrow(d)))
   d$age[which(d$pretested == 1 & !is.na(d$y_post))[3]] <- NA
@@ -1081,6 +1085,7 @@ test_that("a pretested participant outside the model for want of a covariate mak
 # ---- the mixed model for repeated measures -------------------------------------------------
 
 test_that("fit_solomon_mmrm() offers both centers", {
+  skip_on_cran()
   skip_if_not_installed("mmrm", "0.3.13")
   stored <- readRDS(test_path("fixtures", "pretest-center-master.rds"))
   long <- stored$data$long_complete
@@ -1179,6 +1184,7 @@ test_that("fit_solomon_mmrm() offers both centers", {
 })
 
 test_that("fit_solomon_mmrm() takes one pretest per participant", {
+  skip_on_cran()
   skip_if_not_installed("mmrm", "0.3.13")
   stored <- readRDS(test_path("fixtures", "pretest-center-master.rds"))
   long <- stored$data$long
@@ -1224,6 +1230,7 @@ test_that("fit_solomon_mmrm() takes one pretest per participant", {
 # ---- functions that read the center from the fit -----------------------------------------
 
 test_that("plot_sensitization() evaluates the pretested cells at the fit's center", {
+  skip_on_cran()
   d <- center_data()
   fits <- list(
     fit_solomon_glm(y_post, treat, pretested, y_pre, data = d),
@@ -1322,6 +1329,7 @@ direct_risks <- function(m, d, center, over) {
 }
 
 test_that("marginal_solomon() standardizes over the participants the center names", {
+  skip_on_cran()
   d <- marginal_data()
   in_center <- d$pretested == 1 & !is.na(d$y_pre)
   in_model <- !is.na(d$passed)
@@ -1449,6 +1457,7 @@ test_that("marginal_solomon() standardizes over the participants the center name
 })
 
 test_that("marginal_solomon()'s standard errors cover the participants outside the model", {
+  skip_on_cran()
   d <- marginal_data()
   in_center <- d$pretested == 1 & !is.na(d$y_pre)
   in_model <- !is.na(d$passed)

@@ -41,6 +41,7 @@ expected_fit <- function(fit, subject) {
 }
 
 test_that("a partial-invariance fit is reported with its freed parameter and fit details", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   s <- sem_items()
   fit <- fit_solomon_sem_latent(s$data, s$items, s$treat, s$pretested, partial_post = "y4 ~ 1")
@@ -87,6 +88,7 @@ test_that("a partial-invariance fit is reported with its freed parameter and fit
 })
 
 test_that("a fit whose invariance check fails says so instead of claiming scalar invariance", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   s <- sem_items()
   expect_warning(
@@ -121,6 +123,7 @@ test_that("a fit whose invariance check fails says so instead of claiming scalar
 })
 
 test_that("invariance_solomon() results are reported with each model, step, and decision", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   s <- sem_items()
   inv <- invariance_solomon(s$data, s$items, s$treat, s$pretested)
@@ -175,6 +178,7 @@ test_that("invariance_solomon() results are reported with each model, step, and 
 })
 
 test_that("small or unequal invariance samples name the cutoffs used", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   s <- sem_items(n = 60, shift_u0 = 0, seed = 5)
   equal <- report_solomon(invariance_solomon(s$data, s$items, s$treat, s$pretested))
@@ -212,6 +216,7 @@ test_that("a fit without the check, with ML and a marker indicator, is described
 })
 
 test_that("an invariance test under ML gives each model's chi-square with its p-value", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   s <- sem_items(shift_u0 = 0)
   inv <- invariance_solomon(s$data, s$items, s$treat, s$pretested, estimator = "ML")
@@ -236,6 +241,7 @@ test_that("an invariance test under ML gives each model's chi-square with its p-
 })
 
 test_that("a freed loading is reported as the fitted model estimated it (#112)", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   s <- sem_items(shift_u0 = 0)
 
@@ -301,6 +307,7 @@ test_that("a freed loading is reported as the fitted model estimated it (#112)",
 })
 
 test_that("the latent ANCOVA is reported with its own constraints and freed parameters", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   set.seed(9)
   n <- 150
@@ -376,11 +383,15 @@ test_that("the latent ANCOVA is reported with its own constraints and freed para
 })
 
 test_that("the SEM reports give the pretest effects after the treatment contrasts (#110)", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
-  # "95% CI [low, high], z = statistic, p = value" for row i of `e`.
+  # "95% CI [low, high], z = statistic, p = value" for row i of `e`, or
+  # "t(df) = statistic" when the degrees of freedom are finite (#117).
   clause <- function(e, i) {
-    sprintf("95%% CI [%s, %s], z = %s, p %s", .apa_num(e$conf.low[i], 2),
-            .apa_num(e$conf.high[i], 2), .apa_num(e$statistic[i], 2), apa_p(e$p.value[i]))
+    sprintf("95%% CI [%s, %s], %s = %s, p %s", .apa_num(e$conf.low[i], 2),
+            .apa_num(e$conf.high[i], 2),
+            if (is.finite(e$df[i])) sprintf("t(%.1f)", e$df[i]) else "z",
+            .apa_num(e$statistic[i], 2), apa_p(e$p.value[i]))
   }
   sentence <- function(e, subject) {
     e <- e[match(.solomon_pretest_order, e$contrast), ]
@@ -423,6 +434,7 @@ test_that("the SEM reports give the pretest effects after the treatment contrast
 })
 
 test_that("a loading freed as POST =~ is freed in the invariance check too (#112)", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   set.seed(2)
   n <- 100
@@ -486,6 +498,7 @@ test_that("freed parameters are read from the parameter table and described in w
 })
 
 test_that("a second test without a scaling factor is not reported as a scaled test", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # Since lavaan 0.7-3 a maximum likelihood fit also carries Browne's
   # residual test, which scales nothing. Requesting it reproduces that fit

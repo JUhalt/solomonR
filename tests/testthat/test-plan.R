@@ -13,6 +13,7 @@ test_that("equal-allocation plans for the unpretested effect match power.t.test"
 
 
 test_that("analytic plans are the smallest designs that reach the target", {
+  skip_on_cran()
 
   designs <- expand.grid(
     delta = c(0.2, 0.5),
@@ -141,6 +142,7 @@ test_that("invalid planning inputs are refused", {
 
 
 test_that("the simulation method plans for the package's own GLM test", {
+  skip_on_cran()
 
   analytic <- plan_solomon(power = 0.80, delta = 1.0, rho = 0,
                            estimand = "unpretested")

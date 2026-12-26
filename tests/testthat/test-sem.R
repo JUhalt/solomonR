@@ -118,9 +118,11 @@ test_that("the observed SEM gives the pretest effects of the GLM without a prete
   sens <- sem$effects$estimate[sem$effects$contrast == "Pretest x Treatment"]
   expect_equal(s$estimate[2] - s$estimate[1], sens, tolerance = 1e-8)
 
-  # Wald z tests with lavaan's intervals, as for the other contrasts. The
-  # standard errors are those of differences between independent group
-  # means, with each group's maximum-likelihood variance (divisor n).
+  # With Wald inference, z tests with lavaan's intervals, as for the other
+  # contrasts. The standard errors are those of differences between
+  # independent group means, with each group's maximum-likelihood variance
+  # (divisor n). The default inference is tested in test-sem-inference.R.
+  s <- pretest_rows(fit_solomon_sem(y_post, treat, pretested, inference = "wald", data = d))
   expect_equal(s$statistic, s$estimate / s$std.error, tolerance = 1e-8)
   expect_equal(s$conf.low, s$estimate - stats::qnorm(0.975) * s$std.error, tolerance = 1e-6)
   n <- with(d, tapply(y_post, list(pretested, treat), length))
@@ -329,6 +331,7 @@ make_latent_solomon_test_data <- function(
 
 
 test_that("latent Solomon POST model converges and returns the contrasts", {
+  skip_on_cran()
 
   testthat::skip_if_not_installed("lavaan")
 
@@ -386,6 +389,7 @@ test_that("latent Solomon POST model converges and returns the contrasts", {
 
 
 test_that("latent Solomon contrasts satisfy their defining algebra", {
+  skip_on_cran()
 
   testthat::skip_if_not_installed("lavaan")
 
@@ -491,6 +495,7 @@ test_that("latent Solomon contrasts satisfy their defining algebra", {
 
 
 test_that("latent contrasts recover the simulated latent differences (#110)", {
+  skip_on_cran()
 
   testthat::skip_if_not_installed("lavaan")
 
@@ -571,6 +576,7 @@ test_that("latent Solomon mean contrasts require scalar invariance", {
 
 
 test_that("latent Solomon ANCOVA converges and returns pretested effect", {
+  skip_on_cran()
 
   testthat::skip_if_not_installed("lavaan")
 
@@ -641,6 +647,7 @@ test_that("latent Solomon ANCOVA converges and returns pretested effect", {
 
 
 test_that("latent ANCOVA requires PRE indicators", {
+  skip_on_cran()
 
   testthat::skip_if_not_installed("lavaan")
 
@@ -720,6 +727,7 @@ test_that("ANCOVA SEM print retains model fit information", {
 })
 
 test_that("the saturated mean-structure model reports no global fit and no lavaan warnings (#55)", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   d <- solomon_example
   expect_no_warning(fit <- fit_solomon_sem(d$y_post, d$treat, d$pretested))

@@ -6,8 +6,15 @@
 source(test_path("fixtures", "sem-estimator-master.R"), local = TRUE)
 
 printed <- function(x) utils::capture.output(print(x))
+# The print from its line on the fit of the model, below those that name the
+# estimator and the inference (issue #117).
+from_fit <- function(x) {
+  out <- printed(x)
+  out[-seq_len(which(startsWith(out, "Fit: "))[1] - 1L)]
+}
 
 test_that("the prints of fit_solomon_sem() and fit_solomon_sem_latent() results show the estimator", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # As the print of invariance_solomon() does: the name in upper case.
   for (est in c("MLR", "ML")) {
@@ -71,6 +78,7 @@ test_that("the prints of fit_solomon_sem() and fit_solomon_sem_latent() results 
 })
 
 test_that("report_solomon() of a latent result without its model stops with a message", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # As a fit_solomon_sem() result without its model has done since #133.
   # Before, the report failed inside lavaan.
@@ -121,6 +129,7 @@ srmr_keys <- c("kenny2015", "widaman2003", "shi2022", "maydeuolivares2017", "may
 srmr_text <- function(x) sprintf("%.3f", x)
 
 test_that("with equal_var = TRUE the report gives the test of the equal-variance constraint and the SRMR, without the CFI and RMSEA", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # An APA p-value, the SRMR, and the estimator's description, computed
   # independently of the package's formatter.
@@ -128,10 +137,21 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
   apa_unit <- srmr_text
   estimator_text <- c(
     MLR = paste(
-      "maximum likelihood with Huber-White robust standard errors and a scaled test statistic",
-      "asymptotically equal to the Yuan-Bentler statistic (MLR; Yuan & Bentler, 2000)"
+      "maximum likelihood with a scaled test statistic asymptotically equal to the Yuan-Bentler",
+      "statistic (MLR; Yuan & Bentler, 2000)"
     ),
     ML = "maximum likelihood (ML)"
+  )
+  # The test of the contrasts, which ends the method (issue #117).
+  test_text <- c(
+    MLR = paste(
+      "Standard errors used the unbiased variance of the posttest in each group, with t tests",
+      "on Welch-Satterthwaite degrees of freedom (Satterthwaite, 1946; Welch, 1947)."
+    ),
+    ML = paste(
+      "Standard errors used the pooled unbiased variance of the posttest, with t tests on the",
+      "number of participants minus four degrees of freedom."
+    )
   )
   for (est in c("MLR", "ML")) {
     scaled <- est == "MLR"
@@ -185,8 +205,8 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
       "each group, so it tests the equal-variance constraint. The CFI and RMSEA are not",
       "reported: with one observed variable, the CFI's baseline model is that model with",
       "separate variances, an improper comparison model (Widaman & Thompson, 2003), and the",
-      "RMSEA is not recommended with so few degrees of freedom (Kenny et al., 2015). %s"
-    ), fit$fit@version, estimator_text[[est]], srmr_method), info = est)
+      "RMSEA is not recommended with so few degrees of freedom (Kenny et al., 2015). %s %s"
+    ), fit$fit@version, estimator_text[[est]], srmr_method, test_text[[est]]), info = est)
     expect_identical(r$results[1], sprintf(
       "The test of the equal-variance constraint gave %s\u03c7\u00b2(3) = %.2f, p %s; the SRMR was %s.",
       if (scaled) "a scaled " else "", stat, apa_p(p), apa_unit(srmr)
@@ -197,11 +217,15 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
     expect_false(any(grepl("CFI|RMSEA", r$results)), info = est)
     expect_false(any(grepl("SRMR", r$results[-1])), info = est)
     # The references are those of the report of the model with free
-    # variances, and the five sources, and no others, in APA order. A missing
-    # entry is kept as NA, which sort() would otherwise drop.
+    # variances, and the seven sources, and no others, in APA order, but for
+    # the two sources of the Welch-Satterthwaite test, which ML with equal
+    # variances does not use (issue #117). A missing entry is kept as NA,
+    # which sort() would otherwise drop.
     added <- gsub("*", "", unname(.solomon_reference_text[srmr_keys]), fixed = TRUE)
-    expect_identical(sort(r$references, na.last = TRUE),
-                     sort(c(report_solomon(free)$references, added), na.last = TRUE), info = est)
+    shared <- report_solomon(free)$references
+    if (!scaled) shared <- shared[!grepl("^(Satterthwaite|Welch),", shared)]
+    expect_identical(sort(r$references, na.last = TRUE), sort(c(shared, added), na.last = TRUE),
+                     info = est)
     expect_identical(r$references, .apa_sort(r$references), info = est)
     md <- report_solomon(fit, format = "markdown")
     expect_identical(md$results[1], sprintf(
@@ -232,7 +256,7 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
                              c(ro$method, ro$results))), info = est)
       expect_false(any(grepl("^(Kenny|Widaman|Hu|Maydeu|Shi),", ro$references)), info = est)
       fmo <- other$fitmeasures
-      expect_identical(printed(other)[3], if (identical(other$mode, "mean")) {
+      expect_identical(from_fit(other)[1], if (identical(other$mode, "mean")) {
         "Fit: saturated four-group mean structure (df = 0)"
       } else {
         sprintf("Fit: CFI=%.3f, RMSEA=%.3f, SRMR=%.3f; df=%.0f", fmo[["cfi"]], fmo[["rmsea"]],
@@ -268,7 +292,7 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
       if (scaled) "a scaled " else "", fm[[if (scaled) "chisq.scaled" else "chisq"]],
       apa_p(fm[[if (scaled) "pvalue.scaled" else "pvalue"]]), apa_unit(srmr)
     ), info = est)
-    expect_identical(printed(fit)[3], sprintf(
+    expect_identical(from_fit(fit)[1], sprintf(
       "Fit: test of the equal-variance constraint, %schi-square=%.2f, df=3, p=%.3f; SRMR=%.3f",
       if (scaled) "scaled " else "", fm[[if (scaled) "chisq.scaled" else "chisq"]],
       fm[[if (scaled) "pvalue.scaled" else "pvalue"]], srmr
@@ -281,6 +305,7 @@ test_that("with equal_var = TRUE the report gives the test of the equal-variance
 })
 
 test_that("with equal_var = TRUE the SRMR leaves out the mean residuals, and the print gives the test and the SRMR as the report does", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # The p-value as the print and as the report give it.
   p_print <- function(p) if (p < .001) "p<.001" else sprintf("p=%.3f", p)
@@ -349,7 +374,7 @@ test_that("with equal_var = TRUE the SRMR leaves out the mean residuals, and the
     # The print gives the test (scaled under MLR) and the SRMR without the
     # mean residuals, with no CFI or RMSEA, and the report the same values.
     out <- printed(fit)
-    expect_identical(out[3:5], c(
+    expect_identical(from_fit(fit)[1:3], c(
       sprintf("Fit: test of the equal-variance constraint, %schi-square=%.2f, df=3, %s; SRMR=%.3f",
               if (scaled) "scaled " else "", fm[[1]], p_print(fm[[2]]), fm[["srmr_bentler_nomean"]]),
       "CFI and RMSEA are not shown for this model; see ?fit_solomon_sem.",
@@ -367,15 +392,17 @@ test_that("with equal_var = TRUE the SRMR leaves out the mean residuals, and the
     expect_identical(printed(old), out, info = info)
     no_fit <- fit
     no_fit$fit <- NULL
-    expect_identical(printed(no_fit), c(out[1:2], c(
+    above <- out[seq_len(length(out) - length(from_fit(fit)))]
+    expect_identical(printed(no_fit), c(above, c(
       "Fit: equal posttest variances, df=3; the test of the constraint and the SRMR",
       "need lavaan and the lavaan model in `fit`.",
       ""
-    ), out[-(1:5)]), info = info)
+    ), from_fit(fit)[-(1:3)]), info = info)
   }
 })
 
 test_that("with equal_var = TRUE, when lavaan cannot compute the SRMR the report and the print say so", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # lavaan computed this SRMR in every fit checked for #161, among them the
   # fits whose stored CFI, RMSEA, and SRMR are NA, so its failure is
@@ -399,7 +426,7 @@ test_that("with equal_var = TRUE, when lavaan cannot compute the SRMR the report
           "The test of the equal-variance constraint gave %s*\u03c7*\u00b2(3) = %.2f, *p* = %s; lavaan could not compute the SRMR.",
           if (scaled) "a scaled " else "", fm[[1]], sub("^0", "", sprintf("%.3f", fm[[2]]))
         ), info = info)
-        expect_identical(printed(fit)[3], sprintf(
+        expect_identical(from_fit(fit)[1], sprintf(
           "Fit: test of the equal-variance constraint, %schi-square=%.2f, df=3, p=%.3f; SRMR could not be computed",
           if (scaled) "scaled " else "", fm[[1]], fm[[2]]
         ), info = info)
@@ -409,6 +436,7 @@ test_that("with equal_var = TRUE, when lavaan cannot compute the SRMR the report
 })
 
 test_that("with equal_var = TRUE, when lavaan cannot compute the test of the constraint the report and the print say so", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # The measures that lavaan returns are replaced: a test whose statistic,
   # degrees of freedom, or p-value is missing or not finite, with and
@@ -437,7 +465,7 @@ test_that("with equal_var = TRUE, when lavaan cannot compute the test of the con
         }
         expect_identical(report_solomon(fit)$results[1], report, info = info)
         expect_identical(report_solomon(fit, format = "markdown")$results[1], report, info = info)
-        expect_identical(printed(fit)[3:4], c(
+        expect_identical(from_fit(fit)[1:2], c(
           sprintf("Fit: lavaan could not compute the %s (df=3); %s", test,
                   if (case == "neither") "SRMR could not be computed" else "SRMR=0.305"),
           "CFI and RMSEA are not shown for this model; see ?fit_solomon_sem."
@@ -449,7 +477,7 @@ test_that("with equal_var = TRUE, when lavaan cannot compute the test of the con
         "The test of the equal-variance constraint gave %s\u03c7\u00b2(3) = 30.00, p < .001; the SRMR was 2.641.",
         if (scaled) "a scaled " else ""
       ), info = est)
-      expect_identical(printed(fit)[3], sprintf(
+      expect_identical(from_fit(fit)[1], sprintf(
         "Fit: test of the equal-variance constraint, %schi-square=30.00, df=3, p<.001; SRMR=2.641",
         if (scaled) "scaled " else ""
       ), info = est)
@@ -460,6 +488,7 @@ test_that("with equal_var = TRUE, when lavaan cannot compute the test of the con
 })
 
 test_that("with equal_var = TRUE and very small groups under MLR, lavaan cannot scale the test, and the report and the print say so", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # Posttests observed in groups of 3, 4, 39, and 8 (review 4 of #161).
   tiny <- withr::with_seed(1611104, {
@@ -488,9 +517,9 @@ test_that("with equal_var = TRUE and very small groups under MLR, lavaan cannot 
     "The scaled test of the equal-variance constraint could not be computed by lavaan; the SRMR was %s.",
     srmr_text(fm[["srmr_bentler_nomean"]])
   ))
-  expect_identical(printed(fit)[3], sprintf(
+  expect_identical(from_fit(fit)[1], sprintf(
     "Fit: lavaan could not compute the scaled test of the equal-variance constraint (df=3); SRMR=%.3f",
     fm[["srmr_bentler_nomean"]]
   ))
-  expect_false(any(grepl("NA", c(printed(fit)[3], suppressWarnings(report_solomon(fit))$results[1]))))
+  expect_false(any(grepl("NA", c(from_fit(fit)[1], suppressWarnings(report_solomon(fit))$results[1]))))
 })

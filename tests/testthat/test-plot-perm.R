@@ -37,6 +37,7 @@ perm_binary_fit <- function(successes) {
 }
 
 test_that("the filled bars of plot_perm() hold exactly the statistics the p-value counts (P2)", {
+  skip_on_cran()
   fit <- with(solomon_example, fit_solomon_glm(y_post, treat, pretested, y_pre))
   objects <- list(
     perm_solomon(fit, reps = 199, seed = 1980003, return_dist = TRUE),
@@ -87,6 +88,7 @@ test_that("the filled bars of plot_perm() hold exactly the statistics the p-valu
 })
 
 test_that("plot_perm() splits a bar when the observed statistic is close to zero (P2)", {
+  skip_on_cran()
   z <- withr::with_seed(1980010, stats::rnorm(400))
   obj <- structure(list(contrast = "Treatment | pretested", statistic = "studentized", z_obs = -0.03,
                         exact = FALSE, z_perm = z, tie_tolerance = 1e-10, tie_scale = 1),
@@ -108,6 +110,7 @@ test_that("plot_perm() splits a bar when the observed statistic is close to zero
 })
 
 test_that("plot_perm() says so when no permuted statistic counts and no bar is dark (P2)", {
+  skip_on_cran()
   obj <- structure(list(contrast = "Treatment | pretested", statistic = "studentized", z_obs = 9, exact = FALSE,
                         z_perm = withr::with_seed(1980010, stats::rnorm(1999)), tie_tolerance = 1e-10, tie_scale = 1),
                    class = "solomon_perm")
@@ -232,6 +235,7 @@ test_that("the axis of plot_perm() names the statistic and its scale (P4)", {
 })
 
 test_that("plot_perm() says when Pretest x Treatment is unadjusted for the pretest (#143)", {
+  skip_on_cran()
   draw <- function(contrast, primary) {
     fit <- with(solomon_example, fit_solomon_glm(y_post, treat, pretested, y_pre,
                                                  sensitization_contrast = primary))
@@ -251,6 +255,7 @@ test_that("plot_perm() says when Pretest x Treatment is unadjusted for the prete
 })
 
 test_that("the text of plot_perm() fits a 7-inch figure and its alt text gives the numbers (U3, U6, U7)", {
+  skip_on_cran()
   fit <- with(solomon_example, fit_solomon_glm(y_post, treat, pretested, y_pre))
   perm <- perm_solomon(fit, "Pretest x Treatment", reps = 199, seed = 1980004, return_dist = TRUE)
   infinite <- suppressWarnings(perm_solomon(perm_binary_fit(c(6, 4, 4, 0)), "Treatment | unpretested",

@@ -91,6 +91,7 @@ test_that("every vector-interface function accepts data =", {
 })
 
 test_that("fit_solomon_sem() accepts data =", {
+  skip_on_cran()
   testthat::skip_if_not_installed("lavaan")
   d <- solomon_example
   expect_equal(fit_solomon_sem(y_post, treat, pretested, data = d)$effects,
@@ -101,6 +102,7 @@ test_that("fit_solomon_sem() accepts data =", {
 # ---- Renamed arguments --------------------------------------------------------
 
 test_that("former argument names still work, with a deprecation warning", {
+  skip_on_cran()
   d <- solomon_example
 
   new <- fit_solomon_glm(d$y_post, d$treat, d$pretested, d$y_pre)
@@ -178,6 +180,7 @@ test_that("plot_solomon() and plot_solomon_gg() are deprecated but still work", 
 # ---- power_solomon() argument order ------------------------------------------
 
 test_that("power_solomon() follows the planning order and flags positional calls", {
+  skip_on_cran()
   named <- power_solomon(n = 10, delta = 0.3, sens = 0.2, sims = 5, seed = 1)
 
   expect_warning(
@@ -233,6 +236,7 @@ test_that("the exported functions use one name for each kind of argument", {
 })
 
 test_that("no example in a help page passes an argument by a former name", {
+  skip_on_cran()
   man <- testthat::test_path("..", "..", "man")
   testthat::skip_if_not(dir.exists(man), "the source man/ directory is not available")
   # The former names that no other argument has. (`y`, `x`, and `object`
