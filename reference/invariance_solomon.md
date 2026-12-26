@@ -196,7 +196,6 @@ Methods, 3*(1), 4–70. https://doi.org/10.1177/109442810031002
 ## Examples
 
 ``` r
-# \donttest{
 if (requireNamespace("lavaan", quietly = TRUE)) {
   set.seed(55)
   g <- rep(1:4, each = 80)
@@ -226,5 +225,4 @@ if (requireNamespace("lavaan", quietly = TRUE)) {
 #> 
 #> Chi-square difference test (scaled; Satorra & Bentler, 2001) at alpha = 0.05 (Vandenberg & Lance, 2000, p. 46): scalar supported.
 #> Change in fit (Chen, 2007, pp. 501-502; total N > 300 and equal group sizes): scalar supported.
-# }
 ```

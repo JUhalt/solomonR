@@ -11,6 +11,12 @@ the noncentral t distribution of the pooled-variance t statistic
 hedges_g_ci(m1, m0, s1, s0, n1, n0, conf = 0.95)
 ```
 
+## Value
+
+A named numeric vector: `g`, the bias-corrected standardized mean
+difference, between `lower` and `upper`, the limits of its confidence
+interval.
+
 ## References
 
 Cumming, G., & Finch, S. (2001). A primer on the understanding, use, and

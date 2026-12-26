@@ -690,6 +690,7 @@ marginal_solomon(fit, method = "delta")
 #> 
 #> Sensitization depends on the scale; report the scale with every result.
 # \donttest{
+# Not run in every check: 499 bootstrap refits take some seconds.
 marginal_solomon(fit, R = 499, seed = 1)
 #> Marginal Solomon contrasts for a binary outcome
 #> Risks standardized over the pretest among pretested participants.

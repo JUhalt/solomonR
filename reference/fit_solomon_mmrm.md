@@ -549,7 +549,6 @@ study with three posttest occasions.
 ## Examples
 
 ``` r
-# \donttest{
 if (requireNamespace("mmrm", quietly = TRUE) && utils::packageVersion("mmrm") >= "0.3.13") {
   # Three posttest occasions for the example participants, with dropout.
   set.seed(57)
@@ -652,5 +651,4 @@ if (requireNamespace("mmrm", quietly = TRUE) && utils::packageVersion("mmrm") >=
 #>   305). See ?check_solomon_missing.
 #> 
 #> Pretest effects: SEs can be too small if dropout depends on earlier scores.
-# }
 ```
