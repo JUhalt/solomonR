@@ -31,6 +31,7 @@ test_that("the steps are the configural, metric, and scalar models", {
 })
 
 test_that("the chi-square difference is the Satorra-Bentler scaled test", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   s <- invariance_data()
   inv <- invariance_solomon(s$data, items, s$treat, s$pretested)
@@ -41,6 +42,7 @@ test_that("the chi-square difference is the Satorra-Bentler scaled test", {
 })
 
 test_that("the change in fit follows Chen's (2007) cutoffs", {
+  skip_on_cran()
   expect_equal(.chen2007_cutoffs(rep(80, 4))$cfi, 0.010)       # N = 320, equal
   expect_equal(.chen2007_cutoffs(c(80, 80, 80, 79))$cfi, 0.005) # unequal
   expect_equal(.chen2007_cutoffs(rep(60, 4))$cfi, 0.005)       # N = 240
@@ -57,6 +59,7 @@ test_that("the change in fit follows Chen's (2007) cutoffs", {
 })
 
 test_that("a noninvariant intercept breaks scalar invariance and partial invariance restores it", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   s <- invariance_data(shift = 1)
   inv <- invariance_solomon(s$data, items, s$treat, s$pretested)
@@ -82,6 +85,7 @@ test_that("partial invariance must leave most indicators invariant", {
 })
 
 test_that("fit_solomon_sem_latent() fits a stated partial-invariance model", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   s <- invariance_data(shift = 1)
   fit <- fit_solomon_sem_latent(s$data, items, s$treat, s$pretested, partial_post = "y4 ~ 1")
@@ -121,6 +125,7 @@ test_that("only loadings and intercepts of the listed items can be freed (#112)"
 })
 
 test_that("a loading freed under another factor name is freed in the latent model (#112)", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   s <- invariance_data()
   none <- fit_solomon_sem_latent(s$data, items, s$treat, s$pretested, check_invariance = FALSE)

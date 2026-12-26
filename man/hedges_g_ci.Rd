@@ -6,6 +6,11 @@
 \usage{
 hedges_g_ci(m1, m0, s1, s0, n1, n0, conf = 0.95)
 }
+\value{
+A named numeric vector: \code{g}, the bias-corrected standardized mean
+difference, between \code{lower} and \code{upper}, the limits of its confidence
+interval.
+}
 \description{
 Returns Hedges' bias-corrected standardized mean difference and a
 confidence interval for the population standardized mean difference from

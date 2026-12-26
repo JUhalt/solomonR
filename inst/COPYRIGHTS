@@ -32,3 +32,9 @@ The package also bundles data from published studies.
    These hold summary statistics and counts reported in the cited
    publications (see their help pages). They are published numbers, reused
    with citation, not copied text or data files.
+
+3. solomon_example and solomon_demo (data/solomon_example.rda,
+   data/solomon_demo.rda)
+
+   Simulated by the package author for the documentation; they hold no data
+   from a study. They are covered by the license of the package, GPL-3.

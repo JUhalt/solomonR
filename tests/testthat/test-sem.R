@@ -331,6 +331,7 @@ make_latent_solomon_test_data <- function(
 
 
 test_that("latent Solomon POST model converges and returns the contrasts", {
+  skip_on_cran()
 
   testthat::skip_if_not_installed("lavaan")
 
@@ -388,6 +389,7 @@ test_that("latent Solomon POST model converges and returns the contrasts", {
 
 
 test_that("latent Solomon contrasts satisfy their defining algebra", {
+  skip_on_cran()
 
   testthat::skip_if_not_installed("lavaan")
 
@@ -493,6 +495,7 @@ test_that("latent Solomon contrasts satisfy their defining algebra", {
 
 
 test_that("latent contrasts recover the simulated latent differences (#110)", {
+  skip_on_cran()
 
   testthat::skip_if_not_installed("lavaan")
 
@@ -573,6 +576,7 @@ test_that("latent Solomon mean contrasts require scalar invariance", {
 
 
 test_that("latent Solomon ANCOVA converges and returns pretested effect", {
+  skip_on_cran()
 
   testthat::skip_if_not_installed("lavaan")
 
@@ -643,6 +647,7 @@ test_that("latent Solomon ANCOVA converges and returns pretested effect", {
 
 
 test_that("latent ANCOVA requires PRE indicators", {
+  skip_on_cran()
 
   testthat::skip_if_not_installed("lavaan")
 
@@ -722,6 +727,7 @@ test_that("ANCOVA SEM print retains model fit information", {
 })
 
 test_that("the saturated mean-structure model reports no global fit and no lavaan warnings (#55)", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   d <- solomon_example
   expect_no_warning(fit <- fit_solomon_sem(d$y_post, d$treat, d$pretested))

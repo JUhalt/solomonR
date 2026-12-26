@@ -394,6 +394,7 @@ test_that("a long formula is printed on one line with single spaces", {
 
 
 test_that("the CR2 label counts the clusters in the model", {
+  skip_on_cran()
   d <- ngroup_data()
 
   complete <- fit_solomon_glm(y_post, condition, pretested, y_pre, control = "Control",

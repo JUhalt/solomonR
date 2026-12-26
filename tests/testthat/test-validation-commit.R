@@ -168,6 +168,7 @@ rerunning_section <- function() {
 }
 
 test_that("every validation script that records a commit has the same validation_commit()", {
+  skip_on_cran()
   skip_without_articles()
   scripts <- validation_scripts()
   blocks <- lapply(stats::setNames(scripts, scripts), commit_block)

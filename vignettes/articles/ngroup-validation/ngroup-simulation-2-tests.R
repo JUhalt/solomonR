@@ -480,7 +480,10 @@ expect("the pins: R 4.6.1 with its library's checksum, the dated snapshot, the r
        identical(pin("r", "version"), "4.6.1") && nchar(pin("r", "libR_sha256")) == 64L && grepl("/2026-10-30$", pin("repos", "snapshot")) &&
          identical(pin("libraries", "blas"), "reference") && identical(pin("package", "clubSandwich"), "0.7.0") && identical(pin("package", "sandwich"), "3.1-3"))
 imports <- trimws(sub("[(].*$", "", strsplit(read.dcf("DESCRIPTION", fields = "Imports")[1, 1], ",")[[1]]))
-expect("every package that solomonR imports is pinned, and pkgload", setequal(c(setdiff(imports, "stats"), "pkgload"), pins$name[pins$kind == "package"]))
+# The packages that come with R have its version.
+with_r <- rownames(utils::installed.packages(priority = "base"))
+expect("every package that solomonR imports is pinned, but for those that come with R, and pkgload",
+       setequal(c(setdiff(imports, with_r), "pkgload"), pins$name[pins$kind == "package"]))
 
 cat(sprintf("%d tests, %d failed\n", n_tests, length(test_failures)))
 if (length(test_failures)) {

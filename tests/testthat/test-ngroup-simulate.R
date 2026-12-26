@@ -61,6 +61,7 @@ test_that("fit_solomon_glm() recovers the simulated effects of each treatment", 
 })
 
 test_that("with large samples the truth table lines up with the fitted effects", {
+  skip_on_cran()
   d <- simulate_solomon(n = 5000, delta = c(Lecture = 0.6, Video = 0.2, Both = 0.9),
                         sens = c(0.4, 0, -0.2), pretest_effect = 0.3, rho = 0.6,
                         sigma = 2, mean = 10, seed = 45)

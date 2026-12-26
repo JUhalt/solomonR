@@ -80,6 +80,7 @@ test_that("unpretested groups appear at posttest only, labeled by design", {
 
 
 test_that("the participants' scores are drawn by default, joined within a participant (row C3)", {
+  skip_on_cran()
 
   expect_true(formals(plot_solomon_change)$show_individuals)
   p <- change_plot()
@@ -124,6 +125,7 @@ test_that("the participants' scores are drawn by default, joined within a partic
 
 
 test_that("the means alone are drawn on one pair of axes, as before (row C3)", {
+  skip_on_cran()
 
   plain <- change_plot(show_individuals = FALSE)
   detailed <- change_plot()
@@ -150,6 +152,7 @@ test_that("the means alone are drawn on one pair of axes, as before (row C3)", {
 
 
 test_that("the means alone say their n and whose scores they leave out (rows C2, C3, and U5)", {
+  skip_on_cran()
 
   caption_of <- function(d = solomon_example, ...) {
     one_line(change_plot(d, show_individuals = FALSE, ...)$labels$caption)
@@ -207,6 +210,7 @@ test_that("the means alone say their n and whose scores they leave out (rows C2,
 
 
 test_that("missing scores are drawn and counted (row C2)", {
+  skip_on_cran()
 
   p <- mai_change()
   fit <- fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
@@ -280,6 +284,7 @@ test_that("missing scores are drawn and counted (row C2)", {
 
 
 test_that("every panel has the name, the scores, and the crosses of its group (rows C2 and C5)", {
+  skip_on_cran()
 
   # Four groups, six, and eight, whose panels stand in two rows. The numbers of
   # missing scores differ, so that no group can be taken for another.
@@ -327,6 +332,7 @@ test_that("every panel has the name, the scores, and the crosses of its group (r
 
 
 test_that("a fit gives the participants it analyzed (row C5)", {
+  skip_on_cran()
 
   d <- change_gaps()
   for (handling in c("drop", "indicator")) {
@@ -393,6 +399,7 @@ test_that("inputs the figure cannot draw are refused with the reason (row C5)", 
 
 
 test_that("the groups have the names of report_solomon() (row C5)", {
+  skip_on_cran()
 
   expect_identical(levels(change_plot()$data$group),
                    c("Pretested treatment", "Pretested control",
@@ -449,6 +456,7 @@ test_that("the text of the means alone has the names of its legend (rows C3 and 
 
 
 test_that("each condition has its colour and shape in the panels too (row U2)", {
+  skip_on_cran()
 
   look <- function(p) {
     drawn <- drawn_points(p)
@@ -473,6 +481,7 @@ test_that("each condition has its colour and shape in the panels too (row U2)", 
 
 
 test_that("the alternative text of a count model says when a change is one (row U6)", {
+  skip_on_cran()
 
   d <- solomon_example
   d$count <- withr::with_seed(1980360, stats::rpois(nrow(d), 3 + d$treat))
@@ -490,6 +499,7 @@ test_that("the alternative text of a count model says when a change is one (row 
 
 
 test_that("the intervals follow the scores and the clusters (row U5)", {
+  skip_on_cran()
 
   # Two occasions scored 0/1: Wilson's interval for each.
   d <- solomon_example
@@ -586,6 +596,7 @@ test_that("the confidence level can be changed", {
 
 
 test_that("each line ends at its group's points (row C1 of #198)", {
+  skip_on_cran()
 
   # The drawn line and point positions of the figure of the means, each as
   # "group x y".
@@ -640,6 +651,7 @@ test_that("each line ends at its group's points (row C1 of #198)", {
 
 
 test_that("an absent group keeps its place (row C2)", {
+  skip_on_cran()
 
   d <- solomon_example[!(solomon_example$treat == 1 & solomon_example$pretested == 0), ]
   p <- change_plot(d)
@@ -653,6 +665,7 @@ test_that("an absent group keeps its place (row C2)", {
 
 
 test_that("the alternative text gives every estimate (row U6)", {
+  skip_on_cran()
 
   for (p in list(change_plot(), change_plot(show_individuals = FALSE), mai_change(),
                  change_plot(change_gaps()))) {
@@ -673,6 +686,7 @@ test_that("the alternative text gives every estimate (row U6)", {
 
 
 test_that("the labels of the change figure have room at 7 inches (row U3)", {
+  skip_on_cran()
 
   many <- withr::with_seed(1980333, {
     d <- expand.grid(i = 1:12, arm = c("Waitlist control", "Psychoeducation leaflet or booklet",

@@ -141,6 +141,7 @@ test_that("who lacks an exposure or a covariate is counted as the fit counts the
 
 
 test_that("the analyzed counts equal report_solomon()'s for each class of result", {
+  skip_on_cran()
 
   d <- gappy_example()
   same <- function(fit, analyzed = NULL) {
@@ -219,6 +220,7 @@ test_that("the analyzed counts equal report_solomon()'s for each class of result
 
 
 test_that("the cell table counts the participants of the latent-variable analyses", {
+  skip_on_cran()
 
   skip_if_not_installed("lavaan")
   d <- withr::with_seed(1980303, {
@@ -237,6 +239,7 @@ test_that("the cell table counts the participants of the latent-variable analyse
 
 
 test_that("report_solomon() counts the MMRM participants with a posttest as analyzed", {
+  skip_on_cran()
 
   skip_if_not_installed("mmrm")
   # 20 participants per group at two occasions; three pretested treated and
@@ -313,6 +316,7 @@ test_that("a four-group fit keeps the names of its conditions without a pretest 
 
 
 test_that("the adjusted means are those of plot_sensitization()", {
+  skip_on_cran()
 
   d <- gappy_example()
   fits <- list(

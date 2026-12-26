@@ -42,7 +42,7 @@ test_that("GLM contrasts recover known Solomon estimands", {
     error
 
   fit <- fit_solomon_glm(
-    y = y,
+    y_post = y,
     treat = treat,
     pretested = pretested,
     robust = "none"
@@ -170,7 +170,7 @@ test_that("Wald R2 is not reported for non-Gaussian GLMs", {
   )
 
   fit <- fit_solomon_glm(
-    y = y,
+    y_post = y,
     treat = treat,
     pretested = pretested,
     family = stats::binomial(),
@@ -392,6 +392,7 @@ test_that("a long formula is printed on one line with single spaces", {
 
 
 test_that("the CR2 label counts the clusters in the model", {
+  skip_on_cran()
 
   d <- withr::with_seed(11, {
     cluster <- rep(1:16, each = 8)

@@ -47,6 +47,7 @@ k_treatment_design <- function(k, data = k_treatment_data(k)) {
 # ---- plot_classic_flow() -------------------------------------------------------
 
 test_that("the plot_classic_flow() title, subtitle, and caption fit the figure", {
+  skip_on_cran()
 
   fit <- classic_fit()
   # classic-solomon.Rmd and history.Rmd.
@@ -76,6 +77,7 @@ test_that("the plot_classic_flow() title, subtitle, and caption fit the figure",
 
 
 test_that("plot_classic_flow() keeps its boxes, labels, and arrows apart", {
+  skip_on_cran()
 
   fit <- classic_fit()
   # The fitted 1990 flow has the longest caption, and an allocation the
@@ -149,6 +151,7 @@ test_that("plot_classic_flow() keeps its boxes, labels, and arrows apart", {
 
 
 test_that("plot_classic_flow() lays its boxes out on the panel its caption leaves", {
+  skip_on_cran()
 
   # At 4.5 inches high, the height the figure is laid out for, the estimate
   # of the panel height follows the lines of the subtitle and the caption,
@@ -174,6 +177,7 @@ test_that("plot_classic_flow() lays its boxes out on the panel its caption leave
 # ---- plot_solomon_change() -----------------------------------------------------
 
 test_that("the plot_solomon_change() caption and legend fit the figure", {
+  skip_on_cran()
 
   # The figure of the means has a legend; that of the participants, whose
   # panels name the groups, is in test-plot-change.R.
@@ -207,6 +211,7 @@ test_that("the plot_solomon_change() caption and legend fit the figure", {
 # ---- plot_solomon_design() -----------------------------------------------------
 
 test_that("the plot_solomon_design() key and caption fit the figure", {
+  skip_on_cran()
 
   sparse <- solomon_example[!(solomon_example$treat == 1 & solomon_example$pretested == 0), ]
   data_figure <- plot_solomon_design(y_post, treat, pretested, data = solomon_example)
@@ -241,6 +246,7 @@ test_that("the plot_solomon_design() key and caption fit the figure", {
 
 
 test_that("plot_solomon_design() sets aside the width of the group sizes and means", {
+  skip_on_cran()
 
   # Adjacent column headings of the schematic run into each other when the
   # mean of their widths is wider than a column.
@@ -288,6 +294,7 @@ test_that("plot_solomon_design() sets aside the width of the group sizes and mea
 
 
 test_that("the plot_solomon_design() summaries do not run into each other", {
+  skip_on_cran()
 
   # Up to eight groups, each summary takes two lines; with ten or more, one.
   # Neighbouring summaries are at least twice as far apart as the lines of
@@ -321,6 +328,7 @@ test_that("the plot_solomon_design() summaries do not run into each other", {
 
 
 test_that("a theme added to plot_solomon_design() does not draw the summaries twice", {
+  skip_on_cran()
 
   # The width of the summaries is set aside by a hidden secondary axis that
   # carries the same text. A complete theme added to the plot does not

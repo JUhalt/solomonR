@@ -4,6 +4,9 @@
 #' confidence interval for the population standardized mean difference from
 #' the noncentral t distribution of the pooled-variance t statistic
 #' (Cumming & Finch, 2001; Kelley, 2007).
+#' @return A named numeric vector: `g`, the bias-corrected standardized mean
+#'   difference, between `lower` and `upper`, the limits of its confidence
+#'   interval.
 #' @references
 #' Cumming, G., & Finch, S. (2001). A primer on the understanding, use, and
 #' calculation of confidence intervals that are based on central and noncentral

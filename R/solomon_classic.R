@@ -722,7 +722,7 @@ fit_solomon_classic <- function(
     data = pre_df
   )
 
-  F <- .classic_contrast(
+  F_test <- .classic_contrast(
     fit_f,
     c("treat" = 1),
     "F"
@@ -735,7 +735,7 @@ fit_solomon_classic <- function(
   # is algebraically equivalent to the between-group comparison of
   # gain scores. We therefore return the same inferential statistic
   # while preserving its historical interpretation.
-  G <- F
+  G <- F_test
   G$test <- "G"
 
   # ----------------------------------------------------------
@@ -785,7 +785,7 @@ fit_solomon_classic <- function(
       "E + H (ANCOVA + posttest-only)"
     ),
     F = .classic_stouffer_pair(
-      F,
+      F_test,
       H,
       stouffer_direction,
       "F + H (gain score + posttest-only)"
@@ -814,7 +814,7 @@ fit_solomon_classic <- function(
   pathway <- .classic_path(
     p = c(
       A = A$p.value, B = B$p.value, C = C$p.value, D = D$p.value,
-      S = list(E = E, F = F, G = G)[[selected_letter]]$p.value,
+      S = list(E = E, F = F_test, G = G)[[selected_letter]]$p.value,
       H = H$p.value, I = I_selected$p.value
     ),
     alpha = alpha_levels,
@@ -843,7 +843,7 @@ fit_solomon_classic <- function(
   C <- with_ci(C)
   D <- with_ci(D)
   E <- with_ci(E)
-  F <- with_ci(F)
+  F_test <- with_ci(F_test)
   G <- with_ci(G)
   H <- with_ci(H)
   pretest_main <- with_ci(pretest_main)
@@ -905,7 +905,7 @@ fit_solomon_classic <- function(
   # One row for each of Tests A-H, then the pretest main effect, under the
   # contrast labels of every other fit.
   effects <- .effects_table(
-    rbind(A, B, C, D, E, F, G, H, pretest_main),
+    rbind(A, B, C, D, E, F_test, G, H, pretest_main),
     keys = "test"
   )
 
@@ -971,7 +971,7 @@ fit_solomon_classic <- function(
     ),
     F = list(
       label = "Gain-score treatment effect",
-      result = F,
+      result = F_test,
       model = fit_f
     ),
     G = list(

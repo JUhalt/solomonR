@@ -72,6 +72,7 @@ test_that("the ML rows reproduce both inference options, the default first (#115
 
 
 test_that("the SEM mean structure matches the unadjusted classic contrasts", {
+  skip_on_cran()
 
   testthat::skip_if_not_installed("lavaan")
 

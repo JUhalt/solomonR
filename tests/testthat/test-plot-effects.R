@@ -35,6 +35,7 @@ test_that("plotted estimates and intervals match the fitted effects exactly", {
 
 
 test_that("the caption states the confidence level and reference distribution", {
+  skip_on_cran()
 
   fit <- example_glm()
   p <- plot_solomon_effects(fit)
@@ -112,6 +113,7 @@ test_that("equivalence bounds are drawn on the sensitization row", {
 
 
 test_that("bounded rows draw the TOST interval of equivalence_solomon() (#107)", {
+  skip_on_cran()
 
   fit <- example_glm()
   # Lakens (2017): equivalence holds when the 1 - 2 alpha interval lies inside
@@ -205,6 +207,7 @@ test_that("contrasts a model does not estimate are named, not drawn as zero", {
 
 
 test_that("SEM contrasts are shown under the package's contrast names", {
+  skip_on_cran()
 
   skip_if_not_installed("lavaan")
 
@@ -239,6 +242,7 @@ test_that("SEM contrasts are shown under the package's contrast names", {
 
 
 test_that("a latent fit is plotted from its effects table and confidence level (#110)", {
+  skip_on_cran()
 
   skip_if_not_installed("lavaan")
 
@@ -440,6 +444,7 @@ test_that("an unadjusted Pretest x Treatment is named, and no difference is writ
 
 
 test_that("a link scale with a pretest score marks what does not compare like with like (E3)", {
+  skip_on_cran()
 
   d <- transform(solomon_example, passed = as.integer(y_post > 55))
   fit <- suppressWarnings(

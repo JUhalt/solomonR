@@ -15,6 +15,7 @@ make_items <- function(n, k = 4, shift_u0 = 0, seed = 1) {
 }
 
 test_that("a clear intercept shift triggers the invariance warning, not a refusal", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   s <- make_items(200, shift_u0 = 1)
   expect_warning(
@@ -29,6 +30,7 @@ test_that("a clear intercept shift triggers the invariance warning, not a refusa
 })
 
 test_that("freeing the shifted intercept removes the warning", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   s <- make_items(200, shift_u0 = 1)
   fit <- withCallingHandlers(
@@ -43,6 +45,7 @@ test_that("freeing the shifted intercept removes the warning", {
 })
 
 test_that("the check can be skipped, and is skipped with two indicators", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   s <- make_items(200, shift_u0 = 1)
   expect_no_warning(
@@ -57,6 +60,7 @@ test_that("the check can be skipped, and is skipped with two indicators", {
 })
 
 test_that("invariant data at a large n pass the check without a warning", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   s <- make_items(400, seed = 3)
   expect_no_warning(
@@ -76,6 +80,7 @@ test_that("an unavailable statistic makes a criterion undetermined, not an error
 })
 
 test_that("a failed scaled difference test is reported, not raised as an error", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   # Replication 862 of scenario 37 in the #55 simulation (3 indicators, 30
   # per group), where lavaan cannot compute the scaled difference test.

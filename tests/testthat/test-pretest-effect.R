@@ -555,6 +555,7 @@ test_that("pretest-effect standard errors include the variance of the mean prete
 })
 
 test_that("HC3 pretest-effect standard errors agree with the jackknife", {
+  skip_on_cran()
   # The jackknife re-estimates the mean pretest with each participant left
   # out, so it includes the mean's variance by construction; HC3 is close to
   # it (MacKinnon & White, 1985).
