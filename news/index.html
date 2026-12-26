@@ -89,6 +89,50 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="solomonr-development-version">solomonR (development version)<a class="anchor" aria-label="anchor" href="#solomonr-development-version"></a></h2>
 <div class="section level3">
+<h3 id="the-solomon-estimation-plot-development-version">The Solomon estimation plot (<a href="https://github.com/JUhalt/solomonR/issues/198" class="external-link">#198</a>)<a class="anchor" aria-label="anchor" href="#the-solomon-estimation-plot-development-version"></a></h3>
+<ul><li>
+<strong><code><a href="../reference/plot_solomon_estimation.html">plot_solomon_estimation()</a></code> is new.</strong> It draws the participants a fit analyzed beside every contrast of the fit, in three blocks: treatment effects, pretest effects, and sensitization. Each contrast has its own interval, estimate, and p-value on one axis with one zero. The pretested participants’ posttests are moved to the pretest center, and with covariates every posttest to the covariates’ means, so that each group’s bar is both the model’s adjusted mean and the mean of its points: partial residuals (Fox &amp; Weisberg, 2018) at the point where the Solomon model compares the groups. No group has an interval, because no interval of a mean tests a contrast.</li>
+<li>It takes the fits of <code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code>, with one treatment or several, <code><a href="../reference/fit_solomon_ml.html">fit_solomon_ml()</a></code>, and <code><a href="../reference/solomon_from_summary.html">solomon_from_summary()</a></code>. <code>bounds</code> adds the equivalence test of the sensitization contrast, and <code>marginal</code> draws the risk or rate differences of <code><a href="../reference/marginal_solomon.html">marginal_solomon()</a></code>. A contrast that does not compare like with like on the scale of a link has a section sign (§), and a Pretest x Treatment unadjusted for the pretest (<a href="https://github.com/JUhalt/solomonR/issues/143" class="external-link">#143</a>) is named.</li>
+<li>The caption says who was analyzed, why the others were not, and which inference the intervals use. The alternative text gives every estimate of a contrast with its interval, and names the marks of the groups.</li>
+<li>The figure’s height depends on the design. <code>attr(p, "height_in")</code> gives it in inches, for a width of 7.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="changes-of-default-in-the-figures-of-the-contrasts-development-version">Changes of default in the figures of the contrasts (<a href="https://github.com/JUhalt/solomonR/issues/198" class="external-link">#198</a>)<a class="anchor" aria-label="anchor" href="#changes-of-default-in-the-figures-of-the-contrasts-development-version"></a></h3>
+<p>No fitted model or test changes, and existing calls work as before.</p>
+<ul><li>
+<code><a href="../reference/plot_sensitization.html">plot_sensitization()</a></code> draws one line for participants with a pretest and one for those without, across the conditions, for every design. With several treatments it drew one line for each condition across the pretest conditions. The lines have the colors of Okabe and Ito (2008), a line type, and a shape of their own.</li>
+<li>
+<code><a href="../reference/plot_sensitization.html">plot_sensitization()</a></code> draws the observed means as crosses under the adjusted means, with a key in the legend. They were hollow points over them, explained in the caption. The y axis of a logistic model says “log odds”, not “mean”.</li>
+<li>
+<code><a href="../reference/plot_solomon_effects.html">plot_solomon_effects()</a></code> writes the Pretest x Treatment row out as the difference between the two treatment effects drawn, and outlines the equivalence bounds. With several treatments, the panels are as high as their rows (with ggplot2 4.0.0 or later).</li>
+<li>The curves of <code><a href="../reference/plot_power_solomon.html">plot_power_solomon()</a></code> have the colors of Okabe and Ito (2008), so they no longer follow <code>options(ggplot2.discrete.colour)</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="clearer-figures-of-the-contrasts-development-version">Clearer figures of the contrasts (<a href="https://github.com/JUhalt/solomonR/issues/198" class="external-link">#198</a>)<a class="anchor" aria-label="anchor" href="#clearer-figures-of-the-contrasts-development-version"></a></h3>
+<p>These are the rows S3 to S7, E1 to E6, U2, U3, and U5 to U7 of the figures record.</p>
+<ul><li>
+<strong>The pretest effects in the forest plot.</strong> <code><a href="../reference/plot_solomon_effects.html">plot_solomon_effects()</a></code> has <code>pretest_effects = FALSE</code>; with <code>TRUE</code> it draws them too. With several treatments, the caption says across what the fit adjusts the p-values of each kind: a treatment contrast across the comparisons, and a treatment’s pretest effect across the treatments.</li>
+<li>
+<strong>What a link scale does not compare.</strong> With a pretest score and the logit or the log link, <code><a href="../reference/plot_solomon_effects.html">plot_solomon_effects()</a></code> marks the contrasts that do not compare like with like and <code><a href="../reference/plot_sensitization.html">plot_sensitization()</a></code> names them, with <code>bounds</code> or without. Before, only a warning did, and only with <code>bounds</code>.</li>
+<li>
+<strong>Degrees of freedom.</strong> With cluster-robust standard errors each row of <code><a href="../reference/plot_solomon_effects.html">plot_solomon_effects()</a></code> gives its degrees of freedom, and <code><a href="../reference/plot_sensitization.html">plot_sensitization()</a></code> names the means with fewer than 4, where Tipton
+<ol start="2015" style="list-style-type: decimal"><li>advises that p-values not be trusted.</li>
+</ol></li>
+<li>
+<strong>When both intervals have the same level.</strong> With <code>alpha = .025</code> the thick bar of the equivalence test hid the fit’s 95% interval; it is now translucent.</li>
+<li>
+<strong>The joint test in words.</strong> With several treatments and a logistic or a Poisson model, the subtitle of <code><a href="../reference/plot_sensitization.html">plot_sensitization()</a></code> gives a joint test that is not an F test as “chi-square(2) =”, not with the Greek letter. The encodings in which the <code><a href="https://rdrr.io/r/grDevices/pdf.html" class="external-link">pdf()</a></code> device writes text by default in most languages have no chi, so a figure saved with it showed a dot in its place.</li>
+<li>A quasi-Poisson fit is on the scale of the log rate ratio, as a Poisson fit is; the figures and reports said “log ratio of means”.</li>
+<li>
+<code><a href="../reference/plot_sensitization.html">plot_sensitization()</a></code> checks <code>alpha</code> without <code>bounds</code> too.</li>
+<li>Captions start at the edge of the figure, wrap at its width, and have a true minus sign. The alternative text of <code><a href="../reference/plot_solomon_effects.html">plot_solomon_effects()</a></code> gives every contrast drawn with its interval, and that of <code><a href="../reference/plot_sensitization.html">plot_sensitization()</a></code> every adjusted mean with its interval, and the sensitization contrast or, with several treatments, its joint test.</li>
+<li>The subtitle of <code><a href="../reference/plot_solomon_means.html">plot_solomon_means()</a></code> names <code><a href="../reference/plot_solomon_estimation.html">plot_solomon_estimation()</a></code> for the contrasts.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="contrasts-with-exactly-degrees-of-freedom-bug-fix-development-version">Contrasts with exactly 4 degrees of freedom (bug fix)<a class="anchor" aria-label="anchor" href="#contrasts-with-exactly-degrees-of-freedom-bug-fix-development-version"></a></h3>
+<ul><li>With cluster-robust (CR2) standard errors, <code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code> and <code><a href="../reference/marginal_solomon.html">marginal_solomon()</a></code> warn of contrasts with fewer than 4 Satterthwaite degrees of freedom, where Tipton (2015) advises that p-values not be trusted. The comparison with 4 did not allow for rounding error. With three clusters of equal size in each group, a contrast of two groups can have exactly 4, and the warning named some of these contrasts and not others. It now names none of them. The degrees of freedom, the intervals, and the p-values are as they were.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="changes-of-default-in-the-figures-of-the-data-development-version">Changes of default in the figures of the data (<a href="https://github.com/JUhalt/solomonR/issues/198" class="external-link">#198</a>)<a class="anchor" aria-label="anchor" href="#changes-of-default-in-the-figures-of-the-data-development-version"></a></h3>
 <p>Two figures now draw the participants, not the means alone. No fitted model or test changes. With missing pretests or clusters, some means and intervals in the figures do, as the next section says.</p>
 <ul><li>

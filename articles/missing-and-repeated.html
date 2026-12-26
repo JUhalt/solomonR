@@ -409,6 +409,41 @@ the printed fit and <code><a href="../reference/report_solomon.html">report_solo
 <code><a href="../reference/check_solomon_missing.html">check_solomon_missing()</a></code> for the attrition checks.</p>
 </div>
 <div class="section level3">
+<h3 id="participants-without-a-pretest">Participants without a pretest<a class="anchor" aria-label="anchor" href="#participants-without-a-pretest"></a>
+</h3>
+<p>The pretests can have gaps too. By default,
+<code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code> leaves out a pretested participant
+without a pretest, and <code>missing_pretest = "indicator"</code> keeps
+them with the missing-indicator method, which random assignment
+justifies (Groenwold et al., 2012; see <code><a href="../reference/fit_solomon_glm.html">?fit_solomon_glm</a></code>).
+Here eight pretests of <code>solomon_example</code> are lost at random,
+and the two figures show whom each analysis compares:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">lost</span> <span class="op">&lt;-</span> <span class="va">solomon_example</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1980700</span><span class="op">)</span></span>
+<span><span class="va">lost</span><span class="op">$</span><span class="va">y_pre</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">lost</span><span class="op">$</span><span class="va">pretested</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span>, <span class="fl">8</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
+<span><span class="va">dropped</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/fit_solomon_glm.html">fit_solomon_glm</a></span><span class="op">(</span><span class="va">y_post</span>, <span class="va">treat</span>, <span class="va">pretested</span>, <span class="va">y_pre</span>, missing_pretest <span class="op">=</span> <span class="st">"drop"</span>, data <span class="op">=</span> <span class="va">lost</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">kept</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/fit_solomon_glm.html">fit_solomon_glm</a></span><span class="op">(</span><span class="va">y_post</span>, <span class="va">treat</span>, <span class="va">pretested</span>, <span class="va">y_pre</span>, missing_pretest <span class="op">=</span> <span class="st">"indicator"</span>, data <span class="op">=</span> <span class="va">lost</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">dropped_figure</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_solomon_estimation.html">plot_solomon_estimation</a></span><span class="op">(</span><span class="va">dropped</span><span class="op">)</span></span>
+<span><span class="va">dropped_figure</span></span></code></pre></div>
+<p><img src="missing-and-repeated_files/figure-html/lost-pretests-1.png" class="r-plt" alt="Solomon estimation plot in two panels: the participants analyzed, around the adjusted mean of each group, and the estimates with their intervals. Treatment | pretested: 1.04, 95% CI −3.92 to 6.00; Treatment | unpretested: 3.63, 95% CI −0.79 to 8.05; ATE (avg over pretest): 2.34, 95% CI −0.99 to 5.66; Pretest effect | treated: 1.36, 95% CI −3.74 to 6.47; Pretest effect | control: 3.96, 95% CI −0.87 to 8.79; Pretest main effect: 2.66, 95% CI −1.04 to 6.36; Pretest x Treatment: −2.60, 95% CI −9.24 to 4.05. No interval excludes zero." width="672"></p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">kept_figure</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plot_solomon_estimation.html">plot_solomon_estimation</a></span><span class="op">(</span><span class="va">kept</span><span class="op">)</span></span>
+<span><span class="va">kept_figure</span></span></code></pre></div>
+<p><img src="missing-and-repeated_files/figure-html/kept-pretests-1.png" class="r-plt" alt="Solomon estimation plot in two panels: the participants analyzed, around the adjusted mean of each group, with a circle around each participant kept without a pretest, and the estimates with their intervals. Treatment | pretested: 2.64, 95% CI −2.26 to 7.55; Treatment | unpretested: 3.63, 95% CI −0.78 to 8.05; ATE (avg over pretest): 3.14, 95% CI −0.16 to 6.44; Pretest effect | treated: 1.95, 95% CI −2.96 to 6.87; Pretest effect | control: 2.95, 95% CI −1.90 to 7.79; Pretest main effect: 2.45, 95% CI −1.15 to 6.05; Pretest x Treatment: −0.99, 95% CI −7.59 to 5.61. No interval excludes zero." width="672"></p>
+<p>The circled points are the eight participants. They have no pretest
+to be moved by, so each lies at its score moved only by what the model
+gives to the indicator, and the bars are at the mean pretest and at the
+share of participants without one. Compare the intervals of the rows,
+not the places of the bars: the two figures’ bars are not at the same
+point. The figures cannot show why the pretests are missing, which
+decides whether either analysis is right.</p>
+</div>
+<div class="section level3">
 <h3 id="how-far-could-the-assumption-be-wrong">How far could the assumption be wrong?<a class="anchor" aria-label="anchor" href="#how-far-could-the-assumption-be-wrong"></a>
 </h3>
 <p>Missing at random cannot be checked from the data. The sensitivity
@@ -421,7 +456,7 @@ way; here the treatment effect is large enough that its conclusion holds
 throughout that range, so the range is widened to show where it would
 change. The offsets are applied to the treatment groups, the departure
 that bears on the treatment effect:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tipping_point_solomon.html">tipping_point_solomon</a></span><span class="op">(</span><span class="va">y_post</span>, <span class="va">treat</span>, <span class="va">pretested</span>, <span class="va">y_pre</span>, groups <span class="op">=</span> <span class="st">"treatment"</span>,</span>
 <span>                            deltas <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="fl">25</span>, <span class="fl">10</span>, by <span class="op">=</span> <span class="fl">2.5</span><span class="op">)</span>, seed <span class="op">=</span> <span class="fl">1</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span>
 <span><span class="va">tp</span><span class="op">$</span><span class="va">tipping</span></span>
@@ -458,7 +493,7 @@ validation study, a departure confined to the pretested treatment group
 biased the analyses that assume missing at random by 0.10 to 0.16
 standard deviations. <code>groups = 1</code> shifts that group
 alone:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tp_sens</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/tipping_point_solomon.html">tipping_point_solomon</a></span><span class="op">(</span><span class="va">y_post</span>, <span class="va">treat</span>, <span class="va">pretested</span>, <span class="va">y_pre</span>,</span>
 <span>                                 contrast <span class="op">=</span> <span class="st">"Pretest x Treatment"</span>, groups <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>                                 deltas <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="fl">30</span>, <span class="fl">30</span>, by <span class="op">=</span> <span class="fl">2.5</span><span class="op">)</span>, seed <span class="op">=</span> <span class="fl">1</span>, data <span class="op">=</span> <span class="va">d</span><span class="op">)</span></span>
@@ -474,7 +509,7 @@ standard deviations higher than predicted.</p>
 </h3>
 <p><code><a href="../reference/report_solomon.html">report_solomon()</a></code> writes the method, the offsets
 explored, and the tipping points, with their references:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/report_solomon.html">report_solomon</a></span><span class="op">(</span><span class="va">tp</span><span class="op">)</span></span>
 <span><span class="co">#&gt; The design was a Solomon four-group design (Solomon, 1949), with 50, 50, 50,</span></span>
 <span><span class="co">#&gt; and 50 participants analyzed in the pretested treatment, pretested control,</span></span>
@@ -554,7 +589,7 @@ months, and at 12 months. The treatment effect fades from 5 to 3 points.
 After each posttest, participants with lower scores are more likely to
 drop out, so the later posttests are missing at random given the earlier
 ones.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">57</span><span class="op">)</span></span>
 <span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">60</span></span>
 <span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, each <span class="op">=</span> <span class="va">n</span><span class="op">)</span></span>
@@ -597,7 +632,7 @@ with the participant’s identifier.</p>
 measures (Mallinckrodt et al., 2008) and reports the four Solomon
 contrasts and the pretest effects at each occasion, and the change in
 sensitization from the first occasion to the last:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_solomon_mmrm.html">fit_solomon_mmrm</a></span><span class="op">(</span><span class="va">y_post</span>, <span class="va">treat</span>, <span class="va">pretested</span>, <span class="va">id</span>, <span class="va">occasion</span>, <span class="va">y_pre</span>, data <span class="op">=</span> <span class="va">long</span><span class="op">)</span></span>
 <span><span class="va">mm</span></span>
 <span><span class="co">#&gt; Solomon MMRM: mixed model for repeated measures (Mallinckrodt et al., 2008)</span></span>
@@ -707,7 +742,7 @@ errors of the pretest effects can be too small; the section “Limits” of
 <p>An analysis of the participants still observed at 12 months uses only
 them, and it is valid only if dropout is unrelated to the outcome. Here
 dropout followed low scores:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">late</span> <span class="op">&lt;-</span> <span class="va">long</span><span class="op">[</span><span class="va">long</span><span class="op">$</span><span class="va">occasion</span> <span class="op">==</span> <span class="st">"12 months"</span> <span class="op">&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">long</span><span class="op">$</span><span class="va">y_post</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="va">cc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_solomon_glm.html">fit_solomon_glm</a></span><span class="op">(</span><span class="va">y_post</span>, <span class="va">treat</span>, <span class="va">pretested</span>, <span class="va">y_pre</span>, data <span class="op">=</span> <span class="va">late</span><span class="op">)</span></span>
 <span><span class="co"># The four treatment contrasts, selected from each effects table by label.</span></span>
@@ -741,7 +776,7 @@ repeated-measures model was not.</p>
 with this model as the primary analysis and the contrasts at the primary
 occasion as confirmatory, and <code><a href="../reference/report_solomon.html">report_solomon()</a></code> reports the
 fit:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/report_solomon.html">report_solomon</a></span><span class="op">(</span><span class="va">mm</span>, digits <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">$</span><span class="va">method</span></span>
 <span><span class="co">#&gt; [1] "Posttest outcomes at 3 occasions were analyzed with a mixed model for repeated measures (Mallinckrodt et al., 2008) containing occasion, treatment, pretesting, and all their interactions, adjusting for the pretest score among pretested participants separately at each occasion (Lin, 2013; Newman et al., 1990), with an unstructured within-participant covariance estimated separately for pretested and unpretested participants by restricted maximum likelihood (Laird &amp; Ware, 1982). Tests used Kenward-Roger degrees of freedom (Kenward &amp; Roger, 1997, as cited in Fitzmaurice et al., 2011). The model was fitted with the mmrm package (Sabanes Bove et al., 2026) and assumes that missing posttests are missing at random."</span></span></code></pre></div>
 <p>For a published study with three posttest occasions, reproduced from
@@ -757,6 +792,11 @@ Quartagno, M., &amp; Kenward, M. G. (2023). <em>Multiple imputation and
 its application</em> (2nd ed.). Wiley. <a href="https://doi.org/10.1002/9781119756118" class="external-link uri">https://doi.org/10.1002/9781119756118</a></p>
 <p>Fitzmaurice, G. M., Laird, N. M., &amp; Ware, J. H. (2011).
 <em>Applied longitudinal analysis</em> (2nd ed.). Wiley. <a href="https://doi.org/10.1002/9781119513469" class="external-link uri">https://doi.org/10.1002/9781119513469</a></p>
+<p>Groenwold, R. H. H., White, I. R., Donders, A. R. T., Carpenter, J.
+R., Altman, D. G., &amp; Moons, K. G. M. (2012). Missing covariate data
+in clinical research: When and when not to use the missing-indicator
+method for analysis. <em>Canadian Medical Association Journal,
+184</em>(11), 1265–1269. <a href="https://doi.org/10.1503/cmaj.110977" class="external-link uri">https://doi.org/10.1503/cmaj.110977</a></p>
 <p>Kenward, M. G., &amp; Molenberghs, G. (1998). Likelihood based
 frequentist inference when data are missing at random. <em>Statistical
 Science, 13</em>(3), 236–247. <a href="https://doi.org/10.1214/ss/1028905886" class="external-link uri">https://doi.org/10.1214/ss/1028905886</a></p>

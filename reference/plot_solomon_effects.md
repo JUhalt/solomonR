@@ -5,11 +5,13 @@ average treatment effect across pretest conditions, the Pretest x
 Treatment sensitization contrast, and the treatment effects among
 pretested and unpretested participants, each with its confidence
 interval and a reference line at zero.
+[`plot_solomon_estimation()`](https://juhalt.github.io/solomonR/reference/plot_solomon_estimation.md)
+draws the same contrasts beside the participants, with their numbers.
 
 ## Usage
 
 ``` r
-plot_solomon_effects(fit, bounds = NULL, alpha = 0.05)
+plot_solomon_effects(fit, bounds = NULL, alpha = 0.05, pretest_effects = FALSE)
 ```
 
 ## Arguments
@@ -40,9 +42,19 @@ plot_solomon_effects(fit, bounds = NULL, alpha = 0.05)
   The thick interval has confidence level 1 - 2 `alpha`. Default is
   0.05.
 
+- pretest_effects:
+
+  Logical; if `TRUE`, also draw the pretest effects of the fit (see
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)):
+  among treated participants, among controls, and their average. Default
+  is `FALSE`. (The default in
+  [`plot_solomon_estimation()`](https://juhalt.github.io/solomonR/reference/plot_solomon_estimation.md)
+  is `TRUE`.)
+
 ## Value
 
-A ggplot object.
+A ggplot object, with alternative text made from the numbers
+([`ggplot2::get_alt_text()`](https://ggplot2.tidyverse.org/reference/get_alt_text.html)).
 
 ## Details
 
@@ -54,12 +66,26 @@ model used. For
 that is its default Satterthwaite inference (Satterthwaite, 1946; Welch,
 1947) or van Engelenburg's (1999) large-sample Wald inference. Contrasts
 a model does not estimate are omitted and named in the caption rather
-than drawn as zero.
+than drawn as zero. When the degrees of freedom differ from contrast to
+contrast, as with cluster-robust (CR2) standard errors, each row gives
+its own.
+
+The label of Pretest x Treatment writes it out as the treatment effect
+with a pretest minus the one without and, with `pretest_effects = TRUE`,
+also as the pretest effect with the treatment minus the one without. Its
+interval, not the gap between the two effects, shows whether they
+differ: without any sensitization, one of the two is often significant
+and the other not, so that comparing their significance misleads (Gelman
+& Stern, 2006). On the scale of a link, a section sign marks the
+contrasts that do not compare like with like when the fit has a pretest
+score, for which
+[`equivalence_solomon()`](https://juhalt.github.io/solomonR/reference/equivalence_solomon.md)
+warns (Daniel et al., 2021).
 
 For a fit with `sensitization_contrast = "unadjusted"` (issue \#143),
 the Pretest x Treatment row comes from the model without the pretest, so
 it is not the difference between the two treatment effects drawn, and
-the caption says so.
+the caption says so. Its label then writes no difference.
 
 ## Designs with several treatments
 
@@ -75,9 +101,15 @@ the equivalence interval are drawn on every Pretest x Treatment row, and
 the caption gives each comparison's TOST outcome, not adjusted for the
 other comparisons.
 
-The pretest effects of the fit (see
-[`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md))
-are not drawn; the figure shows the four treatment contrasts.
+With `pretest_effects = TRUE`, the pretest effects have a panel each,
+with one row for each condition. The figure then has seven panels and
+needs a height of about 8.5 inches for two treatments, or 9.5 with
+`bounds`. More treatments, and names that make labels of several lines,
+need more: four treatments with long names and cluster-robust standard
+errors about 10 inches, and 13 with the pretest effects. All pairs of
+conditions (`contrasts = "pairwise"`) need the most: with such names and
+the pretest effects, at least about 11 inches for two treatments, 16 for
+three, and 23 for four, and 1 inch more with `bounds`.
 
 ## Equivalence bounds
 
@@ -87,20 +119,29 @@ With `bounds`, the Pretest x Treatment row shows the two one-sided tests
 Equivalence holds when the 1 - 2 `alpha` interval, the 90% interval when
 `alpha = 0.05`, lies inside the bounds (Schuirmann, 1987; Lakens, 2017),
 so that interval is drawn as a thick bar inside the thin `conf_level`
-interval of the fit, over a shaded band at the bounds. The thin interval
-is the one the fit reports for the test against zero; a 95% interval can
-cross a bound when the 90% interval does not, and the contrast is still
-statistically equivalent. The caption states both confidence levels, the
-scale of the bounds, and the TOST outcome: equivalent, trivial,
-different, or inconclusive (Lakens, 2017). On a fit with a pretest
-covariate and a noncollapsible link, such as the logit, the figure gives
-the warning that
+interval of the fit, over a shaded band whose edges, at the bounds, are
+dashed lines. The thin interval is the one the fit reports for the test
+against zero; a 95% interval can cross a bound when the 90% interval
+does not, and the contrast is still statistically equivalent. The
+caption states both confidence levels, the scale of the bounds, and the
+TOST outcome: equivalent, trivial, different, or inconclusive (Lakens,
+2017). On a fit with a pretest covariate and a noncollapsible link, such
+as the logit, the figure gives the warning that
 [`equivalence_solomon()`](https://juhalt.github.io/solomonR/reference/equivalence_solomon.md)
 gives (`solomonR_link_scale_warning`): on that scale the Pretest x
 Treatment contrast is nonzero whenever the pretest predicts the outcome,
 even without sensitization.
 
 ## References
+
+Daniel, R., Zhang, J., & Farewell, D. (2021). Making apples from
+oranges: Comparing noncollapsible effect estimators and their standard
+errors after adjustment for different covariate sets. *Biometrical
+Journal, 63*(3), 528–557. https://doi.org/10.1002/bimj.201900297
+
+Gelman, A., & Stern, H. (2006). The difference between "significant" and
+"not significant" is not itself statistically significant. *The American
+Statistician, 60*(4), 328–331. https://doi.org/10.1198/000313006X152649
 
 Holm, S. (1979). A simple sequentially rejective multiple test
 procedure. *Scandinavian Journal of Statistics, 6*(2), 65–70.

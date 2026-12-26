@@ -107,6 +107,51 @@ fit$effects[, c("contrast", "estimate", "conf.low", "conf.high")]
 #> 7      Pretest main effect  2.450000 -1.0940810  5.994081
 ```
 
+The four groups and these contrasts fit on one square, with the model’s
+adjusted means at the corners. Each side is a difference between its two
+corners, and the middle is the difference between opposite sides,
+whichever pair is taken:
+
+``` r
+
+cells <- plot_sensitization(fit)$data
+effect <- function(contrast) {
+  gsub("-", "\u2212", sprintf("%.2f", fit$effects$estimate[fit$effects$contrast == contrast]))
+}
+corners <- data.frame(
+  x = cells$treat, y = cells$pretested,
+  label = sprintf("%s,\n%s\n%.2f", cells$condition, tolower(cells$treatment), cells$estimate)
+)
+sides <- data.frame(
+  x = c(0.5, 0.5, 0, 1, 0.5), y = c(1, 0, 0.5, 0.5, 0.5),
+  label = paste0(
+    c("Treatment | pretested\n", "Treatment | unpretested\n", "Pretest effect\n| control\n",
+      "Pretest effect\n| treated\n", "Pretest x Treatment\n"),
+    c(effect("Treatment | pretested"), effect("Treatment | unpretested"),
+      effect("Pretest effect | control"), effect("Pretest effect | treated"),
+      effect("Pretest x Treatment"))
+  ),
+  face = c("plain", "plain", "plain", "plain", "bold")
+)
+square_alt <- paste0(
+  "A square with an adjusted mean at each corner and a contrast on each side. ",
+  paste(gsub("\n", " ", c(corners$label, sides$label)), collapse = "; "), "."
+)
+ggplot2::ggplot(corners, ggplot2::aes(x, y, label = label)) +
+  ggplot2::annotate("rect", xmin = 0, xmax = 1, ymin = 0, ymax = 1, fill = NA, colour = "grey50") +
+  ggplot2::geom_label(size = 3.6, fill = "grey92") +
+  ggplot2::geom_label(ggplot2::aes(fontface = face), data = sides, size = 3.4, border.colour = NA) +
+  ggplot2::coord_cartesian(xlim = c(-0.2, 1.2), ylim = c(-0.2, 1.2)) +
+  ggplot2::theme_void()
+```
+
+![A square with an adjusted mean at each corner and a contrast on each
+side. Pretested, control 54.52; Pretested, treatment 56.21; Unpretested,
+control 51.10; Unpretested, treatment 54.73; Treatment \| pretested
+1.69; Treatment \| unpretested 3.63; Pretest effect \| control 3.42;
+Pretest effect \| treated 1.48; Pretest x Treatment
+−1.94.](teaching_files/figure-html/lesson1-square-1.png)
+
 The model adjusts the pretested groups for the pretest, so its pretest
 effects compare the pretested groups, at their mean pretest score, with
 the unpretested groups. With random assignment, the unpretested groups’
@@ -175,16 +220,109 @@ fit
 
 ``` r
 
-plot_sensitization(fit)
+lines_figure <- plot_sensitization(fit)
+lines_figure
 ```
 
-![Model-adjusted posttest means of the control and treatment groups, one
-line for pretested and one for unpretested participants, with 95%
-intervals and the observed means as hollow points. The lines are not
-parallel: the subtitle gives the Pretest x Treatment estimate, −0.61
-(95% CI −1.08 to −0.15), the treatment effect among pretested
-participants minus the treatment effect among unpretested
-participants.](teaching_files/figure-html/lesson2-plot-1.png)
+![Line plot of the adjusted means, one line with a pretest and one
+without, and the observed means as crosses. Pretested, control: 0.30,
+95% CI 0.13 to 0.48; Pretested, treatment: 0.34, 95% CI 0.13 to 0.56;
+Unpretested, control: −0.02, 95% CI −0.25 to 0.22; Unpretested,
+treatment: 0.64, 95% CI 0.35 to 0.92. Pretest x Treatment: −0.61 (95% CI
+−1.08 to −0.15).](teaching_files/figure-html/lesson2-plot-1.png)
+
+The lines show the pattern: the treatment raises the unpretested group’s
+mean by more. They do not show whether that is more than chance. For
+that, students need the interval of the interaction itself, in the last
+row here:
+
+``` r
+
+estimation_figure <- plot_solomon_estimation(fit)
+estimation_figure
+```
+
+![Solomon estimation plot in two panels: the participants analyzed,
+around the adjusted mean of each group, and the estimates with their
+intervals. Treatment \| pretested: 0.04, 95% CI −0.23 to 0.32; Treatment
+\| unpretested: 0.66, 95% CI 0.28 to 1.03; ATE (avg over pretest): 0.35,
+95% CI 0.12 to 0.58; Pretest effect \| treated: −0.30, 95% CI −0.67 to
+0.08; Pretest effect \| control: 0.32, 95% CI 0.00 to 0.64; Pretest main
+effect: 0.01, 95% CI −0.25 to 0.27; Pretest x Treatment: −0.61, 95% CI
+−1.08 to −0.15. Intervals that exclude zero: Treatment \| unpretested,
+ATE (avg over pretest), Pretest effect \| control, Pretest x
+Treatment.](teaching_files/figure-html/lesson2-estimation-1.png)
+
+**What adjusting for the pretest does.** The next figure is for the
+classroom, not for a report. It is for `solomon_demo`, whose treatment
+effects are large enough to see. On the left are the pretested
+participants, with the model’s two parallel lines; on the right the
+unpretested groups, on the same scale of posttests. The model compares
+the groups where the vertical line crosses its own lines, at the mean
+pretest. The dotted lines carry those two adjusted means across, so that
+all of the design’s contrasts are heights: the gap between the dotted
+lines is the treatment effect with a pretest, the gap between the bars
+on the right the effect without one, and the step from a dotted line to
+the bar of the same color a pretest effect.
+
+``` r
+
+demo <- fit_solomon_glm(y_post, treat, pretested, y_pre, data = solomon_demo)
+cells <- plot_sensitization(demo)$data
+slope <- coef(demo$model)[["pre_obs"]]
+groups <- c("Control", "Treatment")
+panels <- c("Pretested: posttest against pretest", "Unpretested")
+center <- demo$pretest_mean
+people <- transform(solomon_demo, group = factor(groups[treat + 1], levels = groups))
+people$panel <- factor(ifelse(people$pretested == 1, panels[1], panels[2]), levels = panels)
+# The unpretested have no pretest, so their columns only spread the points.
+people$x <- ifelse(people$pretested == 1, people$y_pre,
+                   people$treat + 1 + (ave(people$y_post, people$treat, people$pretested, FUN = seq_along) %% 7 - 3) / 20)
+cells$group <- cells$treatment
+pre <- cells[cells$pretested == 1, ]
+un <- cells[cells$pretested == 0, ]
+span <- range(solomon_demo$y_pre, na.rm = TRUE)
+lines <- data.frame(group = pre$group, panel = factor(panels[1], levels = panels), x = span[1], xend = span[2],
+                    y = pre$estimate + slope * (span[1] - center), yend = pre$estimate + slope * (span[2] - center))
+across <- rbind(
+  data.frame(group = pre$group, panel = factor(panels[1], levels = panels), x = center, xend = Inf, y = pre$estimate),
+  data.frame(group = pre$group, panel = factor(panels[2], levels = panels), x = -Inf, xend = Inf, y = pre$estimate)
+)
+bars <- data.frame(group = un$group, panel = factor(panels[2], levels = panels), x = un$treat + 0.7,
+                   xend = un$treat + 1.3, y = un$estimate)
+ggplot2::ggplot(people, ggplot2::aes(x, y_post, colour = group, shape = group)) +
+  ggplot2::geom_vline(data = data.frame(panel = factor(panels[1], levels = panels), x = center),
+                      ggplot2::aes(xintercept = x), colour = "grey50") +
+  ggplot2::geom_point(alpha = 0.5) +
+  ggplot2::geom_segment(data = lines, ggplot2::aes(x = x, xend = xend, y = y, yend = yend), linewidth = 0.9) +
+  ggplot2::geom_segment(data = across, ggplot2::aes(x = x, xend = xend, y = y, yend = y), linetype = "dotted",
+                        linewidth = 0.9) +
+  ggplot2::geom_segment(data = bars, ggplot2::aes(x = x, xend = xend, y = y, yend = y), linewidth = 1.5) +
+  ggplot2::facet_wrap(~ panel, scales = "free_x") +
+  ggplot2::scale_colour_manual(values = c("#0072B2", "#D55E00")) +
+  ggplot2::scale_x_continuous(breaks = function(x) if (x[2] < 5) 1:2 else pretty(x),
+                              labels = function(x) if (all(x %in% 1:2)) groups[x] else x) +
+  ggplot2::labs(x = "Pretest (left); group (right)", y = "Posttest", colour = NULL, shape = NULL) +
+  ggplot2::theme_minimal(base_size = 12) +
+  ggplot2::theme(legend.position = "top")
+```
+
+![Left: posttest against pretest for the pretested participants, with a
+line for each group; the lines are parallel, and a vertical line marks
+the mean pretest. Right: the posttests of the unpretested participants
+in two columns, with a bar at each group's mean. Dotted lines carry the
+two adjusted means of the pretested groups from the left panel to the
+right one.](teaching_files/figure-html/lesson2-pretest-scale-1.png)
+
+Two cautions. Readers judge positions along one common axis more
+accurately than lengths, angles, or areas (Heer & Bostock, 2010). That
+study did not test heights read off a slope; we expect them to be harder
+to judge too. So this figure explains the adjustment, and
+[`plot_solomon_estimation()`](https://juhalt.github.io/solomonR/reference/plot_solomon_estimation.md)
+reports the result. And it is for a fit whose pretested participants all
+have a pretest: with `missing_pretest = "indicator"`, the adjusted means
+also count the share of participants kept without one, and lie off the
+lines.
 
 **Exercise 2.** Simulate the same study with `rho = 0` and with
 `rho = 0.8`, keeping the seed. Compare the standard errors of the four
@@ -500,6 +638,12 @@ El Karkri, M., Quesada, A., & Romero-Ariza, M. (2025a). The dual impact
 of pretest sensitisation and the cognitive acceleration through science
 education programme in the Solomon four-group design. *Brain Sciences,
 16*(1), Article 64. <https://doi.org/10.3390/brainsci16010064>
+
+Heer, J., & Bostock, M. (2010). Crowdsourcing graphical perception:
+Using Mechanical Turk to assess visualization design. In *Proceedings of
+the SIGCHI Conference on Human Factors in Computing Systems*
+(pp. 203–212). Association for Computing Machinery.
+<https://doi.org/10.1145/1753326.1753357>
 
 Kvalem, I. L., Sundet, J. M., Rivø, K. I., Eilertsen, D. E., &
 Bakketeig, L. S. (1996). The effect of sex education on adolescents’ use

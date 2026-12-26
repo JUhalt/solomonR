@@ -840,6 +840,15 @@ orders with [`order()`](https://rdrr.io/r/base/order.html) —
 [\#191](https://github.com/JUhalt/solomonR/issues/191); merged in [PR
 \#195](https://github.com/JUhalt/solomonR/pull/195)
 
+Figures that fit the design, built to a decision record: the
+participants beside every contrast in one new figure, and the faults of
+the other figures corrected —
+[\#198](https://github.com/JUhalt/solomonR/issues/198); merged in [PR
+\#203](https://github.com/JUhalt/solomonR/pull/203), [PR
+\#207](https://github.com/JUhalt/solomonR/pull/207), [PR
+\#211](https://github.com/JUhalt/solomonR/pull/211), and [PR
+\#217](https://github.com/JUhalt/solomonR/pull/217)
+
 **Inference**
 
 A warning when the difference statistic of the permutation test is used

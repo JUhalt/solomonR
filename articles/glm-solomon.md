@@ -402,6 +402,49 @@ neither detect sensitization nor rule out sensitization of that size.
 Equivalence tests need adequate power of their own (Lakens, 2017), so
 equivalence bounds belong in study planning.
 
+## A binary outcome on its own scale
+
+With a binary outcome and the logit link, the contrasts are log odds
+ratios. With a pretest in the model, some of them do not compare like
+with like, because the odds ratio is noncollapsible (Daniel et al.,
+2021), and
+[`plot_solomon_estimation()`](https://juhalt.github.io/solomonR/reference/plot_solomon_estimation.md)
+marks those with a section sign.
+[`marginal_solomon()`](https://juhalt.github.io/solomonR/reference/marginal_solomon.md)
+gives the same questions as differences between risks, and the figure
+draws them when it is given the result:
+
+``` r
+
+passed <- transform(solomon_example, passed = as.integer(y_post > 55))
+binary_fit <- suppressWarnings(
+  fit_solomon_glm(passed, treat, pretested, y_pre, family = binomial(), data = passed)
+)
+risks <- marginal_solomon(binary_fit, method = "delta")
+binary_figure <- plot_solomon_estimation(binary_fit, marginal = risks)
+binary_figure
+```
+
+![Solomon estimation plot in two panels: the observed proportion of each
+group, with its risk from marginal_solomon(), and the estimates with
+their intervals. Treatment \| pretested: 0.04, 95% CI −0.17 to 0.25;
+Treatment \| unpretested: 0.23, 95% CI −0.02 to 0.48; ATE (avg over
+pretest): 0.14, 95% CI −0.03 to 0.30; Pretest effect \| treated: 0.00,
+95% CI −0.24 to 0.25; Pretest effect \| control: 0.20, 95% CI −0.04 to
+0.44; Pretest main effect: 0.10, 95% CI −0.08 to 0.28; Pretest x
+Treatment: −0.19, 95% CI −0.52 to 0.13. No interval excludes
+zero.](glm-solomon_files/figure-html/binary-figure-1.png)
+
+Panel A shows the observed proportion of each group with its count, and
+as bars the model’s standardized risks, whose differences are panel B. A
+mark beside its bar is not an error: the model standardizes the
+pretested groups’ risks over the pretest. The figure cannot show how
+well the logistic model fits; it shows the four proportions, which are
+the whole of the data when the pretest is left aside. The result of
+[`marginal_solomon()`](https://juhalt.github.io/solomonR/reference/marginal_solomon.md)
+is given to the figure rather than computed by it, because its bootstrap
+draws random numbers.
+
 ## Wald-based partial R-squared
 
 For Gaussian models,
@@ -908,6 +951,11 @@ page.
 Bell, R. M., & McCaffrey, D. F. (2002). Bias reduction in standard
 errors for linear regression with multi-stage samples. *Survey
 Methodology, 28*(2), 169–181.
+
+Daniel, R., Zhang, J., & Farewell, D. (2021). Making apples from
+oranges: Comparing noncollapsible effect estimators and their standard
+errors after adjustment for different covariate sets. *Biometrical
+Journal, 63*(3), 528–557. <https://doi.org/10.1002/bimj.201900297>
 
 Gail, M. H., Mark, S. D., Carroll, R. J., Green, S. B., & Pee, D.
 (1996). On design considerations and randomization-based inference for

@@ -135,6 +135,8 @@ analyses.
 
 ## Plotting
 
+- [`plot_solomon_estimation()`](https://juhalt.github.io/solomonR/reference/plot_solomon_estimation.md)
+  **\[stable\]** : Solomon estimation plot
 - [`plot_solomon_means()`](https://juhalt.github.io/solomonR/reference/plot_solomon_means.md)
   **\[stable\]** : Plot Solomon posttest cell means
 - [`plot_tipping_point()`](https://juhalt.github.io/solomonR/reference/plot_tipping_point.md)

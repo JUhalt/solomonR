@@ -162,20 +162,16 @@ and on average.
 The model handles the structural absence of pretest scores in Groups 3
 and 4 without discarding those groups.
 
-To see all four contrasts and their confidence intervals at once:
+To see the participants beside every contrast, each with its own
+confidence interval:
 
 ``` r
 
-plot_solomon_effects(fit)
+plot_solomon_estimation(fit)
 ```
 
-and to see the Pretest x Treatment interaction itself, as model-adjusted
-group means:
-
-``` r
-
-plot_sensitization(fit)
-```
+`plot_sensitization(fit)` draws the model-adjusted group means as lines,
+and `plot_solomon_effects(fit)` the four contrasts alone.
 
 Every contrast is reported with a confidence interval (`conf.low`,
 `conf.high`; set the level with `conf_level`). HC3 covariance is the

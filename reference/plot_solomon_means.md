@@ -129,7 +129,7 @@ says so.
 The intervals are of each mean. They do not test any contrast: two
 groups can differ at the .05 level while their 95% intervals overlap
 (Payton et al., 2003). For the contrasts, see
-[`plot_solomon_effects()`](https://juhalt.github.io/solomonR/reference/plot_solomon_effects.md).
+[`plot_solomon_estimation()`](https://juhalt.github.io/solomonR/reference/plot_solomon_estimation.md).
 The caption names the method:
 
 - t with n - 1 degrees of freedom, for scores.

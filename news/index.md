@@ -2,6 +2,129 @@
 
 ## solomonR (development version)
 
+### The Solomon estimation plot ([\#198](https://github.com/JUhalt/solomonR/issues/198))
+
+- **[`plot_solomon_estimation()`](https://juhalt.github.io/solomonR/reference/plot_solomon_estimation.md)
+  is new.** It draws the participants a fit analyzed beside every
+  contrast of the fit, in three blocks: treatment effects, pretest
+  effects, and sensitization. Each contrast has its own interval,
+  estimate, and p-value on one axis with one zero. The pretested
+  participants’ posttests are moved to the pretest center, and with
+  covariates every posttest to the covariates’ means, so that each
+  group’s bar is both the model’s adjusted mean and the mean of its
+  points: partial residuals (Fox & Weisberg, 2018) at the point where
+  the Solomon model compares the groups. No group has an interval,
+  because no interval of a mean tests a contrast.
+- It takes the fits of
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md),
+  with one treatment or several,
+  [`fit_solomon_ml()`](https://juhalt.github.io/solomonR/reference/fit_solomon_ml.md),
+  and
+  [`solomon_from_summary()`](https://juhalt.github.io/solomonR/reference/solomon_from_summary.md).
+  `bounds` adds the equivalence test of the sensitization contrast, and
+  `marginal` draws the risk or rate differences of
+  [`marginal_solomon()`](https://juhalt.github.io/solomonR/reference/marginal_solomon.md).
+  A contrast that does not compare like with like on the scale of a link
+  has a section sign (§), and a Pretest x Treatment unadjusted for the
+  pretest ([\#143](https://github.com/JUhalt/solomonR/issues/143)) is
+  named.
+- The caption says who was analyzed, why the others were not, and which
+  inference the intervals use. The alternative text gives every estimate
+  of a contrast with its interval, and names the marks of the groups.
+- The figure’s height depends on the design. `attr(p, "height_in")`
+  gives it in inches, for a width of 7.
+
+### Changes of default in the figures of the contrasts ([\#198](https://github.com/JUhalt/solomonR/issues/198))
+
+No fitted model or test changes, and existing calls work as before.
+
+- [`plot_sensitization()`](https://juhalt.github.io/solomonR/reference/plot_sensitization.md)
+  draws one line for participants with a pretest and one for those
+  without, across the conditions, for every design. With several
+  treatments it drew one line for each condition across the pretest
+  conditions. The lines have the colors of Okabe and Ito (2008), a line
+  type, and a shape of their own.
+- [`plot_sensitization()`](https://juhalt.github.io/solomonR/reference/plot_sensitization.md)
+  draws the observed means as crosses under the adjusted means, with a
+  key in the legend. They were hollow points over them, explained in the
+  caption. The y axis of a logistic model says “log odds”, not “mean”.
+- [`plot_solomon_effects()`](https://juhalt.github.io/solomonR/reference/plot_solomon_effects.md)
+  writes the Pretest x Treatment row out as the difference between the
+  two treatment effects drawn, and outlines the equivalence bounds. With
+  several treatments, the panels are as high as their rows (with ggplot2
+  4.0.0 or later).
+- The curves of
+  [`plot_power_solomon()`](https://juhalt.github.io/solomonR/reference/plot_power_solomon.md)
+  have the colors of Okabe and Ito (2008), so they no longer follow
+  `options(ggplot2.discrete.colour)`.
+
+### Clearer figures of the contrasts ([\#198](https://github.com/JUhalt/solomonR/issues/198))
+
+These are the rows S3 to S7, E1 to E6, U2, U3, and U5 to U7 of the
+figures record.
+
+- **The pretest effects in the forest plot.**
+  [`plot_solomon_effects()`](https://juhalt.github.io/solomonR/reference/plot_solomon_effects.md)
+  has `pretest_effects = FALSE`; with `TRUE` it draws them too. With
+  several treatments, the caption says across what the fit adjusts the
+  p-values of each kind: a treatment contrast across the comparisons,
+  and a treatment’s pretest effect across the treatments.
+- **What a link scale does not compare.** With a pretest score and the
+  logit or the log link,
+  [`plot_solomon_effects()`](https://juhalt.github.io/solomonR/reference/plot_solomon_effects.md)
+  marks the contrasts that do not compare like with like and
+  [`plot_sensitization()`](https://juhalt.github.io/solomonR/reference/plot_sensitization.md)
+  names them, with `bounds` or without. Before, only a warning did, and
+  only with `bounds`.
+- **Degrees of freedom.** With cluster-robust standard errors each row
+  of
+  [`plot_solomon_effects()`](https://juhalt.github.io/solomonR/reference/plot_solomon_effects.md)
+  gives its degrees of freedom, and
+  [`plot_sensitization()`](https://juhalt.github.io/solomonR/reference/plot_sensitization.md)
+  names the means with fewer than 4, where Tipton
+  2015. advises that p-values not be trusted.
+- **When both intervals have the same level.** With `alpha = .025` the
+  thick bar of the equivalence test hid the fit’s 95% interval; it is
+  now translucent.
+- **The joint test in words.** With several treatments and a logistic or
+  a Poisson model, the subtitle of
+  [`plot_sensitization()`](https://juhalt.github.io/solomonR/reference/plot_sensitization.md)
+  gives a joint test that is not an F test as “chi-square(2) =”, not
+  with the Greek letter. The encodings in which the
+  [`pdf()`](https://rdrr.io/r/grDevices/pdf.html) device writes text by
+  default in most languages have no chi, so a figure saved with it
+  showed a dot in its place.
+- A quasi-Poisson fit is on the scale of the log rate ratio, as a
+  Poisson fit is; the figures and reports said “log ratio of means”.
+- [`plot_sensitization()`](https://juhalt.github.io/solomonR/reference/plot_sensitization.md)
+  checks `alpha` without `bounds` too.
+- Captions start at the edge of the figure, wrap at its width, and have
+  a true minus sign. The alternative text of
+  [`plot_solomon_effects()`](https://juhalt.github.io/solomonR/reference/plot_solomon_effects.md)
+  gives every contrast drawn with its interval, and that of
+  [`plot_sensitization()`](https://juhalt.github.io/solomonR/reference/plot_sensitization.md)
+  every adjusted mean with its interval, and the sensitization contrast
+  or, with several treatments, its joint test.
+- The subtitle of
+  [`plot_solomon_means()`](https://juhalt.github.io/solomonR/reference/plot_solomon_means.md)
+  names
+  [`plot_solomon_estimation()`](https://juhalt.github.io/solomonR/reference/plot_solomon_estimation.md)
+  for the contrasts.
+
+### Contrasts with exactly 4 degrees of freedom (bug fix)
+
+- With cluster-robust (CR2) standard errors,
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
+  and
+  [`marginal_solomon()`](https://juhalt.github.io/solomonR/reference/marginal_solomon.md)
+  warn of contrasts with fewer than 4 Satterthwaite degrees of freedom,
+  where Tipton (2015) advises that p-values not be trusted. The
+  comparison with 4 did not allow for rounding error. With three
+  clusters of equal size in each group, a contrast of two groups can
+  have exactly 4, and the warning named some of these contrasts and not
+  others. It now names none of them. The degrees of freedom, the
+  intervals, and the p-values are as they were.
+
 ### Changes of default in the figures of the data ([\#198](https://github.com/JUhalt/solomonR/issues/198))
 
 Two figures now draw the participants, not the means alone. No fitted

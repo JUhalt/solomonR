@@ -313,6 +313,67 @@ do, and see
 [`check_solomon_missing()`](https://juhalt.github.io/solomonR/reference/check_solomon_missing.md)
 for the attrition checks.
 
+### Participants without a pretest
+
+The pretests can have gaps too. By default,
+[`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
+leaves out a pretested participant without a pretest, and
+`missing_pretest = "indicator"` keeps them with the missing-indicator
+method, which random assignment justifies (Groenwold et al., 2012; see
+[`?fit_solomon_glm`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)).
+Here eight pretests of `solomon_example` are lost at random, and the two
+figures show whom each analysis compares:
+
+``` r
+
+lost <- solomon_example
+set.seed(1980700)
+lost$y_pre[sample(which(lost$pretested == 1), 8)] <- NA
+dropped <- suppressWarnings(
+  fit_solomon_glm(y_post, treat, pretested, y_pre, missing_pretest = "drop", data = lost)
+)
+kept <- suppressWarnings(
+  fit_solomon_glm(y_post, treat, pretested, y_pre, missing_pretest = "indicator", data = lost)
+)
+dropped_figure <- plot_solomon_estimation(dropped)
+dropped_figure
+```
+
+![Solomon estimation plot in two panels: the participants analyzed,
+around the adjusted mean of each group, and the estimates with their
+intervals. Treatment \| pretested: 1.04, 95% CI −3.92 to 6.00; Treatment
+\| unpretested: 3.63, 95% CI −0.79 to 8.05; ATE (avg over pretest):
+2.34, 95% CI −0.99 to 5.66; Pretest effect \| treated: 1.36, 95% CI
+−3.74 to 6.47; Pretest effect \| control: 3.96, 95% CI −0.87 to 8.79;
+Pretest main effect: 2.66, 95% CI −1.04 to 6.36; Pretest x Treatment:
+−2.60, 95% CI −9.24 to 4.05. No interval excludes
+zero.](missing-and-repeated_files/figure-html/lost-pretests-1.png)
+
+``` r
+
+kept_figure <- plot_solomon_estimation(kept)
+kept_figure
+```
+
+![Solomon estimation plot in two panels: the participants analyzed,
+around the adjusted mean of each group, with a circle around each
+participant kept without a pretest, and the estimates with their
+intervals. Treatment \| pretested: 2.64, 95% CI −2.26 to 7.55; Treatment
+\| unpretested: 3.63, 95% CI −0.78 to 8.05; ATE (avg over pretest):
+3.14, 95% CI −0.16 to 6.44; Pretest effect \| treated: 1.95, 95% CI
+−2.96 to 6.87; Pretest effect \| control: 2.95, 95% CI −1.90 to 7.79;
+Pretest main effect: 2.45, 95% CI −1.15 to 6.05; Pretest x Treatment:
+−0.99, 95% CI −7.59 to 5.61. No interval excludes
+zero.](missing-and-repeated_files/figure-html/kept-pretests-1.png)
+
+The circled points are the eight participants. They have no pretest to
+be moved by, so each lies at its score moved only by what the model
+gives to the indicator, and the bars are at the mean pretest and at the
+share of participants without one. Compare the intervals of the rows,
+not the places of the bars: the two figures’ bars are not at the same
+point. The figures cannot show why the pretests are missing, which
+decides whether either analysis is right.
+
 ### How far could the assumption be wrong?
 
 Missing at random cannot be checked from the data. The sensitivity
@@ -694,6 +755,12 @@ application* (2nd ed.). Wiley. <https://doi.org/10.1002/9781119756118>
 Fitzmaurice, G. M., Laird, N. M., & Ware, J. H. (2011). *Applied
 longitudinal analysis* (2nd ed.). Wiley.
 <https://doi.org/10.1002/9781119513469>
+
+Groenwold, R. H. H., White, I. R., Donders, A. R. T., Carpenter, J. R.,
+Altman, D. G., & Moons, K. G. M. (2012). Missing covariate data in
+clinical research: When and when not to use the missing-indicator method
+for analysis. *Canadian Medical Association Journal, 184*(11),
+1265–1269. <https://doi.org/10.1503/cmaj.110977>
 
 Kenward, M. G., & Molenberghs, G. (1998). Likelihood based frequentist
 inference when data are missing at random. *Statistical Science, 13*(3),

@@ -1,9 +1,16 @@
 # Pretest sensitization figure
 
-**\[stable\]** Draws the Pretest x Treatment interaction that the
-Solomon design exists to test: model-adjusted posttest means for the
-four groups, with confidence intervals, joined within each pretest
-condition so that sensitization appears as lines that are not parallel.
+**\[stable\]** Draws the model-adjusted posttest means of the groups as
+two lines, one with a pretest and one without, across the control and
+the treatments, so that sensitization appears as lines that are not
+parallel. Use it to see the pattern of the means. In a study of experts,
+readers identified interactions more rapidly in line graphs than in bar
+graphs, but line graphs had no overall benefit for them (Peebles & Ali,
+2015). The figure does not show how certain the interaction is, because
+no interval of a mean tests it.
+[`plot_solomon_estimation()`](https://juhalt.github.io/solomonR/reference/plot_solomon_estimation.md)
+draws the interval of the Pretest x Treatment contrast itself, and any
+equivalence bounds.
 
 ## Usage
 
@@ -46,11 +53,12 @@ plot_sensitization(fit, bounds = NULL, alpha = 0.05, show_observed = TRUE)
 - show_observed:
 
   Logical; if `TRUE` (default), overlay the observed cell means of the
-  participants the model analyzed as hollow points.
+  participants the model analyzed as crosses, under the adjusted means.
 
 ## Value
 
-A ggplot object.
+A ggplot object, with alternative text made from the numbers
+([`ggplot2::get_alt_text()`](https://ggplot2.tidyverse.org/reference/get_alt_text.html)).
 
 ## Details
 
@@ -85,10 +93,10 @@ the fit does; see "Pretested participants without a pretest" in
 for what each handling assumes. Because neither model has a
 treatment-by-pretest-score term, the difference of differences among
 these adjusted means equals the fitted Pretest x Treatment estimate
-exactly. Observed cell means are shown as hollow points for comparison.
-They are the means of the participants the model analyzed, so that they
-leave out those the fit left out, such as pretested participants without
-a pretest under `missing_pretest = "drop"`.
+exactly. Observed cell means are shown as crosses for comparison. They
+are the means of the participants the model analyzed, so that they leave
+out those the fit left out, such as pretested participants without a
+pretest under `missing_pretest = "drop"`.
 
 For a fit with `sensitization_contrast = "unadjusted"` (issue \#143),
 whose primary Pretest x Treatment is unadjusted for the pretest, the
@@ -98,8 +106,8 @@ that contrast, and the caption says so. That model has no pretest and no
 indicator, so what is said above of the pretest center and of
 participants without a pretest does not apply to this figure, and
 without covariates or an exposure its means are the observed means of
-the participants analyzed. The hollow points are also those
-participants' means.
+the participants analyzed. The crosses are also those participants'
+means.
 
 Intervals for the adjusted means use the covariance matrix and reference
 distribution of the model whose means are drawn:
@@ -111,7 +119,11 @@ distribution of the model whose means are drawn:
   model whose link is not the identity, such as a binomial model with
   the logit link, a Poisson model, or a Gaussian model with a log link,
   are shown on the link scale, which the y axis names, and the observed
-  means, on the outcome's scale, are not drawn;
+  means, on the outcome's scale, are not drawn. With a pretest score,
+  the caption names the contrasts among the drawn means that do not
+  compare like with like, for which
+  [`equivalence_solomon()`](https://juhalt.github.io/solomonR/reference/equivalence_solomon.md)
+  warns (Daniel et al., 2021);
 
 - for
   [`fit_solomon_ml()`](https://juhalt.github.io/solomonR/reference/fit_solomon_ml.md),
@@ -121,6 +133,10 @@ distribution of the model whose means are drawn:
   these for a single condition), or the normal distribution under van
   Engelenburg's (1999) large-sample Wald inference
   (`inference = "wald"`).
+
+With cluster-robust (CR2) standard errors, each mean has its own degrees
+of freedom, and the caption names the means with fewer than 4, where
+Tipton (2015) advises that p-values not be trusted.
 
 The sensitization estimate and interval in the subtitle are taken
 unchanged from the fit. Under HC3, a mean or a test that depends on a
@@ -134,21 +150,35 @@ For a fit from
 [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
 with several treatments and a control, the figure shows the
 model-adjusted mean of every condition with and without a pretest,
-adjusted as above, with one line for each condition, the control first.
-Pretest sensitization appears as a treatment line that is not parallel
-to the control line: for each treatment, the difference of differences
-between its means and the control's equals its fitted Pretest x
-Treatment estimate. The subtitle reports the omnibus Pretest x Condition
-test of the fit, which asks whether pretesting changes the effect of any
-treatment. `bounds` is not available for these fits; test equivalence
-one comparison at a time with
+adjusted as above, the control first, as for one treatment. Pretest
+sensitization to a treatment appears as a gap between the two lines that
+is not the gap at the control: for each treatment, the difference
+between the two gaps equals its fitted Pretest x Treatment estimate. The
+subtitle reports the omnibus Pretest x Condition test of the fit, which
+asks whether pretesting changes the effect of any treatment. `bounds` is
+not available for these fits; test equivalence one comparison at a time
+with
 [`equivalence_solomon()`](https://juhalt.github.io/solomonR/reference/equivalence_solomon.md).
 
 ## References
 
+Daniel, R., Zhang, J., & Farewell, D. (2021). Making apples from
+oranges: Comparing noncollapsible effect estimators and their standard
+errors after adjustment for different covariate sets. *Biometrical
+Journal, 63*(3), 528–557. https://doi.org/10.1002/bimj.201900297
+
+Peebles, D., & Ali, N. (2015). Expert interpretation of bar and line
+graphs: The role of graphicacy in reducing the effect of graph format.
+*Frontiers in Psychology, 6*, Article 1673.
+https://doi.org/10.3389/fpsyg.2015.01673
+
 Satterthwaite, F. E. (1946). An approximate distribution of estimates of
 variance components. *Biometrics Bulletin, 2*(6), 110–114.
 https://doi.org/10.2307/3002019
+
+Tipton, E. (2015). Small sample adjustments for robust variance
+estimation with meta-regression. *Psychological Methods, 20*(3),
+375–393. https://doi.org/10.1037/met0000011
 
 van Engelenburg, G. (1999). *Statistical analysis for the Solomon
 four-group design* (Research Report 99-06). University of Twente. ERIC.
@@ -160,8 +190,9 @@ several different population variances are involved. *Biometrika,
 
 ## See also
 
-[`equivalence_solomon()`](https://juhalt.github.io/solomonR/reference/equivalence_solomon.md),
-[`plot_solomon_effects()`](https://juhalt.github.io/solomonR/reference/plot_solomon_effects.md)
+[`plot_solomon_estimation()`](https://juhalt.github.io/solomonR/reference/plot_solomon_estimation.md),
+[`plot_solomon_effects()`](https://juhalt.github.io/solomonR/reference/plot_solomon_effects.md),
+[`equivalence_solomon()`](https://juhalt.github.io/solomonR/reference/equivalence_solomon.md)
 
 ## Examples
 

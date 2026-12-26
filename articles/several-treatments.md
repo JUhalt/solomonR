@@ -379,32 +379,104 @@ check_solomon_missing(post_behavior, condition, pretested, pre_behavior,
 
 ## Plots
 
-[`plot_sensitization()`](https://juhalt.github.io/solomonR/reference/plot_sensitization.md)
-shows the model’s posttest means by pretest condition, one line per
-condition. Lines that are not parallel to the control’s indicate
-sensitization.
+[`plot_solomon_estimation()`](https://juhalt.github.io/solomonR/reference/plot_solomon_estimation.md)
+draws the participants analyzed beside every contrast of every
+comparison, with the unadjusted p-value of each interval and the
+Holm-adjusted p-value in parentheses where it differs:
 
 ``` r
 
-plot_sensitization(fit)
+estimation_figure <- plot_solomon_estimation(fit)
+estimation_figure
 ```
 
-![Model-based posttest means with and without a pretest for relapse
-prevention, goal setting, and
-control.](several-treatments_files/figure-html/plot-sens-1.png)
+![Solomon estimation plot in two panels: the participants analyzed,
+around the adjusted mean of each group, and the estimates with their
+intervals. RP \| pretested: −0.18, 95% CI −0.39 to 0.03; RP \|
+unpretested: 0.11, 95% CI −0.12 to 0.34; RP: ATE (avg over pretest):
+−0.03, 95% CI −0.19 to 0.12; GS \| pretested: 0.04, 95% CI −0.15 to
+0.24; GS \| unpretested: 0.13, 95% CI −0.12 to 0.38; GS: ATE (avg over
+pretest): 0.09, 95% CI −0.07 to 0.25; Pretest effect \| RP: −0.19, 95%
+CI −0.43 to 0.04; Pretest effect \| GS: 0.01, 95% CI −0.24 to 0.25;
+Pretest effect \| Control: 0.10, 95% CI −0.11 to 0.30; Pretest main
+effect (all): −0.03, 95% CI −0.17 to 0.11; RP: Pretest x Treatment:
+−0.29, 95% CI −0.60 to 0.02; GS: Pretest x Treatment: −0.09, 95% CI
+−0.41 to 0.23. No interval excludes
+zero.](several-treatments_files/figure-html/plot-estimation-1.png)
+
+Read each interval with the unadjusted p-value, which is its own test.
+The intervals are not adjusted, so an interval that excludes zero can
+stand beside an adjusted p-value above .05. The figure has 12 rows, and
+the number at the right of panel A shows how many of each group are
+missing from them.
+
+For the fit of all pairwise comparisons, the rows of a treatment against
+the control keep that treatment’s color, and the comparison of the two
+treatments is black. Without the pretest effects the figure is lower:
+
+``` r
+
+pairwise_figure <- plot_solomon_estimation(pairwise, pretest_effects = FALSE)
+pairwise_figure
+```
+
+![Solomon estimation plot in two panels: the participants analyzed,
+around the adjusted mean of each group, and the estimates with their
+intervals. RP \| pretested: −0.18, 95% CI −0.39 to 0.03; RP \|
+unpretested: 0.11, 95% CI −0.12 to 0.34; RP: ATE (avg over pretest):
+−0.03, 95% CI −0.19 to 0.12; GS \| pretested: 0.04, 95% CI −0.15 to
+0.24; GS \| unpretested: 0.13, 95% CI −0.12 to 0.38; GS: ATE (avg over
+pretest): 0.09, 95% CI −0.07 to 0.25; RP vs GS \| pretested: −0.22, 95%
+CI −0.44 to 0.00; RP vs GS \| unpretested: −0.02, 95% CI −0.28 to 0.23;
+RP vs GS: ATE (avg over pretest): −0.12, 95% CI −0.29 to 0.05; RP:
+Pretest x Treatment: −0.29, 95% CI −0.60 to 0.02; GS: Pretest x
+Treatment: −0.09, 95% CI −0.41 to 0.23; RP vs GS: Pretest x Treatment:
+−0.20, 95% CI −0.54 to 0.14. Intervals that exclude zero: RP vs GS \|
+pretested.](several-treatments_files/figure-html/plot-pairwise-1.png)
+
+[`plot_sensitization()`](https://juhalt.github.io/solomonR/reference/plot_sensitization.md)
+shows the model’s posttest means as two lines, with a pretest and
+without one, across the conditions. Sensitization to a treatment is a
+gap between the lines there that differs from the gap at the control.
+The lines between two treatments mean nothing in themselves; the
+conditions have no order.
+
+``` r
+
+lines_figure <- plot_sensitization(fit)
+lines_figure
+```
+
+![Line plot of the adjusted means, one line with a pretest and one
+without, and the observed means as crosses. Pretested, Control: 3.12,
+95% CI 2.98 to 3.25; Pretested, RP: 2.94, 95% CI 2.77 to 3.10;
+Pretested, GS: 3.16, 95% CI 3.02 to 3.30; Unpretested, Control: 3.02,
+95% CI 2.87 to 3.17; Unpretested, RP: 3.13, 95% CI 2.96 to 3.29;
+Unpretested, GS: 3.15, 95% CI 2.95 to 3.35. Pretest x Condition: F(2,
+82.7) = 1.81, p =
+.170.](several-treatments_files/figure-html/plot-sens-1.png)
 
 [`plot_solomon_effects()`](https://juhalt.github.io/solomonR/reference/plot_solomon_effects.md)
-shows the four contrasts of every comparison with their confidence
-intervals:
+shows the four contrasts of every comparison, by contrast rather than by
+question, so that the treatments are compared within each panel:
 
 ``` r
 
-plot_solomon_effects(fit)
+effects_figure <- plot_solomon_effects(fit)
+effects_figure
 ```
 
-![Estimates and confidence intervals of the four Solomon contrasts for
-each treatment against the
-control.](several-treatments_files/figure-html/plot-effects-1.png)
+![Forest plot of the Solomon contrasts of a fit, with their intervals.
+RP vs Control: ATE (avg over pretest): −0.03, 95% CI −0.19 to 0.12; GS
+vs Control: ATE (avg over pretest): 0.09, 95% CI −0.07 to 0.25; RP vs
+Control: Pretest x Treatment: −0.29, 95% CI −0.60 to 0.02; GS vs
+Control: Pretest x Treatment: −0.09, 95% CI −0.41 to 0.23; RP vs
+Control: Treatment \| pretested: −0.18, 95% CI −0.39 to 0.03; GS vs
+Control: Treatment \| pretested: 0.04, 95% CI −0.15 to 0.24; RP vs
+Control: Treatment \| unpretested: 0.11, 95% CI −0.12 to 0.34; GS vs
+Control: Treatment \| unpretested: 0.13, 95% CI −0.12 to 0.38. No
+interval excludes
+zero.](several-treatments_files/figure-html/plot-effects-1.png)
 
 ## Planned comparisons: a factorial design
 

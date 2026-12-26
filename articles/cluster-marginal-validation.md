@@ -187,14 +187,14 @@ package ([issue \#140](https://github.com/JUhalt/solomonR/issues/140)):
 it selects the rows it studies by their labels, as the help page
 [`?solomon_output`](https://juhalt.github.io/solomonR/reference/solomon_output.md)
 describes, and it has a smoke mode, a short run that checks it against
-the current package. It counts degrees of freedom below 4 in the rows it
-studies by the rule of the package’s warning, because the warning now
-also covers the pretest effects, which this study does not report. The
-adaptation does not change what the script computes: on two replications
-of scenarios 1, 2, and 25, the original script with the package at
-commit c2e00dc and the adapted script, with the package at that commit
-and with the current package, give identical results. The script also
-records its commit by the rule under [Rerunning a
+the current package. It counts the datasets with degrees of freedom
+below 4 in the rows it studies, not the package’s warnings, because the
+warning now also covers the pretest effects, which this study does not
+report. The adaptation does not change what the script computes: on two
+replications of scenarios 1, 2, and 25, the original script with the
+package at commit c2e00dc and the adapted script, with the package at
+that commit and with the current package, give identical results. The
+script also records its commit by the rule under [Rerunning a
 study](https://juhalt.github.io/solomonR/articles/validation-evidence.html#rerunning-a-study)
 ([issue \#152](https://github.com/JUhalt/solomonR/issues/152)).
 

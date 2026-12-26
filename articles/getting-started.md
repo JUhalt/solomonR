@@ -460,42 +460,73 @@ neither show sensitization nor rule out sensitization as large as 5
 points. “Inconclusive” is a legitimate and informative result; it tells
 readers that a larger study would be needed to settle the question.
 
-The sensitization itself is easiest to see in the group means.
+## See the data and the answers together
+
+[`plot_solomon_estimation()`](https://juhalt.github.io/solomonR/reference/plot_solomon_estimation.md)
+draws the participants beside every contrast of the fit, each with its
+own interval:
+
+``` r
+
+estimation_figure <- plot_solomon_estimation(fit, bounds = 5)
+estimation_figure
+```
+
+![Solomon estimation plot in two panels: the participants analyzed,
+around the adjusted mean of each group, and the estimates with their
+intervals. Treatment \| pretested: 1.69, 95% CI −2.76 to 6.15; Treatment
+\| unpretested: 3.63, 95% CI −0.78 to 8.05; ATE (avg over pretest):
+2.66, 95% CI −0.47 to 5.80; Pretest effect \| treated: 1.48, 95% CI
+−3.27 to 6.23; Pretest effect \| control: 3.42, 95% CI −1.30 to 8.14;
+Pretest main effect: 2.45, 95% CI −1.09 to 5.99; Pretest x Treatment:
+−1.94, 95% CI −8.21 to 4.33. Equivalence test of Pretest x Treatment:
+inconclusive. No interval excludes
+zero.](getting-started_files/figure-html/estimation-plot-1.png)
+
+Panel A has a point for each participant. The pretested participants’
+posttests are moved to the mean pretest, where the model compares the
+groups, so that each bar is both the model’s adjusted mean and the mean
+of its points. Panel B has the three questions in three blocks. In the
+last block, Pretest x Treatment is written out as the difference between
+the two treatment effects and between the two pretest effects, with the
+bounds shaded and the 90% interval of the equivalence test as a thick
+bar.
+
+*What to read from it:* whether the interval of a row excludes zero, how
+wide it is, and whether the thick bar lies within the bounds. *What not
+to read from it:* sensitization from the two treatment effects. That one
+of them excludes zero and the other does not is no evidence that they
+differ (Gelman & Stern, 2006); the sensitization row tests that. The
+bars of panel A have no intervals because no test of the fit is about
+one group’s mean.
+
+The figure is laid out for a width of 7 inches, and
+`attr(estimation_figure, "height_in")` gives the height it needs, for
+[`ggplot2::ggsave()`](https://ggplot2.tidyverse.org/reference/ggsave.html)
+or `fig.height`.
+
 [`plot_sensitization()`](https://juhalt.github.io/solomonR/reference/plot_sensitization.md)
-draws model-adjusted means, so the difference between the two lines’
-rises from control to treatment is exactly the Pretest x Treatment
-estimate above. Hollow points show the observed means:
+draws the same adjusted means as lines, which show the pattern of the
+interaction at a glance: with sensitization, the lines are not parallel.
+It cannot show whether that departure is more than chance, because the
+intervals are of the means. Crosses are the observed means:
 
 ``` r
 
-plot_sensitization(fit, bounds = 5)
+lines_figure <- plot_sensitization(fit)
+lines_figure
 ```
 
-![Model-adjusted posttest means of the control and treatment groups, one
-line for pretested and one for unpretested participants, with 95%
-intervals and the observed means as hollow points. The pretested line
-rises from 54.5 to 56.2 and the unpretested line from 51.1 to 54.7. The
-caption reports the equivalence test of the interaction with bounds of
-−5 to 5, which is inconclusive; the bounds are not
-drawn.](getting-started_files/figure-html/sensitization-plot-1.png)
+![Line plot of the adjusted means, one line with a pretest and one
+without, and the observed means as crosses. Pretested, control: 54.52,
+95% CI 51.47 to 57.57; Pretested, treatment: 56.21, 95% CI 52.96 to
+59.46; Unpretested, control: 51.10, 95% CI 47.66 to 54.54; Unpretested,
+treatment: 54.73, 95% CI 51.97 to 57.50. Pretest x Treatment: −1.94 (95%
+CI −8.21 to
+4.33).](getting-started_files/figure-html/sensitization-plot-1.png)
 
-A forest plot shows the four treatment contrasts at once, with the
-equivalence bounds shaded on the sensitization row:
-
-``` r
-
-plot_solomon_effects(fit, bounds = 5)
-```
-
-![Forest plot of the four Solomon contrasts with 95% intervals; the
-sensitization row adds the shaded equivalence bounds and the 90%
-interval of the equivalence test as a thick
-bar.](getting-started_files/figure-html/effects-plot-1.png)
-
-The thin bars are the fit’s 95% intervals. On the sensitization row, the
-thick bar is the 90% interval that the equivalence test uses (Lakens,
-2017). It extends beyond the shaded band, so these data cannot rule out
-sensitization as large as 5 points.
+[`plot_solomon_effects()`](https://juhalt.github.io/solomonR/reference/plot_solomon_effects.md)
+draws panel B’s treatment contrasts alone, for a report with less room.
 
 ## Step 5: Check how the conclusions depend on the analysis
 
@@ -833,6 +864,11 @@ page.
 Campbell, D. T., & Stanley, J. C. (1966). *Experimental and
 quasi-experimental designs for research*. Rand McNally. (Original work
 published 1963)
+
+Gelman, A., & Stern, H. (2006). The difference between “significant” and
+“not significant” is not itself statistically significant. *The American
+Statistician, 60*(4), 328–331.
+<https://doi.org/10.1198/000313006X152649>
 
 Hayes, A. F., & Cai, L. (2007). Using heteroskedasticity-consistent
 standard error estimators in OLS regression: An introduction and

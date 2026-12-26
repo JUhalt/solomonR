@@ -4,12 +4,14 @@ Plots the four Solomon contrasts from a fitted model: the average
 treatment effect across pretest conditions, the Pretest x Treatment
 sensitization contrast, and the treatment effects among pretested and
 unpretested participants, each with its confidence interval and a
-reference line at zero."><meta property="og:description" content="
+reference line at zero. plot_solomon_estimation() draws the same
+contrasts beside the participants, with their numbers."><meta property="og:description" content="
 Plots the four Solomon contrasts from a fitted model: the average
 treatment effect across pretest conditions, the Pretest x Treatment
 sensitization contrast, and the treatment effects among pretested and
 unpretested participants, each with its confidence interval and a
-reference line at zero."></head><body>
+reference line at zero. plot_solomon_estimation() draws the same
+contrasts beside the participants, with their numbers."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -103,12 +105,13 @@ Plots the four Solomon contrasts from a fitted model: the average
 treatment effect across pretest conditions, the Pretest x Treatment
 sensitization contrast, and the treatment effects among pretested and
 unpretested participants, each with its confidence interval and a
-reference line at zero.</p>
+reference line at zero. <code><a href="plot_solomon_estimation.html">plot_solomon_estimation()</a></code> draws the same
+contrasts beside the participants, with their numbers.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">plot_solomon_effects</span><span class="op">(</span><span class="va">fit</span>, bounds <span class="op">=</span> <span class="cn">NULL</span>, alpha <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">plot_solomon_effects</span><span class="op">(</span><span class="va">fit</span>, bounds <span class="op">=</span> <span class="cn">NULL</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>, pretest_effects <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -133,10 +136,18 @@ contrast, drawn as a shaded band on that row with the TOST interval
 supplied, as in <code><a href="equivalence_solomon.html">equivalence_solomon()</a></code>. The thick interval has
 confidence level 1 - 2 <code>alpha</code>. Default is 0.05.</p></dd>
 
+
+<dt id="arg-pretest-effects">pretest_effects<a class="anchor" aria-label="anchor" href="#arg-pretest-effects"></a></dt>
+<dd><p>Logical; if <code>TRUE</code>, also draw the pretest effects of
+the fit (see <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>): among treated participants, among
+controls, and their average. Default is <code>FALSE</code>. (The default in
+<code><a href="plot_solomon_estimation.html">plot_solomon_estimation()</a></code> is <code>TRUE</code>.)</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A ggplot object.</p>
+    <p>A ggplot object, with alternative text made from the numbers
+(<code><a href="https://ggplot2.tidyverse.org/reference/get_alt_text.html" class="external-link">ggplot2::get_alt_text()</a></code>).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -146,11 +157,22 @@ confidence level, the reference distribution, and the inference the model
 used. For <code><a href="fit_solomon_ml.html">fit_solomon_ml()</a></code>, that is its default Satterthwaite inference
 (Satterthwaite, 1946; Welch, 1947) or van Engelenburg's (1999)
 large-sample Wald inference. Contrasts a model does not estimate are
-omitted and named in the caption rather than drawn as zero.</p>
+omitted and named in the caption rather than drawn as zero. When the
+degrees of freedom differ from contrast to contrast, as with
+cluster-robust (CR2) standard errors, each row gives its own.</p>
+<p>The label of Pretest x Treatment writes it out as the treatment effect
+with a pretest minus the one without and, with <code>pretest_effects = TRUE</code>,
+also as the pretest effect with the treatment minus the one without. Its
+interval, not the gap between the two effects, shows whether they differ:
+without any sensitization, one of the two is often significant and the
+other not, so that comparing their significance misleads (Gelman &amp; Stern,
+2006). On the scale of a link, a section sign marks the contrasts that do
+not compare like with like when the fit has a pretest score, for which
+<code><a href="equivalence_solomon.html">equivalence_solomon()</a></code> warns (Daniel et al., 2021).</p>
 <p>For a fit with <code>sensitization_contrast = "unadjusted"</code> (issue #143), the
 Pretest x Treatment row comes from the model without the pretest, so it
 is not the difference between the two treatment effects drawn, and the
-caption says so.</p>
+caption says so. Its label then writes no difference.</p>
     </div>
     <div class="section level2">
     <h2 id="designs-with-several-treatments">Designs with several treatments<a class="anchor" aria-label="anchor" href="#designs-with-several-treatments"></a></h2>
@@ -165,8 +187,15 @@ Holm's (1979) procedure, and says that the intervals are not adjusted.
 With <code>bounds</code>, the band and the equivalence interval are drawn on every
 Pretest x Treatment row, and the caption gives each comparison's TOST
 outcome, not adjusted for the other comparisons.</p>
-<p>The pretest effects of the fit (see <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>) are not drawn;
-the figure shows the four treatment contrasts.</p>
+<p>With <code>pretest_effects = TRUE</code>, the pretest effects have a panel each, with
+one row for each condition. The figure then has seven panels and needs a
+height of about 8.5 inches for two treatments, or 9.5 with <code>bounds</code>. More
+treatments, and names that make labels of several lines, need more: four
+treatments with long names and cluster-robust standard errors about 10
+inches, and 13 with the pretest effects. All pairs of conditions
+(<code>contrasts = "pairwise"</code>) need the most: with such names and the pretest
+effects, at least about 11 inches for two treatments, 16 for three, and
+23 for four, and 1 inch more with <code>bounds</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="equivalence-bounds">Equivalence bounds<a class="anchor" aria-label="anchor" href="#equivalence-bounds"></a></h2>
@@ -177,20 +206,27 @@ the figure shows the four treatment contrasts.</p>
 <code>alpha</code> interval, the 90% interval when <code>alpha = 0.05</code>, lies inside the
 bounds (Schuirmann, 1987; Lakens, 2017), so that interval is drawn as a
 thick bar inside the thin <code>conf_level</code> interval of the fit, over a shaded
-band at the bounds. The thin interval is the one the fit reports for the
-test against zero; a 95% interval can cross a bound when the 90% interval
-does not, and the contrast is still statistically equivalent. The caption
-states both confidence levels, the scale of the bounds, and the TOST
-outcome: equivalent, trivial, different, or inconclusive (Lakens, 2017).
-On a fit with a pretest covariate and a noncollapsible link, such as the
-logit, the figure gives the warning that <code><a href="equivalence_solomon.html">equivalence_solomon()</a></code> gives
-(<code>solomonR_link_scale_warning</code>): on that scale the Pretest x Treatment
-contrast is nonzero whenever the pretest predicts the outcome, even
-without sensitization.</p>
+band whose edges, at the bounds, are dashed lines. The thin interval is
+the one the fit reports for the test against zero; a 95% interval can
+cross a bound when the 90% interval does not, and the contrast is still
+statistically equivalent. The caption states both confidence levels, the
+scale of the bounds, and the TOST outcome: equivalent, trivial, different,
+or inconclusive (Lakens, 2017). On a fit with a pretest covariate and a
+noncollapsible link, such as the logit, the figure gives the warning that
+<code><a href="equivalence_solomon.html">equivalence_solomon()</a></code> gives (<code>solomonR_link_scale_warning</code>): on that
+scale the Pretest x Treatment contrast is nonzero whenever the pretest
+predicts the outcome, even without sensitization.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Holm, S. (1979). A simple sequentially rejective multiple test procedure.
+    <p>Daniel, R., Zhang, J., &amp; Farewell, D. (2021). Making apples from oranges:
+Comparing noncollapsible effect estimators and their standard errors after
+adjustment for different covariate sets. <em>Biometrical Journal, 63</em>(3),
+528–557. https://doi.org/10.1002/bimj.201900297</p>
+<p>Gelman, A., &amp; Stern, H. (2006). The difference between "significant" and
+"not significant" is not itself statistically significant. <em>The American
+Statistician, 60</em>(4), 328–331. https://doi.org/10.1198/000313006X152649</p>
+<p>Holm, S. (1979). A simple sequentially rejective multiple test procedure.
 <em>Scandinavian Journal of Statistics, 6</em>(2), 65–70.
 https://www.jstor.org/stable/4615733</p>
 <p>Lakens, D. (2017). Equivalence tests: A practical primer for t tests,
