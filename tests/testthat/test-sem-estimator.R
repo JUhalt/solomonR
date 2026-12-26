@@ -40,6 +40,9 @@ estimator_text <- c(
   ),
   ML = "maximum likelihood (ML)"
 )
+# With Satterthwaite inference, the default of fit_solomon_sem() (#117), the
+# standard errors are not lavaan's, so its report names none.
+sem_estimator_text <- sub("Huber-White robust standard errors and ", "", estimator_text)
 
 test_that("estimators other than MLR and ML stop with an error that names the accepted ones", {
   skip_if_not_installed("lavaan")
@@ -414,18 +417,31 @@ test_that("the reports of fit_solomon_sem() name the software and the estimator"
       r <- report_solomon(fit)
       model <- if (ancova) {
         paste("A two-group structural equation model of the pretested groups, with the pretest as",
-              "a covariate (Huck & Sandler, 1973), estimated the treatment effect among pretested",
-              "participants.")
+              "a covariate with a common slope and a separate residual variance of the posttest in",
+              "each group (generalized least squares), estimated the treatment effect among",
+              "pretested participants.")
       } else {
         paste("A four-group mean-structure structural equation model estimated the posttest means",
               "of the Solomon groups; the model is saturated, so global fit is not reported.")
       }
-      expect_identical(r$method, sprintf("%s It was fitted with lavaan (Version %s; Rosseel, 2012) by %s.",
-                                         model, fit$fit@version, estimator_text[[est]]), info = info)
+      # The sentence on the test of the contrasts follows; see
+      # test-sem-inference.R.
+      expect_true(startsWith(r$method, sprintf(
+        "%s It was fitted with lavaan (Version %s; Rosseel, 2012) by %s. %s", model,
+        fit$fit@version, sem_estimator_text[[est]],
+        if (ancova) "The treatment effect was tested" else "Standard errors used"
+      )), info = info)
+      wald <- report_solomon(fit_solomon_sem(y_post, treat, pretested, y_pre, ancova = ancova,
+                                             estimator = est, inference = "wald",
+                                             data = solomon_example))
+      expect_true(startsWith(wald$method, sprintf(
+        "%s It was fitted with lavaan (Version %s; Rosseel, 2012) by %s. The ", model,
+        fit$fit@version, estimator_text[[est]]
+      )), info = info)
       expect_identical(.sem_scaled(fit$fit), est == "MLR", info = info)
       expect_identical(any(startsWith(r$references, "Yuan, K.-H.")), est == "MLR", info = info)
       expect_true(any(startsWith(r$references, "Rosseel, Y.")), info = info)
-      expect_identical(any(startsWith(r$references, "Huck, S. W.")), ancova, info = info)
+      expect_false(any(startsWith(r$references, "Huck, S. W.")), info = info)
       expect_identical(r$references, .apa_sort(r$references), info = info)
 
       # A fit saved before fit_solomon_sem() stored its estimator: the
@@ -470,7 +486,7 @@ test_that("the reports of fit_solomon_sem() name the software and the estimator"
       "A four-group mean-structure structural equation model, with the posttest variances",
       "constrained to be equal across the groups, estimated the posttest means of the Solomon",
       "groups. It was fitted with lavaan (Version %s; Rosseel, 2012) by %s. The model's"
-    ), fit$fit@version, estimator_text[[est]])), info = est)
+    ), fit$fit@version, sem_estimator_text[[est]])), info = est)
     expect_false(grepl("saturated", r$method, fixed = TRUE), info = est)
   }
 })
@@ -582,9 +598,15 @@ test_that("results under MLR and ML are those of master (#133)", {
       value <- now[[key]][[part]]
       # Since issue #161 the prints of fit_solomon_sem() and
       # fit_solomon_sem_latent() results show the estimator in their second
-      # line; the rest of each print is that of master.
+      # line, and since #117 those of fit_solomon_sem() the inference in
+      # their third; the rest of each print is that of master.
       if (part == "print" && !startsWith(key, "invariance")) {
         expect_identical(value[2], paste("Estimator:", sub("^.* ", "", key)), info = key)
+        value <- value[-2]
+      }
+      if (part == "print" && startsWith(key, "sem")) {
+        expect_identical(value[2], "Inference: Wald (lavaan; large-sample normal reference)",
+                         info = key)
         value <- value[-2]
       }
       expect_equal(value, stored$results[[key]][[part]], info = paste(key, part))

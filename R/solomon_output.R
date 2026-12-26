@@ -80,7 +80,8 @@ generics::tidy
 #'   `log(estimate) / std.error`).
 #' - `df`: the degrees of freedom of the t distribution to which `statistic`
 #'   is referred. It is `Inf` when the reference distribution is the normal
-#'   (a z test), as in the SEM fits, and is never `NA`.
+#'   (a z test), as in [fit_solomon_sem_latent()] and with
+#'   `inference = "wald"`, and is never `NA`.
 #' - `p.value`: the two-sided p-value, `2 * pt(-abs(statistic), df)`. It is
 #'   not adjusted for the number of contrasts.
 #' - `conf.low` and `conf.high`: the limits of the confidence interval at

@@ -337,6 +337,10 @@ The four-group observed mean-structure model is saturated. Consequently,
 global indices such as CFI and RMSEA are **not diagnostic of model fit**
 for that model.
 
+The contrasts have t tests with unbiased group variances and
+Welch-Satterthwaite degrees of freedom by default. `inference = "wald"`
+gives lavaan's large-sample z tests.
+
 An ANCOVA-style SEM can also be fit within the two pretested groups:
 
 ```r
@@ -488,8 +492,10 @@ HC3 is the default covariance estimator, following Long and Ervin (2000)
 and Hayes and Cai (2007). Tests and confidence intervals use the t
 distribution with residual degrees of freedom for Gaussian models, the
 normal distribution for binomial and Poisson models, and Satterthwaite
-degrees of freedom for CR2. Maximum-likelihood and SEM results use
-large-sample normal intervals. Under robust covariance, the Wald
+degrees of freedom for CR2. `fit_solomon_ml()` and `fit_solomon_sem()` use
+the t distribution with Satterthwaite degrees of freedom by default, and the
+normal distribution with `inference = "wald"`. `fit_solomon_sem_latent()`
+uses large-sample normal intervals. Under robust covariance, the Wald
 R-squared is a descriptive quantity rather than an exact decomposition of
 model variance.
 

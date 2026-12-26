@@ -202,10 +202,11 @@ test_that("compare_solomon_methods() has `method` first and the description of e
 test_that("the SEM fits report `df = Inf` for their z tests", {
   testthat::skip_if_not_installed("lavaan")
   d <- solomon_example
-  sem <- fit_solomon_sem(y_post, treat, pretested, data = d)
+  sem <- fit_solomon_sem(y_post, treat, pretested, inference = "wald", data = d)
   expect_effects_table(sem$effects, reference = "z")
   expect_wald_statistic(sem$effects)
-  ancova <- fit_solomon_sem(y_post, treat, pretested, y_pre, ancova = TRUE, data = d)
+  ancova <- fit_solomon_sem(y_post, treat, pretested, y_pre, ancova = TRUE, inference = "wald",
+                            data = d)
   expect_effects_table(ancova$effects, reference = "z")
 
   # lavaan's own tests and intervals, unchanged.
@@ -433,17 +434,22 @@ test_that("fit_solomon_mmrm() follows the contract, with one label of its own", 
 test_that("fit_solomon_sem() follows the contract", {
   testthat::skip_if_not_installed("lavaan")
   d <- solomon_example
-  sem <- fit_solomon_sem(y_post, treat, pretested, conf_level = 0.9, data = d)
-  e <- expect_output_contract(sem, 0.9, reference = "z")
-  expect_identical(e$contrast, solomon_labels)
-  expect_interval_at(e, 0.9)
+  # t tests by default, and z tests under Wald inference (#117).
+  for (inference in c("satterthwaite", "wald")) {
+    reference <- if (inference == "wald") "z" else "t"
+    sem <- fit_solomon_sem(y_post, treat, pretested, conf_level = 0.9, inference = inference,
+                           data = d)
+    e <- expect_output_contract(sem, 0.9, reference = reference)
+    expect_identical(e$contrast, solomon_labels)
+    expect_interval_at(e, 0.9)
 
-  # The ANCOVA of the pretested groups has one contrast.
-  ancova <- fit_solomon_sem(y_post, treat, pretested, y_pre, ancova = TRUE, conf_level = 0.9,
-                            data = d)
-  e <- expect_output_contract(ancova, 0.9, reference = "z")
-  expect_identical(e$contrast, "Treatment | pretested")
-  expect_interval_at(e, 0.9)
+    # The ANCOVA of the pretested groups has one contrast.
+    ancova <- fit_solomon_sem(y_post, treat, pretested, y_pre, ancova = TRUE, conf_level = 0.9,
+                              inference = inference, data = d)
+    e <- expect_output_contract(ancova, 0.9, reference = reference)
+    expect_identical(e$contrast, "Treatment | pretested")
+    expect_interval_at(e, 0.9)
+  }
 })
 
 test_that("fit_solomon_sem_latent() follows the contract", {
