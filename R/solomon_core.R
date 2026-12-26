@@ -137,21 +137,31 @@ NULL
 
 # The participants behind the two centers (issue #135). `x` is the
 # uncentered pretest; `in_center` flags the pretested participants with a
-# pretest (the "observed" set), `in_model` those in the model, and
-# `no_posttest` those without a posttest. Returns the mean pretest of those
-# of them outside the model (`mean_outside`; NA when there are none) and
-# `n`: how many are in the model (`analyzed`), how many there are in all
-# (`observed`), and how many of those outside the model have no posttest
-# (`no_posttest`; the rest lack the condition, a covariate, or the
-# exposure).
-.pretest_center_parts <- function(x, in_center, in_model, no_posttest) {
+# pretest (the "observed" set), `in_model` those in the model,
+# `no_posttest` those without a posttest, and `no_condition` those whose
+# condition was not recorded. Returns the mean pretest of those of them
+# outside the model (`mean_outside`; NA when there are none) and `n`: how
+# many are in the model (`analyzed`), how many there are in all
+# (`observed`), and, of those outside the model, how many have a condition
+# but no posttest (`no_posttest`) and, when there are any, how many have no
+# condition (`no_condition`; issue #213). One who lacks both is in the
+# second number only. The rest lack a covariate or the exposure.
+.pretest_center_parts <- function(x, in_center, in_model, no_posttest, no_condition) {
   inside <- in_center & in_model
   outside <- in_center & !in_model
+  unknown <- sum(outside & no_condition)
   list(
     mean_outside = if (any(outside)) mean(x[outside]) else NA_real_,
     n = c(analyzed = sum(inside), observed = sum(in_center),
-          no_posttest = sum(outside & no_posttest))
+          no_posttest = sum(outside & no_posttest & !no_condition),
+          if (unknown > 0L) c(no_condition = unknown))
   )
+}
+
+# The rows of the model data `df` whose condition was not recorded: `treat`
+# in a four-group design, and `condition` with several treatments.
+.no_condition <- function(df) {
+  is.na(if ("condition" %in% names(df)) df$condition else df$treat)
 }
 
 # The other center of a fit (issue #135): "observed" for the default, and
@@ -483,7 +493,7 @@ NULL
 .center_terms_both <- function(df, x, in_model, model, robust, cluster, cluster_fit,
                                pretest_center) {
   in_observed <- .in_pretest_center(df)
-  parts <- .pretest_center_parts(x, in_observed, in_model, is.na(df$y))
+  parts <- .pretest_center_parts(x, in_observed, in_model, is.na(df$y), .no_condition(df))
   differ <- parts$n[["observed"]] > parts$n[["analyzed"]]
   terms_analyzed <- function() {
     .center_terms(
@@ -721,7 +731,8 @@ stouffer_solomon <- function(p) {
 #' freedom when the dispersion is estimated, as in Gaussian models, which is
 #' the conventional choice when t approximations are used with robust
 #' standard errors (Imbens & Kolesár, 2016; Rajh-Weber et al., 2025). Families
-#' with a fixed dispersion (binomial, Poisson) use the normal distribution.
+#' with a fixed dispersion (binomial, Poisson, negative binomial) use the
+#' normal distribution.
 #' With a noncollapsible link (such as the logit) and `y_pre`, the
 #' link-scale contrasts compare a treatment effect conditional on the pretest
 #' among pretested participants with a marginal effect among unpretested
@@ -760,6 +771,18 @@ stouffer_solomon <- function(p) {
 #' `theta`. When the counts show little overdispersion, \eqn{\theta} does not
 #' converge and a classed warning (`solomonR_theta_boundary_warning`) is
 #' given. Clustered (CR2) negative-binomial fits are not supported.
+#'
+#' `family = MASS::negative.binomial(theta)` fits the NB2 model with the
+#' \eqn{\theta} given, which its variance, \eqn{\mu + \mu^2/\theta}, leaves
+#' without a dispersion to estimate (Cameron & Trivedi, 2013, p. 83). With
+#' `robust = "none"` the covariance is therefore the inverse of the Fisher
+#' information at that \eqn{\theta} (Cameron & Trivedi, 2013, Equation 3.31,
+#' p. 82), with a dispersion of 1, and the tests use the normal distribution
+#' (issue #205). [stats::summary.glm()] and [stats::vcov()] estimate a
+#' dispersion for this family; give them `dispersion = 1` to get the same
+#' standard errors from `model`. These standard errors need the right
+#' \eqn{\theta}: one that is too small makes them too large, and one that is
+#' too large makes them too small. HC3, the default, does not.
 #'
 #' In the package's pre-registered simulation (issue #62), which reused the
 #' datasets of issue #44, the NB2 fit with HC3 met the coverage and Type I
@@ -1619,13 +1642,50 @@ stouffer_solomon <- function(p) {
 #' covariate as well, and the warnings, the print, and the report say so.
 #'
 #' A participant whose condition or pretesting is missing belongs to no
-#' group. The model leaves them out too, with no warning that says so, and
-#' they are in none of the numbers above. When `y_pre` is given, a pretested
-#' participant whose condition is missing is counted elsewhere. One with a
-#' pretest is among the pretested participants not analyzed, whose number
-#' the print and the report give with the pretest center, and their pretest
-#' is in `pretest_mean_observed`. One without a pretest is in the number that
-#' the warning on missing pretests gives.
+#' group and is in none of the numbers above; see "Participants with a
+#' missing treatment or pretest assignment".
+#'
+#' @section Participants with a missing treatment or pretest assignment:
+#' `treat` and `pretested` say which group of the design a participant is in,
+#' so one who lacks either belongs to no group, and the model leaves them out.
+#' The fit then gives a classed warning,
+#' `solomonR_missing_assignment_warning`, with the number of these
+#' participants, whether they lack `treat`, `pretested`, or both, and their
+#' row numbers in the data (the first 10, and how many more). The print and
+#' the design statement of [report_solomon()] give the numbers too, and
+#' `n_missing_assignment` returns them. The researcher assigns both, so look
+#' for the assignment in the study's records first. When it cannot be found,
+#' report the loss and its reason, as CONSORT 2025 asks for every loss after
+#' randomization (Hopewell et al., 2025, item 22b).
+#'
+#' Leaving them out assumes that whether an assignment is missing does not
+#' depend on the posttest, given the other variables of the model, as for a
+#' missing covariate (Groenwold et al., 2012, p. 1266). The unadjusted
+#' Pretest x Treatment comes from a model without the pretest, so for it
+#' leaving them out also assumes that whether an assignment is missing does
+#' not depend on the pretest.
+#'
+#' Each of them is counted once, and only here, whatever else they lack: a
+#' pretest, a covariate, the exposure, or the posttest. The numbers by group,
+#' of missing posttests, pretests, covariates, and exposures, do not have
+#' them, because they have no group. When a pretested participant has a
+#' pretest but no recorded condition, the pretest is one of those behind
+#' `pretest_mean_observed`, and the number of pretested participants not
+#' analyzed, which the print and the report give with the pretest center,
+#' says how many lack a recorded condition.
+#'
+#' These functions give a warning of the same class and return
+#' `n_missing_assignment` too: [fit_solomon_mi()], [tipping_point_solomon()],
+#' [fit_solomon_mmrm()], [fit_solomon_sem()], [fit_solomon_sem_latent()],
+#' [invariance_solomon()], [fit_solomon_classic()], [fit_solomon_1949()],
+#' [fit_solomon_steyn()], [fisher_solomon()], [compare_solomon_methods()],
+#' [baseline_solomon()], and [check_solomon_assumptions()]. Two of them,
+#' [baseline_solomon()] and [fit_solomon_sem()] with `ancova = TRUE`, are
+#' about the pretested groups, so they do not count a participant who is known
+#' to be unpretested and lacks only `treat`. [check_solomon_missing()] and
+#' [validate_solomon()] print the number of these participants and give no
+#' such warning. [fit_solomon_ml()], which needs complete data, stops and
+#' names what is missing.
 #'
 #' @section Covariates:
 #' `covariates` enter the model as main effects, beside the pretest. The
@@ -2158,8 +2218,10 @@ stouffer_solomon <- function(p) {
 #'     without `y_pre`.
 #'   - `pretest_n`: the numbers of pretested participants with a pretest in
 #'     the model (`analyzed`) and in all (`observed`), and, of those outside
-#'     the model, how many have no posttest (`no_posttest`; the others lack
-#'     the condition, a covariate, or the exposure). `NULL` without `y_pre`.
+#'     the model, how many have no posttest (`no_posttest`) and, when there
+#'     are any, how many have no recorded condition, with a posttest or
+#'     without (`no_condition`); the others lack a covariate or the exposure.
+#'     `NULL` without `y_pre`.
 #'   - `pretest_sensitivity`: the pretest effects at both centers (see "The
 #'     pretest effect when posttests are missing"), a list with `effects`
 #'     (the pretest rows of the effects table at each `center`, the center
@@ -2212,6 +2274,10 @@ stouffer_solomon <- function(p) {
 #'     (`missing_control`, `share_control`, `missing_treatment`, and
 #'     `share_treatment`), and Fisher's exact test of those shares
 #'     (`fisher_p`). Otherwise `NULL`. Outside the stable interface.
+#'   - `n_missing_assignment`: the number of participants left out because
+#'     `treat` alone (`treat`), `pretested` alone (`pretested`), or both
+#'     (`both`) are missing (see "Participants with a missing treatment or
+#'     pretest assignment"); zeros when both are complete.
 #'   - `n_missing_covariate`: by group, named as `"pretested treatment"`,
 #'     the number of participants who have a posttest and every other
 #'     variable of the model but lack a covariate (see "Participants with a
@@ -2395,6 +2461,14 @@ stouffer_solomon <- function(p) {
 #' Holm, S. (1979). A simple sequentially rejective multiple test procedure.
 #' *Scandinavian Journal of Statistics, 6*(2), 65–70.
 #' https://www.jstor.org/stable/4615733
+#'
+#' Hopewell, S., Chan, A.-W., Collins, G. S., Hróbjartsson, A., Moher, D.,
+#' Schulz, K. F., Tunn, R., Aggarwal, R., Berkwits, M., Berlin, J. A.,
+#' Bhandari, N., Butcher, N. J., Campbell, M. K., Chidebe, R. C. W.,
+#' Elbourne, D., Farmer, A., Fergusson, D. A., Golub, R. M., Goodman, S. N.,
+#' . . . Boutron, I. (2025). CONSORT 2025 explanation and elaboration:
+#' Updated guideline for reporting randomised trials. *BMJ, 389*, Article
+#' e081124. https://doi.org/10.1136/bmj-2024-081124
 #'
 #' Imbens, G. W., & Kolesár, M. (2016). Robust standard errors in small samples:
 #' Some practical advice. *The Review of Economics and Statistics, 98*(4),
@@ -2631,6 +2705,11 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
     exposure = exposure
   )
 
+  # A participant whose condition or pretest indicator is missing is in no
+  # group (issue #213): the model leaves them out, and this warning counts
+  # them, so the ones below do not.
+  missing_assignment <- .missing_assignment(treat, pretested, unadjusted)
+
   df <- data.frame(
     y = y_post,
     treat = treat,
@@ -2639,12 +2718,13 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
 
   if (!is.null(y_pre)) {
 
-    n_incidental <- sum(pretested == 1L & is.na(y_pre), na.rm = TRUE)
+    no_pretest <- !is.na(treat) & pretested %in% 1L & is.na(y_pre)
+    n_incidental <- sum(no_pretest)
 
     # The warning names the handling (issue #142).
     if (n_incidental > 0L) {
       .warn_missing_pretest(
-        n_incidental, sum(pretested == 1L & is.na(y_pre) & !is.na(y_post), na.rm = TRUE),
+        n_incidental, sum(no_pretest & !is.na(y_post)),
         .n_missing_pretest_kept(pretested, y_pre, list(y_post, treat, covariates, exposure)),
         missing_pretest, unadjusted
       )
@@ -2930,7 +3010,7 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
       .cr2_standardized_vcov(cr2_basis, names(stats::coef(fit_cr)))
     }
   } else {
-    vcovM <- stats::vcov(fit)
+    vcovM <- .model_vcov(fit)
   }
 
   # The sampling variance of the mean pretest at which the pretest effects
@@ -3242,6 +3322,7 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
     missing_pretest_share = missing$missing_pretest_share,
     missing_pretest_sensitivity = missing$missing_pretest_sensitivity,
     missing_pretest_arm_check = missing$missing_pretest_arm_check,
+    n_missing_assignment = missing_assignment,
     n_missing_covariate = missing_covariate$by_group,
     missing_covariates = missing_covariate$by_covariate,
     missing_pretest_covariate_rows = if (!is.null(lacks_both)) which(lacks_both),

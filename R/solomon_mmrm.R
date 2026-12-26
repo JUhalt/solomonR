@@ -535,6 +535,12 @@
 #'     column for each occasion.
 #'   - `excluded`: the number of pretested participants left out because
 #'     their pretest was missing (see Details).
+#'   - `n_missing_assignment`: the number of participants left out because
+#'     `treat`, `pretested`, or both are missing, each counted once and
+#'     named as in [fit_solomon_glm()]. The function gives the classed
+#'     warning `solomonR_missing_assignment_warning` when there are any.
+#'     When only some rows of a participant lack a code, those rows are left
+#'     out, with a warning, and the participant is not counted.
 #'   - `pretest` (whether pretest scores were supplied) and `data` (the
 #'     design indicators of each participant, and whether they were
 #'     analyzed: with a posttest at some occasion), which solomonR's own
@@ -722,6 +728,9 @@ fit_solomon_mmrm <- function(y_post, treat, pretested, id, occasion, y_pre = NUL
   constant(pretested, "pretested")
 
   keep <- !is.na(treat) & !is.na(pretested)
+  # The participants in no group, each once: none of their rows has both
+  # codes (issue #213).
+  missing_assignment <- .mmrm_missing_assignment(treat, pretested, id, keep)
   pre <- !is.null(y_pre)
   excluded <- 0L
   if (pre) {
@@ -782,7 +791,8 @@ fit_solomon_mmrm <- function(y_post, treat, pretested, id, occasion, y_pre = NUL
     parts <- .pretest_center_parts(
       x_observed, rep(TRUE, length(x_observed)),
       in_model = as.character(ids_observed) %in% analyzed_ids,
-      no_posttest = !ids_observed %in% id[!is.na(y_post)]
+      no_posttest = !ids_observed %in% id[!is.na(y_post)],
+      no_condition = !ids_observed %in% id[!is.na(treat)]
     )
     # The variance of each mean, s^2 / n, which the pretest effects carry.
     # For the analyzed center it is computed, as before #135, from the
@@ -896,6 +906,7 @@ fit_solomon_mmrm <- function(y_post, treat, pretested, id, occasion, y_pre = NUL
       occasions = occasions,
       observed = counts,
       excluded = excluded,
+      n_missing_assignment = missing_assignment,
       # `analyzed`: with a posttest at some occasion (issue #198).
       data = data.frame(treat = participants$treat, pretested = participants$pretested,
                         analyzed = participants$id %in% observed$id)
@@ -904,6 +915,34 @@ fit_solomon_mmrm <- function(y_post, treat, pretested, id, occasion, y_pre = NUL
   )
   if (!is.null(sensitization_check)) out$sensitization_check <- sensitization_check
   out
+}
+
+# The participants of fit_solomon_mmrm() in no group (issue #213): the
+# warning and the counts of .missing_assignment(), with each participant
+# counted once. `keep` flags the rows with both codes, those the model uses;
+# a participant without such a row is left out. A participant with such a
+# row stays in the model, but their rows without a code do not, which gets a
+# warning of its own, since the participant's other rows hold the code.
+.mmrm_missing_assignment <- function(treat, pretested, id, keep) {
+  in_group <- id %in% id[keep]
+  rows <- !in_group
+  # The codes that a participant lacks in every row. One who has each in
+  # some row, but never both, lacks a row with both.
+  no_treat <- !id %in% id[!is.na(treat)]
+  no_pretested <- !id %in% id[!is.na(pretested)]
+  never_both <- rows & !no_treat & !no_pretested
+  once <- rows & !duplicated(id)
+  code <- function(missing) ifelse(missing | never_both, NA, 0L)[once]
+  n <- .missing_assignment_counts(code(no_treat), code(no_pretested))
+  if (sum(n) > 0L) .warn_missing_assignment(n)
+  partly <- in_group & !keep
+  if (any(partly)) {
+    k <- length(unique(id[partly]))
+    warning(sum(partly), " row(s) of ", k, " participant(s) are left out because `treat` or ",
+            "`pretested` is missing in them, though other rows of the participant give it. ",
+            "Give both in every row.", call. = FALSE)
+  }
+  n
 }
 
 # Whether a fit of fit_solomon_mmrm() has a missing posttest: in some
@@ -978,6 +1017,9 @@ print.solomon_mmrm <- function(x, digits = 3, ...) {
   if (isTRUE(x$pretest) && .mmrm_posttests_missing(x)) {
     cat("\n", .mmrm_dropout_note, "\n", sep = "")
   }
+  # Participants left out for a missing treatment or pretest assignment
+  # (issue #213).
+  .missing_assignment_output(x)
   invisible(x)
 }
 

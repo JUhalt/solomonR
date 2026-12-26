@@ -78,6 +78,10 @@
 #'   - `skipped`: the requested methods that could not be fitted, and why
 #'     (`method` and `reason`).
 #'   - `conf_level`: the confidence level of the intervals.
+#'   - `n_missing_assignment`: the number of participants left out because
+#'     `treat`, `pretested`, or both are missing, named as in
+#'     [fit_solomon_glm()]. The function gives the classed warning
+#'     `solomonR_missing_assignment_warning` when there are any.
 #'   - `settings`: the methods requested, the confidence level, and whether
 #'     pretest scores were supplied.
 #'
@@ -162,6 +166,12 @@ compare_solomon_methods <- function(
     stop("`y_post` must be a numeric, continuous outcome.", call. = FALSE)
   }
 
+  # The participants in no group, whom every method leaves out: said once,
+  # here (issue #213). fit_solomon_ml(), which takes complete data, gets the
+  # others, so that the methods compared analyze the same participants.
+  missing_assignment <- .missing_assignment(treat, pretested)
+  assigned <- !.unassigned(treat, pretested)
+
   contrast_levels <- c(
     "ATE (avg over pretest)",
     "Pretest x Treatment",
@@ -195,7 +205,7 @@ compare_solomon_methods <- function(
   }
 
   try_fit <- function(expr) {
-    tryCatch(expr, error = function(e) e)
+    tryCatch(.assignment_warned(expr), error = function(e) e)
   }
 
   pretest_adjustment <- "pretest (pretested groups)"
@@ -224,8 +234,8 @@ compare_solomon_methods <- function(
       skipped$ml <- "Maximum likelihood requires pretest scores (`y_pre`)."
     } else {
       ml <- try_fit(
-        fit_solomon_ml(y_post, treat, pretested, y_pre, conf_level = conf_level,
-                       inference = "satterthwaite")
+        fit_solomon_ml(y_post[assigned], treat[assigned], pretested[assigned], y_pre[assigned],
+                       conf_level = conf_level, inference = "satterthwaite")
       )
       if (inherits(ml, "error")) {
         skipped$ml <- conditionMessage(ml)
@@ -242,8 +252,8 @@ compare_solomon_methods <- function(
           ml$effects
         )
         ml_wald <- try_fit(
-          fit_solomon_ml(y_post, treat, pretested, y_pre, conf_level = conf_level,
-                         inference = "wald")
+          fit_solomon_ml(y_post[assigned], treat[assigned], pretested[assigned], y_pre[assigned],
+                         conf_level = conf_level, inference = "wald")
         )
         if (!inherits(ml_wald, "error")) {
           rows$ml_wald <- make_rows(
@@ -451,6 +461,7 @@ compare_solomon_methods <- function(
       # At the top level, as in every result with a table of contrasts
       # (issue #110), and still in the settings.
       conf_level = conf_level,
+      n_missing_assignment = missing_assignment,
       settings = list(methods = methods, conf_level = conf_level,
                       pretest_supplied = !is.null(y_pre))
     ),
@@ -512,6 +523,8 @@ print.solomon_comparison <- function(x, digits = 3, ...) {
       cat(.wrap_lines(paste0("- ", x$skipped$method[i], ": ", x$skipped$reason[i]), exdent = 2), "\n", sep = "")
     }
   }
+
+  .missing_assignment_output(x)
 
   cat("\nNot compared:\n")
   for (i in seq_len(nrow(x$not_compared))) {

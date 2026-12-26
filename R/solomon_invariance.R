@@ -126,7 +126,14 @@
                  estimator = estimator, missing = "fiml", meanstructure = TRUE,
                  group.equal = equal)
     if (!is.null(partial) && length(equal)) args$group.partial <- partial_fit
-    fit <- do.call(lavaan::cfa, args)
+    # lavaan warns at every model that the group is missing for some rows; the
+    # caller has said so once, with their number (issue #213).
+    fit <- withCallingHandlers(do.call(lavaan::cfa, args), warning = function(w) {
+      if (anyNA(group) && grepl("'solomon_group' contains missing values",
+                                conditionMessage(w), fixed = TRUE)) {
+        invokeRestart("muffleWarning")
+      }
+    })
     if (!isTRUE(lavaan::lavInspect(fit, "converged"))) {
       stop("A measurement-invariance model did not converge.", call. = FALSE)
     }
@@ -287,6 +294,10 @@
 #'   - `sizes`: the four group sizes.
 #'   - `partial`, `alpha`, `items`, and `estimator`: the settings used, with
 #'     `estimator` in upper case.
+#'   - `n_missing_assignment`: the number of participants left out because
+#'     `treat`, `pretested`, or both are missing, named as in
+#'     [fit_solomon_glm()]. The function gives the classed warning
+#'     `solomonR_missing_assignment_warning` when there are any.
 #'   - `scaled`: whether the chi-square difference was scaled, read from
 #'     the fitted models: `TRUE` when every model has a scaled test
 #'     statistic, as under MLR.
@@ -354,11 +365,14 @@ invariance_solomon <- function(data, items, treat, pretested, estimator = "MLR",
   .solomon_check_lengths(data = data, treat = treat, pretested = pretested)
   .check_partial(partial, items)
   estimator <- .check_sem_estimator(estimator, "invariance_solomon")
+  # The participants in no group, whom lavaan leaves out (issue #213).
+  missing_assignment <- .missing_assignment(treat, pretested)
   group <- factor(interaction(pretested, treat, drop = TRUE),
                   levels = c("1.1", "1.0", "0.1", "0.0"), labels = c("P1", "P0", "U1", "U0"))
   out <- .invariance_steps(data, items, group, estimator, partial, alpha)
   out$items <- items
   out$estimator <- estimator
+  out$n_missing_assignment <- missing_assignment
   structure(out, class = "solomon_invariance")
 }
 
@@ -409,5 +423,6 @@ print.solomon_invariance <- function(x, digits = 3, ...) {
   if (x$supported[["chisq"]] != x$supported[["chen2007"]]) {
     cat("The criteria disagree; see ?invariance_solomon.\n")
   }
+  .missing_assignment_output(x)
   invisible(x)
 }

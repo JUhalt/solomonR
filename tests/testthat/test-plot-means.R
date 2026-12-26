@@ -359,7 +359,8 @@ test_that("participants in no group are counted in the caption (row U1)", {
   d$treat[1:2] <- NA
   d$pretested[40] <- NA
   note <- "Not counted: 3 participants with a missing treatment or pretest assignment."
-  fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, data = d)
+  expect_warning(fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, data = d),
+                 "^3 participant\\(s\\) are left out .* belong to no group of the design")
   figures <- list(
     means_plot(d), plot_solomon_means(fit), plot_solomon_change(fit),
     plot_solomon_change(y_post, treat, pretested, y_pre, data = d),

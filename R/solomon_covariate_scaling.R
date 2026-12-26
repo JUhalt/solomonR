@@ -190,7 +190,7 @@
   if (is.null(q) || q$rank < p || !identical(q$pivot, seq_len(p))) return(mapped())
   U <- backsolve(qr.R(q), t(M), transpose = TRUE)
   if (robust == "none") {
-    G <- sqrt(summary(fit)$dispersion) * U
+    G <- sqrt(.glm_dispersion(fit)) * U
   } else {
     # A participant at leverage 1 adds its limit, 0 (.hc3_influence()); the
     # fit marks the entries that participant leaves undefined
@@ -266,7 +266,7 @@
   rank <- seq_len(q$rank)
   U <- backsolve(qr.R(q)[rank, rank, drop = FALSE], t(L[, q$pivot[rank], drop = FALSE]),
                  transpose = TRUE)
-  summary(model)$dispersion * colSums(U^2)
+  .glm_dispersion(model) * colSums(U^2)
 }
 
 # The CR2 covariance (Bell & McCaffrey, 2002) of the glm fit `fit_cr`, with

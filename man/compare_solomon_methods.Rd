@@ -61,6 +61,10 @@ table has no rows when every requested method was skipped.
 \item \code{skipped}: the requested methods that could not be fitted, and why
 (\code{method} and \code{reason}).
 \item \code{conf_level}: the confidence level of the intervals.
+\item \code{n_missing_assignment}: the number of participants left out because
+\code{treat}, \code{pretested}, or both are missing, named as in
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. The function gives the classed warning
+\code{solomonR_missing_assignment_warning} when there are any.
 \item \code{settings}: the methods requested, the confidence level, and whether
 pretest scores were supplied.
 }

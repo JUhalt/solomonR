@@ -57,6 +57,10 @@ applied.
 \item \code{sizes}: the four group sizes.
 \item \code{partial}, \code{alpha}, \code{items}, and \code{estimator}: the settings used, with
 \code{estimator} in upper case.
+\item \code{n_missing_assignment}: the number of participants left out because
+\code{treat}, \code{pretested}, or both are missing, named as in
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. The function gives the classed warning
+\code{solomonR_missing_assignment_warning} when there are any.
 \item \code{scaled}: whether the chi-square difference was scaled, read from
 the fitted models: \code{TRUE} when every model has a scaled test
 statistic, as under MLR.

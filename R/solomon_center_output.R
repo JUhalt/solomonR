@@ -141,11 +141,26 @@
 # posttest" or "5 not analyzed, 3 of them without a posttest", from
 # `pretest_n` (`n`). `posttest` words the lack of a posttest; `of_them`
 # words the phrase for the report, which follows a count of participants,
-# as in "44 of them without a posttest".
+# as in "44 of them without a posttest". Those whose treatment condition was
+# not recorded, whom the missing posttests do not explain, are named as
+# such, each participant once (issue #213): "2 without a recorded treatment
+# condition", or "6 not analyzed, 3 of them without a posttest and 2
+# without a recorded treatment condition".
 .center_outside_phrase <- function(n, posttest = "without a posttest", of_them = FALSE) {
   outside <- n[["observed"]] - n[["analyzed"]]
   none <- n[["no_posttest"]]
+  unknown <- .n_no_condition(n)
   lead <- if (of_them) "%d of them" else "%d"
+  if (unknown > 0L) {
+    condition <- "without a recorded treatment condition"
+    if (unknown == outside) return(sprintf(paste(lead, "%s"), outside, condition))
+    first <- if (of_them) "%d %s" else "%d of them %s"
+    return(paste0(sprintf(paste(lead, "not analyzed, "), outside), if (none > 0L) {
+      paste(sprintf(first, none, posttest), "and", unknown, condition)
+    } else {
+      sprintf(first, unknown, condition)
+    }))
+  }
   if (none == outside) {
     sprintf(paste(lead, "%s"), outside, posttest)
   } else if (none == 0L) {
@@ -155,6 +170,12 @@
   } else {
     sprintf("%d not analyzed, %d of them %s", outside, none, posttest)
   }
+}
+
+# How many of the participants that `n` counts outside the model have no
+# recorded treatment condition; 0 when it does not name them.
+.n_no_condition <- function(n) {
+  if ("no_condition" %in% names(n)) n[["no_condition"]] else 0L
 }
 
 # The label of each pretest effect in the printed table: the contrast, with
@@ -472,21 +493,43 @@
 # participant with a pretest (118, 44 without an outcome)", from
 # `standardized` (`n`). When the "observed" standardization leaves some of
 # them out (issue #171), it is "97 of the 100 pretested participants with
-# a pretest (7 without an outcome)".
-.marginal_set_phrase <- function(n, center) {
+# a pretest (7 without an outcome)". `standardized` counts the `kept`
+# participants, those the indicator keeps without a pretest (issue #142;
+# .marginal_kept()), in both sets, since both are standardized over them.
+# The "observed" set names them apart, "and the 2 kept without a pretest",
+# because the numbers before are of participants with a pretest (issue
+# #214).
+.marginal_set_phrase <- function(n, center, kept = 0L) {
   if (center == "analyzed") {
     return(sprintf("the %d pretested participants analyzed", n[["analyzed"]]))
   }
   outside <- .center_outside_phrase(
-    c(analyzed = n[["analyzed"]], observed = n[["observed"]], no_posttest = n[["no_outcome"]]),
+    c(analyzed = n[["analyzed"]], observed = n[["observed"]], no_posttest = n[["no_outcome"]],
+      no_condition = .n_no_condition(n)),
     "without an outcome"
   )
   left_out <- .marginal_left_out_n(n)
-  if (left_out > 0L) {
-    return(sprintf("%d of the %d pretested participants with a pretest (%s)", n[["observed"]],
-                   n[["observed"]] + left_out, outside))
-  }
-  sprintf("every pretested participant with a pretest (%d, %s)", n[["observed"]], outside)
+  with_pretest <- n[["observed"]] - kept
+  paste0(
+    if (left_out > 0L) {
+      sprintf("%d of the %d pretested participants with a pretest (%s)", with_pretest,
+              with_pretest + left_out, outside)
+    } else {
+      sprintf("every pretested participant with a pretest (%d, %s)", with_pretest, outside)
+    },
+    .marginal_kept_phrase(kept)
+  )
+}
+
+# How many of the pretested participants that a marginal_solomon() result is
+# standardized over have no pretest: those the indicator keeps (issue #142),
+# with either standardization; 0 under "drop".
+.marginal_kept <- function(x) {
+  if (identical(x$missing_pretest, "indicator")) as.integer(sum(x$n_missing_pretest)) else 0L
+}
+
+.marginal_kept_phrase <- function(kept) {
+  if (kept > 0L) sprintf(" and the %d kept without a pretest", kept) else ""
 }
 
 # The number of pretested participants with a pretest whom the "observed"
@@ -538,6 +581,7 @@
   s <- x$pretest_sensitivity
   if (is.null(x$pretest_center) || is.null(s) || !isTRUE(s$differ)) return(character(0))
   n <- x$standardized
+  kept <- .marginal_kept(x)
   used <- x$pretest_center
   wrap <- function(text) strwrap(text, width = 80, indent = 2, exdent = 2)
   lines <- c(
@@ -546,10 +590,10 @@
     } else {
       "Pretested participants not analyzed and the standardization of the pretested cells"
     },
-    wrap(sprintf("Pretested cells standardized over %s (%s).", .marginal_set_phrase(n, used),
+    wrap(sprintf("Pretested cells standardized over %s (%s).", .marginal_set_phrase(n, used, kept),
                  if (used == "analyzed") "default" else "pretest_center = \"observed\"")),
     wrap(sprintf("Over %s instead, the contrasts below move.",
-                 .marginal_set_phrase(n, .other_center(used))))
+                 .marginal_set_phrase(n, .other_center(used), kept)))
   )
   d <- .marginal_moved(s$difference)
   for (sc in unique(d$scale)) {

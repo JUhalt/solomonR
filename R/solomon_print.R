@@ -163,6 +163,9 @@ print.solomon_glm <- function(x, digits = 3, ...) {
   .sensitization_output(x, digits)
   # Pretested participants without a pretest (issue #142).
   .missing_pretest_output(x, digits)
+  # Participants left out for a missing treatment or pretest assignment
+  # (issue #213).
+  .missing_assignment_output(x)
   # Participants left out for a missing covariate (issue #193).
   .missing_covariate_output(x)
   # Participants left out for a missing exposure (issue #206).
@@ -377,6 +380,10 @@ print.solomon_classic <- function(x, digits = 3, ...) {
       ))
     }
   }
+
+  # Participants left out for a missing treatment or pretest assignment
+  # (issue #213).
+  .missing_assignment_output(x)
 
   if (isTRUE(x$settings$combine_with_stouffer)) {
     cat(

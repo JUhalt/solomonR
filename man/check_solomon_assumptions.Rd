@@ -45,6 +45,11 @@ the pretest indicator and the treatment, such as \code{1.0}.
 pretest-posttest slopes.
 }
 
+It also holds \code{n_missing_assignment}, the number of participants in no
+check because \code{treat}, \code{pretested}, or both are missing, named as in
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. The function gives the classed warning
+\code{solomonR_missing_assignment_warning} when there are any.
+
 For a design with several treatments, the test across all the posttest
 cells is \code{brown_forsythe_cells_p}, the cells of \code{shapiro_p_by_cell} are
 named by the pretest indicator and the condition, such as \verb{1.RP}, and

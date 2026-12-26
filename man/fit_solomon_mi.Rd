@@ -65,6 +65,9 @@ information \code{fmi} and the Monte Carlo standard error \code{mc_se}.
 pretest was missing or their treatment or pretest condition was not
 recorded, and \code{excluded_pretest}, how many of them are pretested
 participants without a pretest.
+\item \code{n_missing_assignment}: how many of them lack \code{treat}, \code{pretested}, or
+both, named as in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. The function gives the classed
+warning \code{solomonR_missing_assignment_warning} when there are any.
 \item \code{estimates} and \code{std_errors}: the estimates and standard errors of
 each imputation, one row for each imputation and one column for each
 contrast.

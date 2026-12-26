@@ -45,7 +45,10 @@
 # which analyzes the participants of the raw rows.
 # Each fit is wrapped so that
 # check_solomon_missing() never fails because the data do not support a
-# model. A covariate that the model cannot take, one with a name that the
+# model. When the fit behind items 4 and 5, or the one behind item 7c,
+# fails, the result keeps its error message and the print gives it in their
+# place, and item 7c also says when its fits use none of the participants it
+# is about (issue #160). A covariate that the model cannot take, one with a name that the
 # model reserves or a logical or character matrix column of several
 # columns, is not a matter of the data: it stops check_solomon_missing()
 # with the error of fit_solomon_glm(), rather than leave out items 4 and 5
@@ -59,12 +62,22 @@
 # error on a covariate (.solomon_check_covariates()) is kept and signaled
 # again outside tryCatch(), whose handler of other errors would catch it in
 # its handler.
-.diagnostic_fit <- function(...) {
-  fit <- tryCatch(suppressWarnings(fit_solomon_glm(...)),
-                  solomonR_covariate_error = function(e) e,
-                  error = function(e) NULL)
+.diagnostic_fit <- function(...) .diagnostic_attempt(...)$fit
+
+# The same with the error message of a fit that failed (issue #160): a list
+# of the `fit` and the `error`, one of which is NULL.
+.diagnostic_attempt <- function(...) {
+  fit <- tryCatch(suppressWarnings(fit_solomon_glm(...)), error = identity)
   if (inherits(fit, "solomonR_covariate_error")) stop(fit)
-  fit
+  if (inherits(fit, "error")) return(list(fit = NULL, error = conditionMessage(fit)))
+  list(fit = fit, error = NULL)
+}
+
+# The sentence the print gives in place of `what`, which a fit that failed
+# with the error message `error` would have given (issue #160).
+.not_fitted_text <- function(what, error) {
+  sprintf("%s: not computed, because the model behind %s could not be fitted to these data: %s",
+          what[1], what[2], sub("([^.!?])$", "\\1.", trimws(error)))
 }
 
 # Item 1: the attrition of each group and the rates by pretest condition and
@@ -214,6 +227,24 @@
   structure(p, test = if (exact) "exact" else "simulated")
 }
 
+# The covariates of item 6, one variable for each table. A matrix column of
+# several columns, such as cbind(age, z), is one covariate for each of its
+# columns, as in the model, and is named as glm() names them, by the column
+# followed by each column's name or position (.covariate_names(); issue
+# #159). As one covariate, its table counted each participant once for each
+# column and mixed the columns' values. A matrix of one column stays as it
+# is. `covariates` is a data frame or NULL.
+.covariate_variables <- function(covariates) {
+  if (is.null(covariates)) return(NULL)
+  columns <- lapply(names(covariates), function(name) {
+    v <- covariates[[name]]
+    if (!is.matrix(v) || ncol(v) == 1L) return(stats::setNames(list(v), name))
+    stats::setNames(lapply(seq_len(ncol(v)), function(j) as.vector(v[, j])),
+                    .covariate_names(covariates, name))
+  })
+  list2DF(unlist(columns, recursive = FALSE), nrow = nrow(covariates))
+}
+
 # Item 6: for each covariate, loss by covariate within each pretest
 # condition, and its distribution among the participants with a posttest.
 # A covariate with more than two distinct numbers is summarized by its mean
@@ -224,8 +255,8 @@
   if (is.null(covariates) || !ncol(covariates)) return(NULL)
   lost <- is.na(y_post)
   known <- !is.na(condition) & !is.na(pretested)
-  out <- lapply(names(covariates), function(name) {
-    v <- covariates[[name]]
+  out <- lapply(seq_along(covariates), function(j) {
+    v <- covariates[[j]]
     numeric <- is.numeric(v) && length(unique(v[!is.na(v)])) > 2L
     if (numeric) {
       return(list2DF(lapply(list(
@@ -290,8 +321,8 @@
 .missing_covariates_by_condition <- function(covariates, y_post, condition, levels, pretested) {
   if (is.null(covariates) || !ncol(covariates)) return(NULL)
   kept <- !is.na(y_post) & !is.na(condition) & !is.na(pretested)
-  out <- lapply(names(covariates), function(name) {
-    v <- covariates[[name]]
+  out <- lapply(seq_along(covariates), function(j) {
+    v <- covariates[[j]]
     numeric <- is.numeric(v) && length(unique(v[!is.na(v)])) > 2L
     cells <- expand.grid(condition = levels, pretested = c(1L, 0L), stringsAsFactors = FALSE)
     cells <- cells[c("pretested", "condition")]
@@ -407,6 +438,9 @@
     ))
   }
   attrition <- .missing_attrition(y_post, condition, levels, pretested)
+  # The fits below take `covariates` as given; the tables take one variable
+  # each (issue #159).
+  columns <- .covariate_variables(covariates)
   out <- list(
     attrition = attrition,
     pretest_scores = NULL,
@@ -414,8 +448,8 @@
     selection_differ = NULL,
     gap = NULL,
     unpretested = NULL,
-    covariates = .missing_covariates(covariates, y_post, condition, pretested),
-    covariates_by_condition = .missing_covariates_by_condition(covariates, y_post, condition,
+    covariates = .missing_covariates(columns, y_post, condition, pretested),
+    covariates_by_condition = .missing_covariates_by_condition(columns, y_post, condition,
                                                                levels, pretested),
     selection_by_arm = NULL,
     selection_bias_reason = NULL,
@@ -510,13 +544,17 @@
   # they have, the levels repeat the indicator and that fit cannot be made.
   # Neither item needs them, so both then come from the fit without them,
   # which `gap` records in its attribute `missing_pretest` and the print says.
-  fit <- .diagnostic_fit(y_post, treat, pretested, y_pre, covariates = covariates,
-                         robust = "none", control = control)
-  without_them <- is.null(fit) && any_kept
+  # When that fit fails as well, or there are no such participants, the
+  # element `gap_error` says why (issue #160).
+  attempt <- .diagnostic_attempt(y_post, treat, pretested, y_pre, covariates = covariates,
+                                 robust = "none", control = control)
+  without_them <- is.null(attempt$fit) && any_kept
   if (without_them) {
-    fit <- .diagnostic_fit(y_post, treat, pretested, y_pre, covariates = covariates,
-                           robust = "none", control = control, missing_pretest = "drop")
+    attempt <- .diagnostic_attempt(y_post, treat, pretested, y_pre, covariates = covariates,
+                                   robust = "none", control = control, missing_pretest = "drop")
   }
+  fit <- attempt$fit
+  out$gap_error <- attempt$error
   s <- if (!is.null(fit)) fit$pretest_sensitivity
   if (!is.null(s)) {
     out$gap <- c(slope = s$slope, m1 = s$m1, analyzed = s$pretest_means[["analyzed"]],
@@ -539,11 +577,36 @@
 
   # Item 7c: the pretest effects with the pretested participants without a
   # pretest kept (the missing-indicator method) and dropped, and their
-  # difference, from a fit on the identity link with the covariates.
+  # difference, from a fit on the identity link with the covariates. When it
+  # fails, as when no participant of a pretested group has both scores, the
+  # element `missing_pretest_effects_error` says why (issue #160). It does so
+  # too when only the fit without them stops, as when a covariate has one
+  # value among the others: the dropped effects are then NA. When all
+  # of them also lack a covariate, the fit keeps none of them, so there is
+  # nothing to compare, and `missing_pretest_effects_reason` says that.
   if (any_kept) {
-    kept <- .diagnostic_fit(y_post, treat, pretested, y_pre, covariates = covariates,
-                            robust = "none", control = control, missing_pretest = "indicator")
-    if (!is.null(kept)) out$missing_pretest_effects <- kept$missing_pretest_sensitivity$effects
+    handled <- function(handling) {
+      .diagnostic_attempt(y_post, treat, pretested, y_pre, covariates = covariates,
+                          robust = "none", control = control, missing_pretest = handling)
+    }
+    attempt <- handled("indicator")
+    error <- attempt$error
+    if (!is.null(attempt$fit)) {
+      # Assigned only when there is one: assigning NULL would remove the
+      # element, and `$` would then return one whose name begins the same.
+      effects <- attempt$fit$missing_pretest_sensitivity$effects
+      if (is.null(effects)) {
+        out$missing_pretest_effects_reason <- "covariates_missing"
+      } else {
+        # Where fit_solomon_glm(missing_pretest = "drop") stops, there are no
+        # effects with them dropped, although the comparison of the first fit
+        # can have numbers, from a model without the term that stops it.
+        error <- handled("drop")$error
+        if (!is.null(error)) effects[c("dropped", "difference")] <- NA_real_
+        out$missing_pretest_effects <- effects
+      }
+    }
+    out$missing_pretest_effects_error <- error
   }
 
   # Items 3 and 7: the raw comparison of posttest means in each condition,
@@ -647,6 +710,22 @@
       "identity link", if (is.null(x$covariates)) "" else ", with the covariates",
       ") and dropped:"
     )), .handling_table(e, digits + 1L, indent = "      "))
+    # The error beside a table is that of the model without them.
+    if (!is.null(x$missing_pretest_effects_error)) {
+      lines <- c(lines, wrap(.not_fitted_text(
+        c("Pretest effects with them dropped", "them"), x$missing_pretest_effects_error
+      )))
+    }
+  } else if (!is.null(x$missing_pretest_effects_error)) {
+    lines <- c(lines, wrap(.not_fitted_text(
+      c("Pretest effects with them kept and dropped", "them"), x$missing_pretest_effects_error
+    )))
+  } else if (identical(x$missing_pretest_effects_reason, "covariates_missing")) {
+    lines <- c(lines, wrap(paste(
+      "Pretest effects with them kept and dropped: not computed, because every one of them",
+      "also lacks a covariate, so a fit with the covariates leaves them out under either",
+      "handling."
+    )))
   }
   # 7d.
   a <- x$missing_pretest_arm_check
@@ -797,6 +876,13 @@
   # The selection by arm (issue #143), whenever a posttest is missing; it
   # says so when the pretested dropouts' rows are absent.
   if (lost) lines <- c(lines, .selection_by_arm_lines(x, digits))
+  # In place of the two lines below when their fit failed (issue #160).
+  if (lost && !is.null(x$gap_error)) {
+    lines <- c(lines, wrap(.not_fitted_text(
+      c("Gap between the centers, and the offset for the unpretested groups' dropouts", "both"),
+      x$gap_error
+    )))
+  }
   g <- x$gap
   if (!is.null(g) && lost && is.finite(g[["not_analyzed"]])) {
     # With the missing-indicator method (issue #142), only the participants
@@ -856,8 +942,11 @@
       if (several) "are" else "is")))
     }
   }
-  for (name in names(x$covariates)) {
-    cv <- x$covariates[[name]]
+  # By position, because the columns of a matrix can take the name of
+  # another covariate, as they can in the model (issue #159).
+  for (j in seq_along(x$covariates)) {
+    name <- names(x$covariates)[j]
+    cv <- x$covariates[[j]]
     if ("level" %in% names(cv)) {
       condition_text <- vapply(c(1L, 0L), function(p) {
         r <- cv[cv$pretested == p, , drop = FALSE]
@@ -888,7 +977,9 @@
         num(cv$mean_with[2])
       )))
     }
-    lines <- c(lines, .covariate_by_condition_lines(x$covariates_by_condition[[name]], digits))
+    if (length(x$covariates_by_condition)) {
+      lines <- c(lines, .covariate_by_condition_lines(x$covariates_by_condition[[j]], digits))
+    }
   }
   lines <- c(lines, .missing_pretest_lines(x, digits))
   raw <- x$raw_pretest_effects

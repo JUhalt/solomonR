@@ -342,23 +342,30 @@ test_that("the two centers are the means over the participants they name", {
   analyzed <- mean(d$y_pre[in_model])
   expect_false(isTRUE(all.equal(every, analyzed)))
 
-  # The two participants without an age are left out, and each fit says so
-  # (issue #193).
+  # The two participants without an age and the one without a recorded
+  # condition are left out, and each fit says so (issues #193 and #213).
   for (robust in c("HC3", "none")) {
-    expect_warning(fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = "age",
-                                          robust = robust, data = d),
-                   class = "solomonR_missing_covariate_warning")
-    expect_warning(observed <- fit_solomon_glm(y_post, treat, pretested, y_pre,
-                                               covariates = "age", robust = robust, data = d,
-                                               pretest_center = "observed"),
-                   class = "solomonR_missing_covariate_warning")
+    classes <- character(0)
+    noted <- function(expr) {
+      withCallingHandlers(expr, warning = function(w) {
+        classes <<- c(classes, class(w)[1])
+        invokeRestart("muffleWarning")
+      })
+    }
+    fit <- noted(fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = "age",
+                                 robust = robust, data = d))
+    observed <- noted(fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = "age",
+                                      robust = robust, data = d, pretest_center = "observed"))
+    expect_identical(classes, rep(c("solomonR_missing_assignment_warning",
+                                    "solomonR_missing_covariate_warning"), 2))
     expect_equal(fit$pretest_mean, analyzed, tolerance = 1e-12)
     expect_identical(fit$pretest_mean, fit$pretest_mean_analyzed)
     expect_equal(fit$pretest_mean_observed, every, tolerance = 1e-12)
     expect_identical(observed$pretest_center, "observed")
     expect_identical(observed$pretest_mean, observed$pretest_mean_observed)
     expect_identical(observed$pretest_mean_analyzed, fit$pretest_mean_analyzed)
-    expect_identical(fit$pretest_n, c(analyzed = 54L, observed = 60L, no_posttest = 3L))
+    expect_identical(fit$pretest_n, c(analyzed = 54L, observed = 60L, no_posttest = 3L,
+                                      no_condition = 1L))
     expect_identical(observed$pretest_n, fit$pretest_n)
     expect_equal(stats::nobs(fit$model), nrow(d) - 7L)
     # The centered pretest of every pretested participant, in the model or
@@ -738,8 +745,10 @@ test_that("the \"observed\" center needs the cluster of every participant in it"
   no_condition$treat[other_one] <- NA
   no_condition$site[other_one] <- NA
   expect_error(
-    fit_solomon_glm(y_post, treat, pretested, y_pre, robust = "CR2", cluster = site,
-                    data = no_condition, pretest_center = "observed"),
+    suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, robust = "CR2",
+                                     cluster = site, data = no_condition,
+                                     pretest_center = "observed"),
+                     classes = "solomonR_missing_assignment_warning"),
     paste("`cluster` is missing for 1 pretested participant(s) who have a pretest and are not",
           "in the model (no posttest, condition, covariate, or exposure)."),
     fixed = TRUE
@@ -1397,7 +1406,7 @@ test_that("marginal_solomon() standardizes over the participants the center name
   expect_identical(res2$standardized,
                    c(analyzed = sum(in_center & in_model) - 1L, observed = sum(in_center),
                      no_outcome = sum(in_center & !in_model), missing_covariate = 0L,
-                     unseen_level = 0L))
+                     unseen_level = 0L, no_condition = 1L))
   m2 <- stats::glm(passed ~ treat * pretested + xc, family = stats::binomial(),
                    data = d2[!is.na(d2$passed) & !is.na(d2$treat), ])
   expect_equal(res2$risks$risk[1:2], unname(direct_risks(m2, d2, center, over = in_center)$r[1:2]),

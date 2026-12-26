@@ -71,6 +71,12 @@ the columns \code{comparison}, \code{difference}, \code{std.error}, \code{statis
 \item \code{conf_level}, \code{source}, and \code{assignment}, as above.
 }
 
+With individual data, both also hold \code{n_missing_assignment}, the number
+of participants left out because \code{treat}, \code{pretested}, or both are
+missing, named as in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}; those known to be unpretested
+are not counted. The function gives the classed warning
+\code{solomonR_missing_assignment_warning} when there are any.
+
 The comparison is of pretests, not of the Solomon contrasts, so the
 result has no effects table; see \link{solomon_output}.
 }

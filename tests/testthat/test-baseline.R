@@ -352,7 +352,9 @@ test_that("`assignment` changes no stored result (#192)", {
     random <- f()
     nonrandom <- f(assignment = "nonrandom")
     before <- if (startsWith(case, "several")) several else one
-    expect_named(random, c(before, "assignment"))
+    # Individual data also count who has no group (issue #213).
+    counts <- if (identical(random$source, "individual data")) "n_missing_assignment"
+    expect_named(random, c(before, "assignment", counts))
     expect_identical(without_assignment(random), without_assignment(nonrandom), info = case)
     expect_identical(random$assignment, "random")
     expect_identical(nonrandom$assignment, "nonrandom")

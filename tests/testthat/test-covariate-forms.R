@@ -453,20 +453,16 @@ test_that("with data, a matrix column is named as by its name, by its bare name 
     check_solomon_missing(d$y_post, d$treat, d$pretested, d$y_pre,
                           covariates = data.frame(two1 = d$age, two2 = d$z))
   )
-  # By its name, or in a data frame, `two` is one table that pools its
-  # columns, counting each participant once per column, as the help says
-  # and as before this change.
+  # By its name, or in a data frame, too (issue #159): it was one table that
+  # pooled the columns and counted each participant once per column.
   two_by_name <- check_solomon_missing(y_post, treat, pretested, y_pre, covariates = "two",
                                        data = d)
-  expect_identical(names(two_by_name$covariates), "two")
+  expect_identical(names(two_by_name$covariates), c("two1", "two2"))
+  same_numbers(two_by_name, two_bare)
   expect_identical(
     two_by_name,
     check_solomon_missing(d$y_post, d$treat, d$pretested, d$y_pre, covariates = d["two"])
   )
-  expect_identical(two_by_name$covariates$two$n_with,
-                   two_bare$covariates$two1$n_with + two_bare$covariates$two2$n_with)
-  expect_identical(two_by_name$covariates$two$n_without,
-                   two_bare$covariates$two1$n_without + two_bare$covariates$two2$n_without)
   for (name in c("age_z", "two")) {
     bare <- by_bare_name(name, d)
     by_name <- fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = name, data = d)
@@ -654,14 +650,97 @@ test_that("check_solomon_missing() stops on a reserved name, as fit_solomon_glm(
 })
 
 
-test_that("check_solomon_missing() leaves out the gap when the fit fails on a covariate's values", {
+test_that("check_solomon_missing() gives each column of a matrix column its own table", {
+
+  # Issue #159: the tables of item 6, and those by condition, against those
+  # of the columns given one by one, and against counts and means from the
+  # data. The columns are named as glm() names them in the model matrix.
+  d <- forms_data()
+  d$y_post[c(3, 17, 40, 77)] <- NA
+  d$two <- cbind(d$age, d$z)
+  d$named <- cbind(years = d$age, low = as.numeric(d$z < 0))
+  d$partly <- cbind(a = d$age, d$z)
+  d$age_z <- scale(d$age)
+  d$two1 <- d$z
+  check <- function(covariates, data = d) {
+    check_solomon_missing(d$y_post, d$treat, d$pretested, d$y_pre, covariates = covariates,
+                          data = data)
+  }
+  terms_of <- function(name) {
+    fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = name, data = d)
+    grep(paste0("^", name), names(stats::coef(fit$model)), value = TRUE)
+  }
+  tables <- c("covariates", "covariates_by_condition")
+  for (name in c("two", "named", "partly", "age_z")) {
+    v <- d[[name]]
+    x <- check(name)
+    expect_identical(x, check(d[name], NULL), info = name)
+    for (table in tables) {
+      expect_identical(names(x[[table]]), terms_of(name), info = paste(name, table))
+      expect_length(x[[table]], ncol(v))
+      for (j in seq_len(ncol(v))) {
+        alone <- check(stats::setNames(data.frame(v[, j]), "one"), NULL)
+        expect_equal(x[[table]][[j]], alone[[table]]$one, info = paste(name, table, j))
+      }
+    }
+  }
+  # By hand: the numbers, and the means without and with a posttest.
+  x <- check("two")
+  lost <- is.na(d$y_post)
+  for (j in 1:2) {
+    r <- x$covariates[[j]]
+    for (p in 1:2) {
+      in_p <- d$pretested == c(1, 0)[p]
+      expect_identical(c(r$n_with[p], r$n_without[p]), c(sum(in_p & !lost), sum(in_p & lost)))
+      expect_equal(c(r$mean_with[p], r$mean_without[p]),
+                   c(mean(d$two[in_p & !lost, j]), mean(d$two[in_p & lost, j])))
+    }
+  }
+  out <- gsub("\\s+", " ", paste(utils::capture.output(print(x)), collapse = " "))
+  num <- function(v) formatC(v, format = "f", digits = 2)
+  for (j in 1:2) {
+    expect_match(out, sprintf("Recorded in all groups, two%d: mean without and with a posttest, pretested %s and %s",
+                              j, num(mean(d$two[d$pretested == 1 & lost, j])),
+                              num(mean(d$two[d$pretested == 1 & !lost, j]))), fixed = TRUE)
+  }
+  expect_no_match(out, "Recorded in all groups, two:", fixed = TRUE)
+  # A column with the name of another covariate, as `two1` here: the print
+  # gives the table of each, not the first one twice.
+  both <- check(c("two", "two1"))
+  expect_identical(names(both$covariates), c("two1", "two2", "two1"))
+  out <- gsub("\\s+", " ", paste(utils::capture.output(print(both)), collapse = " "))
+  shown <- function(v) {
+    sprintf("two1: mean without and with a posttest, pretested %s",
+            num(mean(v[d$pretested == 1 & lost])))
+  }
+  expect_match(out, shown(d$age), fixed = TRUE)
+  expect_match(out, shown(d$z), fixed = TRUE)
+  # The same for the lines by condition, one after each table, in order:
+  # the means of the two conditions among those with a posttest.
+  by_condition <- function(v) {
+    vapply(c(1, 0), function(p) {
+      m <- vapply(0:1, function(t) mean(v[d$pretested == p & d$treat == t & !lost]), 0)
+      sprintf("%s: control %s, treatment %s", c("unpretested", "pretested")[p + 1],
+              num(m[1]), num(m[2]))
+    }, "")
+  }
+  lines <- strsplit(out, "Among those with a posttest, by condition: ", fixed = TRUE)[[1]][-1]
+  expect_length(lines, 3L)
+  for (j in 1:3) {
+    for (said in by_condition(list(d$age, d$z, d$z)[[j]])) {
+      expect_match(lines[j], said, fixed = TRUE, info = paste("table", j))
+    }
+  }
+})
+
+
+test_that("check_solomon_missing() says why the gap is missing when the fit fails on a covariate's values", {
 
   # Only a covariate that the fit refuses for its name or its form stops
   # check_solomon_missing(). When the fit fails on a covariate's values,
   # as on a factor with one level among the participants analyzed, the gap
-  # and the delta line are left out without a message, as before this
-  # change, and as its help says. The other diagnostics do not use that
-  # fit.
+  # and the delta line are left out, and the print says why (issue #160;
+  # before, it did not). The other diagnostics do not use that fit.
   d <- forms_data()
   d$y_post[c(3, 8, 70, 95)] <- NA
   d$one <- factor(rep("a", nrow(d)), levels = c("a", "b"))
@@ -673,13 +752,16 @@ test_that("check_solomon_missing() leaves out the gap when the fit fails on a co
   # differ with the covariate.
   kept <- setdiff(names(without), c("gap", "unpretested", "covariates",
                                     "covariates_by_condition"))
-  lines <- "^  (Gap between the centers|Unpretested groups, the share)"
+  expect_false("gap_error" %in% names(without))
+  expect_no_match(paste(utils::capture.output(print(without)), collapse = " "), "not computed",
+                  fixed = TRUE)
+  lines <- "^  (Gap between the centers:|Unpretested groups, the share)"
   expect_length(grep(lines, utils::capture.output(print(without))), 2L)
   for (name in c("one", "const")) {
-    expect_error(
+    # R's own words, which differ between its versions.
+    refused <- expect_error(
       fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = name, data = d),
-      "contrasts can be applied only to factors with 2 or more levels", fixed = TRUE,
-      info = name
+      "factors with 2 or more levels", fixed = TRUE, info = name
     )
     checked <- expect_silent(
       check_solomon_missing(y_post, treat, pretested, y_pre, covariates = name, data = d)
@@ -688,7 +770,256 @@ test_that("check_solomon_missing() leaves out the gap when the fit fails on a co
     expect_null(checked$unpretested, info = name)
     expect_identical(names(checked$covariates), name, info = name)
     expect_identical(unclass(checked)[kept], unclass(without)[kept], info = name)
-    expect_length(grep(lines, utils::capture.output(print(checked))), 0L)
+    expect_identical(setdiff(names(checked), names(without)), "gap_error", info = name)
+    expect_identical(checked$gap_error, conditionMessage(refused))
+    out <- utils::capture.output(print(checked))
+    expect_length(grep(lines, out), 0L)
+    expect_match(gsub("\\s+", " ", paste(out, collapse = " ")), paste0(
+      " Gap between the centers, and the offset for the unpretested groups' dropouts: not ",
+      "computed, because the model behind both could not be fitted to these data: ",
+      gsub("\\s+", " ", conditionMessage(refused)), ". "
+    ), fixed = TRUE, info = name)
+  }
+})
+
+
+test_that("check_solomon_missing() gives the fit's error for the cases of issue #160", {
+
+  d <- solomon_example
+  lost <- c(3, 17, 40, 77)
+  d$y_post[lost] <- NA
+  d$f1 <- factor(ifelse(seq_len(nrow(d)) %in% lost, "b", "a"))
+  flat <- function(x) gsub("\\s+", " ", paste(utils::capture.output(print(x)), collapse = " "))
+  # The error of the fit itself, whatever words R has for it.
+  error_of <- function(...) {
+    conditionMessage(tryCatch(suppressWarnings(fit_solomon_glm(...)), error = identity))
+  }
+  x <- check_solomon_missing(d$y_post, d$treat, d$pretested, d$y_pre, covariates = "f1", data = d)
+  expect_null(x$gap)
+  expect_null(x$unpretested)
+  expect_identical(x$gap_error, error_of(d$y_post, d$treat, d$pretested, d$y_pre,
+                                         covariates = "f1", data = d))
+  expect_match(flat(x), paste0("could not be fitted to these data: ",
+                               gsub("\\s+", " ", x$gap_error)), fixed = TRUE)
+  # A date-time of class POSIXlt, which glm() does not take.
+  d$when <- as.POSIXlt(as.POSIXct("2026-01-01", tz = "UTC") + 86400 * rep(0:1, 60))
+  x <- check_solomon_missing(d$y_post, d$treat, d$pretested, d$y_pre, covariates = "when",
+                             data = d)
+  expect_null(x$gap)
+  expect_type(x$gap_error, "character")
+  expect_identical(x$gap_error, error_of(d$y_post, d$treat, d$pretested, d$y_pre,
+                                         covariates = "when", data = d, robust = "none"))
+  expect_match(flat(x), paste0("could not be fitted to these data: ",
+                               gsub("\\s+", " ", x$gap_error), "."),
+               fixed = TRUE)
+  # With several treatments.
+  m <- mai2020
+  gone <- which(m$pretested == 1L)[c(2, 9)]
+  m$post_behavior[gone] <- NA
+  m$f1 <- factor(ifelse(is.na(m$post_behavior), "b", "a"))
+  x <- suppressWarnings(check_solomon_missing(
+    post_behavior, condition, pretested, pre_behavior, control = "Control", data = m,
+    covariates = "f1"
+  ))
+  expect_identical(x$gap_error, error_of(post_behavior, condition, pretested, pre_behavior,
+                                         control = "Control", data = m, covariates = "f1"))
+  expect_match(flat(x), "Gap between the centers, and the offset", fixed = TRUE)
+  # No posttest missing, so neither line applies, and the print says nothing.
+  full <- solomon_example
+  full$f1 <- factor(rep("a", nrow(full)), levels = c("a", "b"))
+  x <- check_solomon_missing(y_post, treat, pretested, y_pre, data = full, covariates = "f1")
+  expect_identical(x$gap_error, error_of(y_post, treat, pretested, y_pre, data = full,
+                                         covariates = "f1"))
+  expect_no_match(flat(x), "not computed", fixed = TRUE)
+})
+
+
+test_that("the gap has an error only when the fit without the participants kept fails too", {
+
+  flat <- function(x) gsub("\\s+", " ", paste(utils::capture.output(print(x)), collapse = " "))
+  d <- solomon_example
+  d$y_post[c(3, 17, 40, 77)] <- NA
+  kept <- which(d$pretested == 1 & !is.na(d$y_post))[c(2, 9, 21, 30)]
+  d$y_pre[kept] <- NA
+  check <- function(...) {
+    check_solomon_missing(y_post, treat, pretested, y_pre, data = d, covariates = "session")
+  }
+  # The level "absent" repeats the indicator, so the default fit stops, and
+  # the one without these participants gives both items.
+  d$session <- rep_len(c("morning", "noon"), nrow(d))
+  d$session[kept] <- "absent"
+  x <- check()
+  expect_false("gap_error" %in% names(x))
+  expect_identical(attr(x$gap, "missing_pretest"), "drop")
+  expect_no_match(flat(x), "Gap between the centers, and the offset", fixed = TRUE)
+  # With one level among the others, neither can be fitted, and the reason
+  # is that of the second.
+  d$session <- "here"
+  d$session[kept] <- "absent"
+  x <- check()
+  expect_null(x$gap)
+  error_under <- function(handling) {
+    conditionMessage(tryCatch(suppressWarnings(fit_solomon_glm(
+      y_post, treat, pretested, y_pre, data = d, covariates = "session",
+      missing_pretest = handling)), error = identity))
+  }
+  expect_identical(x$gap_error, error_under("drop"))
+  expect_false(identical(x$gap_error, error_under("indicator")))
+  expect_match(flat(x), "Gap between the centers, and the offset", fixed = TRUE)
+})
+
+test_that("item 7c has no dropped effects where the fit without the participants kept stops", {
+  # A covariate with one value among the others: fit_solomon_glm() stops under
+  # "drop", as text and as a number, and the comparison says so for both.
+  d <- solomon_example
+  kept <- which(d$pretested == 1)[c(2, 9, 21, 30)]
+  d$y_pre[kept] <- NA
+  d$number <- 0
+  d$number[kept[1:2]] <- 1
+  d$text <- ifelse(d$number == 1, "yes", "no")
+  for (covariate in c("number", "text")) {
+    x <- check_solomon_missing(y_post, treat, pretested, y_pre, data = d, covariates = covariate)
+    e <- x$missing_pretest_effects
+    expect_true(all(is.finite(e$indicator)), info = covariate)
+    expect_true(all(is.na(e$dropped)) && all(is.na(e$difference)), info = covariate)
+    expect_type(x$missing_pretest_effects_error, "character")
+    expect_output(print(x), "Pretest effects with them dropped", fixed = TRUE)
+  }
+})
+
+
+test_that("check_solomon_missing() says why the kept and dropped effects are missing", {
+
+  # Item 7c (issue #160): no participant of the pretested control group has
+  # both scores, so neither handling can be fitted.
+  flat <- function(x) gsub("\\s+", " ", paste(utils::capture.output(print(x)), collapse = " "))
+  d <- solomon_example
+  d$y_pre[d$pretested == 1 & d$treat == 0] <- NA
+  x <- check_solomon_missing(y_post, treat, pretested, y_pre, data = d)
+  expect_null(x$missing_pretest_effects)
+  error <- conditionMessage(tryCatch(suppressWarnings(fit_solomon_glm(
+    y_post, treat, pretested, y_pre, data = d, missing_pretest = "indicator"
+  )), error = identity))
+  expect_identical(x$missing_pretest_effects_error, error)
+  expect_null(x$missing_pretest_effects_reason)
+  # The gap was then tried without these participants, and its error is that
+  # fit's.
+  dropping <- conditionMessage(tryCatch(suppressWarnings(fit_solomon_glm(
+    y_post, treat, pretested, y_pre, data = d, missing_pretest = "drop"
+  )), error = identity))
+  expect_identical(x$gap_error, dropping)
+  said <- paste0("Pretest effects with them kept and dropped: not computed, because the model ",
+                 "behind them could not be fitted to these data: ", gsub("\\s+", " ", error))
+  expect_match(flat(x), said, fixed = TRUE)
+  # The message ends with a full stop, and the print adds no second one.
+  expect_match(error, "\\.$")
+  expect_no_match(flat(x), paste0(said, "."), fixed = TRUE)
+  # Without a missing posttest the lines of items 4 and 5 do not apply.
+  expect_no_match(flat(x), "Gap between the centers", fixed = TRUE)
+  d$y_post[c(3, 70)] <- NA
+  x <- check_solomon_missing(y_post, treat, pretested, y_pre, data = d)
+  expect_match(flat(x), "Gap between the centers, and the offset", fixed = TRUE)
+  expect_match(flat(x), said, fixed = TRUE)
+  # The fits succeed: neither element is there.
+  d <- solomon_example
+  d$y_pre[c(1, 40)] <- NA
+  d$y_post[c(3, 70)] <- NA
+  x <- check_solomon_missing(y_post, treat, pretested, y_pre, data = d)
+  expect_false(is.null(x$missing_pretest_effects))
+  expect_false(any(c("gap_error", "missing_pretest_effects_error",
+                     "missing_pretest_effects_reason") %in% names(x)))
+  expect_no_match(flat(x), "not computed", fixed = TRUE)
+})
+
+
+test_that("check_solomon_missing() says why there is no one to keep or drop", {
+
+  # Item 7c (issue #160) when everyone without a pretest also lacks a
+  # covariate, as after a missed baseline session: the fit succeeds and
+  # keeps none of them, so there is nothing to compare.
+  flat <- function(x) gsub("\\s+", " ", paste(utils::capture.output(print(x)), collapse = " "))
+  said <- paste("Pretest effects with them kept and dropped: not computed, because every one of",
+                "them also lacks a covariate, so a fit with the covariates leaves them out under",
+                "either handling. Arm check:")
+  heading <- "Pretest effects with them kept (missing-indicator method"
+  four <- solomon_example
+  four$age <- 30 + seq_len(nrow(four)) %% 11
+  six <- data.frame(y_post = mai2020$post_behavior, treat = mai2020$condition,
+                    pretested = mai2020$pretested, y_pre = mai2020$pre_behavior,
+                    age = 30 + seq_len(nrow(mai2020)) %% 11)
+  for (d in list(four, six)) {
+    control <- if (nrow(d) == nrow(six)) "Control"
+    check <- function(data, covariates = "age") {
+      suppressWarnings(check_solomon_missing(y_post, treat, pretested, y_pre, control = control,
+                                             data = data, covariates = covariates))
+    }
+    lost <- which(d$pretested == 1L & !is.na(d$y_post) & !is.na(d$y_pre))[c(4, 35)]
+    d$y_pre[lost] <- NA
+    d$age[lost] <- NA
+    x <- check(d)
+    expect_identical(sum(x$missing_pretest$n_without_pretest), 2L)
+    # The element stays, as NULL: without it, `$` would return the reason.
+    expect_true("missing_pretest_effects" %in% names(x))
+    expect_null(x$missing_pretest_effects)
+    expect_identical(x$missing_pretest_effects_reason, "covariates_missing")
+    expect_false("missing_pretest_effects_error" %in% names(x))
+    expect_match(flat(x), said, fixed = TRUE)
+    # Without the covariate, or when one of the two has it, there is someone
+    # to keep.
+    one <- d
+    one$age[lost[1]] <- 44
+    for (y in list(check(d, NULL), check(one))) {
+      expect_s3_class(y$missing_pretest_effects, "data.frame")
+      expect_true(all(is.finite(y$missing_pretest_effects$difference)))
+      expect_false(any(c("missing_pretest_effects_reason", "missing_pretest_effects_error") %in%
+                         names(y)))
+      expect_match(flat(y), heading, fixed = TRUE)
+      expect_no_match(flat(y), "not computed", fixed = TRUE)
+    }
+  }
+})
+
+
+test_that("check_solomon_missing() says why only the dropped effects are missing", {
+
+  # Item 7c (issue #160): a factor whose second level occurs only among the
+  # participants without a pretest, so that the model without them, and only
+  # that one, cannot be fitted. The table gives NA, and the line below it
+  # says why.
+  flat <- function(x) gsub("\\s+", " ", paste(utils::capture.output(print(x)), collapse = " "))
+  six <- data.frame(y_post = mai2020$post_behavior, treat = mai2020$condition,
+                    pretested = mai2020$pretested, y_pre = mai2020$pre_behavior)
+  for (d in list(solomon_example, six)) {
+    control <- if (nrow(d) == nrow(six)) "Control"
+    lost <- which(d$pretested == 1L & !is.na(d$y_post) & !is.na(d$y_pre))[c(4, 5, 35)]
+    d$y_pre[lost] <- NA
+    d$f <- factor(ifelse(seq_len(nrow(d)) %in% lost[c(1, 3)], "b", "a"))
+    fit <- function(handling) {
+      suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, control = control,
+                                       data = d, covariates = "f", missing_pretest = handling))
+    }
+    x <- suppressWarnings(check_solomon_missing(y_post, treat, pretested, y_pre, data = d,
+                                                control = control, covariates = "f"))
+    e <- x$missing_pretest_effects
+    expect_equal(e$kept, fit("indicator")$missing_pretest_sensitivity$effects$kept,
+                 tolerance = 1e-10)
+    expect_true(all(is.na(e$dropped)) && all(is.na(e$difference)))
+    error <- conditionMessage(tryCatch(fit("drop"), error = identity))
+    expect_identical(x$missing_pretest_effects_error, error)
+    expect_false(any(c("gap_error", "missing_pretest_effects_reason") %in% names(x)))
+    expect_match(flat(x), paste0(
+      " NA NA Pretest effects with them dropped: not computed, because the model behind them ",
+      "could not be fitted to these data: ", gsub("\\s+", " ", error), ". Arm check:"
+    ), fixed = TRUE)
+  }
+})
+
+
+test_that("the reason why a result is missing takes the error message as one sentence", {
+  # Some of R's messages end with a new line, and some with a full stop.
+  said <- "It: not computed, because the model behind it could not be fitted to these data: no fit."
+  for (error in c("no fit", "no fit.", "no fit\n", " no fit. \n")) {
+    expect_identical(.not_fitted_text(c("It", "it"), error), said)
   }
 })
 
@@ -829,9 +1160,20 @@ test_that("a logical or character matrix column of several columns stops by its 
   }
   d$cm2u <- NULL
   d$cm2p <- NULL
+  # Without `y_pre` no fit is made, and a matrix column given by its name
+  # has one table per column, a character one too (issue #159).
   without_pretest <- check_solomon_missing(y_post, treat, pretested, covariates = "lm2",
                                            data = d)
-  expect_identical(names(without_pretest$covariates), "lm2")
+  expect_identical(names(without_pretest$covariates), c("lm2a", "lm2b"))
+  expect_identical(
+    without_pretest,
+    check_solomon_missing(y_post, treat, pretested, covariates = lm2, data = d)
+  )
+  expect_identical(
+    check_solomon_missing(y_post, treat, pretested, covariates = "cm2", data = d),
+    check_solomon_missing(d$y_post, d$treat, d$pretested,
+                          covariates = data.frame(cm2a = d$cm2[, 1], cm2b = d$cm2[, 2]))
+  )
   expect_identical(
     without_pretest,
     check_solomon_missing(d$y_post, d$treat, d$pretested, covariates = d["lm2"])

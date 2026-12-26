@@ -55,6 +55,11 @@ bf_test <- function(y, group) {
 #'   - `ancova_slope_homogeneity_p`: the test of homogeneous
 #'     pretest-posttest slopes.
 #'
+#'   It also holds `n_missing_assignment`, the number of participants in no
+#'   check because `treat`, `pretested`, or both are missing, named as in
+#'   [fit_solomon_glm()]. The function gives the classed warning
+#'   `solomonR_missing_assignment_warning` when there are any.
+#'
 #'   For a design with several treatments, the test across all the posttest
 #'   cells is `brown_forsythe_cells_p`, the cells of `shapiro_p_by_cell` are
 #'   named by the pretest indicator and the condition, such as `1.RP`, and
@@ -103,6 +108,16 @@ check_solomon_assumptions <- function(y_post, treat, pretested, y_pre,
     y_pre = y_pre
   )
 
+  # The participants in no group are in none of the checks (issue #213).
+  missing_assignment <- .missing_assignment(treat, pretested, model = FALSE)
+  if (sum(missing_assignment) > 0L) {
+    assigned <- !.unassigned(treat, pretested)
+    y_post <- y_post[assigned]
+    y_pre <- y_pre[assigned]
+    treat <- treat[assigned]
+    pretested <- pretested[assigned]
+  }
+
   df <- data.frame(y_post, treat=factor(treat), pretested=factor(pretested))
   df$cell <- interaction(df$pretested, df$treat, drop = TRUE)
 
@@ -149,7 +164,8 @@ check_solomon_assumptions <- function(y_post, treat, pretested, y_pre,
       brown_forsythe_unpre_p = p_bf_un,
       shapiro_p_by_cell = shaps,
       ancova_slope_homogeneity_p = p_slope,
-      conditions = .conditions_table(design)
+      conditions = .conditions_table(design),
+      n_missing_assignment = missing_assignment
     ), class = "solomon_checks"))
   }
 
@@ -157,7 +173,8 @@ check_solomon_assumptions <- function(y_post, treat, pretested, y_pre,
     brown_forsythe_4cell_p = p_bf4,
     brown_forsythe_unpre_p = p_bf_un,
     shapiro_p_by_cell = shaps,
-    ancova_slope_homogeneity_p = p_slope
+    ancova_slope_homogeneity_p = p_slope,
+    n_missing_assignment = missing_assignment
   ), class = "solomon_checks")
 }
 
@@ -178,6 +195,7 @@ print.solomon_checks <- function(x, ...) {
   row("Equal variance, unpretested cells (Brown-Forsythe)", x$brown_forsythe_unpre_p)
   row("Normality within cells (Shapiro-Wilk, smallest p)", shp_min)
   row("Homogeneous slopes, pretested groups (Treat x Pre)", x$ancova_slope_homogeneity_p)
+  .missing_assignment_output(x, model = FALSE)
 
   cat(
     "\nThese p-values describe the data; they are not gates for choosing an\n",

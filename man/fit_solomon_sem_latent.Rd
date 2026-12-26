@@ -88,6 +88,10 @@ on latent POST, adjusted for the latent pretest, in the columns of
 \item \code{invariance}: the \code{\link[=invariance_solomon]{invariance_solomon()}} result, or \code{NULL} when
 the check was not run, and \code{invariance_status}, a one-line summary
 \item \code{conf_level}: the confidence level of the intervals
+\item \code{n_missing_assignment}: the number of participants left out because
+\code{treat}, \code{pretested}, or both are missing, named as in
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. The function gives the classed warning
+\code{solomonR_missing_assignment_warning} when there are any.
 \item \code{settings}: the options used, including the estimator
 (\code{"MLR"} or \code{"ML"}) and any freed parameters, which
 \code{\link[=report_solomon]{report_solomon()}} reports

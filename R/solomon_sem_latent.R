@@ -161,6 +161,10 @@
 #'     \item `invariance`: the [invariance_solomon()] result, or `NULL` when
 #'       the check was not run, and `invariance_status`, a one-line summary
 #'     \item `conf_level`: the confidence level of the intervals
+#'     \item `n_missing_assignment`: the number of participants left out because
+#'       `treat`, `pretested`, or both are missing, named as in
+#'       [fit_solomon_glm()]. The function gives the classed warning
+#'       `solomonR_missing_assignment_warning` when there are any.
 #'     \item `settings`: the options used, including the estimator
 #'       (`"MLR"` or `"ML"`) and any freed parameters, which
 #'       [report_solomon()] reports
@@ -283,6 +287,10 @@ fit_solomon_sem_latent <- function(
   partial_post <- .partial_for_model(partial_post, list(POST = post_items))
   partial_pre <- .partial_for_model(partial_pre, list(PRE = pre_items))
 
+  # The participants in no group, whom lavaan leaves out (issue #213). The
+  # invariance check below counts them too, without a second warning.
+  missing_assignment <- .missing_assignment(treat, pretested)
+
   # Invariance check (issue #55): no criterion was reliable enough in
   # Solomon-sized groups to refuse the contrasts, so the check is run,
   # reported, and turned into a warning when a criterion flags
@@ -296,8 +304,10 @@ fit_solomon_sem_latent <- function(
     NULL
   }
   if (is.null(invariance_status)) {
-    invariance <- invariance_solomon(data, post_items, treat, pretested,
-                                     estimator = estimator, partial = partial_post)
+    invariance <- .assignment_warned(
+      invariance_solomon(data, post_items, treat, pretested,
+                         estimator = estimator, partial = partial_post)
+    )
     target <- if (is.null(partial_post)) "scalar" else "partial scalar"
     undetermined <- invariance$supported[invariance$supported == "undetermined"]
     flagged <- invariance$supported[!invariance$supported %in% c(target, "undetermined")]
@@ -373,7 +383,7 @@ fit_solomon_sem_latent <- function(
     if (is.null(pre_items) || length(pre_items) < 2)
       stop("ancova=TRUE requires pre_items with at least 2 indicators.")
 
-    keep <- pretested == 1L
+    keep <- pretested %in% 1L & !is.na(treat)
     data2 <- data[keep, , drop = FALSE]
     g2 <- factor(ifelse(treat[keep] == 1L, "P1", "P0"), levels = c("P1","P0"))
     data2$grp2 <- g2                                    # <- ADD COLUMN
@@ -428,6 +438,7 @@ fit_solomon_sem_latent <- function(
     invariance = invariance,
     invariance_status = invariance_status,
     conf_level = conf_level,
+    n_missing_assignment = missing_assignment,
     settings = list(
       check_invariance = check_invariance,
       invariance_post = invariance_post,

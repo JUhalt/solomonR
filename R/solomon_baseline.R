@@ -100,6 +100,12 @@
 #'     `role`).
 #'   - `conf_level`, `source`, and `assignment`, as above.
 #'
+#'   With individual data, both also hold `n_missing_assignment`, the number
+#'   of participants left out because `treat`, `pretested`, or both are
+#'   missing, named as in [fit_solomon_glm()]; those known to be unpretested
+#'   are not counted. The function gives the classed warning
+#'   `solomonR_missing_assignment_warning` when there are any.
+#'
 #'   The comparison is of pretests, not of the Solomon contrasts, so the
 #'   result has no effects table; see [solomon_output].
 #'
@@ -161,6 +167,7 @@ baseline_solomon <- function(y_pre = NULL, treat = NULL, pretested = NULL,
   assignment <- .check_assignment(assignment)
   individual <- !is.null(y_pre)
   design <- NULL
+  missing_assignment <- NULL
   if (individual) {
     if (is.null(treat) || is.null(pretested)) {
       stop("`treat` and `pretested` are needed with `y_pre`.", call. = FALSE)
@@ -177,9 +184,14 @@ baseline_solomon <- function(y_pre = NULL, treat = NULL, pretested = NULL,
                        function(t) y_pre[keep & condition == t])
     } else {
       treat <- design$treat
-      keep <- pretested == 1 & !is.na(y_pre) & !is.na(treat)
+      keep <- pretested %in% 1L & !is.na(y_pre) & !is.na(treat)
       groups <- lapply(c(1, 0), function(t) y_pre[keep & treat == t])
     }
+    # The participants who may be pretested but cannot be placed in a
+    # pretested group (issue #213).
+    missing_assignment <- .missing_assignment_pretested(
+      if (design$k > 1L) condition else treat, pretested, model = FALSE
+    )
     n <- lengths(groups)
     mean <- vapply(groups, base::mean, 0)
     sd <- vapply(groups, stats::sd, 0)
@@ -201,7 +213,9 @@ baseline_solomon <- function(y_pre = NULL, treat = NULL, pretested = NULL,
   source <- if (individual) "individual data" else "summary statistics"
 
   if (!is.null(design) && design$k > 1L) {
-    return(.baseline_ngroup(design, n, mean, sd, conf_level, source, assignment))
+    out <- .baseline_ngroup(design, n, mean, sd, conf_level, source, assignment)
+    out$n_missing_assignment <- missing_assignment
+    return(out)
   }
 
   ok <- function(x) is.numeric(x) && length(x) == 2L && all(is.finite(x))
@@ -212,7 +226,7 @@ baseline_solomon <- function(y_pre = NULL, treat = NULL, pretested = NULL,
 
   pair <- .baseline_pair(n, mean, sd, conf_level)
 
-  structure(
+  out <- structure(
     list(
       groups = data.frame(group = c("Pretested, treatment", "Pretested, control"),
                           n = n, mean = mean, sd = sd, stringsAsFactors = FALSE),
@@ -232,6 +246,9 @@ baseline_solomon <- function(y_pre = NULL, treat = NULL, pretested = NULL,
     ),
     class = "solomon_baseline"
   )
+  # NULL, and so absent, with summary statistics.
+  out$n_missing_assignment <- missing_assignment
+  out
 }
 
 
@@ -408,6 +425,7 @@ print.solomon_baseline <- function(x, digits = 2, ...) {
           "are not adjusted for the number of comparisons.\n", sep = "")
     }
   }
+  .missing_assignment_output(x, model = FALSE)
   cat("\nThe unpretested arms have no pretest, so their baseline cannot be checked\n",
       "or adjusted for with the study's own data.\n", sep = "")
   invisible(x)

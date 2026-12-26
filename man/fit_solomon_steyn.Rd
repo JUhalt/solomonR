@@ -69,6 +69,10 @@ in E5, or \code{NA}; see the Operationalization section).
 \item \code{conclusions}: one plain-language summary for each step.
 \item \code{notes}: skipped steps and data notes.
 \item \code{n}: counts of participants, posttests, and pretests in each group.
+\item \code{n_missing_assignment}: the number of participants left out because
+\code{treat}, \code{pretested}, or both are missing, named as in
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. The function gives the classed warning
+\code{solomonR_missing_assignment_warning} when there are any.
 \item \code{conditions}: the control and the interventions (\code{condition} and
 \code{role}).
 \item \code{settings}: \code{alpha}, \code{include_unpretested_control}, \code{posthoc}, \code{k},

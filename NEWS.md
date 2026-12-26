@@ -60,7 +60,7 @@ participant with a posttest has a pretest, no result changes.
     terms names it. `"drop"` leaves them out with the participants. With such
     levels in two covariates, a logistic or a Poisson fit also stops when the
     outcomes leave the pretest effects without a finite estimate. Before, a fit
-    with `"indicator"` reported finite ones there.
+    with `"indicator"` usually reported finite ones there.
   - *`plot_sensitization()`* for a logistic or a Poisson fit, when all the
     participants kept without a pretest have the same binary outcome, or a
     count of 0. A single one kept in a logistic fit is always such a case,
@@ -110,6 +110,126 @@ participant with a posttest has a pretest, no result changes.
 * **Weighting.** The weighted form that the sources advise when the pretest
   and the posttest correlate above .6 failed the study's rules when the
   treatment effect varied with baseline, so the method stays unweighted.
+
+## Model-based standard errors with a given theta (#205)
+
+* **Bug fix that changes results.** With `robust = "none"` and
+  `family = MASS::negative.binomial(theta)`, `fit_solomon_glm()` multiplied
+  the standard errors by the square root of a dispersion that R estimates
+  for this family, and then used the normal distribution, as if none had
+  been estimated. The negative-binomial model with a given theta has no
+  dispersion to estimate: its variance is mu + mu^2/theta (Cameron &
+  Trivedi, 2013, p. 83). The dispersion is now 1, as the help page said and
+  as it is for `family = "negative_binomial"`. In an example with 40
+  participants per group and a theta that was too small, the standard error
+  of Pretest x Treatment goes from 0.325 to 0.602.
+* What is computed from such a fit changes with it: its contrasts, its
+  coefficients, the unadjusted Pretest x Treatment, `marginal_solomon()`,
+  `equivalence_solomon()`, and `plot_sensitization()`, with one treatment or
+  several. A fit saved by an earlier version keeps its old standard errors;
+  fit it again.
+* No other result changes: not with HC3, the default, nor with CR2, nor with
+  any other family.
+
+## Participants without a treatment or pretest assignment are named (#213)
+
+* `fit_solomon_glm()` leaves out a participant whose `treat` or `pretested`
+  is missing, who is in no group of the design, and until now said nothing
+  about it. The fit now gives a classed warning,
+  `solomonR_missing_assignment_warning`, with their number, whether they lack
+  `treat`, `pretested`, or both, and their row numbers in the data (the first
+  10, and how many more). The print, `summary()`, and the design statement of
+  `report_solomon()` give the numbers too, and the new element
+  `n_missing_assignment` returns them. This holds with one treatment and with
+  several. No estimate changes. When both variables are complete, the only
+  difference is the new element, which is then zeros.
+* Each of these participants is counted once, and only there, whatever else
+  they lack. The warning on missing pretests no longer counts a pretested
+  participant without a recorded treatment condition.
+* When a pretested participant with a pretest has no recorded treatment
+  condition, the note on the pretest's center says so: "(60 participants, 5
+  not analyzed, 3 of them without a posttest and 2 without a recorded
+  treatment condition)". It gave them only as not analyzed. `pretest_n` counts
+  them as `no_condition`, an element it has only when there are any, and so
+  does `standardized` of a `marginal_solomon()` result.
+* These functions now give a warning of the same class and return
+  `n_missing_assignment` too: `fit_solomon_mi()`, `tipping_point_solomon()`,
+  `fit_solomon_mmrm()` (which takes a row for each posttest and counts each
+  participant once), `fit_solomon_sem()`, `fit_solomon_sem_latent()`,
+  `invariance_solomon()`, `fit_solomon_classic()`, `fit_solomon_1949()`,
+  `fit_solomon_steyn()`, `fisher_solomon()`, `compare_solomon_methods()`,
+  `baseline_solomon()`, and `check_solomon_assumptions()`. Their print gives
+  the numbers, except that of `fit_solomon_steyn()`, whose notes give the
+  total, as before. So does the design statement of `report_solomon()`, which
+  takes all of these results but those of `compare_solomon_methods()` and
+  `check_solomon_assumptions()`.
+* `baseline_solomon()` and `fit_solomon_sem(ancova = TRUE)` are about the
+  pretested groups, so they do not count a participant who is known to be
+  unpretested and lacks only `treat`.
+* `check_solomon_missing()` and `validate_solomon()` already printed the number
+  of these participants. They give no such warning.
+* `fit_solomon_mmrm()` also warns when only some rows of a participant lack
+  `treat` or `pretested`: it leaves those rows out, as before.
+* **Bug fixes.** With a missing `pretested`, `fit_solomon_classic()` and the
+  four-group `baseline_solomon()` stopped with a message about something else;
+  they now leave the participant out. With a missing `treat` in a pretested
+  group, the four-group `check_solomon_assumptions()` left its slope test out
+  without saying so; it now computes it. `fit_solomon_ml()`, which needs
+  complete data, stopped with an error of R's; it now names what is missing.
+  `compare_solomon_methods()` gives it the participants with a group, so the
+  method is no longer skipped.
+
+## Participants kept without a pretest in the texts of marginal_solomon() (#214)
+
+* **Bug fix.** When a fit keeps pretested participants without a pretest
+  (`missing_pretest = "indicator"`), the print and the report of
+  `marginal_solomon()` counted them among those with a pretest in the
+  sentences on `pretest_center = "observed"`. They now name them apart: "every
+  pretested participant with a pretest (58, 1 without an outcome) and the 2
+  kept without a pretest", where they gave "every pretested participant with a
+  pretest (60, 1 without an outcome)". The estimates do not change, and
+  neither does any text under `"drop"` or when no pretest is missing.
+
+## A matrix column of covariates in check_solomon_missing() (#159)
+
+* **Bug fix.** `check_solomon_missing()` showed a matrix column of several
+  columns, given by its name or in a data frame, as one covariate. Its table
+  "Recorded in all groups" pooled the columns: with `d$two <- cbind(d$age,
+  d$z)`, it counted each participant twice and gave the means of age and `z`
+  together. It now gives one table for each column, named as `glm()` names
+  the columns (`two1`, `two2`, or the columns' own names after `two`), as it
+  did when the column was given by its bare name. This holds for `covariates`
+  and `covariates_by_condition` of the result. The gap and the other fits were
+  right, and other covariates give what they gave.
+
+## check_solomon_missing() says why the gap is missing (#160)
+
+* When the model behind the gap between the centers could not be fitted to
+  the data, `check_solomon_missing()` left the gap and the line on the
+  unpretested groups' dropouts out of its print without a word. It now gives
+  one line in their place, with the error message of the fit: "Gap between the
+  centers, and the offset for the unpretested groups' dropouts: not computed,
+  because the model behind both could not be fitted to these data: contrasts
+  can be applied only to factors with 2 or more levels." The new element
+  `gap_error` returns the message. When only the default fit fails, and the
+  one with `missing_pretest = "drop"` does not, both lines come from the
+  latter.
+* The pretest effects with the participants without a pretest kept and
+  dropped (item 7c), which are missing when, for example, no participant of a
+  pretested group has both scores, get the same line and the element
+  `missing_pretest_effects_error`. When only the fit without these
+  participants stops, for example because a covariate has one value among the
+  others, the table gives `NA` for the effects with them dropped,
+  and the line comes below it.
+* When every one of these participants also lacks a covariate, the fits leave
+  them all out, so item 7c has nothing to compare. It was missing from the
+  print without a word; the print now says so, and the new element
+  `missing_pretest_effects_reason` is `"covariates_missing"`.
+* The help said that `missing_pretest_effects` is always given when a
+  pretested participant with a posttest lacks a pretest; it now names these
+  cases.
+* The three elements are in the result only in these cases. Nothing else
+  changes.
 
 ## Satterthwaite inference by default in `fit_solomon_sem()` (#117)
 

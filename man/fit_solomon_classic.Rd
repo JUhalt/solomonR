@@ -118,6 +118,10 @@ and \code{conf.high}.
 \item \code{conf_level}: the confidence level of the intervals.
 \item \code{settings}: the options used.
 \item \code{g_post}: Hedges' g for Groups 3 and 4, with its interval.
+\item \code{n_missing_assignment}: the number of participants left out because
+\code{treat}, \code{pretested}, or both are missing, named as in
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. The function gives the classed warning
+\code{solomonR_missing_assignment_warning} when there are any.
 \item \code{ancova}, \code{t_unpretested}, and \code{stouffer}: legacy elements, kept
 for existing code and not part of the stable interface. \code{tests}
 holds the same analyses as Tests E, H, and I.

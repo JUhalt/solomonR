@@ -21,7 +21,9 @@
 
 # Participants analyzed, their groups, their row numbers in the data as
 # given (`rows`), the number excluded, and how many of those are pretested
-# participants without a pretest (`excluded_pretest`; issue #142).
+# participants without a pretest (`excluded_pretest`; issue #142) and how
+# many lack the condition, the pretest indicator, or both
+# (`missing_assignment`; issue #213).
 .mi_prepare <- function(y_post, treat, pretested, y_pre) {
   treat <- .solomon_indicator(treat, "treat")
   pretested <- .solomon_indicator(pretested, "pretested")
@@ -30,6 +32,8 @@
     stop("`y_post` must be numeric: fit_solomon_mi() imputes continuous posttests.",
          call. = FALSE)
   }
+  # The participants in no group (issue #213).
+  missing_assignment <- .missing_assignment(treat, pretested)
   keep <- !is.na(treat) & !is.na(pretested)
   excluded_pretest <- 0L
   if (!is.null(y_pre)) {
@@ -54,7 +58,8 @@
     group = .solomon_group(treat[keep], pretested[keep]),
     rows = which(keep),
     excluded = sum(!keep),
-    excluded_pretest = excluded_pretest
+    excluded_pretest = excluded_pretest,
+    missing_assignment = missing_assignment
   )
 }
 
@@ -365,6 +370,9 @@
 #'     pretest was missing or their treatment or pretest condition was not
 #'     recorded, and `excluded_pretest`, how many of them are pretested
 #'     participants without a pretest.
+#'   - `n_missing_assignment`: how many of them lack `treat`, `pretested`, or
+#'     both, named as in [fit_solomon_glm()]. The function gives the classed
+#'     warning `solomonR_missing_assignment_warning` when there are any.
 #'   - `estimates` and `std_errors`: the estimates and standard errors of
 #'     each imputation, one row for each imputation and one column for each
 #'     contrast.
@@ -475,6 +483,7 @@ fit_solomon_mi <- function(y_post, treat, pretested, y_pre = NULL, delta = 0, m 
       missing = .mi_missing_table(d),
       excluded = d$excluded,
       excluded_pretest = d$excluded_pretest,
+      n_missing_assignment = d$missing_assignment,
       pretest = !is.null(d$y_pre),
       estimates = est,
       std_errors = se,
@@ -534,6 +543,9 @@ print.solomon_mi <- function(x, digits = 3, ...) {
   print(tab, row.names = FALSE, right = FALSE)
   cat(sprintf("\nLargest Monte Carlo SE from the finite m: %s\n",
               format(max(eff$mc_se), digits = 2)))
+  # Participants left out for a missing treatment or pretest assignment
+  # (issue #213).
+  .missing_assignment_output(x)
   invisible(x)
 }
 
@@ -636,6 +648,10 @@ print.solomon_mi <- function(x, digits = 3, ...) {
 #'   - `missing`: the posttests missing in each group, and `excluded` and
 #'     `excluded_pretest`, the numbers of participants left out, as in
 #'     [fit_solomon_mi()].
+#'   - `n_missing_assignment`: the number of participants left out because
+#'     `treat`, `pretested`, or both are missing, named as in
+#'     [fit_solomon_glm()]. The function gives the classed warning
+#'     `solomonR_missing_assignment_warning` when there are any.
 #'   - `pretest` (whether pretest scores were supplied) and `data` (the
 #'     design indicators), which solomonR's own functions use.
 #'
@@ -773,6 +789,7 @@ tipping_point_solomon <- function(y_post, treat, pretested, y_pre = NULL,
       pretest = !is.null(d$y_pre),
       data = data.frame(treat = d$treat, pretested = d$pretested),
       missing = .mi_missing_table(d),
+      n_missing_assignment = d$missing_assignment,
       # As in fit_solomon_mi(): the participants left out, and those of them
       # who are pretested and have no pretest (issue #142).
       excluded = d$excluded,
@@ -851,6 +868,7 @@ print.solomon_tipping <- function(x, digits = 3, ...) {
               format(round(tp, digits)), format(round(x$tipping_sd[[side]], 2)))
     })
   }
+  .missing_assignment_output(x)
   invisible(x)
 }
 

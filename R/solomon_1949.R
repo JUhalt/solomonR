@@ -139,6 +139,11 @@
 #'     (with a recorded group), those without a posttest
 #'     (`posttest_missing`), and their `share`, for the attrition line of
 #'     the print and the report; `NULL` with group means.
+#'   - `n_missing_assignment`: with individual data, the number of
+#'     participants left out because `treat`, `pretested`, or both are
+#'     missing, named as in [fit_solomon_glm()]. The function gives the
+#'     classed warning `solomonR_missing_assignment_warning` when there are
+#'     any.
 #'
 #'   Solomon (1949) gave point estimates without a test, so the result has
 #'   no effects table; see [solomon_output].
@@ -207,6 +212,9 @@ fit_solomon_1949 <- function(y_post = NULL, treat = NULL, pretested = NULL, y_pr
     treat <- .solomon_indicator(treat, "treat")
     pretested <- .solomon_indicator(pretested, "pretested")
     .solomon_check_lengths(y_post = y_post, treat = treat, pretested = pretested, y_pre = y_pre)
+    # The participants in no group, whom the analysis leaves out (issue
+    # #213).
+    missing_assignment <- .missing_assignment(treat, pretested)
     cell <- ifelse(pretested == 1L, ifelse(treat == 1L, 1L, 2L), ifelse(treat == 1L, 3L, 4L))
     every <- cell %in% 1:2 & !is.na(y_pre)
     observed_mean <- vapply(1:2, function(j) mean(y_pre[every & cell == j]), numeric(1))
@@ -348,6 +356,7 @@ fit_solomon_1949 <- function(y_post = NULL, treat = NULL, pretested = NULL, y_pr
     pretest_sensitivity = sensitivity,
     attrition = attrition
   )
+  if (individual) out$n_missing_assignment <- missing_assignment
   if (k == 4L) {
     out$posttest_contrast <- post_mean[1] - post_mean[2] - post_mean[3] + post_mean[4]
     out$pretest_difference <- pre_mean[1] - pre_mean[2]
@@ -412,6 +421,7 @@ print.solomon_1949 <- function(x, digits = 2, ...) {
       cat("In the four-group design the inferred pretest cancels from I.\n")
     }
   }
+  .missing_assignment_output(x)
   if (x$individual) {
     cat("\n+/- values are standard errors of the observed means, as in Solomon's tables.\n")
   }
