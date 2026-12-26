@@ -330,7 +330,7 @@ issue #143, when treatment did not change who dropped out, it did in
 The print gives I without an interval, because neither of the two
 studied covered it often enough in every scenario: the one that treats
 b as fixed covered I in as few as 79\% of data sets, and the one that
-adds the variance of b in 91\% to 98\% with 50 per group and in 94\% to
+adds the variance of b in 93\% to 98\% with 50 per group and in 94\% to
 96\% with 200. The result returns both. When no pretested participant without a
 posttest is in the data while posttests are missing in the
 unpretested groups, the dropouts' rows may have been removed: the

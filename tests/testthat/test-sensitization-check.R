@@ -1110,12 +1110,13 @@ test_that("losses are printed by group, by arm, and by pretest condition with se
   # print.solomon_ngroup() gives the block.
   printed <- utils::capture.output(print(fit))
   expect_true(all(block %in% printed))
-  # Under CR2 the reason for the missing intervals is given once, by a print
-  # that gives them otherwise.
-  local_mocked_bindings(.sensitization_interval = "fixed")
   d$site <- rep(seq_len(24), length.out = nrow(d))
   cr2 <- fit_solomon_glm(y_post, condition, pretested, y_pre, control = "C", data = d,
                          robust = "CR2", cluster = site)
+  # No print gives an interval for I, and none says why (rule D6). One that
+  # gave them would give the reason for a clustered fit once.
+  expect_no_match(paste(.sensitization_block(cr2), collapse = " "), "no interval", fixed = TRUE)
+  local_mocked_bindings(.sensitization_interval = "fixed")
   text <- gsub("\\s+", " ", paste(.sensitization_block(cr2), collapse = " "))
   expect_identical(lengths(regmatches(text, gregexpr("no interval: the fit is clustered", text,
                                                      fixed = TRUE))), 1L)

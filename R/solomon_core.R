@@ -1152,7 +1152,7 @@ stouffer_solomon <- function(p) {
 #' is too narrow when the arms' selection differs, which is when I matters:
 #' in the simulation study described below it then covered I in as few as
 #' 79% of data sets. The second covered I in 94% to 96% of data sets with
-#' 200 participants per group and in 91% to 98% with 50, where 5 of 24
+#' 200 participants per group and in 93% to 98% with 50, where 3 of 20
 #' tests showed a coverage below 95%. By the rule posted on issue
 #' #143 before the study ran, the print therefore gives neither. Under HC3
 #' both are `NA` when the standard error of b is undefined (see "HC3 at
@@ -1189,7 +1189,8 @@ stouffer_solomon <- function(p) {
 #' conditions of each arm are alike on baseline.
 #'
 #' **What the simulation study found.** The study ran under a protocol
-#' posted on issue #143 before it: a linear model with HC3, one treatment or
+#' posted on issue #143 before it. Its parts for this function had a
+#' continuous outcome and a linear model with HC3, one treatment or
 #' two, 50 or 200 participants per group, a pretest that correlates .5 or .8
 #' with the posttest, and about a third of the posttests lost (45% in the
 #' treated groups of one pattern), with 5,000 data sets for each scenario.
@@ -1197,16 +1198,26 @@ stouffer_solomon <- function(p) {
 #'
 #' | **Who was lost** | **Adjusted** | **Unadjusted** |
 #' |---|---|---|
-#' | The same kinds of participants in every group | Unbiased, with more power | Unbiased |
-#' | The same kinds in both pretest conditions of each arm, but other kinds in the treated arm than in the control arm, by baseline, by an attribute that the pretest measures with error, or by the posttest itself | Off by I: 0.08 to 0.57 SD. It rejected a true null hypothesis in up to 98.5% of data sets | Unbiased. It rejected a true null hypothesis in 4.2% to 5.7% |
-#' | Participants with low baselines in the pretested control group, and a random part of the other groups | Unbiased. It rejected a true null hypothesis in 4.7% to 5.4% | Off by -0.17 to -0.29 SD |
+#' | A: alike in every group | Unbiased | Unbiased |
+#' | B: alike in both pretest conditions, not in both arms | Off by 0.08 to 0.57 SD | Unbiased |
+#' | C: by baseline in the pretested control group only | Unbiased | Off by -0.17 to -0.29 SD |
+#'
+#' In A, the adjusted test had more power. In B, the adjusted test was off by
+#' I and rejected a true null hypothesis in up to 98.5% of data sets, and the
+#' unadjusted one in 4.2% to 5.7%, whether the loss depended on the baseline,
+#' on an attribute that the pretest measures with error, or on the posttest
+#' itself. In C, where the other groups lost a random part of their
+#' participants, the adjusted test rejected a true null hypothesis in 4.7% to
+#' 5.4%.
 #'
 #' The adjusted Treatment | pretested is not protected when loss depends on
 #' more than the pretest and the arm: it was off by -0.14 SD when loss
 #' depended on an attribute that the pretest measures with reliability .5,
-#' and by -0.14 to -0.28 SD when it depended on the posttest. The study says
-#' nothing of clustered data, of other outcomes than continuous ones, or of
-#' losses that break the assumptions of both tests.
+#' and by -0.14 to -0.28 SD when it depended on the posttest. For this
+#' function the study says nothing of clustered data, of other outcomes than
+#' continuous ones, or of losses that break the assumptions of both tests. It
+#' had a part for [fit_solomon_mmrm()] and one, with a binary outcome, for
+#' [marginal_solomon()]; their help pages give those results.
 #'
 #' **Where an interval for I covers it too rarely.** The rule posted before
 #' the study asks this page to name each case in which a test, corrected for
@@ -1215,10 +1226,9 @@ stouffer_solomon <- function(p) {
 #' 92.5%. The estimated coverage can then lie somewhat below .925. Its Monte
 #' Carlo standard error is in parentheses, r is the correlation of
 #' pretest and posttest, and n is the number of participants per group. In
-#' nine more cases of this function and of [fit_solomon_mmrm()], all with
-#' the interval that treats b as fixed, a coverage below 92.5% was shown.
-#' The article "Attrition by Treatment Arm" on the package's website lists
-#' those.
+#' six more cases, all with the interval that treats b as fixed, a coverage
+#' below 92.5% was shown. The article "Attrition by Treatment Arm" on the
+#' package's website lists those.
 #'
 #' | **Loss** | **Contrast** | **n** | **r** | **Interval** | **Coverage** |
 #' |---|---|---|---|---|---|

@@ -922,7 +922,7 @@ delta method (\verb{_delta}). The first leaves out (s_T - s_C)^2 Var(b), so it
 is too narrow when the arms' selection differs, which is when I matters:
 in the simulation study described below it then covered I in as few as
 79\% of data sets. The second covered I in 94\% to 96\% of data sets with
-200 participants per group and in 91\% to 98\% with 50, where 5 of 24
+200 participants per group and in 93\% to 98\% with 50, where 3 of 20
 tests showed a coverage below 95\%. By the rule posted on issue
 #143 before the study ran, the print therefore gives neither. Under HC3
 both are \code{NA} when the standard error of b is undefined (see "HC3 at
@@ -959,24 +959,35 @@ are not enough: it is unbiased when the completers of both pretest
 conditions of each arm are alike on baseline.
 
 \strong{What the simulation study found.} The study ran under a protocol
-posted on issue #143 before it: a linear model with HC3, one treatment or
+posted on issue #143 before it. Its parts for this function had a
+continuous outcome and a linear model with HC3, one treatment or
 two, 50 or 200 participants per group, a pretest that correlates .5 or .8
 with the posttest, and about a third of the posttests lost (45\% in the
 treated groups of one pattern), with 5,000 data sets for each scenario.
 Both tests of Pretest x Treatment behaved as their assumptions say:\tabular{lll}{
    \strong{Who was lost} \tab \strong{Adjusted} \tab \strong{Unadjusted} \cr
-   The same kinds of participants in every group \tab Unbiased, with more power \tab Unbiased \cr
-   The same kinds in both pretest conditions of each arm, but other kinds in the treated arm than in the control arm, by baseline, by an attribute that the pretest measures with error, or by the posttest itself \tab Off by I: 0.08 to 0.57 SD. It rejected a true null hypothesis in up to 98.5\% of data sets \tab Unbiased. It rejected a true null hypothesis in 4.2\% to 5.7\% \cr
-   Participants with low baselines in the pretested control group, and a random part of the other groups \tab Unbiased. It rejected a true null hypothesis in 4.7\% to 5.4\% \tab Off by -0.17 to -0.29 SD \cr
+   A: alike in every group \tab Unbiased \tab Unbiased \cr
+   B: alike in both pretest conditions, not in both arms \tab Off by 0.08 to 0.57 SD \tab Unbiased \cr
+   C: by baseline in the pretested control group only \tab Unbiased \tab Off by -0.17 to -0.29 SD \cr
 }
 
+
+In A, the adjusted test had more power. In B, the adjusted test was off by
+I and rejected a true null hypothesis in up to 98.5\% of data sets, and the
+unadjusted one in 4.2\% to 5.7\%, whether the loss depended on the baseline,
+on an attribute that the pretest measures with error, or on the posttest
+itself. In C, where the other groups lost a random part of their
+participants, the adjusted test rejected a true null hypothesis in 4.7\% to
+5.4\%.
 
 The adjusted Treatment | pretested is not protected when loss depends on
 more than the pretest and the arm: it was off by -0.14 SD when loss
 depended on an attribute that the pretest measures with reliability .5,
-and by -0.14 to -0.28 SD when it depended on the posttest. The study says
-nothing of clustered data, of other outcomes than continuous ones, or of
-losses that break the assumptions of both tests.
+and by -0.14 to -0.28 SD when it depended on the posttest. For this
+function the study says nothing of clustered data, of other outcomes than
+continuous ones, or of losses that break the assumptions of both tests. It
+had a part for \code{\link[=fit_solomon_mmrm]{fit_solomon_mmrm()}} and one, with a binary outcome, for
+\code{\link[=marginal_solomon]{marginal_solomon()}}; their help pages give those results.
 
 \strong{Where an interval for I covers it too rarely.} The rule posted before
 the study asks this page to name each case in which a test, corrected for
@@ -985,10 +996,9 @@ than 95\% of data sets, without showing that it does so in fewer than
 92.5\%. The estimated coverage can then lie somewhat below .925. Its Monte
 Carlo standard error is in parentheses, r is the correlation of
 pretest and posttest, and n is the number of participants per group. In
-nine more cases of this function and of \code{\link[=fit_solomon_mmrm]{fit_solomon_mmrm()}}, all with
-the interval that treats b as fixed, a coverage below 92.5\% was shown.
-The article "Attrition by Treatment Arm" on the package's website lists
-those.\tabular{llllll}{
+six more cases, all with the interval that treats b as fixed, a coverage
+below 92.5\% was shown. The article "Attrition by Treatment Arm" on the
+package's website lists those.\tabular{llllll}{
    \strong{Loss} \tab \strong{Contrast} \tab \strong{n} \tab \strong{r} \tab \strong{Interval} \tab \strong{Coverage} \cr
    Control groups by baseline, treated groups at random \tab I \tab 50 \tab .8 \tab \verb{_fixed} \tab .9364 (.0035) \cr
    The same \tab I \tab 200 \tab .5 \tab \verb{_fixed} \tab .9128 (.0040) \cr
