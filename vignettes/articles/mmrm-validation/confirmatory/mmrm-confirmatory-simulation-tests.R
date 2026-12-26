@@ -575,11 +575,11 @@ expect("checks 1 and 2 on the first 100 replications at 10 and 20 per group and 
          identical(unique(l$first[k %in% 1:2]), if (scenarios$n[i] <= 20) 100L else 20L) && all(l$first[k == 3] == 20L) && all(l$first[k == 4] == 3L) &&
            any(k == 3) == (scenarios$missing[i] == "none") }, TRUE)))
 tolerances <- function(check, quantity) { l <- agreement_layouts[[1]]; unique(l[substr(l$check, 1, 1) == check & l$quantity == quantity, c("tolerance", "relative")]) }
-expect("the posted tolerances",
+expect("the tolerances of the protocol, with those that its fifth amendment changes in checks 2 and 3",
        all(mapply(function(ch, q, t, rel) { x <- tolerances(ch, q); nrow(x) == 1L && x$tolerance == t && x$relative == rel },
                   c(1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4),
                   c("estimate", "std_error", "df", "df = M1's", "estimate", "std_error", "df", "estimate", "std_error", "df", "variance", "usual covariance"),
-                  c(1e-6, 1e-6, 1e-6, 1e-6, 1e-6, 1e-5, 1e-5, 1e-5, 1e-3, .01, 1e-4, 1e-8), c(TRUE, TRUE, TRUE, TRUE, FALSE, TRUE, TRUE, FALSE, TRUE, FALSE, TRUE, FALSE))))
+                  c(1e-6, 1e-6, 1e-6, 1e-6, 1e-3, 1e-3, 1e-3, 1e-5, 1e-3, 1e-3, 1e-4, 1e-8), c(TRUE, TRUE, TRUE, TRUE, FALSE, TRUE, TRUE, FALSE, TRUE, TRUE, TRUE, FALSE))))
 beyond <- function(i, rep, behave = list(), more = list()) {
   a <- one_rep(i, rep, behave, more = more)$agreement
   l <- agreement_layouts[[i]][a$item, ]
@@ -602,7 +602,7 @@ expect("another structure of the Satterthwaite option shows in check 1",
 # The two calls differ in the group means alone, so a change that depends on
 # the estimates makes them differ. Where the other option gets the same
 # change, check 1 agrees, and only check 2 can show it. The differences are
-# above 0.001, so a tolerance of that size would show them too.
+# above 0.001, the tolerance.
 scaled <- list(change = function(f) { f$effects$estimate[1] <- f$effects$estimate[1] * 1.01; f })
 expect("an estimate that depends on the group means other than through them shows in check 2, with and without the pretest",
        identical(beyond(8, 50L, list(M7 = scaled)), c("1 M8 estimate", "2 M7 estimate")) &&
