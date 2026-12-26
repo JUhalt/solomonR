@@ -408,6 +408,14 @@ test_that("the alternative text gives each mean and the interaction", {
   alt <- ggplot2::get_alt_text(p)
   expect_match(alt, p$labels$subtitle, fixed = TRUE)
   for (i in 1:4) expect_match(alt, sprintf(": %.2f, 95%% CI", p$data$estimate[i]), fixed = TRUE)
+  # The crosses are named when they are drawn.
+  crosses <- "one without, and the observed means as crosses."
+  expect_match(alt, crosses, fixed = TRUE)
+  expect_match(ggplot2::get_alt_text(plot_sensitization(fit, show_observed = FALSE)), "one without. ",
+               fixed = TRUE)
+  binary <- suppressWarnings(fit_solomon_glm(as.integer(y_post > 55), treat, pretested, family = binomial(),
+                                             data = solomon_example))
+  expect_no_match(ggplot2::get_alt_text(plot_sensitization(binary)), "crosses", fixed = TRUE)
 })
 
 
@@ -434,6 +442,8 @@ test_that("the text of the figures of the contrasts fits at 7 inches (U3, S7)", 
 
   several <- mai2020
   several$site <- paste(several$condition, several$pretested, seq_len(nrow(several)) %% 4)
+  several$high <- as.integer(several$post_behavior > 3.1)
+  several$count <- round(10 * several$post_behavior)
   fits <- list(
     cr2 = suppressWarnings(fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
                                            control = "Control", robust = "CR2", cluster = site,
@@ -442,9 +452,19 @@ test_that("the text of the figures of the contrasts fits at 7 inches (U3, S7)", 
     logit = suppressWarnings(fit_solomon_glm(passed, treat, pretested, y_pre, family = binomial(),
                                              data = transform(solomon_example,
                                                               passed = as.integer(y_post > 55)))),
-    ml = ml_fit("satterthwaite")
+    ml = ml_fit("satterthwaite"),
+    # Their omnibus test is a chi-square test, not an F test.
+    several_logit = suppressWarnings(fit_solomon_glm(high, condition, pretested, pre_behavior,
+                                                     control = "Control", family = binomial(),
+                                                     data = several)),
+    several_poisson = suppressWarnings(fit_solomon_glm(count, condition, pretested, pre_behavior,
+                                                       control = "Control", family = poisson(),
+                                                       sensitization_contrast = "unadjusted",
+                                                       data = several))
   )
   for (fit in fits) {
+    expect_latin1_text(plot_sensitization(fit), c(7, 4.5))
+    expect_latin1_text(plot_solomon_effects(fit, pretest_effects = TRUE), c(7, 8))
     expect_figure_text_fits(plot_sensitization(fit), c(7, 4.5))
     expect_figure_text_fits(plot_solomon_effects(fit, pretest_effects = TRUE), c(7, 8))
   }

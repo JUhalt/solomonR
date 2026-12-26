@@ -354,7 +354,9 @@
 # on issue #135, section 4), as lines: the center used and the other, the
 # pretest effects at both and their difference, the attrition, the
 # pretested participants' mean pretest in and out of the model, the delta
-# line (identity link only), and the cautions. character(0) when the
+# line (identity link only), and the cautions, among them, at the default
+# center, how far the participants kept without a pretest put the
+# "observed" column off (.observed_center_text()). character(0) when the
 # centers do not differ or the fit predates #135. `mmrm` words the lack of a
 # posttest for repeated posttests, where the delta line is not derived.
 .pretest_block <- function(x, digits = 3, mmrm = FALSE) {
@@ -419,7 +421,9 @@
     },
     unlist(lapply(centers, wrap)),
     .center_table(s$difference, digits),
-    unlist(lapply(c(attrition, means, delta, .center_disagreement_text(s, level), s$note,
+    unlist(lapply(c(attrition, means, delta,
+                    if (!identical(x$pretest_center, "observed")) .observed_center_text(x, m),
+                    .center_disagreement_text(s, level), s$note,
                     "The data cannot tell which center is right. See ?check_solomon_missing."),
                   wrap))
   )
@@ -600,6 +604,7 @@
   c(lines, unlist(lapply(c(
     .attrition_line(x$attrition, "Outcomes missing"),
     "No delta line is given on the risk or rate scale.",
+    if (used == "analyzed") .observed_center_text(x, digits, marginal = TRUE),
     .marginal_disagreement_text(dis, x$conf_level),
     s$note,
     "The data cannot tell which standardization is right. See ?marginal_solomon."
@@ -616,11 +621,13 @@
 # dropped, and the difference; their mean posttest beside that of the
 # participants with a pretest; and the arm check, a description under
 # "drop". Under "indicator", when its test of the observed pretests gives p <
-# .05, the block says what may then be biased (.arm_check_warning()); a
-# difference in the rates alone adds nothing. Those who
-# lack a covariate (issue #193) or the exposure (issue #206) as well, whom
-# neither handling keeps, are named beside them and, under "drop", alone
-# when there is no other.
+# .05, the block says what may then be biased, and otherwise that the test
+# does not rule that out (.arm_check_note()); a difference in the rates alone
+# adds nothing. At the "observed" center the block says what that center
+# assumes (.observed_center_text()); at the default center the block on the
+# two centers says it. Those who lack a covariate (issue #193) or the
+# exposure (issue #206) as well, whom neither handling keeps, are named
+# beside them and, under "drop", alone when there is no other.
 # character(0) when there is none, and for fits made before #142. `x` is a
 # fit of fit_solomon_glm(), its summary, or, with `marginal`, a result of
 # marginal_solomon(), whose table is given scale by scale.
@@ -747,9 +754,11 @@
     ))
   }
 
-  # Separation: every kept participant has the same outcome, at a bound.
+  # Separation: every kept participant has the same outcome, at a bound, or
+  # every one the indicator's coefficient rests on.
   if (!is.null(s) && !identical(s$separation, 0L)) {
-    notes <- c(notes, .missing_pretest_separation_text(x, k, s$separation, marginal, kept))
+    notes <- c(notes, .missing_pretest_separation_text(x, k, s$separation, marginal, kept,
+                                                       .separated_by(s, k)))
   }
 
   # One such participant: the indicator fits them exactly, so they leave the
@@ -820,7 +829,19 @@
     })
   }
 
-  # The arm check, and what follows when it flags a comparison.
+  # One kept participant under HC3 on the risk or rate scale: a contrast
+  # that weights their own prediction has no standard error there, also a
+  # treatment contrast that has one in the fit (issue #173).
+  if (one && marginal && kept && length(x$hc3_leverage) && anyNA(x$effects$std.error)) {
+    notes <- c(notes, paste(
+      "With one such participant, the indicator fits that participant exactly. Under HC3, the",
+      "contrasts that depend on that participant's prediction have no standard error, test, or",
+      "interval (NA above; see \"HC3 at leverage 1\" in ?fit_solomon_glm); robust = \"none\" in",
+      "the fit gives them."
+    ))
+  }
+
+  # The arm check, and what follows from its test.
   a <- x$missing_pretest_arm_check
   if (!is.null(a)) {
     check <- vapply(seq_len(nrow(a)), function(i) {
@@ -848,14 +869,11 @@
       } else {
         " and those dropped"
       }, paste(check, collapse = "; "), if (kept) "See" else "A description; see"
-    ), if (kept) .arm_check_warning(a, unadjusted))
+    ), if (kept) .arm_check_note(a, unadjusted, .arm_check_clustered(x, marginal)))
   }
 
   if (identical(x$pretest_center, "observed")) {
-    notes <- c(notes, paste(
-      "The observed center assumes pretests were missing completely at random among the",
-      "pretested participants."
-    ))
+    notes <- c(notes, .observed_center_text(x, m, marginal))
   }
 
   # The bootstrap's refits (marginal_solomon()).
@@ -871,31 +889,116 @@
   c(lines, unlist(lapply(notes, wrap)))
 }
 
+# How far each pretest effect at the "observed" center is off in a fit that
+# keeps the participants without a pretest, even when pretests were lost
+# completely at random (issue #142): b m (c_A - c_B), with b the pretest
+# slope, m the share kept, and c_A and c_B the analyzed and the observed
+# center. Only the participants with a pretest move to c_B; the mean
+# posttest of those kept is that of the participants analyzed, at c_A (a
+# derivation, which the validation study's block S and the package's tests
+# bear out). It is the same for the effects at that center that a fit at the
+# default center gives beside its own. NULL when that does not arise: under
+# "drop", or when the two centers are the same set of participants. NA when
+# it does but no amount is derived: on a link other than the identity, and
+# for the risks and rates of marginal_solomon() (`marginal`).
+.observed_center_shift <- function(x, marginal = FALSE) {
+  s <- x$pretest_sensitivity
+  if (!identical(x$missing_pretest, "indicator") || !isTRUE(sum(x$n_missing_pretest) > 0L) ||
+      !isTRUE(s$differ)) {
+    return(NULL)
+  }
+  if (marginal || !(is.null(x$family) || identical(x$family$link, "identity"))) return(NA_real_)
+  s$slope * x$missing_pretest_share * (x$pretest_mean_analyzed - x$pretest_mean_observed)
+}
+
+# That amount in words, "about 0.06 too large"; `num` formats it with
+# `digits` decimals.
+.observed_center_amount <- function(shift, digits, num) {
+  if (round(abs(shift), digits) == 0) return(paste("off by less than", num(10^-digits)))
+  sprintf("about %s too %s", num(abs(shift)), if (shift > 0) "large" else "small")
+}
+
+# What the print says of the "observed" center: the decision record's
+# sentence (issue #142, section 5) and, when the participants kept without a
+# pretest put the pretest effects off even if it holds
+# (.observed_center_shift()), that they do, and that "drop" is then right.
+# A fit at that center says it of its own effects, in the block on these
+# participants. A fit at the default center says it of its "observed"
+# column, beside that column and before that block, so it counts them and
+# points to the block; it says nothing when the column is not off in this
+# way. `digits` are the decimals of the amount.
+.observed_center_text <- function(x, digits, marginal = FALSE) {
+  own <- identical(x$pretest_center, "observed")
+  assumes <- paste("The observed center", if (own) "assumes" else "also assumes", "pretests were",
+                   "missing completely at random among the pretested participants.")
+  shift <- .observed_center_shift(x, marginal)
+  # Infinite pretest effects are said to be so in the sentence on separation.
+  separated <- !marginal && .pretest_effects_separated(x)
+  if (is.null(shift) || separated) return(if (own) assumes else character(0))
+  k <- sum(x$n_missing_pretest)
+  one <- !own && k == 1L
+  kept <- if (own) {
+    "those kept without a pretest"
+  } else if (one) {
+    "the participant kept without a pretest (see below)"
+  } else {
+    sprintf("the %d participants kept without a pretest (see below)", k)
+  }
+  stay <- paste(kept, if (one) "stays" else "stay", "at the analyzed participants' mean")
+  where <- if (own) "of this fit" else "in the \"observed\" column"
+  drop <- "missing_pretest = \"drop\" is right in that case."
+  paste(assumes, if (marginal) {
+    paste0("Even then the pretested cells are off ", if (own) "here" else
+      "in the \"observed\" columns", ", because ", kept, " ", if (one) "is" else "are",
+      " averaged over the participants analyzed only; ", drop)
+  } else if (is.na(shift)) {
+    paste0("Even then the pretest effects ", where, " are off, because ", stay, "; ", drop)
+  } else {
+    sprintf(paste("Even then each pretest effect %s is %s, because %s (the pretest slope times",
+                  "their share times the analyzed minus the observed center). %s"), where,
+            .observed_center_amount(shift, digits, function(v) .center_num(v, digits)), stay, drop)
+  })
+}
+
 # The sentence of the block on separation by the indicator: every kept
 # participant has the same outcome, at a bound of the mean, so the
 # indicator's coefficient has no finite estimate (Albert & Anderson, 1984).
 # On the model's scale the pretest effects with them kept are infinite; on
 # the risk or rate scale of marginal_solomon() their risks are set to that
 # outcome, the limit of the fit; the pointer to it is given for the fits it
-# takes (.marginal_advice()).
-.missing_pretest_separation_text <- function(x, k, direction, marginal, kept) {
+# takes (.marginal_advice()). When only `n` of the `k` share the outcome
+# (.fit_separation()), marginal_solomon() fits all participants together, and
+# the fit has the risks of those `n` at that outcome.
+.missing_pretest_separation_text <- function(x, k, direction, marginal, kept, n = k) {
   binary <- if (marginal) identical(x$outcome, "binary") else {
     x$family$family %in% c("binomial", "quasibinomial")
   }
   shared <- if (!binary) "a count of 0" else if (direction < 0) "the outcome 0" else "the outcome 1"
-  who <- if (k == 1L) "That participant has" else sprintf("All %d have", k)
+  who <- if (n < k) {
+    .separation_who(k, n, shared)
+  } else {
+    paste(if (k == 1L) "That participant has" else sprintf("All %d have", k), shared)
+  }
+  if (marginal && n < k) {
+    return(sprintf(paste(
+      "%s, so the indicator's coefficient has no finite estimate (separation; Albert &",
+      "Anderson, 1984). With them kept, the fitted %s of %s at that outcome, the limit of",
+      "the fit."
+    ), who, if (binary) "risks" else "rates",
+    if (n == 1L) "that other participant are" else sprintf("those other %d are", n)))
+  }
   if (marginal) {
     return(sprintf(paste(
-      "%s %s, so the indicator's coefficient has no finite estimate (separation; Albert &",
+      "%s, so the indicator's coefficient has no finite estimate (separation; Albert &",
       "Anderson, 1984). With them kept, their %s set to that outcome, the limit of the fit,",
       "and the other participants are fitted without them."
-    ), who, shared, if (binary) "risks are" else "rates are"))
+    ), who, if (binary) "risks are" else "rates are"))
   }
   sprintf(paste(
-    "%s %s, so the indicator's coefficient has no finite estimate on the %s scale",
+    "%s, so the indicator's coefficient has no finite estimate on the %s scale",
     "(separation; Albert & Anderson, 1984). With them kept, the pretest effects are %sinfinity",
     "on that scale, with no standard error, test, or interval%s.%s"
-  ), who, shared, .center_scale(x$family), if (direction < 0) "minus " else "",
+  ), who, .center_scale(x$family), if (direction < 0) "minus " else "",
   if (kept) "; the treatment contrasts keep theirs" else "",
   .marginal_advice(sprintf("estimates them from standardized %s, which are defined",
                            if (binary) "risks" else "rates"),

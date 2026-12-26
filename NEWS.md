@@ -15,6 +15,10 @@ participant with a posttest has a pretest, no result changes.
   the average treatment effect, and the pretest effects change, and so does
   everything computed from the fit, such as `marginal_solomon()`,
   `equivalence_solomon()`, `perm_solomon()`, the reports, and the figures.
+  Treatment | unpretested changes too, though less: in a linear fit with
+  HC3 or model-based standard errors its degrees of freedom change, and with
+  `robust = "none"` its standard error; with `covariates` its estimate
+  changes as well, in every family.
 * **How to get the former results.** Give `missing_pretest = "drop"`.
 * **Why.** Under the rules posted on #142 before it ran, a validation study
   (472 scenarios, 5,000 data sets each) made the indicator the default of
@@ -30,32 +34,79 @@ participant with a posttest has a pretest, no result changes.
   condition, the new default is badly biased, much more than `"drop"`. In
   the study's case (a third of the pretests lost, by the pretest in the
   control condition and at random in the treated one), Treatment | pretested
-  was off by 0.12 to 0.25 standard deviations, against at most 0.04 with
-  `"drop"`, and its intervals held the true value in as few as 8% of the
+  was off by 0.12 to 0.25 standard deviations, against at most 0.05 with
+  `"drop"`, and its intervals held the true value in as few as 7.7% of the
   data sets. The arm check (below) rejected in about a third of those data
   sets with 50 participants per group and in about 87% with 200, so a
   nonsignificant check does not rule the bias out. If the condition could
   have influenced who has a pretest, compare the default with
   `missing_pretest = "drop"` and with a fit without `y_pre`, which was not
   biased there.
+* **With `pretest_center = "observed"`, use `"drop"`.** At that center the
+  new default puts the pretest effects off even when pretests were lost
+  completely at random, by 0.06 to 0.11 standard deviations in the study's
+  case, because the participants it keeps without a pretest stay at the
+  analyzed participants' mean. `"drop"` was right there. The same holds for
+  the pretest effects at the observed center that a fit at the default center
+  gives beside its own. The print and `report_solomon()` say so at either
+  center when the two differ, with the amount for a linear fit;
+  `check_solomon_missing()` gives the amount with the gap between the
+  centers, and `analysis_plan_solomon()` says it in words.
+* **A call that ran before can now stop.** Each of these runs with
+  `missing_pretest = "drop"`.
+  - *The fit*, when each participant kept without a pretest has a level of
+    a covariate that only such participants have, such as a session recorded
+    as "absent". Those levels repeat the indicator, and the error on collinear
+    terms names it. `"drop"` leaves them out with the participants. With such
+    levels in two covariates, a logistic or a Poisson fit also stops when the
+    outcomes leave the pretest effects without a finite estimate. Before, a fit
+    with `"indicator"` reported finite ones there.
+  - *`plot_sensitization()`* for a logistic or a Poisson fit, when all the
+    participants kept without a pretest have the same binary outcome, or a
+    count of 0. A single one kept in a logistic fit is always such a case,
+    so this is common when few pretests are missing. The adjusted means of
+    the pretested groups are then infinite on the model's scale, and that
+    figure draws them. `plot_solomon_estimation()` draws such a fit, and with
+    `marginal` also its pretest effects, on the outcome's scale.
+  - *`equivalence_solomon()`* for a pretest effect, in the same case, and
+    under HC3 also when exactly one participant is kept, in any family. The
+    pretest effect then has no standard error, and the message says why. The
+    tests of the other contrasts, Pretest x Treatment among them, run as
+    before.
+
+  In the last two, a participant with a covariate level that only
+  participants without a pretest have does not count, because that level
+  takes up their outcome. Of two kept, one with such a level leaves the other
+  as the only one; and when the others share an outcome, the pretest effects
+  are reported as infinite, as when all of them do.
 * **The arm check may now warn.** It kept its level in the study, so, when
   Welch's (1947) t test finds that the conditions' observed pretests differ
   (p < .05), the print of a fit that keeps these participants and
   `report_solomon()` say that Treatment | pretested and Pretest x Treatment
   may be biased, and that a fit without the pretest is not.
-  `check_solomon_missing()` says the same, and what `"drop"` assumes. A
-  difference in the shares without a pretest alone adds nothing.
+  `check_solomon_missing()` says the same, and what `"drop"` assumes. When
+  the test does not reject, both prints say that this does not show that the
+  loss did not depend on the condition. A difference in the shares without a
+  pretest alone adds nothing. Welch's test ignores clusters, and the study
+  had no clustered design: when whole clusters were assigned to the
+  conditions, the test rejects too often. The print of a cluster-robust (CR2)
+  fit says so whenever it gives the test's result. `report_solomon()` mentions
+  the check only when the test rejects, and says so then.
 * **`check_solomon_missing()`** gives Treatment | pretested, adjusted for the
   pretest and raw, beside Pretest x Treatment when pretested participants
   lack a pretest (the new element `raw_treatment_pretested`). The adjusted
   rows and the gap between the centers now come from the default fit; the
-  selection by arm still comes from a fit with `"drop"`.
+  selection by arm still comes from a fit with `"drop"`. So does the gap when
+  `covariates` have levels that only these participants have, which rule out
+  the default fit; the print then says so.
 * **Not changed.** Every other family and link, such as
   `"negative_binomial"`, still leaves these participants out by default,
   because the study did not cover them. `fit_solomon_mmrm()` and
   `fit_solomon_mi()` still exclude them until amendments to their protocols
   (#57, #82) decide, and their prints now add that `fit_solomon_glm()` does
-  not. `fit_solomon_ml()` still requires every pretest.
+  not. `tipping_point_solomon()` leaves them out as well, and its print and
+  help now say so, with what that assumes. `fit_solomon_ml()` still requires
+  every pretest.
 * **Weighting.** The weighted form that the sources advise when the pretest
   and the posttest correlate above .6 failed the study's rules when the
   treatment effect varied with baseline, so the method stays unweighted.
@@ -160,13 +211,15 @@ participant with a posttest has a pretest, no result changes.
   centers, and the offset for the unpretested groups' dropouts: not computed,
   because the model behind both could not be fitted to these data: contrasts
   can be applied only to factors with 2 or more levels." The new element
-  `gap_error` returns the message.
+  `gap_error` returns the message. When only the default fit fails, and the
+  one with `missing_pretest = "drop"` does not, both lines come from the
+  latter.
 * The pretest effects with the participants without a pretest kept and
   dropped (item 7c), which are missing when, for example, no participant of a
   pretested group has both scores, get the same line and the element
-  `missing_pretest_effects_error`. When only the model without these
-  participants gives no estimates, for example because a factor has one level
-  among the others, the table gives `NA` for the effects with them dropped,
+  `missing_pretest_effects_error`. When only the fit without these
+  participants stops, for example because a covariate has one value among the
+  others, the table gives `NA` for the effects with them dropped,
   and the line comes below it.
 * When every one of these participants also lacks a covariate, the fits leave
   them all out, so item 7c has nothing to compare. It was missing from the
@@ -194,10 +247,11 @@ participant with a posttest has a pretest, no result changes.
   `fit_solomon_ml()`, and `solomon_from_summary()`. `bounds` adds the
   equivalence test of the sensitization contrast, and `marginal` draws the
   risk or rate differences of `marginal_solomon()`. A contrast that does not
-  compare like with like on the scale of a link has a dagger, and a
-  Pretest x Treatment unadjusted for the pretest (#143) is named.
+  compare like with like on the scale of a link has a section sign (§), and
+  a Pretest x Treatment unadjusted for the pretest (#143) is named.
 * The caption says who was analyzed, why the others were not, and which
-  inference the intervals use. The alternative text gives every number.
+  inference the intervals use. The alternative text gives every estimate of
+  a contrast with its interval, and names the marks of the groups.
 * The figure's height depends on the design. `attr(p, "height_in")` gives it
   in inches, for a width of 7.
 
@@ -227,7 +281,10 @@ These are the rows S3 to S7, E1 to E6, U2, U3, and U5 to U7 of the figures
 record.
 
 * **The pretest effects in the forest plot.** `plot_solomon_effects()` has
-  `pretest_effects = FALSE`; with `TRUE` it draws them too.
+  `pretest_effects = FALSE`; with `TRUE` it draws them too. With several
+  treatments, the caption says across what the fit adjusts the p-values of
+  each kind: a treatment contrast across the comparisons, and a treatment's
+  pretest effect across the treatments.
 * **What a link scale does not compare.** With a pretest score and the logit
   or the log link, `plot_solomon_effects()` marks the contrasts that do not
   compare like with like and `plot_sensitization()` names them, with
@@ -239,13 +296,32 @@ record.
 * **When both intervals have the same level.** With `alpha = .025` the thick
   bar of the equivalence test hid the fit's 95% interval; it is now
   translucent.
+* **The joint test in words.** With several treatments and a logistic or a
+  Poisson model, the subtitle of `plot_sensitization()` gives a joint test
+  that is not an F test as "chi-square(2) = ", not with the Greek letter. The encodings in which the
+  `pdf()` device writes text by default in most languages have no chi, so a
+  figure saved with it showed a dot in its place.
 * A quasi-Poisson fit is on the scale of the log rate ratio, as a Poisson
   fit is; the figures and reports said "log ratio of means".
 * `plot_sensitization()` checks `alpha` without `bounds` too.
 * Captions start at the edge of the figure, wrap at its width, and have a
-  true minus sign. Both figures have alternative text with every number.
+  true minus sign. The alternative text of `plot_solomon_effects()` gives
+  every contrast drawn with its interval, and that of `plot_sensitization()`
+  every adjusted mean with its interval, and the sensitization contrast or,
+  with several treatments, its joint test.
 * The subtitle of `plot_solomon_means()` names `plot_solomon_estimation()`
   for the contrasts.
+
+## Contrasts with exactly 4 degrees of freedom (bug fix)
+
+* With cluster-robust (CR2) standard errors, `fit_solomon_glm()` and
+  `marginal_solomon()` warn of contrasts with fewer than 4 Satterthwaite
+  degrees of freedom, where Tipton (2015) advises that p-values not be
+  trusted. The comparison with 4 did not allow for rounding error. With
+  three clusters of equal size in each group, a contrast of two groups can
+  have exactly 4, and the warning named some of these contrasts and not
+  others. It now names none of them. The degrees of freedom, the intervals,
+  and the p-values are as they were.
 
 ## Changes of default in the figures of the data (#198)
 
@@ -592,6 +668,20 @@ of a Solomon study use.
   `marginal_solomon()`, the means that the figure draws, the results of
   `fit_solomon_glm()`, and those of `family = "negative_binomial"`, which
   estimates theta, are as before.
+* **The simulation study of these reports** is in the new article
+  *Attrition by Treatment Arm: Validating the Report of Pretest x
+  Treatment* and on the Validation Evidence page (50 scenarios, 5,000
+  replications each; rules posted on #143 before the run). No estimate
+  departed from its predicted value, and no test rejected a true null
+  hypothesis too often where its assumption held. The unadjusted test was
+  right where both pretest conditions of each arm lost the same kinds of
+  participants, and the adjusted one where only the pretested control
+  group lost selectively; the data cannot show which is the case. Both
+  intervals for I covered it too rarely in some scenarios (the one that
+  treats b as fixed in 26 of 48 tests, the other in 5 of 48), so by the
+  posted rule the prints of `fit_solomon_glm()` and `fit_solomon_mmrm()`
+  are to give I without an interval. That change is separate: this entry
+  changes no output.
 
 ## No significance test of a baseline difference after random assignment (#192)
 
@@ -1063,6 +1153,19 @@ smaller fixes from the same record, at the end of the list.
   `pre_missing`, in any fit, with a pretest or without, as no covariate
   can be named `pre_obs` or `condition` (#174): such a covariate now
   stops with an error of class `solomonR_covariate_error`. Rename it.
+* **The validation study is reported** in a new article, "Missing
+  Pretests: Validating the Default", with 5,000 replications of 472
+  scenarios. `"indicator"` passed every rule posted on #142 when the
+  loss of pretests did not depend on the treatment arm, so by those rules
+  it is now the default for gaussian, logistic, and Poisson fits, as the
+  first section of these notes says. When the loss does depend on the arm,
+  which the study described without a rule, `"indicator"` was biased for
+  Treatment | pretested by 0.12 to 0.25 SD, with coverage down to .077,
+  against 0 to 0.04 SD under `"drop"`, and the arm check found that loss in
+  33% of studies with 50 per group and 87% with 200. `"drop"` biases the
+  pretest effects unless pretests are lost completely at random within each
+  arm. The two weighted forms of the indicator method failed and are not
+  adopted. The Validation Evidence page has the study's main results.
 
 ## fit_solomon_mmrm(): corrected help text and a print note (#57)
 

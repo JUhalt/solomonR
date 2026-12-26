@@ -96,8 +96,15 @@
   )
 }
 
+# Which of the Satterthwaite degrees of freedom `df` are below 4. When the
+# clusters have one size, df are often whole numbers, which are computed with
+# rounding error, so that some contrasts with exactly 4 came out as below it
+# and others did not. They are rounded first, as .df_by_row() rounds them.
+.below_4_df <- function(df) is.finite(df) & round(df, 6) < 4
+
 # Classed warning for CR2 contrasts with Satterthwaite degrees of freedom
 # below 4, where Tipton (2015, p. 389) advises that p-values not be trusted.
+# .below_4_df() says which contrasts those are.
 .warn_cr2_small_df <- function(contrasts, df) {
   warning(structure(
     class = c("solomonR_small_df_warning", "warning", "condition"),
@@ -443,7 +450,12 @@
 #'    Works Clearinghouse (2022, Equation H.2, p. 207). When pretested
 #'    participants without a pretest are in the model, it is p b m1, with p
 #'    the share of the pretested participants in the model who have a
-#'    pretest, because only they move with the center (issue #142).
+#'    pretest, because only they move with the center (issue #142). The
+#'    pretest effects of that fit at the observed center are then off by the
+#'    rest, (1 - p) b m1 times the same difference, even when pretests were
+#'    missing completely at random, and the print gives that amount; see "The
+#'    observed center" under "Pretested participants without a pretest" in
+#'    [fit_solomon_glm()].
 #' 5. **The unpretested groups**: for each, its share without a posttest,
 #'    m0, and the offset the default assumes for its dropouts, the delta
 #'    line of [fit_solomon_glm()]. A group that lost no posttests is named:
@@ -524,13 +536,21 @@
 #'    the treated condition a third at random, Welch's test rejected in 32%
 #'    to 34% of the data sets with 50 participants per group and in 87% to
 #'    88% with 200. The default's Treatment | pretested was then off by 0.12
-#'    to 0.25 posttest standard deviations, `"drop"`'s by at most 0.04, and
+#'    to 0.25 posttest standard deviations, `"drop"`'s by at most 0.05, and
 #'    that of the fit without the pretest by less than 0.01. **So a
 #'    nonsignificant check does not show that the default is right,** least
 #'    of all in a small study. When the condition could have influenced who
 #'    has a pretest, compare the default with the raw rows and with a fit
 #'    with `missing_pretest = "drop"`, whatever the check says; see
 #'    "Pretested participants without a pretest" in [fit_solomon_glm()].
+#'
+#'    **Welch's test ignores clusters**, which this function does not take.
+#'    In a design that assigned whole clusters to the conditions it rejects
+#'    too often (What Works Clearinghouse, 2022, p. 172). With clusters of 20
+#'    and 30% of the pretests lost completely at random, it rejected in 12%
+#'    to 31% of the data sets of a simulation at intracluster correlations of
+#'    .05 to .20, so there p < .05 is weak evidence that the conditions lost
+#'    pretests differently; see "The arm check" in [fit_solomon_glm()].
 #' 8. **What cannot be checked**: the unpretested groups' losses cannot be
 #'    checked against baseline (Campbell, 1957, p. 305), and neither can
 #'    their selection by arm; only covariates recorded in all groups reach
@@ -546,7 +566,10 @@
 #' scores and are left out otherwise. [validate_solomon()] leaves out all
 #' of them. Items 4 and 5 come from a linear fit with the default of
 #' `missing_pretest` in [fit_solomon_glm()], `"indicator"`, and item 3 from
-#' one with `"drop"`.
+#' one with `"drop"`. When the covariates have levels that only the pretested
+#' participants without a pretest have, the default fit cannot be made; items
+#' 4 and 5 then come from one with `"drop"`, and the print says so, while
+#' item 7c, which needs both, is left out.
 #'
 #' @param y_post Numeric posttest scores.
 #' @param treat Treatment indicator coded 0/1 (or logical); or a factor or
@@ -638,7 +661,9 @@
 #'     `posttest_missing`, `m0`, and `delta`, the offset the default assumes.
 #'   - `gap_error`: only when the model behind `gap` and `unpretested` could
 #'     not be fitted to the data, so that both are `NULL`: the error message
-#'     of [fit_solomon_glm()]. It happens, for example, when a covariate has
+#'     of [fit_solomon_glm()], with `missing_pretest = "drop"` when pretested
+#'     participants lack a pretest, because the two then come from that fit if
+#'     the default one fails. It happens, for example, when a covariate has
 #'     one level among the participants analyzed, or when no participant of a
 #'     pretested group has both scores. When a posttest is missing, the print
 #'     gives it in place of items 4 and 5.

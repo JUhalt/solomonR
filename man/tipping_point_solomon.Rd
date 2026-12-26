@@ -74,7 +74,8 @@ change"), \code{NA} when it does not change within the range; and
 \code{robust}: the settings used.
 \item \code{sd}: the pooled within-group standard deviation of the observed
 posttests.
-\item \code{missing}: the posttests missing in each group, as in
+\item \code{missing}: the posttests missing in each group, and \code{excluded} and
+\code{excluded_pretest}, the numbers of participants left out, as in
 \code{\link[=fit_solomon_mi]{fit_solomon_mi()}}.
 \item \code{n_missing_assignment}: the number of participants left out because
 \code{treat}, \code{pretested}, or both are missing, named as in
@@ -121,6 +122,15 @@ contrasts, which do not depend on the pretest center of
 the pretested participants' posttests are missing at random given the
 pretest (issue #135).
 
+\strong{Pretested participants without a pretest.} As \code{\link[=fit_solomon_mi]{fit_solomon_mi()}} does,
+the analysis leaves them out, with a warning, and the print says how many;
+the linear, logistic, and Poisson fits of \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} keep them by
+default. For the contrasts that use the pretested groups, leaving them
+out assumes that losing the pretest depended at most on the pretest and
+the condition (Carpenter & Smuk, 2021, Table 2), and the result describes
+the pretested participants with a pretest; see "Pretested participants
+without a pretest" in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}.
+
 \strong{Common random numbers.} Every offset uses the same imputation draws,
 so the estimates change smoothly with the offset. The location of the
 tipping point still carries Monte Carlo error from the imputations: in
@@ -147,6 +157,10 @@ tipping_point_solomon(y_post, treat, pretested, y_pre, groups = "treatment",
 
 }
 \references{
+Carpenter, J. R., & Smuk, M. (2021). Missing data: A statistical framework
+for practice. \emph{Biometrical Journal, 63}(5), 915–947.
+https://doi.org/10.1002/bimj.202000196
+
 Little, R. J., D'Agostino, R., Cohen, M. L., Dickersin, K., Emerson, S.
 S., Farrar, J. T., Frangakis, C., Hogan, J. W., Molenberghs, G., Murphy,
 S. A., Neaton, J. D., Rotnitzky, A., Scharfstein, D., Shih, W. J.,

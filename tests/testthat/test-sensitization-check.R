@@ -797,6 +797,9 @@ test_that("fits saved by the base print, summarize, report, tidy, and plot as be
     x <- stored$objects[[name]]
     expect_null(x$sensitization_check)
     now <- suppressWarnings(missing_pretest_output(x))
+    # The fit that keeps the participants without a pretest now says that
+    # they put the pretest effects at the observed center off (issue #142).
+    if (name == "glm_indicator") now <- without_observed_caveat(now)
     # The words of the caption of plot_sensitization() changed with issue #198.
     ref <- lapply(stored$objects_output[[name]], sensitization_caption_facts)
     now <- lapply(now, sensitization_caption_facts)

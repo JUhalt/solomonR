@@ -275,7 +275,9 @@
   stat <- if (identical(row$reference, "F")) {
     sprintf("F(%s, %s) = %s", .df_fmt(row$df1), .df_fmt(row$df2), statistic)
   } else {
-    sprintf("%s(%s) = %s", intToUtf8(c(0x03C7, 0x00B2)), .df_fmt(row$df1), statistic)
+    # In words, as the encodings in which the pdf() device writes text by
+    # default have no chi: ISO Latin 1 on Linux and macOS, WinAnsi on Windows.
+    sprintf("chi-square(%s) = %s", .df_fmt(row$df1), statistic)
   }
   sprintf("%s: %s, %s", test, stat, .apa_p(row$p.value, md = FALSE))
 }
@@ -362,10 +364,12 @@
 #' effects; the caption gives the number kept. With one such participant
 #' the pretested groups' means have no HC3 interval, by the rule of "HC3 at
 #' leverage 1" in [fit_solomon_glm()]. When every such participant has the
-#' same binary outcome, or a count of 0, those means are infinite on the
-#' model's scale, and the figure stops with an error of class
-#' `solomonR_missing_pretest_separation_error`. With `missing_pretest =
-#' "drop"`, the figure leaves them out, as the fit does; see
+#' same binary outcome, as a single one always does, or a count of 0, those
+#' means are infinite on the model's scale, and the figure stops with an
+#' error of class `solomonR_missing_pretest_separation_error`;
+#' [plot_solomon_estimation()] draws such a fit. In both cases, those with a
+#' level of a covariate that only such participants have do not count. With
+#' `missing_pretest = "drop"`, the figure leaves them out, as the fit does; see
 #' "Pretested participants without a pretest" in [fit_solomon_glm()] for
 #' what each handling assumes. Because neither model has a
 #' treatment-by-pretest-score term, the difference of differences among these
@@ -528,7 +532,8 @@ plot_sensitization <- function(fit, bounds = NULL, alpha = 0.05, show_observed =
     labelled(stats::aggregate(y ~ treat + pretested, data = cells$observed, FUN = mean))
   }
 
-  text <- .sensitization_text(fit, cells, adjusted, unadjusted, several, bounds, alpha)
+  text <- .sensitization_text(fit, cells, adjusted, unadjusted, several, bounds, alpha,
+                              !is.null(observed))
 
   # The two lines are pretest statuses, not conditions, so they take the
   # colors that follow those of a control and a treatment in the other
@@ -592,8 +597,10 @@ plot_sensitization <- function(fit, bounds = NULL, alpha = 0.05, show_observed =
 }
 
 # The subtitle, the caption, and the alternative text of plot_sensitization(),
-# for the fit whose means are drawn.
-.sensitization_text <- function(fit, cells, adjusted, unadjusted, several, bounds, alpha) {
+# for the fit whose means are drawn. `crosses` says whether the observed means
+# are drawn.
+.sensitization_text <- function(fit, cells, adjusted, unadjusted, several, bounds, alpha,
+                                crosses) {
   level <- format(100 * fit$conf_level)
   name <- if (unadjusted) "Pretest x Treatment, unadjusted" else "Pretest x Treatment"
   subtitle <- if (several) {
@@ -615,9 +622,7 @@ plot_sensitization <- function(fit, bounds = NULL, alpha = 0.05, show_observed =
   condition <- as.character(adjusted$treatment)
   cell <- paste0(adjusted$condition, ", ", if (several) condition else tolower(condition))
   no_interval <- .hc3_no_interval(fit, adjusted)
-  # Clusters of one size give means whose df is a whole number up to rounding
-  # error, so df are compared as .df_by_row() compares them.
-  small <- is.finite(adjusted$df) & round(adjusted$df, 6) < 4
+  small <- .below_4_df(adjusted$df)
   mean_name <- .uncapitalized(sub(" \\(.*$", "", sub("posttest ", "", cells$y_label)))
   flagged <- c("Pretest x Treatment", .solomon_pretest_order)
   flagged <- flagged[.link_scale_flags(fit, flagged)]
@@ -667,8 +672,10 @@ plot_sensitization <- function(fit, bounds = NULL, alpha = 0.05, show_observed =
   list(
     subtitle = .wrap_figure_text(subtitle, 12),
     caption = .wrap_figure_text(caption, .figure_caption_size),
-    alt = sprintf("Line plot of the %ss, one line with a pretest and one without. %s. %s.",
-                  sub("odds$", "odds value", mean_name), paste(each, collapse = "; "), subtitle)
+    alt = sprintf("Line plot of the %ss, one line with a pretest and one without%s. %s. %s.",
+                  sub("odds$", "odds value", mean_name),
+                  if (crosses) ", and the observed means as crosses" else "",
+                  paste(each, collapse = "; "), subtitle)
   )
 }
 

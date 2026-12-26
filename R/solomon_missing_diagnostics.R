@@ -32,7 +32,8 @@
 # each pretest condition, with Hedges' g between each treatment and the
 # control (Groenwold et al., 2014, p. 1157).
 # Items 4 and 5 come from an identity-link fit_solomon_glm() of the data,
-# with the default `missing_pretest`, "indicator"; item 7c from one with
+# with the default `missing_pretest`, "indicator" (or, when the covariates
+# do not allow it, with "drop"); item 7c from one with
 # missing_pretest = "indicator", which returns the pretest effects under
 # both handlings; the selection by arm and I of item 3 from one with the
 # pretest and without the covariates, under HC3 (`sensitization_check`,
@@ -539,9 +540,19 @@
   # default handling of the pretested participants without a pretest. Under
   # "indicator" the gap between the centers has the share of the pretested
   # participants in the model who have a pretest as a factor (`share`).
-  # When it fails, the element `gap_error` says why (issue #160).
+  # When each of those participants has a level of a covariate that only
+  # they have, the levels repeat the indicator and that fit cannot be made.
+  # Neither item needs them, so both then come from the fit without them,
+  # which `gap` records in its attribute `missing_pretest` and the print says.
+  # When that fit fails as well, or there are no such participants, the
+  # element `gap_error` says why (issue #160).
   attempt <- .diagnostic_attempt(y_post, treat, pretested, y_pre, covariates = covariates,
                                  robust = "none", control = control)
+  without_them <- is.null(attempt$fit) && any_kept
+  if (without_them) {
+    attempt <- .diagnostic_attempt(y_post, treat, pretested, y_pre, covariates = covariates,
+                                   robust = "none", control = control, missing_pretest = "drop")
+  }
   fit <- attempt$fit
   out$gap_error <- attempt$error
   s <- if (!is.null(fit)) fit$pretest_sensitivity
@@ -550,6 +561,7 @@
                  not_analyzed = s$pretest_means[["not_analyzed"]],
                  gap = s$difference$difference[1], predicted = s$predicted)
     if (.has_missing_indicator(fit)) out$gap[["share"]] <- 1 - fit$missing_pretest_share
+    if (without_them) attr(out$gap, "missing_pretest") <- "drop"
     unpretested <- attrition$groups[attrition$groups$pretested == 0L,
                                     c("condition", "n", "posttest_missing"), drop = FALSE]
     # The fit's conditions come in the same order, the control first, but a
@@ -568,8 +580,8 @@
   # difference, from a fit on the identity link with the covariates. When it
   # fails, as when no participant of a pretested group has both scores, the
   # element `missing_pretest_effects_error` says why (issue #160). It does so
-  # too when only the model without them gives no estimates, as when a factor
-  # has one level among the others: the dropped effects are then NA. When all
+  # too when only the fit without them stops, as when a factor has one level
+  # among the others: the dropped effects are then NA. When all
   # of them also lack a covariate, the fit keeps none of them, so there is
   # nothing to compare, and `missing_pretest_effects_reason` says that.
   if (any_kept) {
@@ -586,8 +598,12 @@
       if (is.null(effects)) {
         out$missing_pretest_effects_reason <- "covariates_missing"
       } else {
+        # Where fit_solomon_glm(missing_pretest = "drop") stops, there are no
+        # effects with them dropped, although the comparison of the first fit
+        # can have numbers, from a model without the term that stops it.
+        error <- handled("drop")$error
+        if (!is.null(error)) effects[c("dropped", "difference")] <- NA_real_
         out$missing_pretest_effects <- effects
-        if (anyNA(effects$dropped)) error <- handled("drop")$error
       }
     }
     out$missing_pretest_effects_error <- error
@@ -752,11 +768,12 @@
         "of pretests in any contrast (Zhao & Ding, 2024, sec. 7.4): it gives the raw rows below."
       ), if (nrow(a) > 1L) paste0(paste(flagged, collapse = "; "), "; ") else "")))
     } else if (any(is.finite(a$p.value))) {
-      lines <- c(lines, wrap(paste(
-        "The observed pretests do not differ by this test (p < .05 is the package's rule). That",
-        "does not show that the loss did not depend on the condition; see",
+      scope <- .arm_check_scope(a)
+      lines <- c(lines, wrap(sprintf(paste(
+        "The observed pretests do not differ by this test%s (p < .05 is the package's rule)%s.",
+        "That does not show that the loss did not depend on the condition; see",
         "?check_solomon_missing."
-      )))
+      ), scope[["tested"]], scope[["untested"]])))
     }
   }
   lines
@@ -882,6 +899,25 @@
     formatC(g[["gap"]], format = "f", digits = digits + 1L),
     if (is.null(x$covariates)) "" else ", with the covariates",
     if (kept_share) "; p is the share of the pretested participants in the model who have a pretest" else "")))
+    # Those kept without a pretest put the pretest effects at the observed
+    # center off by the rest of b m1 (completers - dropouts), even when
+    # pretests were lost completely at random (.observed_center_shift()).
+    if (kept_share) {
+      rest <- g[["slope"]] * (1 - g[["share"]]) * g[["m1"]] * (g[["analyzed"]] - g[["not_analyzed"]])
+      lines <- c(lines, wrap(sprintf(paste(
+        "The participants kept without a pretest do not move with the center. The pretest effects",
+        "at the observed center of the default fit are therefore %s even when pretests were missing",
+        "completely at random, b (1 - p) m1 (completers - dropouts); missing_pretest = \"drop\" is",
+        "right in that case."
+      ), .observed_center_amount(rest, digits, num))))
+    }
+    if (identical(attr(g, "missing_pretest"), "drop")) {
+      lines <- c(lines, wrap(paste(
+        "The gap, and what is said of the unpretested groups, come from a fit with",
+        "missing_pretest = \"drop\": these covariates have levels that only the participants",
+        "without a pretest have, so the default fit, which keeps them, cannot be made."
+      )))
+    }
   }
   u <- x$unpretested
   if (!is.null(u) && lost && !is.null(g) && is.finite(g[["not_analyzed"]])) {

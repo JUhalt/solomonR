@@ -468,8 +468,10 @@ the audit:
   - [x] The pretest center when posttests are missing: the analyzed
     center stays the default, for reasons set out in a decision record,
     and the observed center is offered and printed beside it — [#135](https://github.com/JUhalt/solomonR/issues/135); merged in [PR #145](https://github.com/JUhalt/solomonR/pull/145)
-  - [ ] Pretested participants without a pretest, whom every fit with a
-    pretest drops — [#142](https://github.com/JUhalt/solomonR/issues/142)
+  - [ ] Pretested participants without a pretest: `fit_solomon_glm()` keeps
+    them by default in linear, logistic, and Poisson fits, as its
+    validation study decided, and `fit_solomon_mmrm()` and
+    `fit_solomon_mi()` still leave them out — [#142](https://github.com/JUhalt/solomonR/issues/142)
   - [ ] Pretest × Treatment when attrition differs between the treatment
     arms — [#143](https://github.com/JUhalt/solomonR/issues/143)
   - [x] `fit_solomon_glm()` with a covariate far from zero, or on a scale
@@ -500,6 +502,9 @@ the audit:
   - [x] Contrasts on a link scale named by that scale — [#114](https://github.com/JUhalt/solomonR/issues/114); merged in [PR #121](https://github.com/JUhalt/solomonR/pull/121)
   - [x] Reference lists that follow the session's collation, as
     `.apa_sort()` orders with `order()` — [#191](https://github.com/JUhalt/solomonR/issues/191); merged in [PR #195](https://github.com/JUhalt/solomonR/pull/195)
+  - [x] Figures that fit the design, built to a decision record: the
+    participants beside every contrast in one new figure, and the faults of
+    the other figures corrected — [#198](https://github.com/JUhalt/solomonR/issues/198); merged in [PR #203](https://github.com/JUhalt/solomonR/pull/203), [PR #207](https://github.com/JUhalt/solomonR/pull/207), [PR #211](https://github.com/JUhalt/solomonR/pull/211), and [PR #217](https://github.com/JUhalt/solomonR/pull/217)
 - **Inference**
   - [x] A warning when the difference statistic of the permutation test
     is used with unequal arms — [#113](https://github.com/JUhalt/solomonR/issues/113); merged in [PR #122](https://github.com/JUhalt/solomonR/pull/122)

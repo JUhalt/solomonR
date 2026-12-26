@@ -160,7 +160,8 @@ given, or is \code{NULL}, it is \code{"indicator"} for linear (gaussian,
 identity link), logistic, and Poisson (log link) fits, and \code{"drop"} for
 every other family and link. See
 "Pretested participants without a pretest", which says what each
-assumes and when the default is badly biased. Ignored without \code{y_pre}.}
+assumes, when the default is badly biased, and why \code{"drop"} goes with
+\code{pretest_center = "observed"}. Ignored without \code{y_pre}.}
 
 \item{sensitization_contrast}{with \code{y_pre}, which Pretest x Treatment
 contrast fills its row of \code{effects} (issue #143): \code{"adjusted"} (the
@@ -258,8 +259,11 @@ the mean posttest of the pretested participants analyzed without a
 pretest, \code{n_without} and \code{mean_without}, and with one, \code{n_with} and
 \code{mean_with}); \code{separation} (-1 when every participant kept has the
 outcome 0 or a count of 0, 1 when every one has the outcome 1, and 0
-otherwise); and \code{one} (whether there is exactly one). Otherwise
-\code{NULL}. Outside the stable interface.
+otherwise); and \code{one} (whether there is exactly one). When some of
+them have a level of a covariate that only such participants have,
+\code{separation} is about the others, and, if it is not 0 although the
+outcomes of all of them differ, \code{separated_by} gives the number of
+the others. Otherwise \code{NULL}. Outside the stable interface.
 \item \code{missing_pretest_arm_check}: when there is such a participant, the
 arm check, a row for each treatment against the control
 (\code{comparison}): among the pretested participants analyzed and, under
@@ -788,7 +792,10 @@ randomized to them. A burdensome pretest that adds losses makes the
 default doubtful, but it does not make \code{"observed"} right. Loss rates
 that differ between the pretest conditions suggest that pretesting
 changed who dropped out, in which case neither center is free of
-assumptions.
+assumptions. When pretests are missing as well, the pretest effects at
+\code{"observed"} also need them to be missing completely at random, and
+\code{missing_pretest = "drop"} (see "The observed center" under "Pretested
+participants without a pretest").
 
 \strong{Cautions.}
 \itemize{
@@ -1087,7 +1094,7 @@ effect varied with baseline. \code{\link[=marginal_solomon]{marginal_solomon()}}
 logistic and Poisson fits.
 \item With \code{"drop"}, the pretest effects were off by up to 0.40 when the loss
 related to the pretest or the posttest, and Treatment | pretested and
-Pretest x Treatment by up to 0.07 when the treatment effect varied with
+Pretest x Treatment by up to 0.08 when the treatment effect varied with
 baseline as well. When the loss was completely at random, \code{"drop"} was
 right too.
 }
@@ -1106,7 +1113,7 @@ average treatment effect by half as much, and the two conditional
 pretest effects by 0.06 to 0.13 in opposite directions, so that the
 pretest main effect was not off.
 \item With \code{"drop"}, Treatment | pretested and Pretest x Treatment were off by
-at most 0.04, but the pretest effects by 0.06 to 0.18.
+at most 0.05, but the pretest effects by 0.06 to 0.19.
 \item Without \code{y_pre}, no contrast was off by more than 0.006.
 }
 
@@ -1126,6 +1133,8 @@ Welch's (1947) t test, the check that Kayembe et al. (2020, sec. 5)
 give, and the shares without a pretest, with Fisher's exact test. When
 Welch's test gives p < .05 (the package's rule), the print of a fit that
 keeps these participants and \code{\link[=report_solomon]{report_solomon()}} say what may be biased.
+Otherwise the print says that the test does not show that the loss did not
+depend on the condition.
 The rates are a description only: when they differ but the loss is not
 selective, nothing is biased (Kayembe et al., 2020, sec. 3.3). In the
 validation study Welch's test rejected in 4.0\% to 6.1\% of the data sets
@@ -1135,6 +1144,23 @@ check does not rule the bias out.} In the case above it rejected in only
 32\% to 34\% of the data sets with 50 participants per group, and in 87\% to
 88\% with 200. Fisher's test rejected there in 3\% to 4\%, because the two
 conditions lost equally many.
+
+\strong{In a clustered design the arm check rejects too often.} Welch's test
+treats the participants as independent, also in a clustered (CR2) fit,
+and the validation study had no clustered design. When whole clusters
+were assigned to the conditions, the difference between the observed
+pretests varies more than the test takes it to, by a factor of about 1 +
+(n - 1) ICC in its variance, where n is the number of observed pretests in
+a cluster and ICC the intracluster correlation (What Works Clearinghouse,
+2022, Equation E.22, p. 172). The test then finds differences where no
+loss was selective. In a simulation with clusters of 20 and 30\% of the
+pretests lost completely at random, it rejected in 12\% to 13\% of the data
+sets at an ICC of .05, 20\% to 21\% at .10, and 30\% to 31\% at .20 (4,000
+data sets for each case). When every cluster had participants of both
+conditions, it rejected in 4\% to 5\%. The print of a CR2 fit says that the
+test ignores the clusters whenever it gives the test's result.
+\code{\link[=report_solomon]{report_solomon()}} mentions the check only when the test rejects, and says
+so then.
 
 \strong{What dropping assumes.}
 \itemize{
@@ -1177,7 +1203,7 @@ what drove the loss, a derivation in the decision record. The study
 judged the weighted form by the same rules, and it failed them. When the
 treatment effect varied with baseline and the correlation was .9, its
 estimates of Treatment | pretested and Pretest x Treatment were off by up
-to 0.05 standard deviations, and its intervals held the true value in as
+to 0.06 standard deviations, and its intervals held the true value in as
 few as 82\% of the data sets. The unweighted form gives up precision for
 that: at .9 the standard deviation of its estimates of Treatment |
 pretested was 1.05 to 1.50 times the weighted form's.
@@ -1193,6 +1219,18 @@ right when they were lost at random and off by 0.18 and 0.32 when they
 were not, and with every pretest observed the center was right. At the
 default center, whose case this is not, the indicator's pretest effects
 were off by 0.18 and 0.32, as they were with every pretest observed.
+
+So at the observed center the indicator needs more than pretests lost at
+random. The participants it keeps without a pretest stay at the mean of
+the participants analyzed, which puts each pretest effect off by b m
+(c_A - c_B), where b is the pretest slope, m the share kept, and c_A and
+c_B the analyzed and the observed center (a derivation, which the numbers
+above bear out). \strong{Where the observed center is the right one and pretests
+were lost at random, use \code{missing_pretest = "drop"} with it.} The same
+holds for the pretest effects at the observed center that a fit at the
+default center gives beside its own. The print and \code{\link[=report_solomon]{report_solomon()}} say
+so for a fit at either center, whenever the two centers differ, with the
+amount for a linear fit.
 
 \strong{Standard errors.} The indicator's mean, m, is a sample mean, like the
 center. A pretest effect's standard error therefore includes the
@@ -1227,7 +1265,10 @@ standard error. It leaves out the variance of that participant's
 posttest, because the model fits them exactly, with a residual of 0. On
 the identity link, each pretest effect moves by m for each point of that
 posttest, so the part left out is m squared times its variance (a
-derivation), which \code{robust = "none"} includes; the print says so. Having
+derivation), which \code{robust = "none"} includes; the print says so. On the
+rate scale of \code{\link[=marginal_solomon]{marginal_solomon()}}, more contrasts of a Poisson fit then
+lose their HC3 standard errors, treatment contrasts among them (see
+"Pretested participants without a pretest" there). Having
 one such participant is not rare: with 50
 pretested participants per condition and 2\% of pretests missing,
 exactly one is missing in about 27\% of studies (binomial arithmetic).
@@ -1240,6 +1281,27 @@ interval, and the classed warning
 \code{solomonR_missing_pretest_separation_warning} says so; the treatment
 contrasts keep theirs. \code{\link[=marginal_solomon]{marginal_solomon()}} estimates the pretest effects
 from standardized risks or rates, which are defined.
+
+A pretest effect without a standard error has no equivalence test, so
+\code{\link[=equivalence_solomon]{equivalence_solomon()}} stops for it. When the outcome is separated,
+\code{\link[=plot_sensitization]{plot_sensitization()}} stops too, because the adjusted means it draws for
+the pretested groups are infinite. \code{\link[=plot_solomon_estimation]{plot_solomon_estimation()}} draws the
+fit, without the pretest effects unless \code{marginal} gives them.
+
+\strong{A covariate that marks the same participants.} When each of these
+participants has a level of a covariate that only they have, such as a
+session recorded as "absent", those levels repeat the indicator. The fit
+then stops with the error on collinear terms, which names the indicator.
+\code{"drop"} leaves the levels out with the participants. With such levels in
+two covariates, they need not repeat it. A logistic or Poisson fit then
+stops when the outcomes leave the pretest effects without a finite
+estimate, and the error says so. When only some of
+them have such a level, it takes up their outcomes, and the pretest
+effects rest on the others: they have no HC3 standard error when there is
+one other, and are infinite on the model's scale when the others share a
+binary outcome or a count of 0, with the warning named above.
+\code{\link[=marginal_solomon]{marginal_solomon()}} still estimates them then, but its bootstrap, the
+default for a logistic fit, gives no intervals.
 
 \strong{Other links.} On a link other than the identity, a pretest effect
 at the indicator's mean averages, on the link scale, the fitted values of
@@ -1262,8 +1324,8 @@ the pretest, the pretest effects under \code{"indicator"} describe assignment
 to pretesting. With \code{pretest_center = "observed"}, the center also
 assumes that pretests were missing completely at random among the
 pretested participants, so when they were lost by baseline it is biased
-under either handling; for what the validation study found there, see
-"The observed center" above.
+under either handling; when they were lost at random, \code{"drop"} is right
+there and \code{"indicator"} is not (see "The observed center" above).
 }
 
 \section{Participants with a missing covariate}{

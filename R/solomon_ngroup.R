@@ -233,8 +233,27 @@
     "other terms of the model: ", paste(terms, collapse = ", "),
     ". A covariate or pretest that is constant, or that repeats another ",
     "term, causes this.",
+    if (.repeats_indicator(fit)) {
+      paste0(" One of the other terms is ", .missing_pretest_column, ", which marks the ",
+             "pretested participants kept without a pretest (`missing_pretest = \"indicator\"`): ",
+             "a factor level that only they have repeats it. `missing_pretest = \"drop\"` leaves ",
+             "them out, and the level with them.")
+    },
     call. = FALSE
   )
+}
+
+# Whether the indicator of a missing pretest is one of the terms that make
+# the model `fit` collinear (issue #142): its column is a combination of the
+# others, so the design keeps its rank without it. FALSE for a model without
+# the indicator and for one of full rank. The column is found from its term,
+# as .pretest_column() finds the pretest's.
+.repeats_indicator <- function(fit) {
+  term <- match(.missing_pretest_column, attr(stats::terms(fit), "term.labels"))
+  if (is.na(term)) return(FALSE)
+  X <- stats::model.matrix(fit)
+  rank <- qr(X)$rank
+  rank < ncol(X) && qr(X[, attr(X, "assign") != term, drop = FALSE])$rank == rank
 }
 
 # Under missing_pretest = "indicator", stop when a pretested group has
@@ -744,13 +763,17 @@
   }
 
   # Separation by the indicator, as in the four-group model (issue #142;
-  # .indicator_separation()).
+  # .fit_separation()).
   separation <- 0L
+  separated_by <- sum(kept)
   if (indicator) {
-    separation <- .indicator_separation(stats::family(fit), fit$y[kept[used]])
+    by_indicator <- .fit_separation(fit, kept[used])
+    if (!by_indicator$finite) .stop_infinite_indicator(sum(kept[used]), stats::family(fit))
+    separation <- by_indicator$direction
+    separated_by <- sum(by_indicator$rows)
     if (separation != 0L) {
       .warn_indicator_separation(sum(kept), separation, stats::family(fit), robust,
-                                 several = TRUE)
+                                 several = TRUE, n = separated_by)
     }
   }
 
@@ -1065,7 +1088,10 @@
       other <- .other_handling_estimates(fml_other, scaling$data, family, negbin, kept,
                                          if (indicator) "drop" else "indicator", L_design)
       other_estimates <- other$estimates
-      if (!indicator) direction <- other$direction
+      if (!indicator) {
+        direction <- other$direction
+        separated_by <- other$n
+      }
     }
     missing <- .missing_pretest_elements(
       missing_pretest, kept, (used & df$pretested %in% 1L) | kept,
@@ -1074,12 +1100,12 @@
                  contrast = effects$contrast[pretest_rows], stringsAsFactors = FALSE),
       kept_estimates = if (indicator) used_estimates else other_estimates,
       dropped_estimates = if (indicator) other_estimates else used_estimates,
-      direction = direction
+      direction = direction, separated_by = separated_by
     )
   }
 
   if (robust == "CR2") {
-    small_df <- is.finite(effects$df) & effects$df < 4
+    small_df <- .below_4_df(effects$df)
     if (any(small_df)) {
       .warn_cr2_small_df(
         paste0(effects$comparison[small_df], ": ", effects$contrast[small_df]),

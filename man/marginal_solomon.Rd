@@ -127,8 +127,9 @@ only when they are not empty.
 \item \code{missing_pretest_sensitivity}: when a pretested participant analyzed
 lacks a pretest, a list with \code{effects} (each pretest effect on each
 \code{scale}, \code{kept} and \code{dropped}, and their \code{difference}) and the fit's
-\code{posttests}, \code{separation}, and \code{one}; otherwise \code{NULL}. Outside the
-stable interface (see \link{solomon_output}).
+\code{posttests}, \code{separation}, \code{one}, and, if it has it, \code{separated_by};
+otherwise \code{NULL}. Outside the stable interface (see
+\link{solomon_output}).
 \item \code{indicator_refits}: with \code{method = "bootstrap"} and a fit with the
 indicator, the number of resamples refitted without it because they
 drew no participant kept without a pretest (\code{none_kept}), and the
@@ -360,7 +361,24 @@ centers, and the result does not depend on whether the data keep rows
 without an outcome. The two strata are a judgment, by analogy with the
 fit (the decision record posted on issue #142, section 5). The delta
 method stacks the means of the strata and m with the model's estimating
-equations (Stefanski & Boos, 2002).
+equations (Stefanski & Boos, 2002). The participants kept
+then stand for those analyzed only, so the pretested cells are off even
+when pretests were lost completely at random; \code{missing_pretest = "drop"}
+is right in that case (see "The observed center" in
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}). The print and \code{\link[=report_solomon]{report_solomon()}} say so, also of the
+contrasts under \code{"observed"} that they give beside those of the default.
+
+With exactly one participant kept without a pretest, the indicator fits
+that participant exactly, at a leverage of 1. For a count fit under HC3,
+the contrasts that weight that participant's own rate then have no
+standard error, test, or interval: the pretest effects on both scales,
+the rate differences of Treatment | pretested, Pretest x Treatment, and
+the average treatment effect, and the rate ratio of the average treatment
+effect. The rate ratios of the other two keep theirs, because the
+indicator cancels in them. The print says why; \code{robust = "none"} in the
+fit gives all of them. This does not arise when that participant's count
+is 0, nor in a logistic fit, because the outcome of a single participant
+is then separated (below).
 
 The bootstrap's refits treat the indicator by what a resample holds. A
 resample that draws no participant kept without a pretest is refitted
@@ -381,13 +399,14 @@ or 200 participants per group, and 15\% or 33\% of the pretests missing,
 completely at random or by the pretest, with no posttest lost or some
 lost by baseline alike in all groups; see the article "Missing Pretests:
 Validating the Default". The default met the rules posted before the
-run on both scales. For the treatment and pretest contrasts:
+run on both scales. The numbers here are for all seven contrasts; the
+rules, and the counts in the article, leave out Treatment | unpretested:
 \itemize{
 \item \strong{Logistic fits} (the bootstrap with 999 resamples). No risk
 difference was off by more than 0.005 and no log risk ratio by more
 than 0.018. The 95\% intervals held the true value in 93.3\% to 95.4\% of
 the data sets, and the tests of a true effect of 0 rejected in 4.9\% to
-6.3\%. In 52\% of the cases the coverage was below 95\% by a one-sided
+6.3\%. In 51\% of the cases the coverage was below 95\% by a one-sided
 binomial test at .05, where chance would give 5\%, so these intervals are
 slightly too narrow. That comes from the bootstrap, not from the missing
 pretests: on average they held the true value in 94.4\% of the
@@ -404,7 +423,7 @@ true value in 94.2\% to 96.0\% of the data sets, and the tests rejected
 in 4.0\% to 5.8\%.
 \item \strong{With \code{missing_pretest = "drop"}} and pretests lost by the pretest,
 the pretest effects were off by up to 0.075 as risk differences and
-0.18 as log risk ratios, and by up to 0.46 as rate differences and 0.10
+0.19 as log risk ratios, and by up to 0.46 as rate differences and 0.10
 as log rate ratios.
 }
 

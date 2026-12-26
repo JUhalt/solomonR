@@ -415,7 +415,11 @@ test_that("the subtitle reports the omnibus Pretest x Condition test", {
   binary <- fit_solomon_glm(high, condition, pretested, control = "Control", data = d,
                             family = stats::binomial())
   pb <- plot_sensitization(binary)
-  expect_match(pb$labels$subtitle, paste0(intToUtf8(c(0x03C7, 0x00B2)), "\\(2\\) = "))
+  # In words, as the pdf() device cannot write a chi in ISO Latin 1.
+  om <- binary$omnibus[binary$omnibus$test == "Pretest x Condition", ]
+  expect_identical(pb$labels$subtitle,
+                   sprintf("Pretest x Condition: chi-square(2) = %.2f, p = %s", om$statistic,
+                           sub("^0", "", sprintf("%.3f", om$p.value))))
   # The model has no pretest and no covariate, so nothing adjusts the means.
   expect_equal(pb$labels$y, "Log odds")
   expect_length(cross_layers(pb), 0L)
@@ -480,7 +484,7 @@ test_that("the caption names the p-value adjustment and says intervals are not a
   p <- plot_solomon_effects(mai_fit())
   expect_match(p$labels$caption, "confidence intervals, not adjusted for multiple comparisons")
   expect_match(gsub("\n", " ", p$labels$caption),
-               "Holm's (1979) procedure within each contrast, across the 2 comparisons", fixed = TRUE)
+               "Holm's (1979) procedure: each treatment contrast across the 2 comparisons.", fixed = TRUE)
   # The inference label has its own line, so that no line is cut off.
   expect_match(p$labels$caption, "comparisons.\nInference: HC3 heteroskedasticity-consistent",
                fixed = TRUE)

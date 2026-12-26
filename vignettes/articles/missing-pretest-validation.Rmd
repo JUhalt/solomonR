@@ -1,0 +1,1088 @@
+---
+title: "Missing Pretests: Validating the Default"
+description: >
+  Simulation study of how fit_solomon_glm() and marginal_solomon() handle
+  pretested participants without a pretest: bias, coverage, and precision
+  when they are kept by the missing-indicator method or dropped, the check
+  of the arms, and the losses under which each handling is wrong.
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", echo = FALSE, fig.width = 7.2, dpi = 120)
+library(ggplot2)
+
+folder <- "missing-pretest-validation"
+read_study <- function(name) utils::read.csv(file.path(folder, name), stringsAsFactors = FALSE)
+p <- utils::read.csv(gzfile(file.path(folder, "performance.csv.gz")), stringsAsFactors = FALSE)
+d <- read_study("decisions.csv")
+fl <- read_study("failures.csv")
+agree <- read_study("agreement.csv")
+scen <- read_study("scenarios.csv")
+dev <- read_study("deviations.csv")
+info <- read_study("run-information.csv")
+run <- stats::setNames(as.list(info$value), info$item)
+replay <- read_study("replay.csv")
+gate <- utils::read.csv(file.path(folder, "timing", "gate", "gate-projection.csv"))
+reps <- as.integer(run$reps)
+# The measures this article uses; the file holds more.
+p <- p[p$measure %in% c("bias", "paired_bias", "empirical_se", "coverage", "rejection_rate", "relative_precision_vs_O1",
+                        "relative_precision_vs_O2", "relative_precision_vs_O5w"), names(p) != "mcse_note"]
+p <- cbind(p, scen[match(p$scenario, scen$scenario), c("n", "r", "share", "mech", "post", "effects")])
+
+# Bias and other values in outcome units keep their leading zero; coverage,
+# rates, and p-values, which cannot exceed 1, do not (APA 7, sec. 6.36).
+fx <- function(x, k) {
+  out <- sprintf(paste0("%.", k, "f"), x)
+  zero <- as.numeric(out) == 0
+  out[zero] <- sub("^-", "", out[zero])
+  out
+}
+b2 <- function(x) sub("-", "\u2212", fx(x, 2))
+b3 <- function(x) sub("-", "\u2212", fx(x, 3))
+r2 <- function(x) sub("^(-?)0\\.", "\\1.", fx(x, 2))
+r3 <- function(x) sub("^(-?)0\\.", "\\1.", fx(x, 3))
+r4 <- function(x) sub("^(-?)0\\.", "\\1.", fx(x, 4))
+pct <- function(x) sprintf("%.0f%%", 100 * x)
+big <- function(x) format(x, big.mark = ",", trim = TRUE)
+span <- function(x, f = r3) paste(f(min(x)), "to", f(max(x)))
+with_se <- function(est, se, f = b3) sprintf("%s (%s)", f(est), sub("^0", "", fx(se, 4)))
+
+lab <- c(REF = "Complete pretests", O1 = "\"drop\"", O5 = "\"indicator\"", O2 = "No pretest", O3 = "Mean imputation",
+         O5w = "Weighted indicator", O5s = "Weighted above .6")
+TP <- "Treatment | pretested"
+TU <- "Treatment | unpretested"
+PT <- "Pretest x Treatment"
+PM <- "Pretest main effect"
+ATE <- "ATE (avg over pretest)"
+
+# The cells of the judged contrasts at center A: the fit's contrasts in
+# the gaussian blocks, the bootstrap for binary outcomes, and the delta
+# method for counts.
+judged_inference <- c(G = "fit", T = "fit", B = "bootstrap", C = "delta")
+judged <- p$center == "A" & p$contrast != TU & p$block %in% names(judged_inference)
+judged[judged] <- p$inference[judged] == judged_inference[p$block[judged]]
+j <- p[judged, ]
+A <- p[p$center == "A", ]
+cell <- function(d, ...) {
+  want <- list(...)
+  i <- seq_len(nrow(d))
+  for (v in names(want)) i <- i[d[[v]][i] %in% want[[v]]]
+  d[i, ]
+}
+one <- function(d, ..., value = "estimate") {
+  x <- cell(d, ...)[[value]]
+  if (length(x) != 1L) stop("Expected one row, found ", length(x), call. = FALSE)
+  x
+}
+# One-sided exact binomial test of a coverage against .95.
+p_below <- function(x) stats::pbinom(round(x$estimate * x$n_success), x$n_success, 0.95)
+
+theme_study <- theme_minimal(base_size = 11) +
+  theme(panel.grid.minor = element_blank(), panel.grid.major.y = element_line(colour = "grey90"),
+        panel.grid.major.x = element_blank(), legend.position = "top", strip.text = element_text(hjust = 0))
+# Okabe and Ito's (2008) colors and a gray, with a shape for each method.
+method_colour <- c("Complete pretests" = "grey35", "\"drop\"" = "#D55E00", "\"indicator\"" = "#0072B2", "No pretest" = "#009E73")
+method_shape <- c("Complete pretests" = 4, "\"drop\"" = 17, "\"indicator\"" = 16, "No pretest" = 15)
+```
+
+```{r verdicts}
+# Verdicts are read from decisions.csv, never written by hand.
+tests <- d[!grepl("^Patterns|^D[1-6]", d$rule), ]
+rule_of <- function(id) d$verdict[d$rule == id]
+fails <- function(rule, method) sum(tests$rule == rule & tests$method == method & grepl("fail", tests$verdict))
+documented <- function(rule, method) sum(tests$rule == rule & tests$method == method & grepl("documented", tests$verdict))
+n_tests <- function(rule, method) sum(tests$rule == rule & tests$method == method)
+stopifnot(all(tests$verdict == "pass" | grepl("fail|documented", tests$verdict)))
+arm <- cell(p, measure = "rejection_rate", method = "arm check")
+welch <- arm[arm$contrast == "Welch t test", ]
+fisher <- arm[arm$contrast == "Fisher exact test", ]
+D <- cell(A, block = "D")
+S <- cell(p, block = "S")
+```
+
+This article reports the simulation study behind the default of
+`missing_pretest` in `fit_solomon_glm()` and `marginal_solomon()`: what to do
+with pretested participants who have a posttest but no pretest. `"drop"`
+leaves them out of every model that uses the pretest. `"indicator"` keeps
+them by the missing-indicator method (Groenwold et al., 2012). The aims,
+data, methods, and rules were posted on
+[issue #142](https://github.com/JUhalt/solomonR/issues/142#issuecomment-7054233226)
+before any run, following the ADEMP structure of Morris et al. (2019), with
+three amendments, also before the run. The study has `r big(reps)`
+replications in each of `r nrow(scen)` scenarios. It judges the package at
+commit `r substr(run$package_sha, 1, 7)`, where the default is `"drop"`.
+
+## Summary
+
+```{r summary-values}
+dt <- cell(D, method = "O5", contrast = TP)
+d1 <- cell(D, method = "O1", contrast = TP)
+d2 <- cell(D, method = "O2", scale = "model", measure = "bias")
+bias5 <- cell(dt, measure = "bias")
+cov5 <- cell(dt, measure = "coverage")
+bias1 <- cell(d1, measure = "bias")
+pe1 <- cell(D, method = "O1", contrast = PM, measure = "bias")
+power_at <- function(size) mean(cell(welch, block = "D", n = size)$estimate)
+# "drop" in block G: the bias of the pretest main effect in every scenario.
+pm1 <- cell(A, block = "G", method = "O1", contrast = PM, measure = "bias")
+bcov <- cell(j, block = "B", measure = "coverage")
+sa <- cell(S, center = "A", contrast = PM, measure = "bias")
+rp <- cell(A, block = "G", method = "O5", share = .33)
+rp_mean <- function(m, cor, con = TP) mean(cell(rp, measure = m, r = cor, contrast = con)$estimate)
+```
+
+- **`"indicator"` passed every rule, when the loss of pretests did not
+  depend on the treatment arm.** In `r big(n_tests("R1 paired bias", "O5"))`
+  tests of bias and as many of coverage, for continuous, binary, and count
+  outcomes, none failed. By the rules posted in advance it is therefore the
+  default for gaussian, logistic, and Poisson fits in every version after
+  0.8.2.
+- **It is badly wrong when the loss depends on the arm.** When pretests
+  were lost by their own value in the control arm and at random in the
+  treated arm, `"indicator"` was biased for `Treatment | pretested` by
+  `r span(bias5$estimate, b2)` SD, with coverage down to
+  `r r3(min(cov5$estimate))`, and for the contrasts built on it. That is much
+  more than `"drop"` (`r span(abs(bias1$estimate), b2)` SD for the same
+  contrast). A fit without the pretest was not biased. The protocol classed
+  this case as described, not judged, so it enters no decision rule.
+- **The check of the arms often misses that loss.** The Welch test printed
+  for it rejected in `r pct(power_at(50))` of studies with 50 participants per
+  group and in `r pct(power_at(200))` with 200. A nonsignificant check in a
+  small study does not show that `"indicator"` is safe.
+- **`"drop"` biases the pretest effects** whenever the loss is related to
+  the pretest or the posttest. With a third of the pretests lost by their own
+  value in both arms, the pretest main effect was off by
+  `r span(cell(pm1, mech = "P1", share = .33)$estimate, b2)` SD, and in the
+  arm-dependent case above by `r span(pe1$estimate, b2)` SD.
+- **No handling of missing pretests repairs selective loss of posttests in
+  the pretested groups only.** At the default pretest center the pretest
+  effects were then biased under every method, complete pretests included
+  (by `r span(cell(sa, method = "REF")$estimate, b2)` SD).
+- **Weighting is not adopted.** The two weighted forms of the indicator
+  method failed where the treatment effect varied with the baseline.
+- **Intervals from logistic fits cover slightly too little**, about half a
+  percentage point below .95 on average, with complete pretests as much as
+  with missing ones, so the handling of missing pretests is not the cause. The
+  cause is the bootstrap interval: in the same scenarios the delta-method
+  intervals did not fall short on average ([below](#indicator)).
+- **The indicator method has a price.** At a pretest-posttest correlation of
+  .9 with a third of the pretests lost, its estimate of
+  `Treatment | pretested` varied more than that of `"drop"`, whose variance
+  was `r sprintf("%.2f", rp_mean("relative_precision_vs_O1", .9))` times as
+  large on average.
+
+## The question
+
+A pretested participant may have a posttest and no pretest. In an ordinary
+randomized trial with a missing baseline score, the missing-indicator method
+gives an unbiased treatment effect whatever drives the loss, because
+randomization makes the loss unrelated to treatment (Groenwold et al., 2012;
+for quantitative outcomes, see also Carpenter & Kenward, 2007, pp. 38, 42).
+The method sets the missing score to a constant and adds a 0/1 indicator.
+Three points are open in a Solomon design:
+
+- The pretest effects compare groups that had a pretest with groups that by
+  design have none. The sources above do not cover them.
+- The protection rests on the loss not depending on the arm. Where a pretest
+  can be refused or lost after the assignment is known, that is an assumption,
+  and the harm when it fails needs to be known.
+- For binary outcomes and counts there is less to rely on. Carpenter and
+  Kenward (2007, p. 42) knew of no careful study of the method for discrete
+  outcomes. They call it less attractive there, not least because the
+  indicator changes the interpretation of the treatment effect in logistic
+  and Poisson regression. This study judges the risks and rates that
+  `marginal_solomon()` averages from such fits, and not the fits' own
+  coefficients.
+
+`fit_solomon_glm(missing_pretest = "indicator")` sets the centered pretest to
+0, marks the participants with one indicator common to all arms, and
+evaluates the pretest effects at the indicator's mean among the pretested
+participants analyzed. The standard errors include the sampling variance of
+that mean by stacked estimating equations (Stefanski & Boos, 2002). The
+[decision record](https://github.com/JUhalt/solomonR/issues/142#issuecomment-7054231270)
+derives why its estimates should be consistent when loss does not depend on
+the arm. Whether its tests and intervals hold their level was not known
+before this study.
+
+## Design
+
+**Data.** A baseline with SD 1 is observed as the pretest in the pretested
+groups. In the gaussian blocks the posttest has SD 1 in the control groups,
+so bias is in SD units. Binary outcomes have a risk of .3 and counts a mean of 3
+in the control unpretested group.
+
+```{r blocks}
+count_block <- function(b) sum(scen$block == b)
+knitr::kable(data.frame(
+  Block = c("G", "T", "B", "C", "R", "D", "S"),
+  Outcome = c("continuous", "continuous, two treatments", "binary", "count", "continuous", "continuous", "continuous"),
+  `Loss of pretests` = c("MCAR, MAR, P1, L, PY", "MCAR, P1, PY", "MCAR, P1", "MCAR, P1", "at random, twice the rate in the treated arm",
+                         "by the pretest in the control arm, at random in the treated arm", "MCAR, P1"),
+  `Loss of posttests` = c(rep("none, or by baseline in all groups", 4), "none", "none", "by baseline, pretested groups only"),
+  Scenarios = vapply(c("G", "T", "B", "C", "R", "D", "S"), count_block, integer(1)),
+  Use = c(rep("judged", 4), "arm check judged", "described", "described"),
+  check.names = FALSE
+), row.names = FALSE, caption = "The seven blocks of scenarios.")
+```
+
+```{r factors}
+factors_of <- function(b) {
+  x <- scen[scen$block == b, ]
+  either <- function(v) paste(v, collapse = " or ")
+  sizes <- vapply(sort(unique(x$share)), function(s) paste0(100 * s, "%: ", either(sort(unique(x$n[x$share == s])))), "")
+  effect <- c(null = "none", nonnull = "constant", H = "varying")
+  data.frame(Block = b, `Pretests lost: participants per group` = paste(sizes, collapse = "; "),
+             r = if (all(is.na(x$r))) "\u2013" else paste(r2(sort(unique(x$r))), collapse = ", "),
+             `Treatment and pretest effects` = paste(effect[names(effect) %in% x$effects], collapse = ", "), check.names = FALSE)
+}
+knitr::kable(do.call(rbind, lapply(c("G", "T", "B", "C", "R", "D", "S"), factors_of)), row.names = FALSE,
+             caption = "Sizes, pretest-posttest correlations r, and effects in each block. Within a block, every combination of the levels shown here and in the table above was run.")
+```
+
+- **Strength of the pretest.** r is the correlation in the control groups. In
+  blocks B and C the baseline has instead a coefficient of 1 on the log-odds
+  and of 0.3 on the log rate.
+- **What drives the loss of a pretest:** nothing (MCAR); a recorded covariate
+  (MAR); the pretest itself (P1); an attribute that the pretest measures with
+  error and that also predicts the posttest (L); or the part of the posttest
+  that the pretest does not predict (PY). In block R the share lost is the
+  mean of the two arms: 10% and 20%, or 22% and 44%.
+- **Loss of posttests by baseline:** about a third are lost, low scorers more
+  often.
+- **Constant effects.** Continuous outcomes: a treatment effect of 0.3 without
+  a pretest, and pretest effects of 0.1 in the control and 0.3 in each treated
+  arm, so that `Pretest x Treatment` is 0.2. Binary outcomes, on the log-odds
+  scale: 0.5 for treatment, 0.25 for pretesting, and 0.25 for their
+  interaction. Counts, on the log scale: 0.2, 0.1, and 0.1.
+- **Varying effect (H),** in blocks G and D only: a treatment effect of
+  0.3 + 0.2 times the baseline, and no pretest effect.
+
+**Methods,** all with the package's defaults: HC3 standard errors (MacKinnon
+& White, 1985; Long & Ervin, 2000), t intervals, and
+`pretest_center = "analyzed"`. The protocol's short names are those of the
+study's files.
+
+- **Complete pretests** (REF): the same data before any pretest was removed.
+- **`"indicator"`** (O5) and **`"drop"`** (O1).
+- **No pretest** (O2): a fit without `y_pre`.
+- **Mean imputation** (O3): the participants are kept at the pretest center
+  with no indicator. It was the fallback if `"indicator"` failed.
+- **Weighted indicator** (O5w): `"indicator"` with the weight
+  1 − r̂² on the participants without a pretest (Carpenter & Kenward, 2007,
+  p. 38). **Weighted above .6** (O5s) uses that weight only when the estimated
+  correlation r̂ exceeds .6. With 30% of the baselines missing and a
+  correlation below .6, the unweighted analysis has more than 95% of the
+  efficiency of the weighted one (White & Thompson, 2005, as cited in Carpenter
+  & Kenward, 2007, p. 38).
+
+Binary fits are judged through `marginal_solomon()` with its default
+bootstrap of `r run$bootstrap_resamples` resamples, counts through its delta
+method, each as a difference and as a ratio.
+
+**Rules.** They were fixed before the run, and each allows for Monte Carlo
+error, given here as the Monte Carlo standard error (MCSE) of a simulated
+value. The tests of one method form one family, tested by Holm's (1979)
+procedure at .05 (`r big(as.integer(run$family_C_O5))` tests for
+`"indicator"`).
+
+- **R1, bias:** in no scenario does the mean difference from the complete-data
+  estimate exceed 0.02 SD, by test (0.02 on the log scale for ratios).
+- **R2, coverage:** no interval covers less than .925 *and* over .025 less
+  than the complete-data interval. The limit .925 is a rejection rate of 1.5
+  times the nominal .05, Bradley's liberal criterion (1968, as cited in
+  Sawilowsky, 1996). Coverage below .95 by the same strict test, short of such a
+  failure, is a *documented limitation*: it is reported and decides nothing.
+- **R4, averages:** the same comparisons averaged over many scenarios, with
+  margins a quarter as wide for bias (0.005 SD) and of .005 for coverage.
+- **R3, the arm check:** its Welch test rejects no more than 5% of the time
+  where the loss is related to the baseline in the same way in every arm, or not
+  at all.
+- **Missing estimates:** a cell with more than 5% of estimates missing, by
+  test, fails; more than 1% is a documented limitation.
+
+`Treatment | unpretested` involves no pretest and is the same under every
+method, so it is not judged.
+
+## Checks made before the results were used
+
+```{r checks}
+preflight <- grepl("^preflight", agree$check)
+made <- !is.na(agree$passed)
+unmade <- agree[!made, ]
+stopifnot(all(agree$passed[made]), all(grepl("^7", unmade$check)), run$agreement_checks == "passed", all(replay$identical))
+hours <- as.numeric(run$worker_seconds) / 3600
+fmt_utc <- function(x) format(as.POSIXct(sub("Z$", "", x), format = "%Y-%m-%dT%H:%M:%OS", tz = "UTC"), "%H:%M")
+```
+
+- **Origin.** The run ([`r run$workflow_run`](https://github.com/JUhalt/solomonR/actions/runs/`r run$workflow_run`))
+  was dispatched on the repository's main branch and loaded the package at the
+  commit that the amendments name. All `r big(as.integer(run$tasks))` tasks
+  finished. `r nrow(replay)` tasks were run again and gave identical results;
+  `r sum(replay$other_cpu)` of them had first run on another processor model.
+- **Agreement with the package.** Seven checks compared the package with the
+  study's own code: `r big(sum(made & !preflight))` comparisons passed and none
+  failed. `r nrow(unmade)` could not be made, all in check 7 (separation in
+  logistic fits), because the replications set aside for it held no data set
+  of the kind it needs. A preflight of `r sum(preflight)` checks, of the
+  package's defaults and the true values, passed as well.
+- **Two independent checks.** After the run, two checks with their own code
+  recomputed the measures that enter the rules from the
+  `r big(as.integer(run$tasks))` task files, and one of them also every verdict
+  and D1 to D6 from the protocol. All were confirmed. The checks also found the
+  deviations reported [below](#deviations-and-amendments).
+
+## Verdicts
+
+```{r verdict-table}
+rules <- c("R1 paired bias" = "R1: bias in each scenario", "R2 coverage" = "R2: coverage in each scenario",
+           "Missing estimates" = "Missing estimates", "R4 bias" = "R4: average bias", "R4 coverage" = "R4: average coverage")
+judged_methods <- c("O5", "O3", "O5w", "O5s")
+tab <- vapply(judged_methods, function(m) {
+  vapply(names(rules), function(r) {
+    doc <- documented(r, m)
+    k <- fails(r, m)
+    out <- if (k > 0) sprintf("**fails** (%s of %s)", k, big(n_tests(r, m))) else sprintf("passes (0 of %s)", big(n_tests(r, m)))
+    if (doc > 0) paste0(out, sprintf("; %d documented", doc)) else out
+  }, "")
+}, character(length(rules)))
+tab <- data.frame(Rule = unname(rules), tab, check.names = FALSE)
+names(tab)[-1] <- unname(lab[judged_methods])
+knitr::kable(tab, row.names = FALSE,
+             caption = "Verdicts by rule and method, with the number of tests that failed. \"Documented\" counts coverages below .95 by test that are not failures. Blocks G, T, B, and C for \"indicator\"; blocks G and T for the others.")
+```
+
+The arm check (R3) `r if (fails("R3 arm check", "arm check") == 0) "passes" else "fails"`:
+`r fails("R3 arm check", "arm check")` of `r n_tests("R3 arm check", "arm check")`
+tests failed. The rules then lead to these decisions:
+
+```{r decision-table}
+says <- function(id) paste0(toupper(substr(rule_of(id), 1, 1)), substr(rule_of(id), 2, 200))
+plain <- function(x) gsub("O5", "`\"indicator\"`", x, fixed = TRUE)
+knitr::kable(data.frame(
+  Rule = c("D1", "D2, binary", "D2, count", "D3", "D3b", "D4", "D6"),
+  Question = c("Is `\"indicator\"` the default for gaussian fits?", "The same for logistic fits", "The same for Poisson fits",
+               "If it fails, is mean imputation used instead?", "If both fail, does `\"drop\"` stay?",
+               "Does the arm check hold its level?", "Is the weighted form adopted when r̂ exceeds .6?"),
+  Outcome = plain(vapply(c("D1", "D2 binary", "D2 count", "D3", "D3b", "D4", "D6"), says, "")),
+  check.names = FALSE
+), row.names = FALSE, caption = "The decision rules and what each leads to, as decisions.csv has them.")
+```
+
+**The arm check may now warn.** In the version studied, the check is printed as a
+description only. The plan posted before the run lets it warn once it has passed
+R3: when Welch's test finds that the arms' observed pretests differ, the package
+may say that `Treatment | pretested` and `Pretest x Treatment` may be biased in an
+analysis that keeps the participants without a pretest, and that a fit without
+the pretest is not. A check that finds nothing does not rule
+the bias out, because its power is low in small studies (see
+[loss that depends on the arm](#loss-that-depends-on-the-arm)).
+
+D5 has no test: under it the help pages are to state the described results
+(precision, loss that depends on the arm, and the observed pretest center) as
+measured. The protocol also sends them the documented limitations, with the
+coverage of complete pretests beside them, any pattern that the rules do not
+catch (here, the coverage of the bootstrap intervals in block B), and the
+trade-off of the weighted form. None of these changes a default. A new default,
+the warning, and the help text are changes of the package, made apart from this
+article; the help page of `fit_solomon_glm()` states the default of the version
+you use.
+
+## Loss that does not depend on the arm
+
+### `"indicator"`
+
+```{r indicator-values}
+pb <- cell(j, method = "O5", measure = "paired_bias")
+cv <- cell(j, method = c("O5", "REF"), measure = "coverage")
+cv5 <- cell(cv, method = "O5")
+nonzero_block <- function(b) cell(pb, block = b, scale = c("model", "difference"))
+```
+
+In the gaussian blocks, `"indicator"` differed on average from the complete
+data by at most `r b3(max(abs(cell(pb, block = c("G", "T"))$estimate)))` SD
+in any scenario (tolerance 0.02; largest MCSE
+`r b3(max(cell(pb, block = c("G", "T"))$mcse))`), whatever drove the loss, with
+posttests lost or not, and with a treatment effect that varied with the
+baseline. For binary outcomes the largest difference was
+`r b3(max(abs(nonzero_block("B")$estimate)))` in risk (tolerance 0.0092), and
+for counts `r b3(max(abs(nonzero_block("C")$estimate)))` in rate (tolerance
+0.0392).
+
+In this article's figures each method has a shape and a color of its own, the
+colors after Okabe and Ito (2008).
+
+```{r coverage-plot, fig.height = 4.6, fig.alt = "Distribution of the coverage of the judged 95 percent intervals, for the indicator method and for complete pretests, in four panels by type of outcome. In every panel the two distributions nearly coincide. For continuous outcomes, designs with two treatments, and counts they center slightly above .95. For binary outcomes they center slightly below .95. No coverage of either method is as low as .925, the limit of rule R2."}
+panel <- c(G = "Continuous", T = "Continuous, two treatments", B = "Binary", C = "Count")
+width <- 0.003
+bins <- seq(0.95 - 9 * width, 0.95 + 6 * width, width)
+hist_of <- do.call(rbind, lapply(split(cv, list(cv$block, cv$method)), function(x) data.frame(
+  Outcome = factor(panel[[x$block[1]]], levels = panel), Method = factor(lab[[x$method[1]]], levels = lab[c("REF", "O5")]),
+  coverage = bins, share = vapply(bins, function(b) mean(abs(x$estimate - b) <= width / 2), numeric(1)))))
+stopifnot(all(abs(tapply(hist_of$share, list(hist_of$Outcome, hist_of$Method), sum) - 1) < 0.01))
+ggplot(hist_of, aes(coverage, 100 * share, colour = Method, shape = Method)) +
+  geom_vline(xintercept = 0.95, colour = "grey40", linewidth = 0.4) +
+  geom_vline(xintercept = 0.925, colour = "grey40", linewidth = 0.4, linetype = "dashed") +
+  geom_line(linewidth = 0.6) +
+  geom_point(size = 1.8) +
+  facet_wrap(~ Outcome) +
+  scale_colour_manual(values = method_colour, limits = unname(lab[c("REF", "O5")])) +
+  scale_shape_manual(values = method_shape, limits = unname(lab[c("REF", "O5")])) +
+  scale_x_continuous(breaks = seq(0.92, 0.97, 0.01), labels = function(x) sub("^0", "", sprintf("%.2f", x))) +
+  labs(x = "Coverage of the nominal 95% interval (dashed line: limit of rule R2)", y = "Intervals (%)", colour = NULL, shape = NULL) +
+  theme_study
+```
+
+```{r coverage-table}
+cov_rows <- list(c("G", "model"), c("T", "model"), c("B", "difference"), c("B", "ratio"), c("C", "difference"), c("C", "ratio"))
+knitr::kable(do.call(rbind, lapply(cov_rows, function(k) {
+  x <- cell(cv, block = k[1], scale = k[2])
+  s <- function(m) { e <- x$estimate[x$method == m]; c(r4(mean(e)), span(e, r4)) }
+  data.frame(Outcome = c(G = "Continuous", T = "Continuous, two treatments", B = "Binary", C = "Count")[[k[1]]],
+             Scale = c(model = "mean difference", difference = "difference", ratio = "ratio")[[k[2]]],
+             Intervals = big(sum(x$method == "O5")), `"indicator": mean` = s("O5")[1], Range = s("O5")[2],
+             `Complete pretests: mean` = s("REF")[1], `Range ` = s("REF")[2], check.names = FALSE)
+})), row.names = FALSE, align = "llrrrrr",
+caption = sprintf("Coverage of the judged contrasts. The MCSE of one coverage is about %s.", r4(sqrt(.95 * .05 / reps))))
+```
+
+**Two documented limitations.** They are one contrast on two scales, in one
+scenario: `Treatment | pretested`, binary outcome, 50 per group, 15% of the
+pretests lost by their own value, posttests lost by baseline, constant effects.
+
+```{r documented}
+doc <- tests[tests$rule == "R2 coverage" & tests$method == "O5" & grepl("documented", tests$verdict), ]
+stopifnot(all(doc$scenario == doc$scenario[1]), all(doc$contrast == TP))
+knitr::kable(do.call(rbind, lapply(doc$scale, function(s) {
+  x <- cell(cv, scenario = doc$scenario[1], contrast = TP, scale = s)
+  data.frame(Scenario = doc$scenario[1], Scale = s,
+             `"indicator"` = with_se(x$estimate[x$method == "O5"], x$mcse[x$method == "O5"], r4),
+             `Complete pretests` = with_se(x$estimate[x$method == "REF"], x$mcse[x$method == "REF"], r4), check.names = FALSE)
+})), row.names = FALSE, caption = "Coverage (MCSE) of the two documented limitations of \"indicator\".")
+```
+
+```{r bootstrap-pattern}
+bc <- cell(cv, block = "B")
+low <- function(m, size = c(50, 200), of = bc) sum(p_below(cell(of, method = m, n = size)) < 0.05)
+size_of <- function(size) nrow(cell(bc, method = "O5", n = size))
+stopifnot(low("O5") == dev$run[dev$deviation == 4 & dev$method == "O5"])
+# The delta-method intervals of the same contrasts in the same scenarios,
+# which the study has as a description.
+dc <- cell(A[A$contrast != TU, ], block = "B", inference = "delta", scale = c("difference", "ratio"), method = c("O5", "REF"),
+           measure = "coverage")
+stopifnot(nrow(dc) == nrow(bc))
+delta_mean <- function(m, s) r4(mean(cell(dc, method = m, scale = s)$estimate))
+delta_doc <- function(s) r4(one(dc, scenario = doc$scenario[1], contrast = TP, method = "O5", scale = s))
+```
+
+The complete data fall just as short, so missing pretests are not the cause. The
+delta-method interval of `"indicator"` covered `r delta_doc("difference")`
+(difference) and `r delta_doc("ratio")` (ratio) in this scenario.
+
+**A pattern that no rule catches.** The protocol asks for such patterns to be
+stated. For binary outcomes, `r low("O5")` of `r size_of(c(50, 200))`
+coverages of `"indicator"` were below .95 at an unadjusted .05, where about
+`r round(0.05 * size_of(c(50, 200)))` are expected by chance:
+`r low("O5", 50)` of `r size_of(50)` with 50 per group and `r low("O5", 200)`
+of `r size_of(200)` with 200. The complete data show the same
+(`r low("REF")` of `r size_of(c(50, 200))`; this count was added after the
+run).
+
+The bootstrap interval is the cause. In the same scenarios the delta-method
+intervals of `"indicator"` covered `r delta_mean("O5", "difference")` on average
+for differences and `r delta_mean("O5", "ratio")` for ratios
+(`r delta_mean("REF", "difference")` and `r delta_mean("REF", "ratio")` with
+complete pretests), and only `r low("O5", of = dc)` of their
+`r nrow(cell(dc, method = "O5"))` coverages were below .95 by the same test (a
+comparison added after the run). Percentile intervals of logistic fits from
+`marginal_solomon()` therefore cover about half a percentage point too little at
+these sizes, with or without missing pretests.
+
+### `"drop"`
+
+`"drop"` keeps the pretested participants who have a pretest, and all
+unpretested participants. When the pretests that remain come from
+participants with other posttests than those lost, the pretest effects
+compare unlike groups. The figure shows this for a third of the pretests lost,
+200 participants per group, and no lost posttests; the ranges below it are over
+more scenarios.
+
+```{r drop-plot, fig.height = 5, fig.alt = "Bias by what drives the loss of pretests, at correlations of .5, .7, and .9, with a third of the pretests lost, 200 participants per group, and no lost posttests. Upper row, the pretest main effect: the indicator method and the complete pretests lie at zero throughout, and dropping is biased upward under every loss except MCAR, by up to about a third of a standard deviation. Lower row, Pretest x Treatment when the treatment effect varies with the baseline: dropping is biased by up to about 0.07 under loss by the pretest, and the indicator method lies at zero."}
+fig <- cell(A, block = "G", share = .33, post = "none", n = 200, measure = "bias", method = c("REF", "O1", "O5"))
+fig <- fig[(fig$contrast == PM & fig$effects == "null") | (fig$contrast == PT & fig$effects == "H"), ]
+fig$Method <- factor(lab[fig$method], levels = lab[c("REF", "O1", "O5")])
+fig$Mechanism <- factor(fig$mech, levels = c("MCAR", "MAR", "P1", "L", "PY"))
+fig$Contrast <- factor(ifelse(fig$contrast == PM, "Pretest main effect,\nno effects", "Pretest x Treatment,\neffect varies with baseline"),
+                       levels = c("Pretest main effect,\nno effects", "Pretest x Treatment,\neffect varies with baseline"))
+ggplot(fig, aes(Mechanism, estimate, colour = Method, shape = Method)) +
+  geom_hline(yintercept = 0, colour = "grey40", linewidth = 0.4) +
+  geom_point(position = position_dodge(width = 0.6), size = 2.4) +
+  facet_grid(Contrast ~ r, labeller = labeller(r = function(x) paste("r =", sub("^0", "", x)))) +
+  scale_colour_manual(values = method_colour, limits = unname(lab[c("REF", "O1", "O5")])) +
+  scale_shape_manual(values = method_shape, limits = unname(lab[c("REF", "O1", "O5")])) +
+  labs(x = "What drives the loss of pretests", y = "Bias (SD)", colour = NULL, shape = NULL) +
+  theme_study
+```
+
+```{r drop-values}
+o1 <- cell(A, block = "G", method = "O1")
+related <- c("MAR", "P1", "L", "PY")
+pm1_third <- cell(pm1, share = .33, mech = related)
+pm1_top <- pm1_third[which.max(pm1_third$estimate), ]
+stopifnot(pm1_top$mech == "P1", pm1_top$r == .9, pm1_top$effects == "H", pm1_top$post == "none")
+varying1 <- cell(o1, contrast = c(TP, PT, ATE), measure = "bias", effects = "H", share = .33)
+pt1 <- cell(varying1, contrast = PT)
+steady <- cell(o1, measure = "paired_bias", contrast = c(TP, PT, ATE), effects = c("null", "nonnull"))
+```
+
+- **Pretest effects.** With a third of the pretests lost, the pretest main
+  effect was off by `r span(pm1_third$estimate, b2)` SD in the
+  `r nrow(pm1_third)` scenarios of block G in which the loss was not completely
+  at random (MCSE at most `r b3(max(pm1_third$mcse))`). The largest bias came
+  with loss by the pretest at r = .9, no lost posttests, and a treatment effect
+  that varied with the baseline. With 15% lost the range was
+  `r span(cell(pm1, share = .15, mech = related)$estimate, b2)` SD. In block G
+  as a whole, coverage of the pretest effects under `"drop"` fell to
+  `r r3(min(cell(o1, measure = "coverage", contrast = c(PM, "Pretest effect | control", "Pretest effect | treated"))$estimate))`.
+- **Treatment contrasts.** They were unbiased with a constant treatment
+  effect (within `r b3(max(abs(steady$estimate)))` SD of the complete data in
+  block G). When the effect varied with the baseline, `"drop"` gave the effect
+  among those who kept a pretest. With a third of the pretests lost by their
+  own value, `Pretest x Treatment`, truly 0, was off by
+  `r span(cell(pt1, mech = "P1")$estimate, b3)` SD, `Treatment | pretested` by
+  `r span(cell(varying1, contrast = TP, mech = "P1")$estimate, b3)`, and the
+  average treatment effect by
+  `r span(cell(varying1, contrast = ATE, mech = "P1")$estimate, b3)`. Loss by the
+  recorded covariate or by the attribute (MAR, L) did the same to a lesser
+  degree (`Pretest x Treatment`:
+  `r span(cell(pt1, mech = c("MAR", "L"))$estimate, b3)`).
+
+`"drop"` was not judged by the rules. These are its measured results.
+
+### Precision
+
+```{r precision}
+versus <- c(relative_precision_vs_O1 = "against \"drop\"", relative_precision_vs_O2 = "against no pretest",
+            relative_precision_vs_O5w = "against weighted")
+rel <- cell(A, block = "G", method = "O5", measure = names(versus), contrast = c(TP, PT))
+grid <- expand.grid(r = c(.5, .7, .9), share = c(.15, .33), contrast = c(TP, PT), stringsAsFactors = FALSE)
+rel_tab <- data.frame(Contrast = grid$contrast, Lost = paste0(100 * grid$share, "%"), r = r2(grid$r))
+for (m in names(versus)) {
+  rel_tab[[versus[[m]]]] <- vapply(seq_len(nrow(grid)), function(i) {
+    x <- cell(rel, measure = m, contrast = grid$contrast[i], share = grid$share[i], r = grid$r[i])$estimate
+    sprintf("%.2f (%.2f to %.2f)", mean(x), min(x), max(x))
+  }, "")
+}
+knitr::kable(rel_tab, row.names = FALSE, align = "llrrrr",
+             caption = sprintf("Relative precision of \"indicator\" in block G: the other method's empirical variance over its own, mean (range) over 60 scenarios. Above 1, \"indicator\" is more precise. Largest MCSE of one ratio: %s.", b3(max(rel$mcse))))
+```
+
+Keeping the participants made these contrasts more precise at moderate
+correlations. At r = .9 the pretest carries most of the information about the
+posttest, and participants without one add mostly noise: `"indicator"` was
+then less precise than `"drop"`. That advantage of `"drop"` comes without bias
+only if the treatment effect is constant. Weighting was more precise there than
+either (mean relative precision `r sprintf("%.2f", mean(cell(A, block = "G", method = "O5w", measure = "relative_precision_vs_O1", r = .9, share = .33, contrast = TP)$estimate))`
+against `"drop"` for `Treatment | pretested` with a third lost), and has a cost
+of its own ([below](#the-weighted-forms)).
+
+## Loss that depends on the arm
+
+In block D the control arm lost pretests by their own value, low scorers more
+often, and the treated arm lost the same share, a third, at random. No
+posttests were lost. The indicator method assumes that this does not happen.
+The study measured the harm when it does, and judged it by no rule. The figure
+and the table show one contrast, `Treatment | pretested`. The text below them
+has the others, among them the pretest effects, for which `"drop"` is badly
+biased here.
+
+```{r arm-plot, fig.height = 5, fig.alt = "Bias and coverage of Treatment given pretested when pretest loss depends on the arm, for the indicator method, dropping, and a fit without the pretest. The indicator method is biased by 0.12 to 0.15 at a correlation of .5 and by about 0.22 to 0.25 at .9, and at a correlation of .9 its coverage falls to .65 and .62 with 50 per group and below .10 with 200 per group. Dropping is biased by about 0.04 only when the treatment effect varies with the baseline. The fit without the pretest is unbiased, with coverage near .95."}
+ad <- cell(D, contrast = TP, measure = c("bias", "coverage"), method = c("O5", "O1", "O2"))
+ad$Method <- factor(lab[ad$method], levels = lab[c("O5", "O1", "O2")])
+ad$Case <- factor(paste0("r = ", sub("^0", "", ad$r), ",\n", ifelse(ad$effects == "null", "no effects", "varying effect")),
+                  levels = c("r = .5,\nno effects", "r = .5,\nvarying effect", "r = .9,\nno effects", "r = .9,\nvarying effect"))
+ad$Measure <- factor(ifelse(ad$measure == "bias", "Bias (SD)", "Coverage"), levels = c("Bias (SD)", "Coverage"))
+target <- data.frame(Measure = factor(c("Bias (SD)", "Coverage"), levels = levels(ad$Measure)), y = c(0, .95))
+# The rows have different units: the axis of coverage marks .95, the line, and
+# has no leading zeros. Its limits reach above .5, those of the bias do not.
+is_coverage <- function(x) max(x, na.rm = TRUE) > .5
+arm_breaks <- function(limits) {
+  at <- if (is_coverage(limits)) c(.25, .50, .75, .95) else seq(0, .3, .1)
+  at[at >= limits[1] & at <= limits[2]]
+}
+arm_labels <- function(x) if (is_coverage(x)) r2(x) else b2(x)
+ggplot(ad, aes(Case, estimate, colour = Method, shape = Method)) +
+  geom_hline(data = target, aes(yintercept = y), colour = "grey40", linewidth = 0.4) +
+  geom_point(position = position_dodge(width = 0.5), size = 2.6) +
+  facet_grid(Measure ~ n, scales = "free_y", switch = "y", labeller = labeller(n = function(x) paste(x, "per group"))) +
+  scale_colour_manual(values = method_colour, limits = unname(lab[c("O5", "O1", "O2")])) +
+  scale_shape_manual(values = method_shape, limits = unname(lab[c("O5", "O1", "O2")])) +
+  scale_y_continuous(breaks = arm_breaks, labels = arm_labels) +
+  labs(title = TP, x = NULL, y = NULL, colour = NULL, shape = NULL) +
+  theme_study + theme(plot.title = element_text(size = 11), strip.placement = "outside", strip.text.y = element_text(hjust = 0.5), panel.spacing.y = unit(1.2, "lines"))
+```
+
+```{r arm-table}
+arm_methods <- c("O5", "O1", "O2", "O5w")
+combos <- unique(D[order(D$r, D$effects != "null", D$n), c("r", "effects", "n")])
+arm_tab <- do.call(rbind, lapply(seq_len(nrow(combos)), function(i) {
+  k <- combos[i, ]
+  x <- cell(D, contrast = TP, r = k$r, effects = k$effects, n = k$n)
+  out <- data.frame(r = r2(k$r), Effect = ifelse(k$effects == "null", "none", "varies"), `Per group` = k$n, check.names = FALSE)
+  for (m in arm_methods) {
+    bi <- cell(x, method = m, measure = "bias")
+    out[[lab[[m]]]] <- sprintf("%s (%s), %s", b3(bi$estimate), sub("^0", "", fx(bi$mcse, 4)), r3(one(x, method = m, measure = "coverage")))
+  }
+  out
+}))
+knitr::kable(arm_tab, row.names = FALSE, align = "rlrrrrr",
+             caption = "Treatment | pretested when pretest loss depends on the arm: bias (MCSE), coverage.")
+```
+
+```{r arm-values}
+db <- function(m, con, meas = "bias") cell(D, method = m, contrast = con, measure = meas)$estimate
+null_big <- cell(D, method = "O5", contrast = TP, effects = "null", n = 200, measure = "rejection_rate")
+o2z <- max(abs(d2$estimate / d2$mcse))
+```
+
+- **`"indicator"`** was biased by `r span(db("O5", TP), b3)` SD for
+  `Treatment | pretested`, by about as much for `Pretest x Treatment`
+  (`r span(db("O5", PT), b3)`), and by half as much for the average treatment
+  effect (`r span(db("O5", ATE), b3)`). With no effect at all and 200 per group,
+  its test of `Treatment | pretested` rejected in
+  `r pct(one(null_big, r = .5))` (r = .5) and `r pct(one(null_big, r = .9))`
+  (r = .9) of studies. The bias does not shrink with the sample, so coverage
+  falls as studies grow. The simple pretest effects were off by
+  `r span(db("O5", "Pretest effect | control"), b3)` in the control arm and by
+  `r span(db("O5", "Pretest effect | treated"), b3)` in the treated arm, which
+  cancel in the pretest main effect.
+- **`"drop"`** was off by at most `r b3(max(abs(db("O1", TP))))` SD for
+  `Treatment | pretested`, and only when the treatment effect varied with the
+  baseline. Its pretest effects were biased here too: the pretest main effect by
+  `r span(db("O1", PM), b3)` SD, with coverage down to
+  `r r3(min(db("O1", PM, "coverage")))`.
+- **A fit without the pretest** was not biased for any contrast: the largest
+  mean error was `r fx(max(abs(d2$estimate)), 4)` SD, and none was more than
+  `r sprintf("%.1f", o2z)` MCSEs from 0. Its cost in precision grows with the
+  correlation ([above](#precision)).
+- **Mean imputation** was biased like `"indicator"`
+  (`r span(db("O3", TP), b3)` for `Treatment | pretested`), and the weighted
+  form less, but still by `r span(db("O5w", TP), b3)`.
+
+**A difference in rate alone does no harm.** In block R pretests were lost at
+random, at twice the rate in the treated arm. No method was biased (at most
+`r b3(max(abs(cell(A, block = "R", measure = "bias", scale = "model")$estimate)))` SD).
+
+## The check of the arms
+
+For each treatment, the package compares the observed pretests of the arms
+by Welch's (1947) test. The rate at which pretests are missing is compared
+by Fisher's exact test, as a description.
+
+```{r arm-check}
+rate_row <- function(label, w, f) data.frame(
+  Scenarios = label, Comparisons = nrow(w), `Welch: mean` = r3(mean(w$estimate)), Range = span(w$estimate),
+  `Fisher: mean` = r3(mean(f$estimate)), `Range ` = span(f$estimate), check.names = FALSE)
+knitr::kable(rbind(
+  rate_row("Loss unrelated to the arm (G, T)", cell(welch, block = c("G", "T")), cell(fisher, block = c("G", "T"))),
+  rate_row("Twice the rate in one arm (R)", cell(welch, block = "R"), cell(fisher, block = "R")),
+  rate_row("Loss depends on the arm (D), 50 per group", cell(welch, block = "D", n = 50), cell(fisher, block = "D", n = 50)),
+  rate_row("Loss depends on the arm (D), 200 per group", cell(welch, block = "D", n = 200), cell(fisher, block = "D", n = 200))
+), row.names = FALSE, align = "lrrrrr",
+caption = sprintf("Rejection rates at .05 of the two tests. Largest MCSE of one rate: %s.", r3(max(arm$mcse))))
+r3cell <- tests[tests$rule == "R3 arm check", ]
+```
+
+- **Level.** The Welch test held its level. The highest rate was
+  `r r4(max(r3cell$statistic))`; rule R3 fails at .0620.
+- **Power.** It found the loss of block D in `r pct(power_at(50))` of studies
+  with 50 per group and in `r pct(power_at(200))` with 200. In the smaller
+  studies it missed about two of three, while the bias of `"indicator"` was as
+  large.
+- **Fisher's test does not find this loss,** because the two shares are equal.
+  It does react to a difference in rate, which was harmless in block R.
+
+## Posttests lost in the pretested groups only
+
+In block S the pretested groups also lost posttests by baseline, and the
+unpretested groups lost none. No rule judges it. All effects are 0, with 200
+per group. The treatment contrasts stayed unbiased under every method (largest
+mean error `r fx(max(abs(cell(S, center = "A", measure = "bias", contrast = c(TP, PT, ATE))$estimate)), 4)`
+SD). The pretest effects did not:
+
+```{r block-s}
+s_rows <- list(c("REF", "A"), c("O5", "A"), c("O1", "A"), c("O2", "A"), c("REF", "B"), c("O5", "B"), c("O1", "B"))
+center_name <- c(A = "analyzed (default)", B = "observed")
+s_cell <- function(m, ce, mech, r) {
+  x <- cell(S, method = m, center = ce, mech = mech, r = r, contrast = PM)
+  sprintf("%s (%s), %s", b3(one(x, measure = "bias")), sub("^0", "", fx(one(x, measure = "bias", value = "mcse"), 4)),
+          r3(one(x, measure = "coverage")))
+}
+knitr::kable(do.call(rbind, lapply(s_rows, function(k) data.frame(
+  Method = lab[[k[1]]], Center = if (k[1] == "O2") "none" else center_name[[k[2]]],
+  `At random, r = .5` = s_cell(k[1], k[2], "MCAR", .5), `At random, r = .9` = s_cell(k[1], k[2], "MCAR", .9),
+  `By the pretest, r = .5` = s_cell(k[1], k[2], "P1", .5), `By the pretest, r = .9` = s_cell(k[1], k[2], "P1", .9),
+  check.names = FALSE))), row.names = FALSE, align = "llrrrr",
+  caption = "Pretest main effect when posttests are lost by baseline in the pretested groups only: bias (MCSE), coverage, by how pretests were lost.")
+sb <- function(m, mech) cell(S, method = m, center = "B", mech = mech, contrast = PM, measure = "bias")$estimate
+sbc <- cell(S, method = "O5", center = "B", mech = "MCAR", contrast = PM, measure = "coverage")$estimate
+```
+
+- **At the default center** (`"analyzed"`, the mean pretest of the pretested
+  participants in the model) every method is biased alike, with
+  complete pretests as much as with missing ones, and `"drop"` is worse when
+  pretests are lost by their own value. The cause is the loss of posttests.
+- **At the observed center** (`"observed"`, the mean of every observed pretest,
+  with or without a posttest) the complete data are unbiased. The protocol
+  expected the same of `"indicator"` when pretests are lost at random, and
+  **that expectation was wrong**:
+  `"indicator"` was biased by `r b2(sb("O5", "MCAR")[1])` SD at r = .5 and
+  `r b2(sb("O5", "MCAR")[2])` at r = .9, with coverage of `r r3(sbc[1])` and
+  `r r3(sbc[2])`. `"drop"` was unbiased there. The reason was worked out after
+  the run (post hoc): moving the center corrects only the participants who have
+  a pretest, so the share kept without one retains the bias of the default
+  center (.33 × `r b3(one(sa, method = "O5", mech = "MCAR", r = .5))` =
+  `r b3(.33 * one(sa, method = "O5", mech = "MCAR", r = .5))`).
+
+`"observed"` is meant for this pattern of lost posttests. With missing pretests
+it removes the bias only under `"drop"`, and only when the pretests were lost
+at random.
+
+## The weighted forms
+
+Carpenter and Kenward (2007, p. 42) prefer weighting the indicator method.
+Rule D6 would have adopted it for r̂ above .6 if both weighted forms had
+passed every rule. Both failed R1, R2, and R4.
+
+```{r weighted}
+wf <- tests[tests$rule == "R1 paired bias" & tests$method %in% c("O5w", "O5s") & grepl("fail", tests$verdict), ]
+w2 <- tests[tests$rule == "R2 coverage" & tests$method %in% c("O5w", "O5s") & grepl("fail", tests$verdict), ]
+wdoc <- function(m) documented("R2 coverage", m)
+worst <- wf[wf$contrast == TP & wf$method == "O5w", ]
+info_w <- scen[match(worst$scenario, scen$scenario), ]
+stopifnot(all(info_w$effects == "H"), all(scen$effects[match(wf$scenario, scen$scenario)] == "H"),
+          setequal(worst$scenario, wf$scenario[wf$method == "O5s"]))
+worst <- worst[order(info_w$r, info_w$share, info_w$mech, info_w$post, info_w$n), ]
+info_w <- scen[match(worst$scenario, scen$scenario), ]
+wa <- cell(A, block = "G", contrast = TP, measure = c("coverage", "paired_bias"), method = c("O5", "O5w", "O5s"))
+value_of <- function(m, id, meas) one(wa, method = m, scenario = id, contrast = TP, measure = meas)
+knitr::kable(data.frame(
+  r = r2(info_w$r), Lost = paste0(100 * info_w$share, "%"), Loss = info_w$mech,
+  Posttests = ifelse(info_w$post == "none", "none lost", "lost by baseline"), `Per group` = info_w$n,
+  `Weighted: bias (MCSE)` = with_se(worst$statistic, worst$mcse),
+  `Weighted: coverage` = vapply(worst$scenario, function(i) r3(value_of("O5w", i, "coverage")), ""),
+  `Weighted above .6: bias` = vapply(worst$scenario, function(i) b3(value_of("O5s", i, "paired_bias")), ""),
+  `"indicator": bias` = vapply(worst$scenario, function(i) b3(value_of("O5", i, "paired_bias")), ""),
+  check.names = FALSE), row.names = FALSE, align = "rllllrrrr",
+  caption = "The scenarios in which the weighted forms fail rule R1, for Treatment | pretested: mean difference from the complete-data estimate, and coverage. In all of them the treatment effect varies with the baseline.")
+# The ratio of the variances in each scenario with a constant effect, and then
+# its mean. The reciprocal of the mean of the inverse ratio is another number.
+o5w_ratio <- 1 / cell(rp, measure = "relative_precision_vs_O5w", r = .9, contrast = TP, effects = c("null", "nonnull"))$estimate
+stopifnot(length(o5w_ratio) == 40L)
+constant <- cell(j, method = "O5w", measure = "paired_bias", effects = c("null", "nonnull"))
+# R4's failures: averages over the scenarios with a varying effect, and over
+# those with loss by the pretest, which mix the three settings of the effects.
+w4 <- tests[tests$rule == "R4 bias" & tests$method == "O5w" & grepl("fail", tests$verdict), ]
+stopifnot(setequal(w4$set, c("effects = H", "mech = P1")), sum(w4$set == "mech = P1") == 2, nrow(w4) == 4,
+          all(scen$effects[match(w2$scenario, scen$scenario)] == "H"))
+p1_rest <- cell(j, block = "G", method = c("O5w", "O5s"), measure = "paired_bias", contrast = c(TP, PT), mech = "P1",
+                effects = c("null", "nonnull"))
+p1_rest <- max(abs(tapply(p1_rest$estimate, list(p1_rest$method, p1_rest$contrast), mean)))
+```
+
+- **R1** failed in `r length(unique(wf$scenario))` scenarios
+  (`r sum(wf$method == "O5w")` tests for each form), R2 in
+  `r sum(w2$method == "O5w")` tests for each, and R4 in
+  `r fails("R4 bias", "O5w")` for each. `r wdoc("O5w")` more coverages of each
+  form are documented limitations (lowest
+  `r r3(min(tests$statistic[tests$rule == "R2 coverage" & tests$method == "O5w" & grepl("documented", tests$verdict)]))`).
+- **The failures come from a treatment effect that varies with the baseline**
+  (effects H, block G). Every scenario that fails R1 or R2 has one. Of the four
+  averages of each form that fail R4, two are over the scenarios with a varying
+  effect, and two are over all scenarios with loss by the pretest, a third of
+  which have one; the others average at most `r fx(p1_rest, 5)` SD.
+  Down-weighting the participants without a pretest moves the estimate toward
+  the effect among those who have one.
+- **The trade-off.** With a constant effect the weighted form was unbiased
+  (within `r b3(max(abs(constant$estimate)))` SD of the complete data) and more
+  precise. In the `r length(o5w_ratio)` such scenarios of block G with a third of
+  the pretests lost at r = .9, the variance of `"indicator"` for
+  `Treatment | pretested` was on average `r sprintf("%.2f", mean(o5w_ratio))`
+  times that of the weighted form
+  (`r span(o5w_ratio, function(x) sprintf("%.2f", x))`).
+
+## Mean imputation
+
+```{r o3}
+e3 <- cell(A, block = "G", measure = "empirical_se", contrast = TP, method = c("O3", "O5"))
+key3 <- paste(e3$scenario, e3$contrast)
+e5 <- e3[e3$method == "O5", ]
+e3 <- e3[e3$method == "O3", ]
+ratio3 <- (e3$estimate / e5$estimate[match(e3$scenario, e5$scenario)])^2
+by_mech <- function(m) mean(ratio3[e3$mech == m])
+```
+
+Mean imputation passed every rule in blocks G and T, with no documented
+limitation. It was not needed, because `"indicator"` passed. It was less
+precise under selective loss: its variance for `Treatment | pretested` was on
+average `r sprintf("%.2f", by_mech("P1"))` times that of `"indicator"` when pretests
+were lost by their own value, and `r sprintf("%.2f", by_mech("MCAR"))` times
+at random. This ratio was computed after the run from the stored standard
+errors.
+
+## Failures and special cases
+
+```{r failures}
+fj <- fl[fl$method != "" & fl$contrast != TU & fl$center == "A", ]
+fj$block <- scen$block[match(fj$scenario, scen$scenario)]
+f5 <- fj[fj$method == "O5" & fj$block %in% names(judged_inference), ]
+f5 <- f5[f5$inference == judged_inference[f5$block], ]
+fr <- fj[fj$method == "REF" & fj$block == "B" & fj$inference == "bootstrap", ]
+kept_one <- fl[fl$method == "" & grepl("exactly one kept", fl$contrast), ]
+stopifnot(with(scen[match(kept_one$scenario[kept_one$failed > 0], scen$scenario), ], all(n == 50 & share == .15 & post == "S1")))
+shared <- fl[fl$method == "" & grepl("share an outcome", fl$contrast), ]
+shared$block <- scen$block[match(shared$scenario, scen$scenario)]
+few <- shared$expected_basis == "the protocol's rate (n = 50 per group, no effects) times the replications"
+sh <- shared[few & !is.na(shared$expected) & shared$block == "B", ]
+p1s1 <- kept_one[kept_one$scenario %in% scen$scenario[scen$n == 50 & scen$share == .15 & scen$mech == "P1" & scen$post == "S1"], ]
+warn <- fl[fl$method == "" & grepl("^warnings", fl$contrast), ]
+```
+
+- **Missing estimates.** None in the gaussian blocks. For binary outcomes
+  `marginal_solomon()` withheld at most `r max(f5$failed[f5$block == "B"])` of
+  `r big(reps)` intervals in a judged cell under `"indicator"`, and at most
+  `r max(fr$failed)` with complete pretests. For counts at most
+  `r max(f5$failed[f5$block == "C"])` were counted as failures, all of which
+  the protocol would not have counted
+  ([below](#deviations-and-amendments)). By the rule for missing estimates a
+  cell is a documented limitation from 84 on and fails from 320 on.
+- **Exactly one participant kept.** The indicator then fits that person
+  exactly, and the pretest effects have no HC3 standard error (see
+  `?fit_solomon_glm`). It happened in `r big(sum(kept_one$failed))` data sets,
+  all with 50 per group, 15% of the pretests lost, and lost posttests. In
+  the scenarios where it was most common it happened in
+  `r span(p1s1$failed, function(x) sprintf("%d", as.integer(x)))` of `r big(reps)` replications;
+  the protocol expected about 60.
+- **Kept participants who share an outcome.** In logistic fits the indicator's
+  coefficient is then infinite, and `marginal_solomon()` refits by a rule
+  written for this case. The table gives how often it happened where the
+  protocol had computed a rate.
+
+```{r shared}
+at <- scen[match(sh$scenario, scen$scenario), ]
+o <- order(at$share, at$mech, at$post != "none")
+knitr::kable(data.frame(
+  Lost = paste0(100 * at$share, "%"), Loss = at$mech, Posttests = ifelse(at$post == "none", "none lost", "lost by baseline"),
+  Observed = big(sh$failed), Expected = big(round(sh$expected)), check.names = FALSE)[o, ], row.names = FALSE, align = "lllrr",
+  caption = sprintf("Data sets, of %s, whose kept participants share an outcome: binary outcomes, 50 per group, no effects.", big(reps)))
+```
+
+The numbers of warnings by class are in `failures.csv`.
+
+## What was expected, and what was found
+
+The protocol stated its expectations before the run. They are not rules.
+
+```{r expected}
+g <- function(m, con, ...) cell(A, block = "G", method = m, contrast = con, measure = "bias", ...)$estimate
+bcen <- cell(p, block = "G", center = "B", contrast = PM, measure = "bias")
+e9 <- cell(A, block = "G", r = .9, measure = "empirical_se", contrast = TP, method = c("REF", "O1", "O2", "O5", "O3"))
+least <- names(which.max(tapply(e9$estimate, e9$method, mean)))
+# The largest mean error of any contrast in blocks B and C, on each scale.
+bc_bias <- cell(A, block = c("B", "C"), inference = "delta", measure = "bias", scale = c("difference", "ratio"), method = c("O2", "REF"))
+bc_max <- function(m) {
+  x <- cell(bc_bias, method = m)
+  at <- function(...) b3(max(abs(cell(x, ...)$estimate)))
+  c(at(block = "B", scale = "difference"), at(block = "C", scale = "difference"), at(scale = "ratio"))
+}
+bc_z <- max(abs(bc_bias$estimate / bc_bias$mcse)[bc_bias$method == "O2"])
+expected <- rbind(
+  c("`\"indicator\"` unbiased, with coverage near .95, in blocks G and T", "Yes", sprintf("coverage %s", span(cell(cv5, block = c("G", "T"))$estimate))),
+  c("`\"drop\"` biased for the pretest effects, about +0.18 at r = .5 with a third lost by the pretest; and for `Pretest x Treatment` when the effect varies", "Yes",
+    sprintf("%s with no lost posttests and %s with lost ones; and %s", span(cell(pm1, mech = "P1", share = .33, r = .5, post = "none")$estimate, b2),
+            span(cell(pm1, mech = "P1", share = .33, r = .5, post = "S1")$estimate, b2), span(cell(pt1, mech = "P1")$estimate, b3))),
+  c("No pretest: unbiased everywhere; least precise at r = .9", if (least == "O2") "In part" else "No",
+    sprintf(paste("unbiased in blocks G, T, R, and D, and least precise at r = .9 in block G;",
+                  "in blocks B and C small errors, about those of complete pretests: at most %s in risk, %s in rate, and %s in the log of a ratio, up to %.1f MCSEs (complete pretests: %s, %s, and %s);",
+                  "in block S its pretest effects are biased like every method's"),
+            bc_max("O2")[1], bc_max("O2")[2], bc_max("O2")[3], bc_z, bc_max("REF")[1], bc_max("REF")[2], bc_max("REF")[3])),
+  c("Mean imputation: unbiased where `\"indicator\"` is, less precise under selective loss", "Yes", sprintf("variance ratio %.2f under P1", by_mech("P1"))),
+  c("Weighted indicator: biased at r = .9 when the effect varies, about +0.05", "Yes", paste("up to", b3(max(worst$statistic)))),
+  c("Loss that depends on the arm: `\"indicator\"` and mean imputation biased by about +0.12 at r = .5; `\"drop\"` and no pretest not, with a constant effect", "Yes",
+    sprintf("%s and %s with 200 per group", b3(one(bias5, r = .5, effects = "null", n = 200)), b3(one(D, method = "O3", contrast = TP, r = .5, effects = "null", n = 200, measure = "bias")))),
+  c("The arm check: high power with 200 per group, low with 50", "Yes", sprintf("%s and %s", r3(power_at(200)), r3(power_at(50)))),
+  c("Observed center, posttests lost in the pretested groups only, pretests lost at random: close to unbiased for complete pretests, `\"drop\"`, and `\"indicator\"`", "**No** for `\"indicator\"`",
+    sprintf("%s and %s", b3(sb("O5", "MCAR")[1]), b3(sb("O5", "MCAR")[2]))),
+  c("The same, pretests lost by their own value: biased under every handling", "Yes", sprintf("`\"drop\"` %s, `\"indicator\"` %s", span(sb("O1", "P1"), b3), span(sb("O5", "P1"), b3))),
+  c("Observed center, posttests lost alike in all groups (block G): biased", "In part",
+    sprintf("complete pretests %s, `\"indicator\"` %s; `\"drop\"` near 0 under P1 with a third lost (%s), where two biases cancel, and %s with 15%% lost",
+            span(cell(bcen, method = "REF")$estimate, b2), span(cell(bcen, method = "O5")$estimate, b2),
+            span(cell(bcen, method = "O1", mech = "P1", share = .33)$estimate, b3), span(cell(bcen, method = "O1", mech = "P1", share = .15)$estimate, b3)))
+)
+colnames(expected) <- c("Expected", "Borne out", "Found")
+knitr::kable(expected, row.names = FALSE, caption = "Expectations stated in the protocol. Bias is in SD.")
+```
+
+## Deviations and amendments
+
+**Deviations.** Two independent checks compared the run with the
+protocol's text. The run's files are published unchanged;
+[`deviations.csv`](https://github.com/JUhalt/solomonR/blob/master/vignettes/articles/missing-pretest-validation/deviations.csv)
+gives the protocol's values beside them, under the numbers used here. The first
+two are departures from the text. No verdict changes.
+
+```{r deviations}
+v1 <- dev[dev$deviation == 1, ]
+v2 <- dev[dev$deviation == 2, ]
+v2f <- v2[v2$quantity == "failures", ]
+v2b <- v2[v2$quantity == "paired bias (R1)", ]
+stopifnot(identical(dev$verdict_run, dev$verdict_protocol))
+```
+
+1. **The margin of R4 for risk and rate differences.** The protocol gives it
+   as 0.005 of the outcome's SD (`r fx(v1$protocol[v1$block == "B"][1], 5)` in risk,
+   `r fx(v1$protocol[v1$block == "C"][1], 5)` in rate). The run used 0.005 as it
+   stands, in `r nrow(v1)` of the `r n_tests("R4 bias", "O5") + n_tests("R4 coverage", "O5")`
+   R4 tests of `"indicator"`. The largest averages were
+   `r fx(max(abs(v1$statistic[v1$block == "B"])), 5)` and
+   `r fx(max(abs(v1$statistic[v1$block == "C"])), 5)`, so all pass either way.
+2. **Exactly one kept participant, counts.** The protocol does not count these
+   replications as failures. The run did for `r nrow(v2f)` judged cells
+   (`r length(unique(v2f$scenario))` scenarios), where the delta method gives no
+   standard error for some treatment contrasts: up to `r max(v2f$run)` of
+   `r big(reps)`, where the protocol's count is 0. They were also left out of
+   the bias. With them the mean difference moves by at most
+   `r fx(max(abs(v2b$protocol - v2b$run)), 5)`.
+3. **An expectation that was wrong,** not a departure: `"indicator"` at the
+   observed center ([above](#posttests-lost-in-the-pretested-groups-only)).
+4. **A pattern that no rule catches:** the coverage of the bootstrap intervals
+   ([above](#indicator)).
+
+**Amendments,** all posted before the run:
+
+- [Amendment 1](https://github.com/JUhalt/solomonR/issues/142#issuecomment-7970480513)
+  (December 22, 2026) named the commit, set the replications of two agreement
+  checks, listed the script's readings of open points, and corrected three true
+  values for counts by at most 0.0001.
+- [Amendment 2](https://github.com/JUhalt/solomonR/issues/142#issuecomment-7991488210)
+  (December 23) changed how the merge uses memory and moved the commit to
+  `r substr(run$package_sha, 1, 7)`.
+- [Amendment 3](https://github.com/JUhalt/solomonR/issues/142#issuecomment-7993316078)
+  (December 23) reported the timing gate, a short run of every scenario for its
+  computing time, and set `r big(reps)` replications
+  (projected `r sprintf("%.1f", gate$with_allowance[gate$chosen])` hours against a
+  limit of `r gate$cap_hours[gate$chosen]`).
+
+**Post hoc.** Not planned in the protocol: the count of low bootstrap coverages
+with complete pretests, the comparison of the bootstrap with the delta-method
+coverages, the reasons given for the results at the observed center, the
+variance ratio of mean imputation to `"indicator"`, and the averages of the
+weighted forms without the varying effect. No rule was added or changed after
+the run.
+
+## Limits
+
+- The study covers equal group sizes of 50 and 200, normal errors, and the
+  binary and count models above. It does not cover clustered designs,
+  negative-binomial fits, covariates beyond the pretest,
+  `fit_solomon_mmrm()`, or `fit_solomon_mi()`.
+- Loss of *posttests* that differs between the arms is the subject of
+  [issue #143](https://github.com/JUhalt/solomonR/issues/143).
+- Loss of pretests that depends on the arm was studied in one form, with a third
+  lost and no lost posttests. The size of the bias elsewhere is not known.
+- Coverage leaves out the replications with exactly one kept participant, where
+  no standard error exists: at most
+  `r sprintf("%.1f%%", 100 * max(kept_one$failed) / reps)` of a scenario.
+- White and Thompson (2005) was not read in full; their result is cited from
+  Carpenter and Kenward (2007). The weights estimate r̂ after removing each arm's
+  mean, which is the study's own choice.
+- With binary outcomes, separation of the indicator is handled by a rule derived
+  for this package. The study checks its results, not the rule in general.
+
+## What this means for users
+
+- **Ask first whether losing a pretest can have depended on the arm.** If
+  pretests were taken before assignment, or assignment was unknown when they
+  were lost, `"indicator"` is supported by this study. If not, it can be badly
+  wrong.
+- **Read the comparison that the package prints.** It gives the pretest effects
+  with these participants kept and with them dropped, and the check of the
+  arms. In small studies that check has little power.
+- **Where arm-dependent loss is plausible,** a fit without the pretest avoids
+  this bias, at a cost in precision that grows with the correlation. Decide on
+  it before seeing the results, or report it beside the main analysis.
+- **For pretest effects, do not rely on `"drop"`** unless pretests were lost
+  completely at random within each arm. If participants also lost posttests in
+  the pretested groups only, the pretest effects are biased at the default
+  center under any handling of the pretests.
+- **State the handling** and the number of participants concerned.
+  `report_solomon()` gives both.
+
+## Reproducing the study
+
+The study runs through the package's
+[simulation harness](https://github.com/JUhalt/solomonR/blob/master/tools/sim/README.md).
+A short test run, from the root of a checkout:
+
+```sh
+Rscript tools/sim/run-local.R --study missing-pretest --purpose test --reps 2 --out <empty folder>
+```
+
+The run used R `r run$r_version` on GitHub's runners on December 23, 2026,
+from `r fmt_utc(run$started_utc)` to `r fmt_utc(run$finished_utc)` UTC, for
+`r round(hours)` hours of computing. The
+[study's folder](https://github.com/JUhalt/solomonR/tree/master/vignettes/articles/missing-pretest-validation)
+holds the scripts, every measure with its MCSE (`performance.csv.gz`, compressed
+because the table has 47 MB), every test and verdict (`decisions.csv`), the
+checks, the failures, and the timing gate. The
+`r big(as.integer(run$tasks))` task files are archived outside the repository;
+`manifest.csv` gives their checksums.
+
+## References
+
+Carpenter, J. R., & Kenward, M. G. (2007). *Missing data in randomised
+controlled trials: A practical guide*. Health Technology Assessment
+Methodology Programme. https://researchonline.lshtm.ac.uk/id/eprint/4018500
+
+Groenwold, R. H. H., White, I. R., Donders, A. R. T., Carpenter, J. R.,
+Altman, D. G., & Moons, K. G. M. (2012). Missing covariate data in clinical
+research: When and when not to use the missing-indicator method for
+analysis. *Canadian Medical Association Journal, 184*(11), 1265–1269.
+https://doi.org/10.1503/cmaj.110977
+
+Holm, S. (1979). A simple sequentially rejective multiple test procedure.
+*Scandinavian Journal of Statistics, 6*(2), 65–70.
+https://www.jstor.org/stable/4615733
+
+Long, J. S., & Ervin, L. H. (2000). Using heteroscedasticity consistent
+standard errors in the linear regression model. *The American Statistician,
+54*(3), 217–224. https://doi.org/10.1080/00031305.2000.10474549
+
+MacKinnon, J. G., & White, H. (1985). Some heteroskedasticity-consistent
+covariance matrix estimators with improved finite sample properties. *Journal
+of Econometrics, 29*(3), 305–325.
+https://doi.org/10.1016/0304-4076(85)90158-7
+
+Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation
+studies to evaluate statistical methods. *Statistics in Medicine, 38*(11),
+2074–2102. https://doi.org/10.1002/sim.8086
+
+Okabe, M., & Ito, K. (2008). *Color universal design (CUD): How to make
+figures and presentations that are friendly to colorblind people*. J*Fly.
+https://jfly.uni-koeln.de/color/
+
+Sawilowsky, S. S. (1996, June 23). *Controlling experiment-wise Type I error
+of meta-analysis in the Solomon four-group design* [Paper presentation].
+First International Conference on Multiple Comparisons, Tel Aviv, Israel.
+https://digitalcommons.wayne.edu/coe_tbf/29/
+
+Stefanski, L. A., & Boos, D. D. (2002). The calculus of M-estimation. *The
+American Statistician, 56*(1), 29–38.
+https://doi.org/10.1198/000313002753631330
+
+Welch, B. L. (1947). The generalization of "Student's" problem when several
+different population variances are involved. *Biometrika, 34*(1–2), 28–35.
+https://doi.org/10.1093/biomet/34.1-2.28
+
+White, I. R., & Thompson, S. G. (2005). Adjusting for partially missing
+baseline measurements in randomized trials. *Statistics in Medicine, 24*(7),
+993–1007. https://doi.org/10.1002/sim.1981

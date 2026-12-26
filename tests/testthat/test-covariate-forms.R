@@ -824,6 +824,54 @@ test_that("check_solomon_missing() gives the fit's error for the cases of issue 
 })
 
 
+test_that("the gap has an error only when the fit without the participants kept fails too", {
+
+  flat <- function(x) gsub("\\s+", " ", paste(utils::capture.output(print(x)), collapse = " "))
+  d <- solomon_example
+  d$y_post[c(3, 17, 40, 77)] <- NA
+  kept <- which(d$pretested == 1 & !is.na(d$y_post))[c(2, 9, 21, 30)]
+  d$y_pre[kept] <- NA
+  check <- function(...) {
+    check_solomon_missing(y_post, treat, pretested, y_pre, data = d, covariates = "session")
+  }
+  # The level "absent" repeats the indicator, so the default fit stops, and
+  # the one without these participants gives both items.
+  d$session <- rep_len(c("morning", "noon"), nrow(d))
+  d$session[kept] <- "absent"
+  x <- check()
+  expect_false("gap_error" %in% names(x))
+  expect_identical(attr(x$gap, "missing_pretest"), "drop")
+  expect_no_match(flat(x), "Gap between the centers, and the offset", fixed = TRUE)
+  # With one level among the others, neither can be fitted, and the reason
+  # is that of the second.
+  d$session <- "here"
+  d$session[kept] <- "absent"
+  x <- check()
+  expect_null(x$gap)
+  expect_identical(x$gap_error, "contrasts can be applied only to factors with 2 or more levels")
+  expect_match(flat(x), "Gap between the centers, and the offset", fixed = TRUE)
+})
+
+test_that("item 7c has no dropped effects where the fit without the participants kept stops", {
+  # A covariate with one value among the others: fit_solomon_glm() stops under
+  # "drop", as text and as a number, and the comparison says so for both.
+  d <- solomon_example
+  kept <- which(d$pretested == 1)[c(2, 9, 21, 30)]
+  d$y_pre[kept] <- NA
+  d$number <- 0
+  d$number[kept[1:2]] <- 1
+  d$text <- ifelse(d$number == 1, "yes", "no")
+  for (covariate in c("number", "text")) {
+    x <- check_solomon_missing(y_post, treat, pretested, y_pre, data = d, covariates = covariate)
+    e <- x$missing_pretest_effects
+    expect_true(all(is.finite(e$indicator)), info = covariate)
+    expect_true(all(is.na(e$dropped)) && all(is.na(e$difference)), info = covariate)
+    expect_type(x$missing_pretest_effects_error, "character")
+    expect_output(print(x), "Pretest effects with them dropped", fixed = TRUE)
+  }
+})
+
+
 test_that("check_solomon_missing() says why the kept and dropped effects are missing", {
 
   # Item 7c (issue #160): no participant of the pretested control group has
@@ -837,7 +885,13 @@ test_that("check_solomon_missing() says why the kept and dropped effects are mis
     y_post, treat, pretested, y_pre, data = d, missing_pretest = "indicator"
   )), error = identity))
   expect_identical(x$missing_pretest_effects_error, error)
-  expect_identical(x$gap_error, error)
+  expect_null(x$missing_pretest_effects_reason)
+  # The gap was then tried without these participants, and its error is that
+  # fit's.
+  dropping <- conditionMessage(tryCatch(suppressWarnings(fit_solomon_glm(
+    y_post, treat, pretested, y_pre, data = d, missing_pretest = "drop"
+  )), error = identity))
+  expect_identical(x$gap_error, dropping)
   said <- paste0("Pretest effects with them kept and dropped: not computed, because the model ",
                  "behind them could not be fitted to these data: ", gsub("\\s+", " ", error))
   expect_match(flat(x), said, fixed = TRUE)
