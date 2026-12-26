@@ -49,7 +49,14 @@ compare_solomon_methods(
   `"classic"`, and `"sem"` (requires the lavaan package). Maximum
   likelihood is reported twice: with its default Satterthwaite inference
   (Satterthwaite, 1946; Welch, 1947) and with van Engelenburg's (1999)
-  large-sample Wald inference.
+  large-sample Wald inference. So are the two SEM analyses: with the
+  default Satterthwaite inference of
+  [`fit_solomon_sem()`](https://juhalt.github.io/solomonR/reference/fit_solomon_sem.md),
+  which in the ANCOVA mode is that of Ozenne et al. (2020), and with
+  lavaan's large-sample Wald inference. When a pretested participant has
+  a posttest and no pretest, the SEM ANCOVA has only the Wald row, as
+  [`fit_solomon_sem()`](https://juhalt.github.io/solomonR/reference/fit_solomon_sem.md)
+  says in a message.
 
 - conf_level:
 
@@ -151,6 +158,11 @@ Lundberg, I., Johnson, R., & Stewart, B. M. (2021). What is your
 estimand? Defining the target quantity connects statistical evidence to
 theory. *American Sociological Review, 86*(3), 532–565.
 https://doi.org/10.1177/00031224211004187
+
+Ozenne, B., Fisher, P. M., & Budtz-Jørgensen, E. (2020). Small sample
+corrections for Wald tests in latent variable models. *Journal of the
+Royal Statistical Society Series C: Applied Statistics, 69*(4), 841–861.
+https://doi.org/10.1111/rssc.12414
 
 Satterthwaite, F. E. (1946). An approximate distribution of estimates of
 variance components. *Biometrics Bulletin, 2*(6), 110–114.

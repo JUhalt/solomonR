@@ -240,7 +240,8 @@ logarithm, on which the ratio is tested.</p></li>
 <code>log(estimate) / std.error</code>).</p></li>
 <li><p><code>df</code>: the degrees of freedom of the t distribution to which <code>statistic</code>
 is referred. It is <code>Inf</code> when the reference distribution is the normal
-(a z test), as in the SEM fits, and is never <code>NA</code>.</p></li>
+(a z test), as in <code><a href="fit_solomon_sem_latent.html">fit_solomon_sem_latent()</a></code> and with
+<code>inference = "wald"</code>, and is never <code>NA</code>.</p></li>
 <li><p><code>p.value</code>: the two-sided p-value, <code>2 * pt(-abs(statistic), df)</code>. It is
 not adjusted for the number of contrasts.</p></li>
 <li><p><code>conf.low</code> and <code>conf.high</code>: the limits of the confidence interval at

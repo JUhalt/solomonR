@@ -177,7 +177,9 @@ The columns come in three parts, in this order.
 
 - `df`: the degrees of freedom of the t distribution to which
   `statistic` is referred. It is `Inf` when the reference distribution
-  is the normal (a z test), as in the SEM fits, and is never `NA`.
+  is the normal (a z test), as in
+  [`fit_solomon_sem_latent()`](https://juhalt.github.io/solomonR/reference/fit_solomon_sem_latent.md)
+  and with `inference = "wald"`, and is never `NA`.
 
 - `p.value`: the two-sided p-value, `2 * pt(-abs(statistic), df)`. It is
   not adjusted for the number of contrasts.

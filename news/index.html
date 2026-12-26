@@ -89,6 +89,37 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="solomonr-development-version">solomonR (development version)<a class="anchor" aria-label="anchor" href="#solomonr-development-version"></a></h2>
 <div class="section level3">
+<h3 id="satterthwaite-inference-by-default-in-fit_solomon_sem-development-version">Satterthwaite inference by default in <code>fit_solomon_sem()</code> (<a href="https://github.com/JUhalt/solomonR/issues/117" class="external-link">#117</a>)<a class="anchor" aria-label="anchor" href="#satterthwaite-inference-by-default-in-fit_solomon_sem-development-version"></a></h3>
+<ul><li>
+<strong>Breaking change.</strong> <code><a href="../reference/fit_solomon_sem.html">fit_solomon_sem()</a></code> has a new argument, <code>inference</code>, and its default, <code>"satterthwaite"</code>, changes the standard errors, tests, and intervals of every fit. The estimates do not change. <code>inference = "wald"</code> gives the earlier results, lavaan’s large-sample z tests.
+<ul><li>
+<strong>The four-group model:</strong> each group mean has its unbiased variance, and each contrast a t distribution with Welch-Satterthwaite degrees of freedom (Satterthwaite, 1946; Welch, 1947). A contrast of two groups is Welch’s t test. With <code>estimator = "ML"</code> and <code>equal_var = TRUE</code>, the tests are the t tests on the pooled variance.</li>
+<li>
+<strong>The ANCOVA mode:</strong> the small-sample corrections of Ozenne et al. (2020), applied within each group. With <code>estimator = "ML"</code> and <code>equal_var = TRUE</code>, the test is that of the classical analysis of covariance.</li>
+<li>In general the intervals are wider than the earlier ones, and <code>df</code> is finite. The protocol posted on <a href="https://github.com/JUhalt/solomonR/issues/117" class="external-link">#117</a> states this inference and plans the study of its error rates, which has not been run yet.</li>
+</ul></li>
+<li>
+<code>inference</code> comes before <code>data</code> in the arguments, so a call that gives <code>data</code> by position must name it.</li>
+<li>The result has new elements: <code>inference</code>, <code>inference_requested</code>, <code>equal_var</code>, and, in the ANCOVA mode, <code>incomplete</code>, the numbers of participants with one score only. The print names the inference, and has a column for the degrees of freedom.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="participants-with-one-score-only-in-the-sem-ancova-development-version">Participants with one score only in the SEM ANCOVA (<a href="https://github.com/JUhalt/solomonR/issues/117" class="external-link">#117</a>)<a class="anchor" aria-label="anchor" href="#participants-with-one-score-only-in-the-sem-ancova-development-version"></a></h3>
+<ul><li>In the ANCOVA mode, <code><a href="../reference/fit_solomon_sem.html">fit_solomon_sem()</a></code> now says when full-information maximum likelihood keeps pretested participants who have a posttest and no pretest (message of class <code>solomonR_sem_fiml_message</code>). The small-sample corrections are not derived for them, so the inference is then lavaan’s Wald inference, as a second message says (<code>solomonR_sem_wald_fallback_message</code>).</li>
+<li>It also says when participants with a pretest and no posttest are left out of the default inference (<code>solomonR_sem_complete_cases_message</code>). They do not change the estimated treatment effect.</li>
+<li>A group that cannot give a variance, with fewer than two participants or with scores all alike, is refused with an error that names the group. Before, lavaan stopped with a message about its own data.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="what-the-output-of-fit_solomon_sem-says-development-version">What the output of <code>fit_solomon_sem()</code> says (<a href="https://github.com/JUhalt/solomonR/issues/117" class="external-link">#117</a>)<a class="anchor" aria-label="anchor" href="#what-the-output-of-fit_solomon_sem-says-development-version"></a></h3>
+<ul><li>
+<code><a href="../reference/report_solomon.html">report_solomon()</a></code> names the test of the contrasts, with its sources, and describes the ANCOVA mode as generalized least squares with a residual variance for each group. It called this the analysis of covariance of Huck and Sandler (1973), which it is only with <code>equal_var = TRUE</code>. The help page and the SEM article now say so too.</li>
+<li>
+<code><a href="../reference/plot_solomon_effects.html">plot_solomon_effects()</a></code> names the inference of the fit in its caption, and gives the degrees of freedom of each contrast.</li>
+<li>
+<strong>Breaking change.</strong> <code><a href="../reference/plot_solomon_effects.html">plot_solomon_effects()</a></code> no longer takes <code>bounds</code> for a fit from <code><a href="../reference/fit_solomon_sem.html">fit_solomon_sem()</a></code>. It drew the two one-sided tests of <code><a href="../reference/equivalence_solomon.html">equivalence_solomon()</a></code>, which does not accept these fits, and no one-sided test of their contrasts has been validated.</li>
+<li>
+<code><a href="../reference/compare_solomon_methods.html">compare_solomon_methods()</a></code> gives the two SEM analyses with both inferences, as it does for maximum likelihood. The rows named <code>"SEM mean structure"</code> and <code>"SEM ANCOVA"</code> are now named <code>"SEM mean structure (Satterthwaite)"</code>, <code>"SEM mean structure (Wald)"</code>, <code>"SEM ANCOVA (Satterthwaite)"</code>, and <code>"SEM ANCOVA (Wald)"</code>. When the corrections cannot be computed, the ANCOVA keeps its Wald row, and <code>skipped</code> gives the reason.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="the-solomon-estimation-plot-development-version">The Solomon estimation plot (<a href="https://github.com/JUhalt/solomonR/issues/198" class="external-link">#198</a>)<a class="anchor" aria-label="anchor" href="#the-solomon-estimation-plot-development-version"></a></h3>
 <ul><li>
 <strong><code><a href="../reference/plot_solomon_estimation.html">plot_solomon_estimation()</a></code> is new.</strong> It draws the participants a fit analyzed beside every contrast of the fit, in three blocks: treatment effects, pretest effects, and sensitization. Each contrast has its own interval, estimate, and p-value on one axis with one zero. The pretested participants’ posttests are moved to the pretest center, and with covariates every posttest to the covariates’ means, so that each group’s bar is both the model’s adjusted mean and the mean of its points: partial residuals (Fox &amp; Weisberg, 2018) at the point where the Solomon model compares the groups. No group has an interval, because no interval of a mean tests a contrast.</li>

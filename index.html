@@ -330,6 +330,7 @@
 <span></span>
 <span><span class="va">sem_fit</span></span></code></pre></div>
 <p>The four-group observed mean-structure model is saturated. Consequently, global indices such as CFI and RMSEA are <strong>not diagnostic of model fit</strong> for that model.</p>
+<p>The contrasts have t tests with unbiased group variances and Welch-Satterthwaite degrees of freedom by default. <code>inference = "wald"</code> gives lavaan’s large-sample z tests.</p>
 <p>An ANCOVA-style SEM can also be fit within the two pretested groups:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sem_ancova</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span></span>
@@ -496,7 +497,7 @@
 <div class="section level3">
 <h3 id="reference-distributions-and-intervals">Reference distributions and intervals<a class="anchor" aria-label="anchor" href="#reference-distributions-and-intervals"></a>
 </h3>
-<p>HC3 is the default covariance estimator, following Long and Ervin (2000) and Hayes and Cai (2007). Tests and confidence intervals use the t distribution with residual degrees of freedom for Gaussian models, the normal distribution for binomial and Poisson models, and Satterthwaite degrees of freedom for CR2. Maximum-likelihood and SEM results use large-sample normal intervals. Under robust covariance, the Wald R-squared is a descriptive quantity rather than an exact decomposition of model variance.</p>
+<p>HC3 is the default covariance estimator, following Long and Ervin (2000) and Hayes and Cai (2007). Tests and confidence intervals use the t distribution with residual degrees of freedom for Gaussian models, the normal distribution for binomial and Poisson models, and Satterthwaite degrees of freedom for CR2. <code><a href="reference/fit_solomon_ml.html">fit_solomon_ml()</a></code> and <code><a href="reference/fit_solomon_sem.html">fit_solomon_sem()</a></code> use the t distribution with Satterthwaite degrees of freedom by default, and the normal distribution with <code>inference = "wald"</code>. <code><a href="reference/fit_solomon_sem_latent.html">fit_solomon_sem_latent()</a></code> uses large-sample normal intervals. Under robust covariance, the Wald R-squared is a descriptive quantity rather than an exact decomposition of model variance.</p>
 </div>
 <div class="section level3">
 <h3 id="cr2">CR2<a class="anchor" aria-label="anchor" href="#cr2"></a>

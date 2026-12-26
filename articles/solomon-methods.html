@@ -765,6 +765,15 @@ labels of <code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a
 measurement invariance across groups (Meredith, 1993; Vandenberg &amp;
 Lance, 2000). Models are estimated with lavaan (Rosseel, 2012).</li>
 <li>
+<strong>Inference:</strong> <code><a href="../reference/fit_solomon_sem.html">fit_solomon_sem()</a></code> gives t
+tests by default, with unbiased group variances and Welch-Satterthwaite
+degrees of freedom (Satterthwaite, 1946; Welch, 1947), and in its ANCOVA
+mode the small-sample corrections of Ozenne et al. (2020).
+<code>inference = "wald"</code>, and
+<code><a href="../reference/fit_solomon_sem_latent.html">fit_solomon_sem_latent()</a></code>, give lavaan’s large-sample z
+tests. No simulation study has yet checked the observed-variable
+tests.</li>
+<li>
 <strong>Limitations:</strong> the four-group observed mean model is
 saturated, so its fit indices are not diagnostic. Latent contrasts are
 on the latent-variable scale and are not directly comparable with
@@ -1046,6 +1055,10 @@ factorial invariance. <em>Psychometrika, 58</em>(4), 525–543. <a href="https:/
 <p>Newman, I., Benz, C., &amp; Williams, J. D. (1990). Alternatives in
 analyzing the Solomon four group design. <em>Multiple Linear Regression
 Viewpoints, 17</em>(2), 91–103. <a href="https://ojs.lib.ua.edu/glmj/article/view/125" class="external-link uri">https://ojs.lib.ua.edu/glmj/article/view/125</a></p>
+<p>Ozenne, B., Fisher, P. M., &amp; Budtz-Jørgensen, E. (2020). Small
+sample corrections for Wald tests in latent variable models. <em>Journal
+of the Royal Statistical Society Series C: Applied Statistics,
+69</em>(4), 841–861. <a href="https://doi.org/10.1111/rssc.12414" class="external-link uri">https://doi.org/10.1111/rssc.12414</a></p>
 <p>Phipson, B., &amp; Smyth, G. K. (2010). Permutation p-values should
 never be zero: Calculating exact p-values when permutations are randomly
 drawn. <em>Statistical Applications in Genetics and Molecular Biology,

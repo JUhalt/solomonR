@@ -147,7 +147,11 @@ analyses, and the SEM ANCOVA require them.</p></dd>
 <code>"sem"</code> (requires the lavaan package). Maximum likelihood is reported
 twice: with its default Satterthwaite inference (Satterthwaite, 1946;
 Welch, 1947) and with van Engelenburg's (1999) large-sample Wald
-inference.</p></dd>
+inference. So are the two SEM analyses: with the default Satterthwaite
+inference of <code><a href="fit_solomon_sem.html">fit_solomon_sem()</a></code>, which in the ANCOVA mode is that of
+Ozenne et al. (2020), and with lavaan's large-sample Wald inference.
+When a pretested participant has a posttest and no pretest, the SEM
+ANCOVA has only the Wald row, as <code><a href="fit_solomon_sem.html">fit_solomon_sem()</a></code> says in a message.</p></dd>
 
 
 <dt id="arg-conf-level">conf_level<a class="anchor" aria-label="anchor" href="#arg-conf-level"></a></dt>
@@ -230,6 +234,10 @@ data: Reexamining Freedman's critique. <em>The Annals of Applied Statistics,
 Defining the target quantity connects statistical evidence to theory.
 <em>American Sociological Review, 86</em>(3), 532–565.
 https://doi.org/10.1177/00031224211004187</p>
+<p>Ozenne, B., Fisher, P. M., &amp; Budtz-Jørgensen, E. (2020). Small sample
+corrections for Wald tests in latent variable models. <em>Journal of the
+Royal Statistical Society Series C: Applied Statistics, 69</em>(4), 841–861.
+https://doi.org/10.1111/rssc.12414</p>
 <p>Satterthwaite, F. E. (1946). An approximate distribution of estimates of
 variance components. <em>Biometrics Bulletin, 2</em>(6), 110–114.
 https://doi.org/10.2307/3002019</p>

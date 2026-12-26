@@ -7,7 +7,7 @@ under the labels of fit_solomon_glm().
 ancova = TRUE: restricts to pretested groups (P1, P0) and fits y_post ~ beta*y_pre
 with group means; reports the pretested simple effect
 (Treatment | pretested). This avoids structural missingness of y_pre
-in U1/U0 and matches Huck &amp;amp; Sandler.
+in U1/U0.
 
 "><meta property="og:description" content="
 Two modes:
@@ -17,7 +17,7 @@ under the labels of fit_solomon_glm().
 ancova = TRUE: restricts to pretested groups (P1, P0) and fits y_post ~ beta*y_pre
 with group means; reports the pretested simple effect
 (Treatment | pretested). This avoids structural missingness of y_pre
-in U1/U0 and matches Huck &amp;amp; Sandler.
+in U1/U0.
 
 "></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -115,7 +115,7 @@ under the labels of <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></
 <li><p>ancova = TRUE: restricts to pretested groups (P1, P0) and fits y_post ~ beta*y_pre
 with group means; reports the pretested simple effect
 (<code>Treatment | pretested</code>). This avoids structural missingness of y_pre
-in U1/U0 and matches Huck &amp; Sandler.</p></li>
+in U1/U0.</p></li>
 </ol></div>
 
     <div class="section level2">
@@ -129,6 +129,7 @@ in U1/U0 and matches Huck &amp; Sandler.</p></li>
 <span>  ancova <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  estimator <span class="op">=</span> <span class="st">"MLR"</span>,</span>
 <span>  conf_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
+<span>  inference <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"satterthwaite"</span>, <span class="st">"wald"</span><span class="op">)</span>,</span>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -174,6 +175,13 @@ lavaan directly.</p></dd>
 <dd><p>confidence level for intervals (default 0.95)</p></dd>
 
 
+<dt id="arg-inference">inference<a class="anchor" aria-label="anchor" href="#arg-inference"></a></dt>
+<dd><p>The inference for the contrasts. <code>"satterthwaite"</code>, the
+default, gives t tests with unbiased or corrected variances and
+Satterthwaite degrees of freedom; <code>"wald"</code> gives lavaan's large-sample z
+tests. See "Inference".</p></dd>
+
+
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>Optional data frame. When supplied, the other data arguments
 are looked up in it first, as bare column names (<code>y_post = post</code>) or as
@@ -185,9 +193,10 @@ strings (<code>y_post = "post"</code>).</p></dd>
     <p>An object of class <code>solomon_sem</code> with:</p><ul><li><p><code>mode</code>: <code>"mean"</code> or <code>"ancova_pretested"</code></p></li>
 <li><p><code>fit</code>: the lavaan object</p></li>
 <li><p><code>effects</code>: data.frame of the contrasts, with the columns
-<code>contrast</code>, <code>estimate</code>, <code>std.error</code>, <code>statistic</code> (z), <code>df</code> (<code>Inf</code>,
-for the normal reference distribution), <code>p.value</code>, <code>conf.low</code>, and
-<code>conf.high</code>. The four-group model gives the rows
+<code>contrast</code>, <code>estimate</code>, <code>std.error</code>, <code>statistic</code> (t, or z under
+Wald inference), <code>df</code> (<code>Inf</code> for the normal reference distribution
+of Wald inference), <code>p.value</code>, <code>conf.low</code>, and <code>conf.high</code>. The
+four-group model gives the rows
 <code>ATE (avg over pretest)</code>, <code>Pretest x Treatment</code>,
 <code>Treatment | pretested</code>, <code>Treatment | unpretested</code>,
 <code>Pretest effect | control</code>, <code>Pretest effect | treated</code>, and
@@ -197,13 +206,24 @@ mode gives <code>Treatment | pretested</code></p></li>
 <li><p><code>conf_level</code>: the confidence level of the intervals</p></li>
 <li><p><code>estimator</code>: <code>"MLR"</code> or <code>"ML"</code>, which <code><a href="report_solomon.html">report_solomon()</a></code>
 reports</p></li>
+<li><p><code>inference</code>: the inference of the <code>effects</code> table, and
+<code>inference_requested</code>: the one asked for, which differs from it when
+the ANCOVA mode kept participants without a pretest (see "Missing
+pretests")</p></li>
+<li><p><code>equal_var</code>: whether the posttest variances were held equal</p></li>
+<li><p><code>incomplete</code>: in the ANCOVA mode, the numbers of pretested
+participants with a posttest and no pretest (<code>no_pretest</code>) and with a
+pretest and no posttest (<code>no_posttest</code>)</p></li>
 </ul><p>The <code>effects</code> table, <code>conf_level</code>, and <code><a href="solomon_output.html">tidy()</a></code>,
 which returns the table, are the stable interface of the result. The
 lavaan object in <code>fit</code> is not; see <a href="solomon_output.html">solomon_output</a>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>With the default <code>equal_var = FALSE</code>, the four-group mean-structure model
+    <p>The "Inference" section says what each mode computes. The tests are t
+tests with small-sample corrections by default, and lavaan's Wald z tests
+with <code>inference = "wald"</code>.</p>
+<p>With the default <code>equal_var = FALSE</code>, the four-group mean-structure model
 is saturated, so its global fit indices are not diagnostic. With
 <code>equal_var = TRUE</code> it has 3 degrees of freedom, and it differs from the
 saturated model only by the constraint that the four posttest variances
@@ -284,8 +304,6 @@ minus unpretested participants: among controls
 (<code>Pretest main effect</code>). Their estimates equal those of
 <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code> without <code>y_pre</code>; see "The pretest effect" there. The
 ANCOVA mode has no unpretested groups, so it does not report them.</p>
-<p>Tests and confidence intervals for the contrasts are lavaan's Wald
-results, which use a large-sample normal reference distribution.</p>
 <p><strong>Missing pretests</strong> (issue #142). The four-group model uses the
 posttests only, so a pretested participant with a posttest but no
 pretest enters it. The ANCOVA mode is fitted by full-information maximum
@@ -295,25 +313,90 @@ that participant too. That assumes the pretest is missing at random
 (Rubin, 1976) given the treatment condition and the posttest.
 <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code> drops such participants by default; see "Pretested
 participants without a pretest" there.</p>
+<p>In the ANCOVA mode the function says how many such participants the model
+keeps, in a message of class <code>solomonR_sem_fiml_message</code>. Nothing is imputed
+for them: maximum likelihood uses their posttests alone. The small-sample
+corrections of the default inference are not derived for incomplete pretests,
+so the tests are then lavaan's Wald tests, as a second message says
+(<code>solomonR_sem_wald_fallback_message</code>). A pretested participant with a
+pretest and no posttest does not change the estimated treatment effect. The
+default inference is then computed from the participants with both scores, and
+a message says how many were left out (<code>solomonR_sem_complete_cases_message</code>).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="inference">Inference<a class="anchor" aria-label="anchor" href="#inference"></a></h2>
+
+
+<p>The estimates are lavaan's under either value of <code>inference</code>. With
+<code>"wald"</code>, so are the tests: z tests, whose standard errors use variances with
+the divisor \(n\) and which rest on large samples. The default,
+<code>"satterthwaite"</code>, corrects the standard errors for the size of the groups
+and refers the contrasts to a t distribution.</p>
+<p><strong>The four-group model.</strong> With one observed variable, a free mean, and a free
+variance in each group, this is the model of robust means modeling (Fan,
+2006), which tests the equality of all the means by the model's chi-square.
+Here each contrast is tested instead. Its estimate is a weighted sum of the
+group means, \(\sum_g c_g \bar{y}_g\).</p><ul><li><p>With <code>"satterthwaite"</code>, its variance is \(\sum_g c_g^2 s_g^2 / n_g\), with \(s_g^2\) the unbiased variance of
+the group (divisor \(n_g - 1\)), and it has Welch-Satterthwaite
+degrees of freedom (Satterthwaite, 1946; Welch, 1947). A contrast of two
+groups is then Welch's t test, as in <code><a href="https://rdrr.io/r/stats/t.test.html" class="external-link">stats::t.test()</a></code>.</p></li>
+<li><p>With <code>"wald"</code>, the variances have the divisor \(n_g\), under MLR as
+under ML. That is the Eicker-Huber-White (HC0) variance of a regression on
+the groups, which is biased downward (Imbens &amp; Kolesár, 2016).</p></li>
+<li><p>With <code>equal_var = TRUE</code>, MLR gives the same tests as without it, because its
+standard errors do not use the common variance. ML uses the pooled
+variance, and <code>"satterthwaite"</code> then gives the t tests of <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">stats::lm()</a></code> with
+\(N - 4\) degrees of freedom.</p></li>
+</ul><p><strong>The ANCOVA mode.</strong> This is generalized least squares in the two pretested
+groups, with a common slope of the pretest and a residual variance for each
+group. It is the classical analysis of covariance that Huck and Sandler (1973)
+describe for these groups only with <code>equal_var = TRUE</code>, which holds the two
+residual variances equal.</p><ul><li><p>With <code>"satterthwaite"</code>, it has the small-sample corrections of Ozenne et al.
+(2020), applied within each group. Each residual variance is corrected for
+the means and the slope estimated from the same scores, by the leverages of
+the participants. Under ML the standard error is that of the corrected
+model, and under MLR it is a robust one, from residuals corrected in the
+same way. The degrees of freedom reflect how well the two residual variances
+are estimated; for the robust standard error they are an approximation.</p></li>
+<li><p>With <code>equal_var = TRUE</code>, <code>"satterthwaite"</code> gives the t test of the classical
+analysis of covariance under ML, and the same test with an HC2 standard
+error under MLR, both with \(n - 3\) degrees of freedom.</p></li>
+<li><p>With <code>"wald"</code>, the standard error is lavaan's: from the information matrix
+under ML, and the Huber-White one under MLR.</p></li>
+</ul><p>When a group has too little information for the corrections, the function
+stops with an error that says why (class
+<code>solomonR_sem_satterthwaite_error</code>).</p>
+<p>The corrections apply to the <code>effects</code> table, and so to the print, the
+report, and the figures. Tests computed from the lavaan object in <code>fit</code> are
+lavaan's own. <code><a href="fit_solomon_sem_latent.html">fit_solomon_sem_latent()</a></code> reports lavaan's Wald tests.</p>
     </div>
     <div class="section level2">
     <h2 id="lifecycle">Lifecycle<a class="anchor" aria-label="anchor" href="#lifecycle"></a></h2>
 
 
-<p>Experimental. Its tests rest on large-sample theory (MLR or ML), and no
-simulation study in the package has yet checked their error rates at
-Solomon sample sizes. <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code> is the validated analysis of an
-observed outcome. The defaults may change after such a study.</p>
+<p>Experimental. No simulation study in the package has yet checked the error
+rates of its tests at Solomon sample sizes, under either <code>inference</code>. One is
+planned; its protocol is posted on issue #117. <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code> is the
+validated analysis of an observed outcome. The defaults may change after
+the study.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Hu, L.-t., &amp; Bentler, P. M. (1999). Cutoff criteria for fit indexes in
+    <p>Fan, W. (2006). <em>Robust means modeling: An alternative to hypothesis testing
+of mean equality in the between-subjects design under variance heterogeneity
+and nonnormality</em> [Doctoral dissertation, University of Maryland, College
+Park]. Digital Repository at the University of Maryland.
+https://hdl.handle.net/1903/3786</p>
+<p>Hu, L.-t., &amp; Bentler, P. M. (1999). Cutoff criteria for fit indexes in
 covariance structure analysis: Conventional criteria versus new
 alternatives. <em>Structural Equation Modeling: A Multidisciplinary Journal,
 6</em>(1), 1–55. https://doi.org/10.1080/10705519909540118</p>
 <p>Huck, S. W., &amp; Sandler, H. M. (1973). A note on the Solomon 4-group design:
 Appropriate statistical analyses. <em>The Journal of Experimental Education,
 42</em>(2), 54–55. https://doi.org/10.1080/00220973.1973.11011460</p>
+<p>Imbens, G. W., &amp; Kolesár, M. (2016). Robust standard errors in small samples:
+Some practical advice. <em>The Review of Economics and Statistics, 98</em>(4),
+701–712. https://doi.org/10.1162/REST_a_00552</p>
 <p>Kenny, D. A., Kaniskan, B., &amp; McCoach, D. B. (2015). The performance of
 RMSEA in models with small degrees of freedom. <em>Sociological Methods &amp;
 Research, 44</em>(3), 486–507. https://doi.org/10.1177/0049124114543236</p>
@@ -325,11 +408,18 @@ structural equation models: A Monte-Carlo evaluation of RMSEA versus SRMR
 confidence intervals and tests of close fit. <em>Structural Equation
 Modeling: A Multidisciplinary Journal, 25</em>(3), 389–402.
 https://doi.org/10.1080/10705511.2017.1389611</p>
+<p>Ozenne, B., Fisher, P. M., &amp; Budtz-Jørgensen, E. (2020). Small sample
+corrections for Wald tests in latent variable models. <em>Journal of the Royal
+Statistical Society Series C: Applied Statistics, 69</em>(4), 841–861.
+https://doi.org/10.1111/rssc.12414</p>
 <p>Rosseel, Y. (2012). lavaan: An R package for structural equation modeling.
 <em>Journal of Statistical Software, 48</em>(2), 1–36.
 https://doi.org/10.18637/jss.v048.i02</p>
 <p>Rubin, D. B. (1976). Inference and missing data. <em>Biometrika, 63</em>(3),
 581–592. https://doi.org/10.1093/biomet/63.3.581</p>
+<p>Satterthwaite, F. E. (1946). An approximate distribution of estimates of
+variance components. <em>Biometrics Bulletin, 2</em>(6), 110–114.
+https://doi.org/10.2307/3002019</p>
 <p>Shi, D., DiStefano, C., Maydeu-Olivares, A., &amp; Lee, T. (2022). Evaluating
 SEM model fit with small degrees of freedom. <em>Multivariate Behavioral
 Research, 57</em>(2–3), 179–207. https://doi.org/10.1080/00273171.2020.1868965</p>
@@ -337,6 +427,9 @@ Research, 57</em>(2–3), 179–207. https://doi.org/10.1080/00273171.2020.18689
 between the standardized root mean square residual and model
 misspecification in factor analysis models. <em>Multivariate Behavioral
 Research, 53</em>(5), 676–694. https://doi.org/10.1080/00273171.2018.1476221</p>
+<p>Welch, B. L. (1947). The generalization of "Student's" problem when several
+different population variances are involved. <em>Biometrika, 34</em>(1–2), 28–35.
+https://doi.org/10.1093/biomet/34.1-2.28</p>
 <p>Widaman, K. F., &amp; Thompson, J. S. (2003). On specifying the null model
 for incremental fit indices in structural equation modeling.
 <em>Psychological Methods, 8</em>(1), 16–37.
@@ -346,21 +439,22 @@ https://doi.org/10.1037/1082-989X.8.1.16</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"lavaan"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">solomon_example</span>, <span class="fu">fit_solomon_sem</span><span class="op">(</span><span class="va">y_post</span>, <span class="va">treat</span>, <span class="va">pretested</span>, <span class="va">y_pre</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">solomon_example</span>, <span class="fu">fit_solomon_sem</span><span class="op">(</span><span class="va">y_post</span>, <span class="va">treat</span>, <span class="va">pretested</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>  <span class="co"># lavaan's large-sample z tests instead of the default t tests.</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">solomon_example</span>, <span class="fu">fit_solomon_sem</span><span class="op">(</span><span class="va">y_post</span>, <span class="va">treat</span>, <span class="va">pretested</span>, inference <span class="op">=</span> <span class="st">"wald"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>  <span class="co"># The pretested groups, adjusted for the pretest.</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">solomon_example</span>, <span class="fu">fit_solomon_sem</span><span class="op">(</span><span class="va">y_post</span>, <span class="va">treat</span>, <span class="va">pretested</span>, <span class="va">y_pre</span>, ancova <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Solomon SEM (multi-group mean structure)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Solomon SEM (ANCOVA in pretested groups)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimator: MLR</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Fit: saturated four-group mean structure (df = 0)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Global CFI/RMSEA/SRMR are not diagnostic for this model.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Inference: Satterthwaite (Ozenne et al., 2020; small-sample corrections in</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   each group)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Fit: CFI=0.929, RMSEA=0.247, SRMR=0.125; df=1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Key contrasts             Est (SE)            z      p           95% CI</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ATE (avg over pretest)    2.683 (1.726)    1.55  0.120  [-0.699, 6.066]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Pretest x Treatment       -1.900 (3.451)  -0.55  0.582  [-8.665, 4.865]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Treatment | pretested     1.733 (2.696)    0.64  0.520  [-3.551, 7.018]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Treatment | unpretested   3.633 (2.155)    1.69  0.092  [-0.590, 7.857]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Pretest effect | control  3.400 (2.321)    1.46  0.143  [-1.150, 7.950]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Pretest effect | treated  1.500 (2.554)    0.59  0.557  [-3.506, 6.506]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Pretest main effect       2.450 (1.726)    1.42  0.156  [-0.932, 5.832]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Key contrasts          Est (SE)          t    df      p           95% CI</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Treatment | pretested  1.694 (2.196)  0.77  56.7  0.444  [-2.703, 6.092]</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

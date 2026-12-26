@@ -213,6 +213,11 @@ equal-variance constraint (scaled under MLR) and the SRMR without the
 mean residuals, without a cutoff, and no CFI or RMSEA; the help page of
 [`fit_solomon_sem()`](https://juhalt.github.io/solomonR/reference/fit_solomon_sem.md)
 gives the reasons. The print of the fit gives the same test and SRMR.
+The report of
+[`fit_solomon_sem()`](https://juhalt.github.io/solomonR/reference/fit_solomon_sem.md)
+names the test of the contrasts, which its `inference` chooses, and for
+the ANCOVA mode whether the residual variances were held equal and what
+was done with participants who have one score only.
 
 **Nonrandomized designs.** With `design$assignment = "nonrandom"`, the
 results describe differences between groups rather than treatment

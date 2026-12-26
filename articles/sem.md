@@ -9,12 +9,14 @@ scores. This article shows the package’s two SEM functions:
 - **The latent-variable model**, and the measurement invariance its
   comparisons require.
 
-The SEM functions use lavaan (Rosseel, 2012), and their tests and
-intervals are lavaan’s large-sample Wald results. Latent-variable
-analysis of a Solomon design has a published precedent, Dukes et
-al. (1995), which the last section compares with the package’s approach.
-The four-group models of the SEM functions, and the observed-variable
-model, are solomonR extensions built on established SEM methods.
+The SEM functions use lavaan (Rosseel, 2012). The tests and intervals of
+the latent-variable model are lavaan’s large-sample Wald results; those
+of the observed-variable model are corrected for the size of the groups
+by default. Latent-variable analysis of a Solomon design has a published
+precedent, Dukes et al. (1995), which the last section compares with the
+package’s approach. The four-group models of the SEM functions, and the
+observed-variable model, are solomonR extensions built on established
+SEM methods.
 
 ## Observed outcomes
 
@@ -31,17 +33,19 @@ sem <- with(solomon_example, fit_solomon_sem(y_post, treat, pretested))
 sem
 #> Solomon SEM (multi-group mean structure)
 #> Estimator: MLR
+#> Inference: Satterthwaite (Satterthwaite, 1946; Welch, 1947; unbiased variance
+#>   in each group)
 #> Fit: saturated four-group mean structure (df = 0)
 #> Global CFI/RMSEA/SRMR are not diagnostic for this model.
 #> 
-#> Key contrasts             Est (SE)            z      p           95% CI
-#> ATE (avg over pretest)    2.683 (1.726)    1.55  0.120  [-0.699, 6.066]
-#> Pretest x Treatment       -1.900 (3.451)  -0.55  0.582  [-8.665, 4.865]
-#> Treatment | pretested     1.733 (2.696)    0.64  0.520  [-3.551, 7.018]
-#> Treatment | unpretested   3.633 (2.155)    1.69  0.092  [-0.590, 7.857]
-#> Pretest effect | control  3.400 (2.321)    1.46  0.143  [-1.150, 7.950]
-#> Pretest effect | treated  1.500 (2.554)    0.59  0.557  [-3.506, 6.506]
-#> Pretest main effect       2.450 (1.726)    1.42  0.156  [-0.932, 5.832]
+#> Key contrasts             Est (SE)            t     df      p           95% CI
+#> ATE (avg over pretest)    2.683 (1.755)    1.53  102.9  0.129  [-0.798, 6.164]
+#> Pretest x Treatment       -1.900 (3.510)  -0.54  102.9  0.590  [-8.862, 5.062]
+#> Treatment | pretested     1.733 (2.742)    0.63   53.4  0.530  [-3.766, 7.233]
+#> Treatment | unpretested   3.633 (2.192)    1.66   55.4  0.103  [-0.758, 8.025]
+#> Pretest effect | control  3.400 (2.361)    1.44   57.9  0.155  [-1.327, 8.127]
+#> Pretest effect | treated  1.500 (2.598)    0.58   48.5  0.566  [-3.722, 6.722]
+#> Pretest main effect       2.450 (1.755)    1.40  102.9  0.166  [-1.031, 5.931]
 ```
 
 - **Global fit.** By default the four-group mean-structure model is
@@ -60,27 +64,50 @@ sem
   and on average. Their estimates are those of
   [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
   without a pretest score.
+- **Inference.** The standard errors use the unbiased variance of the
+  posttest in each group, and the contrasts have Welch-Satterthwaite
+  degrees of freedom (Satterthwaite, 1946; Welch, 1947). A contrast of
+  two groups is then Welch’s t test. `inference = "wald"` gives lavaan’s
+  own z tests, which rest on large samples and have smaller standard
+  errors. A simulation study of both is planned
+  ([\#117](https://github.com/JUhalt/solomonR/issues/117)).
 
 With `ancova = TRUE`, the model is restricted to the pretested groups
-and adjusts for the pretest. That is the analysis of covariance Campbell
-and Stanley (1963/1966, p. 25) and Huck and Sandler (1973) describe for
-those groups:
+and adjusts for the pretest, with one slope and a residual variance for
+each group:
 
 ``` r
 
 with(solomon_example, fit_solomon_sem(y_post, treat, pretested, y_pre, ancova = TRUE))
 #> Solomon SEM (ANCOVA in pretested groups)
 #> Estimator: MLR
+#> Inference: Satterthwaite (Ozenne et al., 2020; small-sample corrections in
+#>   each group)
 #> Fit: CFI=0.929, RMSEA=0.247, SRMR=0.125; df=1
 #> 
-#> Key contrasts          Est (SE)          z      p           95% CI
-#> Treatment | pretested  1.694 (2.142)  0.79  0.429  [-2.504, 5.893]
+#> Key contrasts          Est (SE)          t    df      p           95% CI
+#> Treatment | pretested  1.694 (2.196)  0.77  56.7  0.444  [-2.703, 6.092]
 ```
 
 The unpretested groups have no pretest by design, so the adjusted model
 uses only the pretested groups. It does not treat the absent pretests as
 missing data. With the pretested groups alone, it reports one contrast,
 `Treatment | pretested`, and no pretest effects.
+
+- **Which analysis this is.** With a residual variance for each group,
+  the model is generalized least squares. With `equal_var = TRUE` its
+  estimate is that of the analysis of covariance Campbell and Stanley
+  (1963/1966, p. 25) and Huck and Sandler (1973) describe for these
+  groups, and with `estimator = "ML"` too the test is that analysis’s t
+  test.
+- **Inference.** The default has the small-sample corrections of Ozenne
+  et al. (2020), applied within each group.
+- **A pretested participant without a pretest.** The model keeps this
+  participant, by full-information maximum likelihood, and says so. The
+  corrections are not derived for incomplete pretests, so the test is
+  then lavaan’s Wald test, as a second message says. See “Missing
+  pretests” in
+  [`?fit_solomon_sem`](https://juhalt.github.io/solomonR/reference/fit_solomon_sem.md).
 
 ## Latent outcomes
 
@@ -466,6 +493,11 @@ Meredith, W. (1993). Measurement invariance, factor analysis and
 factorial invariance. *Psychometrika, 58*(4), 525–543.
 <https://doi.org/10.1007/BF02294825>
 
+Ozenne, B., Fisher, P. M., & Budtz-Jørgensen, E. (2020). Small sample
+corrections for Wald tests in latent variable models. *Journal of the
+Royal Statistical Society Series C: Applied Statistics, 69*(4), 841–861.
+<https://doi.org/10.1111/rssc.12414>
+
 Putnick, D. L., & Bornstein, M. H. (2016). Measurement invariance
 conventions and reporting: The state of the art and future directions
 for psychological research. *Developmental Review, 41*, 71–90.
@@ -479,7 +511,15 @@ Satorra, A., & Bentler, P. M. (2001). A scaled difference chi-square
 test statistic for moment structure analysis. *Psychometrika, 66*(4),
 507–514. <https://doi.org/10.1007/BF02296192>
 
+Satterthwaite, F. E. (1946). An approximate distribution of estimates of
+variance components. *Biometrics Bulletin, 2*(6), 110–114.
+<https://doi.org/10.2307/3002019>
+
 Vandenberg, R. J., & Lance, C. E. (2000). A review and synthesis of the
 measurement invariance literature: Suggestions, practices, and
 recommendations for organizational research. *Organizational Research
 Methods, 3*(1), 4–70. <https://doi.org/10.1177/109442810031002>
+
+Welch, B. L. (1947). The generalization of “Student’s” problem when
+several different population variances are involved. *Biometrika,
+34*(1–2), 28–35. <https://doi.org/10.1093/biomet/34.1-2.28>

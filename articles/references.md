@@ -777,6 +777,20 @@ covariates in clinical trials* (EMA/CHMP/295050/2013).
 > [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
 > ([\#143](https://github.com/JUhalt/solomonR/issues/143)).
 
+Fan, W. (2006). *Robust means modeling: An alternative to hypothesis
+testing of mean equality in the between-subjects design under variance
+heterogeneity and nonnormality* \[Doctoral dissertation, University of
+Maryland, College Park\]. Digital Repository at the University of
+Maryland. <https://hdl.handle.net/1903/3786>
+
+> Gives the name robust means modeling to a model of one observed
+> variable with a mean and a variance in each group, and tests the
+> equality of the means by the model’s chi-square (pp. 15–20). *In
+> solomonR:* the four-group model of
+> [`fit_solomon_sem()`](https://juhalt.github.io/solomonR/reference/fit_solomon_sem.md),
+> which tests the Solomon contrasts instead
+> ([\#117](https://github.com/JUhalt/solomonR/issues/117)).
+
 Fitzmaurice, G. M., Laird, N. M., & Ware, J. H. (2011). *Applied
 longitudinal analysis* (2nd ed.). Wiley.
 <https://doi.org/10.1002/9781119513469>
@@ -1214,6 +1228,20 @@ J\*Fly. <https://jfly.uni-koeln.de/color/>
 > deficiencies. *In solomonR:* the colors of the conditions and of the
 > curves in the figures
 > ([\#198](https://github.com/JUhalt/solomonR/issues/198)).
+
+Ozenne, B., Fisher, P. M., & Budtz-Jørgensen, E. (2020). Small sample
+corrections for Wald tests in latent variable models. *Journal of the
+Royal Statistical Society Series C: Applied Statistics, 69*(4), 841–861.
+<https://doi.org/10.1111/rssc.12414>
+
+> Corrects the variances, the robust standard errors, and the degrees of
+> freedom of Wald tests in latent variable models for the size of the
+> sample (read in the authors’ preprint,
+> <https://arxiv.org/abs/2002.02272>). *In solomonR:* the default
+> inference of the ANCOVA mode of
+> [`fit_solomon_sem()`](https://juhalt.github.io/solomonR/reference/fit_solomon_sem.md),
+> with the corrections applied within each group
+> ([\#117](https://github.com/JUhalt/solomonR/issues/117)).
 
 Payton, M. E., Greenstone, M. H., & Schenker, N. (2003). Overlapping
 confidence intervals or standard error intervals: What do they mean in
