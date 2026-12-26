@@ -417,7 +417,11 @@ test_that("the subtitle reports the omnibus Pretest x Condition test", {
   binary <- fit_solomon_glm(high, condition, pretested, control = "Control", data = d,
                             family = stats::binomial())
   pb <- plot_sensitization(binary)
-  expect_match(pb$labels$subtitle, paste0(intToUtf8(c(0x03C7, 0x00B2)), "\\(2\\) = "))
+  # In words, as the pdf() device cannot write a chi in ISO Latin 1.
+  om <- binary$omnibus[binary$omnibus$test == "Pretest x Condition", ]
+  expect_identical(pb$labels$subtitle,
+                   sprintf("Pretest x Condition: chi-square(2) = %.2f, p = %s", om$statistic,
+                           sub("^0", "", sprintf("%.3f", om$p.value))))
   # The model has no pretest and no covariate, so nothing adjusts the means.
   expect_equal(pb$labels$y, "Log odds")
   expect_length(cross_layers(pb), 0L)

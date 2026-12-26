@@ -57,13 +57,19 @@ articles <- file.path("vignettes", "articles")
 sourced_by <- c("attrition-validation/attrition-summarize.R" = "attrition-validation/attrition-simulation.R",
                 "missing-pretest-validation/missing-pretest-summarize.R" =
                   "missing-pretest-validation/missing-pretest-simulation.R",
+                "mmrm-validation/confirmatory/mmrm-confirmatory-m6.R" =
+                  "mmrm-validation/confirmatory/mmrm-confirmatory-simulation.R",
+                "mmrm-validation/confirmatory/mmrm-confirmatory-summarize.R" =
+                  "mmrm-validation/confirmatory/mmrm-confirmatory-simulation.R",
                 "ngroup-validation/ngroup-summarize.R" = "ngroup-validation/ngroup-simulation.R",
+                "ngroup-validation/ngroup-summarize-2.R" = "ngroup-validation/ngroup-simulation-2.R",
                 "robustness-validation/robustness-summarize.R" = "robustness-validation/robustness-simulation.R")
 runs_after <- c("mi-validation/mi-agreement.R" = "mi-validation/mi-simulation.R")
 # Folders of scripts that a protocol disclosed, published as they ran and
-# not run here (#142 and #143): they load the package at another commit, or
-# only compute numbers of the protocol's text.
-not_run <- c("attrition-validation/disclosed-runs/", "missing-pretest-validation/disclosed-runs/")
+# not run here (#57, #142, and #143): they load the package at another
+# commit, or only compute numbers of the protocol's text.
+not_run <- c("attrition-validation/disclosed-runs/", "missing-pretest-validation/disclosed-runs/",
+             "mmrm-validation/confirmatory/checks/")
 
 # Every .R file in a *-validation folder, at any depth, as a path relative to
 # vignettes/articles, save those below `not_run`.

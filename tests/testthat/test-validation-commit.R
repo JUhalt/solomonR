@@ -42,7 +42,8 @@ skip_without_git <- function() {
 # Every .R file in a *-validation folder, at any depth: the files that
 # tools/check-validation-scripts.R finds, and also those of the folders it
 # skips (disclosed-runs/ of attrition-validation/ and of
-# missing-pretest-validation/), which these tests scan as well.
+# missing-pretest-validation/, and mmrm-validation/confirmatory/checks/),
+# which these tests scan as well.
 validation_scripts <- function() {
   folders <- list.dirs(articles, full.names = FALSE, recursive = FALSE)
   folders <- folders[grepl("-validation$", folders)]

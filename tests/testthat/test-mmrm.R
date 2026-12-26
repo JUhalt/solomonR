@@ -827,6 +827,69 @@ test_that("`vcov = \"Empirical-Jackknife\"` gives mmrm's jackknife inference (#5
   ))
 })
 
+# The model without the pretest that fit_solomon_mmrm() fits for its
+# `sensitization_check` (#143) is a second fit in every call with a pretest.
+# The confirmatory study of #57 judges the first one, so the second may
+# neither stop a call nor add a warning to it, and its structure must be
+# told apart from the first one's.
+test_that("the fit behind `sensitization_check` cannot fail a call, change its effects, or warn (#57)", {
+  skip_if_not_installed("mmrm", "0.3.13")
+  long <- long_example(missing = 0.2)
+  # Without a posttest: 3 participants of each group.
+  long$y_post[long$id %% 30 %in% 1:3] <- NA
+  call <- function() fit_solomon_mmrm(y_post, treat, pretested, id, occasion, y_pre, data = long)
+  plain <- call()
+  expect_identical(plain$covariance, "unstructured")
+  expect_identical(plain$sensitization_check$comparator_covariance, "unstructured")
+  expect_null(plain$sensitization_check$comparator_error)
+  real <- mmrm::mmrm
+  # Whether a formula is the extra model's: it has no pretest.
+  without_pretest <- function(formula) !grepl("pre_obs", paste(deparse(formula), collapse = ""), fixed = TRUE)
+  effects_as_before <- function(fit) {
+    expect_identical(fit$effects, plain$effects)
+    expect_identical(fit$covariance, "unstructured")
+  }
+
+  # No structure converges for the extra model.
+  testthat::local_mocked_bindings(mmrm = function(formula, ...) {
+    if (without_pretest(formula)) stop("no convergence")
+    real(formula, ...)
+  }, .package = "mmrm")
+  expect_no_warning(failed <- call())
+  effects_as_before(failed)
+  sc <- failed$sensitization_check
+  expect_match(sc$comparator_error, "did not converge with an unstructured covariance")
+  expect_null(sc$comparator_covariance)
+  expect_true(all(is.na(sc$estimates$estimate[sc$estimates$analysis == "unadjusted"])))
+
+  # The extra model alone falls back.
+  testthat::local_mocked_bindings(mmrm = function(formula, ...) {
+    if (without_pretest(formula) && grepl("us(", paste(deparse(formula), collapse = ""), fixed = TRUE)) {
+      stop("no convergence")
+    }
+    real(formula, ...)
+  }, .package = "mmrm")
+  expect_no_warning(fell_back <- call())
+  effects_as_before(fell_back)
+  expect_true(fell_back$sensitization_check$comparator_covariance %in% solomonR:::.mmrm_fallbacks)
+
+  # The judged model alone falls back: the call warns, once.
+  testthat::local_mocked_bindings(mmrm = function(formula, ...) {
+    if (!without_pretest(formula) && grepl("us(", paste(deparse(formula), collapse = ""), fixed = TRUE)) {
+      stop("no convergence")
+    }
+    real(formula, ...)
+  }, .package = "mmrm")
+  classes <- character()
+  first <- withCallingHandlers(call(), warning = function(w) {
+    classes <<- c(classes, class(w)[1])
+    invokeRestart("muffleWarning")
+  })
+  expect_identical(classes, "solomonR_mmrm_fallback_warning")
+  expect_true(first$covariance %in% solomonR:::.mmrm_fallbacks)
+  expect_identical(first$sensitization_check$comparator_covariance, "unstructured")
+})
+
 test_that("other values of `structures` and `vcov` stop before any fit (#57)", {
   skip_on_cran()
   skip_if_not_installed("mmrm", "0.3.13")

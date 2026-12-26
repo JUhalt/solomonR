@@ -1,0 +1,2 @@
+Run: 4 tasks on 4 workers.
+Run: done, 32 worker seconds (8.7 in agreement checks).
