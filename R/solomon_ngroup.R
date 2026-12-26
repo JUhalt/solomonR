@@ -764,6 +764,7 @@
   separated_by <- sum(kept)
   if (indicator) {
     by_indicator <- .fit_separation(fit, kept[used])
+    if (!by_indicator$finite) .stop_infinite_indicator(sum(kept[used]), stats::family(fit))
     separation <- by_indicator$direction
     separated_by <- sum(by_indicator$rows)
     if (separation != 0L) {

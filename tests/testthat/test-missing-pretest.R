@@ -2749,6 +2749,78 @@ test_that("a fit with clusters says that the arm check ignores them", {
   expect_null(.arm_check_note(a, FALSE, TRUE))
 })
 
+# Eight participants kept without a pretest, each with the level "unknown" of
+# `job`, of `school`, or of both, so that the levels do not repeat the
+# indicator; `y` holds their outcomes: three with the first, two with the
+# second, and three with both. `arm` splits the treated for a fit with two
+# treatments.
+own_levels_data <- function(y) {
+  d <- solomon_example
+  d$out <- as.integer(d$y_post > stats::median(d$y_post))
+  d$job <- rep_len(c("yes", "no"), nrow(d))
+  d$school <- rep_len(c("high", "high", "low"), nrow(d))
+  d$arm <- ifelse(d$treat == 1, rep_len(c("A", "B"), nrow(d)), "C")
+  k <- which(d$pretested == 1)[seq(3, 59, 7)][1:8]
+  d$y_pre[k] <- NA
+  d$job[k[c(1:3, 6:8)]] <- "unknown"
+  d$school[k[4:8]] <- "unknown"
+  d$out[k] <- y
+  d
+}
+
+test_that("a fit stops when levels in two covariates leave the pretest effects without a finite estimate", {
+  fit <- function(d, ...) {
+    suppressWarnings(fit_solomon_glm(out, treat, pretested, y_pre, data = d,
+                                     covariates = c("job", "school"), ...))
+  }
+  several <- function(d, ...) {
+    suppressWarnings(fit_solomon_glm(out, arm, pretested, y_pre, data = d, control = "C",
+                                     covariates = c("job", "school"), ...))
+  }
+  why <- function(scale) {
+    paste0("each of the 8 pretested participants kept without a pretest ",
+           "(`missing_pretest = \"indicator\"`) has a covariate level that only such participants ",
+           "have, and their outcomes leave the coefficient of pre_missing, which marks them, ",
+           "without a finite estimate on the ", scale, " scale")
+  }
+  # All with the first or the second level alone have the outcome 1, and those
+  # with both have both outcomes: the indicator's coefficient runs to plus
+  # infinity, the levels' to minus infinity, and glm() stops on the way.
+  high <- own_levels_data(c(1, 1, 1, 1, 1, 0, 0, 1))
+  # All share the outcome: the data do not say in which direction it runs.
+  same <- own_levels_data(rep(1, 8))
+  # For a count: no one with both levels has a count above 0.
+  count <- own_levels_data(c(2, 1, 1, 3, 1, 0, 0, 0))
+  for (f in list(fit, several)) {
+    expect_error(f(high, family = stats::binomial()), why("log-odds"), fixed = TRUE)
+    expect_error(f(same, family = stats::binomial()), why("log-odds"), fixed = TRUE)
+    expect_error(f(count, family = stats::poisson()), why("log"), fixed = TRUE)
+    dropped <- list(f(high, family = stats::binomial(), missing_pretest = "drop"),
+                    f(count, family = stats::poisson(), missing_pretest = "drop"))
+    for (x in dropped) expect_true(all(is.finite(x$effects$estimate)))
+  }
+
+  # Outcomes of both kinds with each combination of levels: a finite estimate,
+  # and the fit is that of glm().
+  mixed <- own_levels_data(c(1, 0, 1, 1, 0, 0, 0, 1))
+  d <- mixed
+  d$m <- as.integer(d$pretested == 1 & is.na(d$y_pre))
+  d$x <- ifelse(is.na(d$y_pre), 0, d$y_pre - mean(d$y_pre, na.rm = TRUE))
+  for (family in list(stats::binomial(), stats::poisson())) {
+    b <- stats::coef(stats::glm(out ~ treat * pretested + x + m + job + school, family, d))
+    e <- fit(mixed, family = family)$effects
+    expect_equal(e$estimate[e$contrast == "Pretest main effect"],
+                 b[["pretested"]] + b[["treat:pretested"]] / 2 + b[["m"]] * 8 / sum(d$pretested),
+                 tolerance = 1e-6)
+  }
+  # A linear fit has a finite estimate whatever the outcomes are.
+  expect_s3_class(fit(high), "solomon_glm")
+
+  # Where the indicator is the other handling, its pretest effects are missing.
+  other <- fit(high, family = stats::binomial(), missing_pretest = "drop")$missing_pretest_sensitivity
+  expect_true(nrow(other$effects) == 3L && all(is.na(other$effects$indicator)))
+})
+
 test_that("a covariate level that only the kept participants have names the indicator", {
   d <- mp_data()
   without <- d$pretested == 1 & is.na(d$y_pre)

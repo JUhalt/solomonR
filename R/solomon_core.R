@@ -1496,7 +1496,10 @@ stouffer_solomon <- function(p) {
 #' participants has a level of a covariate that only they have, such as a
 #' session recorded as "absent", those levels repeat the indicator. The fit
 #' then stops with the error on collinear terms, which names the indicator.
-#' `"drop"` leaves the levels out with the participants. When only some of
+#' `"drop"` leaves the levels out with the participants. With such levels in
+#' two covariates, they need not repeat it. A logistic or Poisson fit then
+#' stops when the outcomes leave the pretest effects without a finite
+#' estimate, and the error says so. When only some of
 #' them have such a level, it takes up their outcomes, and the pretest
 #' effects rest on the others: they have no HC3 standard error when there is
 #' one other, and are infinite on the model's scale when the others share a
@@ -2852,6 +2855,7 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
   separated_by <- sum(kept)
   if (indicator) {
     by_indicator <- .fit_separation(fit, kept[in_model])
+    if (!by_indicator$finite) .stop_infinite_indicator(sum(kept[in_model]), stats::family(fit))
     separation <- by_indicator$direction
     separated_by <- sum(by_indicator$rows)
     if (separation != 0L) {

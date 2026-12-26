@@ -223,8 +223,8 @@
 # covariate that only kept participants have is not among them: that level's
 # coefficient takes up their outcome. In algebra, a kept participant is among
 # them when their row of the model matrix without the indicator is a
-# combination of the rows of the participants who are not kept. `kept` itself
-# when there is no such participant.
+# combination of the rows of the participants who are not kept. No one when
+# each kept participant has a level of their own.
 .indicator_rests_on <- function(fit, kept) {
   X <- stats::model.matrix(fit)[, -.indicator_column(fit), drop = FALSE]
   X <- sweep(X, 2, pmax(sqrt(colSums(X^2)), .Machine$double.xmin), "/")
@@ -235,10 +235,30 @@
   rows <- t(X[kept, , drop = FALSE])
   beyond <- sqrt(colSums((rows - basis %*% crossprod(basis, rows))^2))
   informed <- beyond <= 1e-7 * sqrt(colSums(rows^2))
-  if (!any(informed)) return(kept)
   out <- kept
   out[kept] <- informed
   out
+}
+
+# Whether the indicator's coefficient in the model `fit` has a finite
+# estimate when each kept participant has a covariate level that only kept
+# participants have. With such levels in one covariate, they repeat the
+# indicator, and .stop_inestimable() stops. Spread over two covariates they
+# need not, and then the coefficient rests on how the kept participants'
+# outcomes differ between the levels. A participant whose fitted mean is at a
+# bound that the link sends to infinity says nothing about where a finite
+# estimate lies, so the coefficient has one only when the others alone still
+# identify it.
+.indicator_is_finite <- function(fit) {
+  family <- stats::family(fit)
+  mu <- fit$fitted.values
+  at_bound <- mu < 1e-4
+  if (!.is_count_family(family) && !identical(family$link, "log")) at_bound <- at_bound | mu > 1 - 1e-4
+  if (!any(at_bound)) return(TRUE)
+  X <- stats::model.matrix(fit)[!at_bound, , drop = FALSE]
+  if (!nrow(X)) return(FALSE)
+  X <- sweep(X, 2, pmax(sqrt(colSums(X^2)), .Machine$double.xmin), "/")
+  qr(X)$rank > qr(X[, -.indicator_column(fit), drop = FALSE])$rank
 }
 
 # The separation of the outcome by the indicator in the model `fit`, whose
@@ -251,17 +271,41 @@
 #   levels, the others' outcomes can keep the coefficient finite.
 # - `rows`, who shares the outcome, over the model's rows (`kept` when there
 #   is no separation).
+# - `finite`, FALSE when each kept participant has a level of their own and
+#   the coefficient has no finite estimate (.indicator_is_finite()). The data
+#   then need not say in which direction it runs, so there is no `direction`,
+#   and a fit that keeps these participants stops (.stop_infinite_indicator()).
 .fit_separation <- function(fit, kept) {
   family <- stats::family(fit)
   direction <- .indicator_separation(family, fit$y[kept])
-  none <- list(direction = direction, rows = kept)
-  if (direction != 0L || sum(kept) < 2L) return(none)
-  if (!family$family %in% c("binomial", "quasibinomial") && !.is_count_family(family)) return(none)
+  none <- list(direction = direction, rows = kept, finite = TRUE)
+  binary <- family$family %in% c("binomial", "quasibinomial")
+  count <- .is_count_family(family) && identical(family$link, "log")
+  if (sum(kept) < 2L || !(binary || count)) return(none)
   rows <- .indicator_rests_on(fit, kept)
-  if (identical(rows, kept)) return(none)
+  if (!any(rows)) {
+    return(list(direction = 0L, rows = kept, finite = direction == 0L && .indicator_is_finite(fit)))
+  }
+  if (direction != 0L || identical(rows, kept)) return(none)
   direction <- .indicator_separation(family, fit$y[rows])
   if (direction == 0L || any(abs(fit$fitted.values[rows] - fit$y[rows]) > 1e-3)) return(none)
-  list(direction = direction, rows = rows)
+  list(direction = direction, rows = rows, finite = TRUE)
+}
+
+# The error of a fit whose indicator has no finite estimate because each of
+# the `k` participants it marks has a level of their own (`finite` of
+# .fit_separation()).
+.stop_infinite_indicator <- function(k, family) {
+  stop(
+    "The model cannot be estimated with these participants kept: each of the ", k,
+    " pretested participants kept without a pretest (`missing_pretest = \"indicator\"`) has a ",
+    "covariate level that only such participants have, and their outcomes leave the coefficient of ",
+    .missing_pretest_column, ", which marks them, without a finite estimate on the ",
+    .separation_scale(family), " scale (separation; Albert & Anderson, 1984). Merge these levels ",
+    "with others, or use `missing_pretest = \"drop\"`, which leaves the participants out, and the ",
+    "levels with them.",
+    call. = FALSE
+  )
 }
 
 # Who shares the outcome `shared` (as "the outcome 0") that separates it, for
@@ -591,6 +635,7 @@
     if (!column %in% names(cf) || is.na(cf[[column]])) return(none)
     m <- sum(kept & used) / sum(used & data$pretested %in% 1L)
     separation <- .fit_separation(fit, kept[used])
+    if (!separation$finite) return(none)
     direction <- separation$direction
     n <- sum(separation$rows)
   }
