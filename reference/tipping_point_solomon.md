@@ -121,6 +121,12 @@ An object of class `solomon_tipping`, a list with:
   `excluded_pretest`, the numbers of participants left out, as in
   [`fit_solomon_mi()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mi.md).
 
+- `n_missing_assignment`: the number of participants left out because
+  `treat`, `pretested`, or both are missing, named as in
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md).
+  The function gives the classed warning
+  `solomonR_missing_assignment_warning` when there are any.
+
 - `pretest` (whether pretest scores were supplied) and `data` (the
   design indicators), which solomonR's own functions use.
 

@@ -66,6 +66,12 @@ An object of class `solomon_checks`, a list of p-values:
 - `ancova_slope_homogeneity_p`: the test of homogeneous pretest-posttest
   slopes.
 
+It also holds `n_missing_assignment`, the number of participants in no
+check because `treat`, `pretested`, or both are missing, named as in
+[`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md).
+The function gives the classed warning
+`solomonR_missing_assignment_warning` when there are any.
+
 For a design with several treatments, the test across all the posttest
 cells is `brown_forsythe_cells_p`, the cells of `shapiro_p_by_cell` are
 named by the pretest indicator and the condition, such as `1.RP`, and

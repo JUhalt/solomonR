@@ -110,6 +110,13 @@ An object of class `solomon_1949`, a list with:
   their `share`, for the attrition line of the print and the report;
   `NULL` with group means.
 
+- `n_missing_assignment`: with individual data, the number of
+  participants left out because `treat`, `pretested`, or both are
+  missing, named as in
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md).
+  The function gives the classed warning
+  `solomonR_missing_assignment_warning` when there are any.
+
 Solomon (1949) gave point estimates without a test, so the result has no
 effects table; see
 [solomon_output](https://juhalt.github.io/solomonR/reference/solomon_output.md).

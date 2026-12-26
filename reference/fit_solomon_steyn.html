@@ -212,6 +212,10 @@ in E5, or <code>NA</code>; see the Operationalization section).</p></li>
 <li><p><code>conclusions</code>: one plain-language summary for each step.</p></li>
 <li><p><code>notes</code>: skipped steps and data notes.</p></li>
 <li><p><code>n</code>: counts of participants, posttests, and pretests in each group.</p></li>
+<li><p><code>n_missing_assignment</code>: the number of participants left out because
+<code>treat</code>, <code>pretested</code>, or both are missing, named as in
+<code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>. The function gives the classed warning
+<code>solomonR_missing_assignment_warning</code> when there are any.</p></li>
 <li><p><code>conditions</code>: the control and the interventions (<code>condition</code> and
 <code>role</code>).</p></li>
 <li><p><code>settings</code>: <code>alpha</code>, <code>include_unpretested_control</code>, <code>posthoc</code>, <code>k</code>,

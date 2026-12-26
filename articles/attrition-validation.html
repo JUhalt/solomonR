@@ -173,7 +173,7 @@ posttest. It stores two 95% intervals for it:</p>
 <ul>
 <li>
 <strong>I-fixed</strong> treats b as known. The version studied
-prints this one.</li>
+printed this one.</li>
 <li>
 <strong>I-delta</strong> adds the sampling variance of b (delta
 method).</li>
@@ -221,8 +221,8 @@ too rarely in 26 of 48 tests, 9 of them by a <em>material</em> margin
 more than 5%), with coverage down to .792 instead of .95. I-delta did so
 in 5 of 48, never by a material margin, with coverage down to .913. By
 the rule posted in advance, <code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code> and
-<code><a href="../reference/fit_solomon_mmrm.html">fit_solomon_mmrm()</a></code> are to print I without an interval. That
-is a separate change of the package; this article changes nothing.</li>
+<code><a href="../reference/fit_solomon_mmrm.html">fit_solomon_mmrm()</a></code> print I without an interval since
+version 0.9.0. The version studied printed it with I-fixed.</li>
 <li>
 <strong>An estimate of I that looks large can be chance.</strong>
 Where the loss did not differ between the arms, so that I was 0, its
@@ -1946,9 +1946,9 @@ the situations apart.</li>
 <li>
 <strong>Read I as a size, not as a finding.</strong> It says how far
 off the adjusted test would be if premise A holds. In small studies an I
-above 0.05 SD is common by chance. The version studied prints it with
-the I-fixed interval, which can cover it far too rarely when the arms
-lost different kinds of participants.</li>
+above 0.05 SD is common by chance. It is printed without an interval.
+The I-fixed interval, which the result still stores, can cover it far
+too rarely when the arms lost different kinds of participants.</li>
 <li>
 <strong>Do not trust <code>Treatment | unpretested</code></strong>
 when the arms may have lost different kinds of participants. The

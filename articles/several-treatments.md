@@ -210,10 +210,9 @@ fit
 #>   The pretest difference 0.03 is 0.10 from randomization and -0.07 from
 #>   selection by arm (selection shift -0.07 in GS, -0.01 in Control).
 #>   If both pretest conditions lost alike within each condition, the adjusted
-#>   test is off by 0.01 for RP vs Control (0.03 outcome SD; 95% CI for this bias,
-#>   treating b as fixed: -0.04 to 0.06) and 0.03 for GS vs Control (0.08 outcome
-#>   SD; 95% CI for this bias, treating b as fixed: -0.03 to 0.09); the What Works
-#>   Clearinghouse (2022, p. 40) counts 0.05 SD of attrition bias as high.
+#>   test is off by 0.01 for RP vs Control (0.03 outcome SD) and 0.03 for GS vs
+#>   Control (0.08 outcome SD); the What Works Clearinghouse (2022, p. 40) counts
+#>   0.05 SD of attrition bias as high.
 #>   The unadjusted test assumes that; the adjusted test assumes the unpretested
 #>   groups' completers are balanced on baseline. The data cannot tell which holds
 #>   (Campbell, 1957, p. 305). See ?check_solomon_missing.
@@ -346,15 +345,13 @@ check_solomon_missing(post_behavior, condition, pretested, pre_behavior,
 #>   implies for the adjusted Pretest x Treatment of a linear model of y_post if
 #>   both pretest conditions lost alike within each arm (see ?fit_solomon_glm): RP
 #>   vs Control, selection -0.03 in pretest units (-0.08 pooled pretest SD);
-#>   adjusted test off by 0.01, 0.03 outcome SD; 95% CI treating b as fixed, -0.04
-#>   to 0.06; completers' pretest g = -0.02, |g| 0.05 or less; GS vs Control,
-#>   selection -0.07 in pretest units (-0.19 pooled pretest SD); adjusted test off
-#>   by 0.03, 0.08 outcome SD; 95% CI treating b as fixed, -0.03 to 0.09;
-#>   completers' pretest g = 0.09, |g| above 0.05 to 0.25. The What Works
-#>   Clearinghouse (2022, p. 40) counts 0.05 SD of attrition bias as high, and
-#>   grades baseline differences by |g| (2022, Table 10, p. 54): 0.05 or less,
-#>   above 0.05 to 0.25, and above 0.25. These are descriptions: no test decides
-#>   what is shown.
+#>   adjusted test off by 0.01, 0.03 outcome SD; completers' pretest g = -0.02,
+#>   |g| 0.05 or less; GS vs Control, selection -0.07 in pretest units (-0.19
+#>   pooled pretest SD); adjusted test off by 0.03, 0.08 outcome SD; completers'
+#>   pretest g = 0.09, |g| above 0.05 to 0.25. The What Works Clearinghouse (2022,
+#>   p. 40) counts 0.05 SD of attrition bias as high, and grades baseline
+#>   differences by |g| (2022, Table 10, p. 54): 0.05 or less, above 0.05 to 0.25,
+#>   and above 0.25. These are descriptions: no test decides what is shown.
 #>   Gap between the centers: b m1 (completers - dropouts) = 0.45 x 0.37 x (3.13 -
 #>   3.21) = -0.014, the pretest effects at the analyzed center minus those at the
 #>   observed center (identity link).

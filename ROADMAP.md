@@ -767,7 +767,8 @@ still leave them out —
 [\#142](https://github.com/JUhalt/solomonR/issues/142)
 
 Pretest × Treatment when attrition differs between the treatment arms —
-[\#143](https://github.com/JUhalt/solomonR/issues/143)
+[\#143](https://github.com/JUhalt/solomonR/issues/143); merged in [PR
+\#225](https://github.com/JUhalt/solomonR/pull/225)
 
 [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
 with a covariate far from zero, or on a scale far from 1 —
@@ -903,7 +904,8 @@ without a class —
 [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
 with model-based standard errors and a negative-binomial family whose
 theta is given: the dispersion is estimated, but the tests are normal —
-[\#205](https://github.com/JUhalt/solomonR/issues/205)
+[\#205](https://github.com/JUhalt/solomonR/issues/205); merged in [PR
+\#224](https://github.com/JUhalt/solomonR/pull/224)
 
 Robustness study of the recommended inference, under a protocol posted
 before any run — [\#116](https://github.com/JUhalt/solomonR/issues/116)

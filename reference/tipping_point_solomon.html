@@ -217,6 +217,10 @@ posttests.</p></li>
 <li><p><code>missing</code>: the posttests missing in each group, and <code>excluded</code> and
 <code>excluded_pretest</code>, the numbers of participants left out, as in
 <code><a href="fit_solomon_mi.html">fit_solomon_mi()</a></code>.</p></li>
+<li><p><code>n_missing_assignment</code>: the number of participants left out because
+<code>treat</code>, <code>pretested</code>, or both are missing, named as in
+<code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>. The function gives the classed warning
+<code>solomonR_missing_assignment_warning</code> when there are any.</p></li>
 <li><p><code>pretest</code> (whether pretest scores were supplied) and <code>data</code> (the
 design indicators), which solomonR's own functions use.</p></li>
 </ul><p><code>results</code> has the columns and the labels of an effects table, and

@@ -149,6 +149,15 @@ An object of class `solomon_mmrm`, a list with:
 - `excluded`: the number of pretested participants left out because
   their pretest was missing (see Details).
 
+- `n_missing_assignment`: the number of participants left out because
+  `treat`, `pretested`, or both are missing, each counted once and named
+  as in
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md).
+  The function gives the classed warning
+  `solomonR_missing_assignment_warning` when there are any. When only
+  some rows of a participant lack a code, those rows are left out, with
+  a warning, and the participant is not counted.
+
 - `pretest` (whether pretest scores were supplied) and `data` (the
   design indicators of each participant, and whether they were analyzed:
   with a posttest at some occasion), which solomonR's own functions use.
@@ -272,25 +281,26 @@ The specification follows the example of Mallinckrodt et al. (2008, p.
 
   - s_C), b_t being that occasion's pretest slope (`pretest_slope`); its
     standard error treats b_t as fixed or adds its variance from the
-    mixed model's covariance, and both intervals are stored. Four things
-    limit this. Later loss that depends on earlier observed posttests is
-    handled under missing at random in both pretest conditions
-    (Fitzmaurice et al., 2011, pp. 497, 505), up to a small error when
-    arms that share a covariance were selected differently before the
-    first posttest: the slope of a later posttest on an earlier one then
-    differs between them. Loss before the first posttest is not handled:
-    participants with no posttest are excluded, and in the unpretested
-    groups their loss stays unseen. "Change in Pretest x Treatment"
-    carries -(b_last - b_first) (s_T - s_C) of that bias, the difference
-    of the slopes times the selection by arm. And with intermittent
-    loss, I_t is approximate: in an unpretested arm a missing first
-    posttest is reached only through the later posttests, and only as
-    far as they are missing at random given them. The print also gives
-    the participants without any posttest by group, by treatment arm,
-    and by pretest condition. When pretested participants without a
-    pretest are excluded, both models leave them out, so the unadjusted
-    contrast also assumes that they would have had the same mean
-    posttests as the others of their pretested group. As in
+    mixed model's covariance. Both intervals are stored, and the print
+    gives neither; "Attrition by treatment arm" below says why. Four
+    things limit this. Later loss that depends on earlier observed
+    posttests is handled under missing at random in both pretest
+    conditions (Fitzmaurice et al., 2011, pp. 497, 505), up to a small
+    error when arms that share a covariance were selected differently
+    before the first posttest: the slope of a later posttest on an
+    earlier one then differs between them. Loss before the first
+    posttest is not handled: participants with no posttest are excluded,
+    and in the unpretested groups their loss stays unseen. "Change in
+    Pretest x Treatment" carries -(b_last - b_first) (s_T - s_C) of that
+    bias, the difference of the slopes times the selection by arm. And
+    with intermittent loss, I_t is approximate: in an unpretested arm a
+    missing first posttest is reached only through the later posttests,
+    and only as far as they are missing at random given them. The print
+    also gives the participants without any posttest by group, by
+    treatment arm, and by pretest condition. When pretested participants
+    without a pretest are excluded, both models leave them out, so the
+    unadjusted contrast also assumes that they would have had the same
+    mean posttests as the others of their pretested group. As in
     [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md),
     no shift and no I_t are given, rather than a misleading 0, when no
     pretested participant without any posttest is in the data while a
@@ -303,6 +313,35 @@ The specification follows the example of Mallinckrodt et al. (2008, p.
     leaves out that arm's selection without a sign of it. Keep a row for
     every randomized participant at every occasion, with the posttest
     missing.
+
+- **Attrition by treatment arm.** In a simulation study under a protocol
+  posted on issue \#143 before it ran, the control groups lost
+  participants by baseline and the treated groups at random before the
+  first of two occasions, and loss at the second depended on the first
+  posttest (45% to 48% of the second posttests were missing; 50 or 200
+  participants per group; 5,000 data sets for each scenario). The
+  unadjusted contrast was unbiased and kept its level at both occasions:
+  it rejected a true null hypothesis in 4.6% to 5.3% of data sets. The
+  adjusted one was off by about I_t, 0.18 to 0.29 SD at the first
+  occasion and 0.13 to 0.23 SD at the second. The 95% interval that
+  treats b_t as fixed covered I_t in 82% to 95% of data sets, and the
+  one that adds its variance in 91% to 95%. By the posted rule the print
+  gives neither. In the cases below a test, corrected for the number of
+  tests, showed a coverage below 95% without showing one below 92.5%;
+  the Monte Carlo standard error is in parentheses. The article
+  "Attrition by Treatment Arm" on the package's website also lists the
+  cases in which a coverage below 92.5% was shown, all with the interval
+  that treats b_t as fixed.
+
+  |  |  |  |  |  |
+  |----|----|----|----|----|
+  | **Occasion** | **Participants per group** | **Correlation of the pretest with that posttest** | **Interval** | **Coverage of I_t** |
+  | 1 | 50 | .8 | `_fixed` | .9374 (.0034) |
+  | 2 | 50 | .64 | `_fixed` | .9144 (.0040) |
+  | 1 | 200 | .5 | `_fixed` | .9114 (.0040) |
+  | 2 | 200 | .64 | `_fixed` | .9284 (.0036) |
+  | 1 | 50 | .5 | `_delta` | .9336 (.0035) |
+  | 2 | 50 | .4 | `_delta` | .9128 (.0040) |
 
 - **Covariance.** Unstructured within participant, estimated by
   restricted maximum likelihood (Laird & Ware, 1982). With a pretest, it

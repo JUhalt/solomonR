@@ -179,6 +179,10 @@ applied.</p></li>
 <li><p><code>sizes</code>: the four group sizes.</p></li>
 <li><p><code>partial</code>, <code>alpha</code>, <code>items</code>, and <code>estimator</code>: the settings used, with
 <code>estimator</code> in upper case.</p></li>
+<li><p><code>n_missing_assignment</code>: the number of participants left out because
+<code>treat</code>, <code>pretested</code>, or both are missing, named as in
+<code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>. The function gives the classed warning
+<code>solomonR_missing_assignment_warning</code> when there are any.</p></li>
 <li><p><code>scaled</code>: whether the chi-square difference was scaled, read from
 the fitted models: <code>TRUE</code> when every model has a scaled test
 statistic, as under MLR.</p></li>

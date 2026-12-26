@@ -236,6 +236,10 @@ on latent POST, adjusted for the latent pretest, in the columns of
 <li><p><code>invariance</code>: the <code><a href="invariance_solomon.html">invariance_solomon()</a></code> result, or <code>NULL</code> when
 the check was not run, and <code>invariance_status</code>, a one-line summary</p></li>
 <li><p><code>conf_level</code>: the confidence level of the intervals</p></li>
+<li><p><code>n_missing_assignment</code>: the number of participants left out because
+<code>treat</code>, <code>pretested</code>, or both are missing, named as in
+<code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>. The function gives the classed warning
+<code>solomonR_missing_assignment_warning</code> when there are any.</p></li>
 <li><p><code>settings</code>: the options used, including the estimator
 (<code>"MLR"</code> or <code>"ML"</code>) and any freed parameters, which
 <code><a href="report_solomon.html">report_solomon()</a></code> reports</p></li>

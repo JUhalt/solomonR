@@ -97,6 +97,14 @@ For a design with several treatments, a list with:
 
 - `conf_level`, `source`, and `assignment`, as above.
 
+With individual data, both also hold `n_missing_assignment`, the number
+of participants left out because `treat`, `pretested`, or both are
+missing, named as in
+[`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md);
+those known to be unpretested are not counted. The function gives the
+classed warning `solomonR_missing_assignment_warning` when there are
+any.
+
 The comparison is of pretests, not of the Solomon contrasts, so the
 result has no effects table; see
 [solomon_output](https://juhalt.github.io/solomonR/reference/solomon_output.md).

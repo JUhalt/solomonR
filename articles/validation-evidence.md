@@ -503,14 +503,14 @@ participants per group, pretest-posttest correlation .5. {.table}
 - **The data cannot show which test is right.** The primary test has to
   be chosen before the data are seen.
 - **The intervals for I failed.** The interval that treats the pretest’s
-  slope as fixed (I-fixed), which the version studied prints, covered I
+  slope as fixed (I-fixed), which the version studied printed, covered I
   too rarely in 26 of 48 tests. The one that adds the slope’s variance
   (I-delta) did so in 5 of 48, all with 50 participants per group. By
   the protocol,
   [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
   and
   [`fit_solomon_mmrm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mmrm.md)
-  are to print I without an interval; that is a separate change.
+  print I without an interval since version 0.9.0.
 
 The next table lists every condition in which an interval covered I too
 rarely. The protocol calls those that are not material documented

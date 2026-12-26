@@ -65,6 +65,12 @@ An object of class `solomon_fisher`, a list with:
 
 - `alpha`: the significance level of the rule.
 
+- `n_missing_assignment`: the number of participants left out because
+  `treat`, `pretested`, or both are missing, named as in
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md).
+  The function gives the classed warning
+  `solomonR_missing_assignment_warning` when there are any.
+
 The tests are of two-by-two tables, not of the Solomon contrasts, so the
 result has no effects table; see
 [solomon_output](https://juhalt.github.io/solomonR/reference/solomon_output.md).

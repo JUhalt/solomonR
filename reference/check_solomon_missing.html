@@ -165,13 +165,11 @@ strings (<code>y_post = "post"</code>).</p></dd>
 gender, in the forms that <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code> takes: a data frame; a
 numeric, logical, or factor vector; a numeric or logical matrix; or,
 with <code>data</code>, the names of its columns or one column by its bare name.
-They are named, and other forms stop with an error, as there, with one
-exception. A matrix column of several columns, such as
-<code>d$two &lt;- cbind(d$age, d$z)</code> makes, given by its name or in a data
-frame, is shown as one table, <code>two</code>. That table pools the columns, so
-each participant is counted once per column. Given by its bare name, a
-numeric or logical one is shown by one table per column, named as in
-the fit (<code>two1</code>, <code>two2</code>), and a character one stops, as in
+They are named, and other forms stop with an error, as there. A matrix
+column of several columns, such as <code>d$two &lt;- cbind(d$age, d$z)</code> makes,
+is shown by one table per column, named as in the fit: the column's
+name followed by each column's own name, or by its position (<code>two1</code>,
+<code>two2</code>). A character one given by its bare name stops, as in
 <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>, with <code>y_pre</code> or without it. Loss is shown by each
 covariate (see "Missing posttests and the pretest effects"). With
 numeric <code>y_pre</code>, the covariates also enter the fit behind the gap and
@@ -183,7 +181,10 @@ Without numeric <code>y_pre</code> no fit is made, but a covariate named
 <code>pre_obs</code>, <code>condition</code>, or <code>log_exposure</code>, names reserved in every
 fit, stops all the same. When the fit fails on a covariate's values,
 for example on a factor with one level among the participants
-analyzed, the gap and the delta line are left out without a message.</p></dd>
+analyzed, and the one with <code>missing_pretest = "drop"</code> fails too when
+pretested participants lack a pretest, the print says that the gap and
+the delta line could not be computed, with the fit's error message
+(<code>gap_error</code> under Value).</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -238,7 +239,16 @@ and, when pretested participants without a pretest are in the model,
 <code>share</code>, the p of item 4.</p></li>
 <li><p><code>unpretested</code>: for each unpretested group, <code>condition</code>, <code>n</code>,
 <code>posttest_missing</code>, <code>m0</code>, and <code>delta</code>, the offset the default assumes.</p></li>
-<li><p><code>covariates</code>: one table for each covariate: by pretest condition and
+<li><p><code>gap_error</code>: only when the model behind <code>gap</code> and <code>unpretested</code> could
+not be fitted to the data, so that both are <code>NULL</code>: the error message
+of <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>, with <code>missing_pretest = "drop"</code> when pretested
+participants lack a pretest, because the two then come from that fit if
+the default one fails. It happens, for example, when a covariate has
+one level among the participants analyzed, or when no participant of a
+pretested group has both scores. When a posttest is missing, the print
+gives it in place of items 4 and 5.</p></li>
+<li><p><code>covariates</code>: one table for each covariate, and for each column of a
+matrix column: by pretest condition and
 level, <code>n</code>, <code>posttest_missing</code>, <code>share</code>, <code>analyzed_share</code>, <code>p.value</code>,
 and <code>test</code> (<code>"exact"</code> or <code>"simulated"</code>); or, for a numeric covariate
 with more than two values, its mean
@@ -262,8 +272,21 @@ with), its Welch <code>std.error</code>, <code>statistic</code>, <code>df</code>
 <code>share</code> without a pretest among those with a posttest; and
 <code>observable</code>, that share times the difference with minus without.</p></li>
 <li><p><code>missing_pretest_effects</code>: when a pretested participant with a
-posttest lacks a pretest, the pretest effects with them <code>kept</code> and
-<code>dropped</code>, and the <code>difference</code> (item 7c); otherwise <code>NULL</code>.</p></li>
+posttest and every one of the <code>covariates</code> lacks a pretest, the pretest
+effects with such participants <code>kept</code> and <code>dropped</code>, and the
+<code>difference</code> (item 7c); otherwise <code>NULL</code>, and also <code>NULL</code> when the
+model that keeps them could not be fitted to the data, for example
+because no participant of a pretested group has both scores. When only
+the fit without them stops, for example because a covariate has one
+value among the others, <code>dropped</code> and <code>difference</code> are <code>NA</code>.</p></li>
+<li><p><code>missing_pretest_effects_error</code>: only when one of these models gives
+no estimates, the error message of <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>, which the
+print gives in place of item 7c or, when only <code>dropped</code> is missing,
+below its table.</p></li>
+<li><p><code>missing_pretest_effects_reason</code>: <code>"covariates_missing"</code>, only when
+there are pretested participants with a posttest and no pretest and
+all of them also lack a covariate, so that neither fit uses them. The
+print says so in place of item 7c.</p></li>
 <li><p><code>missing_pretest_arm_check</code>: when a pretested participant with a
 posttest lacks a pretest, the arm check (item 7d), in the columns of
 <code>missing_pretest_arm_check</code> in <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>; otherwise <code>NULL</code>.</p></li>
@@ -393,7 +416,7 @@ in the two arms; the <strong>bias</strong> it implies for the adjusted Pretest x
 Treatment of a linear model of <code>y_post</code>, I = -b (s_T - s_C), if both
 pretest conditions lost the same kinds of participants within each
 arm, in outcome units and in units of the pooled within-cell SD of
-the posttest, with its 95% interval, beside the 0.05 SD of attrition
+the posttest, beside the 0.05 SD of attrition
 bias that the What Works Clearinghouse (2022, p. 40) counts as high;
 and the completers' pretest difference between the arms as Hedges' g
 (What Works Clearinghouse, 2022, Equations E.1–E.3, p. 162), with the
@@ -406,8 +429,15 @@ takes no family and the bias is derived for a model without
 covariates. That fit has <code>missing_pretest = "drop"</code>, because the bias
 is derived for the participants with both scores; see "Pretest x
 Treatment when posttests are missing" in
-<code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>, which gives both intervals for I and how the
-printed one is chosen. When no pretested participant without a
+<code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>, which has a table of what each test assumes. An
+estimate of I can reach 0.05 SD by chance: in the simulation study of
+issue #143, when treatment did not change who dropped out, it did in
+59% of data sets with 50 participants per group and in 30% with 200.
+The print gives I without an interval, because neither of the two
+studied covered it often enough in every scenario: the one that treats
+b as fixed covered I in as few as 79% of data sets, and the one that
+adds the variance of b in 93% to 98% with 50 per group and in 94% to
+96% with 200. The result returns both. When no pretested participant without a
 posttest is in the data while posttests are missing in the
 unpretested groups, the dropouts' rows may have been removed: the
 selection by arm is then not estimable, and the print says so rather
@@ -485,7 +515,9 @@ decision record posted on the issue). p &lt; .05 is the package's rule,
 and no source fixes a level.</p></li>
 <li><p>7c, the effect of dropping: the pretest effects with them kept by
 the missing-indicator method and dropped, and the difference, from
-fits on the identity link with <code>covariates</code>.</p></li>
+fits on the identity link with <code>covariates</code>. When a fit gives no
+estimates, or when all of them also lack a covariate, so that
+neither fit uses them, the print says so.</p></li>
 <li><p>7d, the arm check, for each treatment against the control, among
 the pretested participants with a posttest: the mean observed
 pretest by condition, as Hedges' g (What Works Clearinghouse, 2022,
@@ -546,8 +578,8 @@ of them. Items 4 and 5 come from a linear fit with the default of
 <code>missing_pretest</code> in <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>, <code>"indicator"</code>, and item 3 from
 one with <code>"drop"</code>. When the covariates have levels that only the pretested
 participants without a pretest have, the default fit cannot be made; items
-4 and 5 then come from one with <code>"drop"</code>, and the print says so, while
-item 7c, which needs both, is left out.</p>
+4 and 5 then come from one with <code>"drop"</code>, and the print says so. For item
+7c, which needs both, the print then says why it was not computed.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -844,15 +876,13 @@ baseline measurements in randomized trials. <em>Statistics in Medicine, 24</em>(
 <span class="r-out co"><span class="r-pr">#&gt;</span>   implies for the adjusted Pretest x Treatment of a linear model of y_post if</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   both pretest conditions lost alike within each arm (see ?fit_solomon_glm): RP</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   vs Control, selection -0.03 in pretest units (-0.08 pooled pretest SD);</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   adjusted test off by 0.01, 0.03 outcome SD; 95% CI treating b as fixed, -0.04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   to 0.06; completers' pretest g = -0.02, |g| 0.05 or less; GS vs Control,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   selection -0.07 in pretest units (-0.19 pooled pretest SD); adjusted test off</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   by 0.03, 0.08 outcome SD; 95% CI treating b as fixed, -0.03 to 0.09;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   completers' pretest g = 0.09, |g| above 0.05 to 0.25. The What Works</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Clearinghouse (2022, p. 40) counts 0.05 SD of attrition bias as high, and</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   grades baseline differences by |g| (2022, Table 10, p. 54): 0.05 or less,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   above 0.05 to 0.25, and above 0.25. These are descriptions: no test decides</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   what is shown.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   adjusted test off by 0.01, 0.03 outcome SD; completers' pretest g = -0.02,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   |g| 0.05 or less; GS vs Control, selection -0.07 in pretest units (-0.19</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   pooled pretest SD); adjusted test off by 0.03, 0.08 outcome SD; completers'</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   pretest g = 0.09, |g| above 0.05 to 0.25. The What Works Clearinghouse (2022,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   p. 40) counts 0.05 SD of attrition bias as high, and grades baseline</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   differences by |g| (2022, Table 10, p. 54): 0.05 or less, above 0.05 to 0.25,</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   and above 0.25. These are descriptions: no test decides what is shown.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Gap between the centers: b m1 (completers - dropouts) = 0.45 x 0.37 x (3.13 -</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   3.21) = -0.014, the pretest effects at the analyzed center minus those at the</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   observed center (identity link, with the covariates).</span>

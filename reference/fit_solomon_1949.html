@@ -198,6 +198,11 @@ other center when the two inferred pretests differ.</p></li>
 (with a recorded group), those without a posttest
 (<code>posttest_missing</code>), and their <code>share</code>, for the attrition line of
 the print and the report; <code>NULL</code> with group means.</p></li>
+<li><p><code>n_missing_assignment</code>: with individual data, the number of
+participants left out because <code>treat</code>, <code>pretested</code>, or both are
+missing, named as in <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>. The function gives the
+classed warning <code>solomonR_missing_assignment_warning</code> when there are
+any.</p></li>
 </ul><p>Solomon (1949) gave point estimates without a test, so the result has
 no effects table; see <a href="solomon_output.html">solomon_output</a>.</p>
     </div>

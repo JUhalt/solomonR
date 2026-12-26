@@ -86,6 +86,12 @@ An object of class `solomon_invariance`, a list with:
 - `partial`, `alpha`, `items`, and `estimator`: the settings used, with
   `estimator` in upper case.
 
+- `n_missing_assignment`: the number of participants left out because
+  `treat`, `pretested`, or both are missing, named as in
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md).
+  The function gives the classed warning
+  `solomonR_missing_assignment_warning` when there are any.
+
 - `scaled`: whether the chi-square difference was scaled, read from the
   fitted models: `TRUE` when every model has a scaled test statistic, as
   under MLR.

@@ -162,6 +162,10 @@ combined, in the columns <code>condition</code>, <code>events_treatment</code>,
 <li><p><code>sensitization</code>: the verdict of the historical rule, <code>TRUE</code> or
 <code>FALSE</code>.</p></li>
 <li><p><code>alpha</code>: the significance level of the rule.</p></li>
+<li><p><code>n_missing_assignment</code>: the number of participants left out because
+<code>treat</code>, <code>pretested</code>, or both are missing, named as in
+<code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>. The function gives the classed warning
+<code>solomonR_missing_assignment_warning</code> when there are any.</p></li>
 </ul><p>The tests are of two-by-two tables, not of the Solomon contrasts, so
 the result has no effects table; see <a href="solomon_output.html">solomon_output</a>.</p>
     </div>

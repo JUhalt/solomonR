@@ -90,12 +90,11 @@ check_solomon_missing(y_post, treat, pretested, y_pre, data = d)
 #>   implies for the adjusted Pretest x Treatment of a linear model of y_post if
 #>   both pretest conditions lost alike within each arm (see ?fit_solomon_glm):
 #>   treatment vs control, selection 1.08 in pretest units (0.11 pooled pretest
-#>   SD); adjusted test off by -0.64, -0.06 outcome SD; 95% CI treating b as
-#>   fixed, -1.99 to 0.71; completers' pretest g = 0.17, |g| above 0.05 to 0.25.
-#>   The What Works Clearinghouse (2022, p. 40) counts 0.05 SD of attrition bias
-#>   as high, and grades baseline differences by |g| (2022, Table 10, p. 54): 0.05
-#>   or less, above 0.05 to 0.25, and above 0.25. These are descriptions: no test
-#>   decides what is shown.
+#>   SD); adjusted test off by -0.64, -0.06 outcome SD; completers' pretest g =
+#>   0.17, |g| above 0.05 to 0.25. The What Works Clearinghouse (2022, p. 40)
+#>   counts 0.05 SD of attrition bias as high, and grades baseline differences by
+#>   |g| (2022, Table 10, p. 54): 0.05 or less, above 0.05 to 0.25, and above
+#>   0.25. These are descriptions: no test decides what is shown.
 #>   Gap between the centers: b m1 (completers - dropouts) = 0.59 x 0.24 x (53.51
 #>   - 46.58) = 0.989, the pretest effects at the analyzed center minus those at
 #>   the observed center (identity link).
@@ -245,9 +244,8 @@ fit
 #>   selection by arm (selection shift 2.23 in the treated arm, 1.15 in the
 #>   control arm).
 #>   If both pretest conditions lost alike within each treatment arm, the adjusted
-#>   test is off by -0.64, -0.06 outcome SD (95% CI for this bias, treating b as
-#>   fixed: -1.99 to 0.71); the What Works Clearinghouse (2022, p. 40) counts 0.05
-#>   SD of attrition bias as high.
+#>   test is off by -0.64, -0.06 outcome SD; the What Works Clearinghouse (2022,
+#>   p. 40) counts 0.05 SD of attrition bias as high.
 #>   The unadjusted test assumes that; the adjusted test assumes the unpretested
 #>   groups' completers are balanced on baseline. The data cannot tell which holds
 #>   (Campbell, 1957, p. 305). See ?check_solomon_missing.

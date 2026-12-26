@@ -184,7 +184,12 @@ the columns <code>comparison</code>, <code>difference</code>, <code>std.error</c
 <li><p><code>conditions</code>: the control and the treatments (<code>condition</code> and
 <code>role</code>).</p></li>
 <li><p><code>conf_level</code>, <code>source</code>, and <code>assignment</code>, as above.</p></li>
-</ul><p>The comparison is of pretests, not of the Solomon contrasts, so the
+</ul><p>With individual data, both also hold <code>n_missing_assignment</code>, the number
+of participants left out because <code>treat</code>, <code>pretested</code>, or both are
+missing, named as in <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>; those known to be unpretested
+are not counted. The function gives the classed warning
+<code>solomonR_missing_assignment_warning</code> when there are any.</p>
+<p>The comparison is of pretests, not of the Solomon contrasts, so the
 result has no effects table; see <a href="solomon_output.html">solomon_output</a>.</p>
     </div>
     <div class="section level2">

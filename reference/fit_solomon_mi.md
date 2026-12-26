@@ -106,6 +106,12 @@ An object of class `solomon_mi`, a list with:
   and `excluded_pretest`, how many of them are pretested participants
   without a pretest.
 
+- `n_missing_assignment`: how many of them lack `treat`, `pretested`, or
+  both, named as in
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md).
+  The function gives the classed warning
+  `solomonR_missing_assignment_warning` when there are any.
+
 - `estimates` and `std_errors`: the estimates and standard errors of
   each imputation, one row for each imputation and one column for each
   contrast.

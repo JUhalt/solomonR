@@ -47,7 +47,7 @@ lies from that of everyone pretested, in the treated and in the control
 arm. The package prints an estimate of I in outcome units and in units
 of the SD of the posttest. It stores two 95% intervals for it:
 
-- **I-fixed** treats b as known. The version studied prints this one.
+- **I-fixed** treats b as known. The version studied printed this one.
 - **I-delta** adds the sampling variance of b (delta method).
 
 The study asks whether each test is right where its premise holds,
@@ -82,8 +82,8 @@ which interval for I, if either, the package should print.
   [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
   and
   [`fit_solomon_mmrm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mmrm.md)
-  are to print I without an interval. That is a separate change of the
-  package; this article changes nothing.
+  print I without an interval since version 0.9.0. The version studied
+  printed it with I-fixed.
 - **An estimate of I that looks large can be chance.** Where the loss
   did not differ between the arms, so that I was 0, its estimate still
   reached 0.05 SD, in either direction, in 59% of data sets with 50
@@ -740,9 +740,9 @@ The study covers its 50 scenarios and nothing beyond them.
   situations apart.
 - **Read I as a size, not as a finding.** It says how far off the
   adjusted test would be if premise A holds. In small studies an I above
-  0.05 SD is common by chance. The version studied prints it with the
-  I-fixed interval, which can cover it far too rarely when the arms lost
-  different kinds of participants.
+  0.05 SD is common by chance. It is printed without an interval. The
+  I-fixed interval, which the result still stores, can cover it far too
+  rarely when the arms lost different kinds of participants.
 - **Do not trust `Treatment | unpretested`** when the arms may have lost
   different kinds of participants. The adjusted `Treatment | pretested`
   is protected only if loss in the pretested groups depended on nothing

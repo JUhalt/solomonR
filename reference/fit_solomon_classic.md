@@ -160,6 +160,12 @@ An object of class `solomon_classic`, a list with:
 
 - `g_post`: Hedges' g for Groups 3 and 4, with its interval.
 
+- `n_missing_assignment`: the number of participants left out because
+  `treat`, `pretested`, or both are missing, named as in
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md).
+  The function gives the classed warning
+  `solomonR_missing_assignment_warning` when there are any.
+
 - `ancova`, `t_unpretested`, and `stouffer`: legacy elements, kept for
   existing code and not part of the stable interface. `tests` holds the
   same analyses as Tests E, H, and I.

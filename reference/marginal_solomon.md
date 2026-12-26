@@ -124,10 +124,14 @@ An object of class `solomon_marginal`, a list with:
   `pretest_center` is ignored there.
 
 - `standardized`: the numbers of pretested participants each set holds
-  (`analyzed` and `observed`); of those outside the model, how many have
-  no outcome (`no_outcome`); and how many pretested participants with a
-  pretest are outside the model and left out of the `observed` set
-  because they lack a covariate (`missing_covariate`, whatever their
+  (`analyzed` and `observed`), with those that
+  `missing_pretest = "indicator"` keeps without a pretest, who are in
+  both and whose number `n_missing_pretest` gives; of those outside the
+  model, how many have no outcome (`no_outcome`) and, when there are
+  any, how many have no recorded condition, with an outcome or without
+  (`no_condition`, the last number); and how many pretested participants
+  with a pretest are outside the model and left out of the `observed`
+  set because they lack a covariate (`missing_covariate`, whatever their
   other covariates) or else have a covariate level that no participant
   in the model has (`unseen_level`). Absent with
   `method = "cluster_summary"`.
@@ -311,10 +315,14 @@ carries the unpretested contrast's selection, and the unadjusted one is
 protected when both pretest conditions of each arm lose the same kinds
 of participants; see "Pretest x Treatment when posttests are missing" in
 [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md).
-When the fit dropped participants without a pretest, the unadjusted
-contrasts also assume that these would have had the same mean outcome as
-the others of their pretested group. Both contrasts are marginal, so
-they compare like with like on every scale (Daniel et al., 2021). When
+In the simulation study described there, with a binary outcome and loss
+by baseline in the control groups only, the unadjusted Pretest x
+Treatment and the unadjusted pretest effects were unbiased as risk
+differences; the study does not judge their tests or intervals. When the
+fit dropped participants without a pretest, the unadjusted contrasts
+also assume that these would have had the same mean outcome as the
+others of their pretested group. Both contrasts are marginal, so they
+compare like with like on every scale (Daniel et al., 2021). When
 outcomes are missing, the print adds what each compares and the
 selection shifts of the pretested arms. No bias of the standardized
 contrasts is given on these scales, because no linear identity or

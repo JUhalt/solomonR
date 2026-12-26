@@ -109,6 +109,13 @@ An object of class `solomon_sem` with:
   [`report_solomon()`](https://juhalt.github.io/solomonR/reference/report_solomon.md)
   reports
 
+- `n_missing_assignment`: the number of participants left out because
+  `treat`, `pretested`, or both are missing, named as in
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md);
+  with `ancova = TRUE`, which uses the pretested groups, those known to
+  be unpretested are not counted. The function gives the classed warning
+  `solomonR_missing_assignment_warning` when there are any
+
 - `inference`: the inference of the `effects` table, and
   `inference_requested`: the one asked for, which differs from it when
   the ANCOVA mode kept participants without a pretest (see "Missing

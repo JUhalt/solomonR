@@ -182,6 +182,10 @@ table has no rows when every requested method was skipped.</p></li>
 <li><p><code>skipped</code>: the requested methods that could not be fitted, and why
 (<code>method</code> and <code>reason</code>).</p></li>
 <li><p><code>conf_level</code>: the confidence level of the intervals.</p></li>
+<li><p><code>n_missing_assignment</code>: the number of participants left out because
+<code>treat</code>, <code>pretested</code>, or both are missing, named as in
+<code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>. The function gives the classed warning
+<code>solomonR_missing_assignment_warning</code> when there are any.</p></li>
 <li><p><code>settings</code>: the methods requested, the confidence level, and whether
 pretest scores were supplied.</p></li>
 </ul><p><code>results</code> has the columns and the labels of an effects table, and

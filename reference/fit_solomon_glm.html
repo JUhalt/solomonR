@@ -362,8 +362,10 @@ mean of every observed pretest among the pretested participants; <code>NA</code>
 without <code>y_pre</code>.</p></li>
 <li><p><code>pretest_n</code>: the numbers of pretested participants with a pretest in
 the model (<code>analyzed</code>) and in all (<code>observed</code>), and, of those outside
-the model, how many have no posttest (<code>no_posttest</code>; the others lack
-the condition, a covariate, or the exposure). <code>NULL</code> without <code>y_pre</code>.</p></li>
+the model, how many have no posttest (<code>no_posttest</code>) and, when there
+are any, how many have no recorded condition, with a posttest or
+without (<code>no_condition</code>); the others lack a covariate or the exposure.
+<code>NULL</code> without <code>y_pre</code>.</p></li>
 <li><p><code>pretest_sensitivity</code>: the pretest effects at both centers (see "The
 pretest effect when posttests are missing"), a list with <code>effects</code>
 (the pretest rows of the effects table at each <code>center</code>, the center
@@ -416,6 +418,10 @@ and <code>p.value</code>), the number and the share without a pretest in each
 (<code>missing_control</code>, <code>share_control</code>, <code>missing_treatment</code>, and
 <code>share_treatment</code>), and Fisher's exact test of those shares
 (<code>fisher_p</code>). Otherwise <code>NULL</code>. Outside the stable interface.</p></li>
+<li><p><code>n_missing_assignment</code>: the number of participants left out because
+<code>treat</code> alone (<code>treat</code>), <code>pretested</code> alone (<code>pretested</code>), or both
+(<code>both</code>) are missing (see "Participants with a missing treatment or
+pretest assignment"); zeros when both are complete.</p></li>
 <li><p><code>n_missing_covariate</code>: by group, named as <code>"pretested treatment"</code>,
 the number of participants who have a posttest and every other
 variable of the model but lack a covariate (see "Participants with a
@@ -464,7 +470,8 @@ of <code>pre_missing</code> (<code>NA</code> without it); <code>randomization</c
 <code>selection</code>, the split of the pretest difference; <code>bias</code> (I);
 <code>bias_se_fixed</code>, <code>bias_conf_low_fixed</code>, and <code>bias_conf_high_fixed</code>
 (b treated as fixed); <code>bias_se_delta</code>, <code>bias_conf_low_delta</code>, and
-<code>bias_conf_high_delta</code> (the variance of b added); <code>sd_posttest</code>, the
+<code>bias_conf_high_delta</code> (the variance of b added), two intervals
+that the print does not give; <code>sd_posttest</code>, the
 pooled within-cell SD of the posttest, and <code>bias_sd</code>; and Hedges'
 <code>g</code> of the pretests of the pretested participants analyzed between
 the two conditions compared (What Works Clearinghouse, 2022,
@@ -599,7 +606,8 @@ cluster-level randomization test of <code><a href="perm_solomon.html">perm_solom
 freedom when the dispersion is estimated, as in Gaussian models, which is
 the conventional choice when t approximations are used with robust
 standard errors (Imbens &amp; Kolesár, 2016; Rajh-Weber et al., 2025). Families
-with a fixed dispersion (binomial, Poisson) use the normal distribution.
+with a fixed dispersion (binomial, Poisson, negative binomial) use the
+normal distribution.
 With a noncollapsible link (such as the logit) and <code>y_pre</code>, the
 link-scale contrasts compare a treatment effect conditional on the pretest
 among pretested participants with a marginal effect among unpretested
@@ -636,6 +644,17 @@ provides them. The estimated \(\theta = 1/\alpha\) is returned as
 <code>theta</code>. When the counts show little overdispersion, \(\theta\) does not
 converge and a classed warning (<code>solomonR_theta_boundary_warning</code>) is
 given. Clustered (CR2) negative-binomial fits are not supported.</p>
+<p><code>family = MASS::negative.binomial(theta)</code> fits the NB2 model with the
+\(\theta\) given, which its variance, \(\mu + \mu^2/\theta\), leaves
+without a dispersion to estimate (Cameron &amp; Trivedi, 2013, p. 83). With
+<code>robust = "none"</code> the covariance is therefore the inverse of the Fisher
+information at that \(\theta\) (Cameron &amp; Trivedi, 2013, Equation 3.31,
+p. 82), with a dispersion of 1, and the tests use the normal distribution
+(issue #205). <code><a href="https://rdrr.io/r/stats/summary.glm.html" class="external-link">stats::summary.glm()</a></code> and <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">stats::vcov()</a></code> estimate a
+dispersion for this family; give them <code>dispersion = 1</code> to get the same
+standard errors from <code>model</code>. These standard errors need the right
+\(\theta\): one that is too small makes them too large, and one that is
+too large makes them too small. HC3, the default, does not.</p>
 <p>In the package's pre-registered simulation (issue #62), which reused the
 datasets of issue #44, the NB2 fit with HC3 met the coverage and Type I
 tolerances in 85% of the overdispersed contrasts with 50 or 100
@@ -977,20 +996,26 @@ off by I = -b (s_T - s_C): the size of the imbalance times the
 prognostic strength of the pretest. The print gives I in outcome units
 and in units of the pooled within-cell SD of the posttest, beside the
 0.05 SD of attrition bias that the What Works Clearinghouse (2022, p.
-40) counts as high, as a reference and not as a switch. With several
-treatments the identity holds for each comparison, and I_k = -b (s_k -
-s_C).</p>
-<p><strong>The interval for I.</strong> Two intervals are stored in <code>sensitization_check</code>:
-one whose standard error treats b as fixed (<code>_fixed</code>), the method the
-decision record adopted, and one that adds the variance of b by the
-delta method (<code>_delta</code>). The first leaves out (s_T - s_C)^2 Var(b), so it is
-expected to be too narrow when the arms' selection differs, which is when
-I matters. The validation study of issue #143, under the protocol posted
-there, decides which one the print gives, or none; until its results are
-posted, the print gives the first. Under HC3 both are <code>NA</code> when the
-standard error of b is undefined (see "HC3 at leverage 1"). Under <code>robust = "CR2"</code> the print gives I without an interval, and both are <code>NA</code>: the
-shifts' standard errors treat participants as independent, and a
-clustered interval has not been validated.</p>
+40) counts as high, as a reference and not as a switch. An estimate of
+that size can be chance: in the simulation study described below, when
+treatment did not change who dropped out, I still reached 0.05 SD, in
+either direction, in 59% of data sets with 50 participants per group and
+in 30% with 200. With several treatments the identity holds for each
+comparison, and I_k = -b (s_k - s_C).</p>
+<p><strong>The interval for I.</strong> The print gives I without an interval. Two 95%
+intervals are stored in <code>sensitization_check</code>: one whose standard error
+treats b as fixed (<code>_fixed</code>), and one that adds the variance of b by the
+delta method (<code>_delta</code>). The first leaves out (s_T - s_C)^2 Var(b), so it
+is too narrow when the arms' selection differs, which is when I matters:
+in the simulation study described below it then covered I in as few as
+79% of data sets. The second covered I in 94% to 96% of data sets with
+200 participants per group and in 93% to 98% with 50, where 3 of 20
+tests showed a coverage below 95%. By the rule posted on issue
+#143 before the study ran, the print therefore gives neither. Under HC3
+both are <code>NA</code> when the standard error of b is undefined (see "HC3 at
+leverage 1"). Under <code>robust = "CR2"</code> both are <code>NA</code>: the shifts' standard
+errors treat participants as independent, and a clustered interval has
+not been validated.</p>
 <p><strong>Which test is right.</strong> With the pretest's term correctly specified, the
 adjusted Pretest x Treatment is unbiased when the pretested participants'
 loss depends at most on the pretest and the arm, and the unpretested
@@ -1017,7 +1042,37 @@ Stanley, 1963/1966, p. 49, give the caution for the analysis of
 covariance of nonequivalent groups). For the unadjusted one, equal losses
 are not enough: it is unbiased when the completers of both pretest
 conditions of each arm are alike on baseline.</p>
-<p>The adjusted test is
+<p><strong>What the simulation study found.</strong> The study ran under a protocol
+posted on issue #143 before it. Its parts for this function had a
+continuous outcome and a linear model with HC3, one treatment or
+two, 50 or 200 participants per group, a pretest that correlates .5 or .8
+with the posttest, and about a third of the posttests lost (45% in the
+treated groups of one pattern), with 5,000 data sets for each scenario.
+Both tests of Pretest x Treatment behaved as their assumptions say:</p><table class="table table"><tr><td><strong>Who was lost</strong></td><td><strong>Adjusted</strong></td><td><strong>Unadjusted</strong></td></tr><tr><td>A: alike in every group</td><td>Unbiased</td><td>Unbiased</td></tr><tr><td>B: alike in both pretest conditions, not in both arms</td><td>Off by 0.08 to 0.57 SD</td><td>Unbiased</td></tr><tr><td>C: by baseline in the pretested control group only</td><td>Unbiased</td><td>Off by -0.17 to -0.29 SD</td></tr></table><p>In A, the adjusted test had more power. In B, the adjusted test was off by
+I and rejected a true null hypothesis in up to 98.5% of data sets, and the
+unadjusted one in 4.2% to 5.7%, whether the loss depended on the baseline,
+on an attribute that the pretest measures with error, or on the posttest
+itself. In C, where the other groups lost a random part of their
+participants, the adjusted test rejected a true null hypothesis in 4.7% to
+5.4%.</p>
+<p>The adjusted Treatment | pretested is not protected when loss depends on
+more than the pretest and the arm: it was off by -0.14 SD when loss
+depended on an attribute that the pretest measures with reliability .5,
+and by -0.14 to -0.28 SD when it depended on the posttest. For this
+function the study says nothing of clustered data, of other outcomes than
+continuous ones, or of losses that break the assumptions of both tests. It
+had a part for <code><a href="fit_solomon_mmrm.html">fit_solomon_mmrm()</a></code> and one, with a binary outcome, for
+<code><a href="marginal_solomon.html">marginal_solomon()</a></code>; their help pages give those results.</p>
+<p><strong>Where an interval for I covers it too rarely.</strong> The rule posted before
+the study asks this page to name each case in which a test, corrected for
+the number of tests, showed that a stored 95% interval covers I in fewer
+than 95% of data sets, without showing that it does so in fewer than
+92.5%. The estimated coverage can then lie somewhat below .925. Its Monte
+Carlo standard error is in parentheses, r is the correlation of
+pretest and posttest, and n is the number of participants per group. In
+six more cases, all with the interval that treats b as fixed, a coverage
+below 92.5% was shown. The article "Attrition by Treatment Arm" on the
+package's website lists those.</p><table class="table table"><tr><td><strong>Loss</strong></td><td><strong>Contrast</strong></td><td><strong>n</strong></td><td><strong>r</strong></td><td><strong>Interval</strong></td><td><strong>Coverage</strong></td></tr><tr><td>Control groups by baseline, treated groups at random</td><td>I</td><td>50</td><td>.8</td><td><code>_fixed</code></td><td>.9364 (.0035)</td></tr><tr><td>The same</td><td>I</td><td>200</td><td>.5</td><td><code>_fixed</code></td><td>.9128 (.0040)</td></tr><tr><td>The same</td><td>I</td><td>50</td><td>.5</td><td><code>_delta</code></td><td>.9276 (.0037)</td></tr><tr><td>Control and treated groups by baseline, in opposite directions</td><td>I</td><td>200</td><td>.8</td><td><code>_fixed</code></td><td>.9136 (.0040)</td></tr><tr><td>The same</td><td>I</td><td>50</td><td>.8</td><td><code>_delta</code></td><td>.9340 (.0035)</td></tr><tr><td>Control groups by baseline, treated groups at random, of which 45%</td><td>I</td><td>50</td><td>.8</td><td><code>_fixed</code></td><td>.9368 (.0034)</td></tr><tr><td>The same</td><td>I</td><td>200</td><td>.5</td><td><code>_fixed</code></td><td>.9150 (.0039)</td></tr><tr><td>Pretested control group by baseline, the others at random</td><td>I</td><td>50</td><td>.8</td><td><code>_fixed</code></td><td>.9354 (.0035)</td></tr><tr><td>The same</td><td>I</td><td>200</td><td>.5</td><td><code>_fixed</code></td><td>.9106 (.0040)</td></tr><tr><td>The same</td><td>I</td><td>50</td><td>.5</td><td><code>_delta</code></td><td>.9296 (.0036)</td></tr><tr><td>Two treatments: control groups by baseline, treated groups at random</td><td>I, T1 and control</td><td>50</td><td>.5</td><td><code>_fixed</code></td><td>.9178 (.0039)</td></tr><tr><td>The same</td><td>I, T2 and control</td><td>50</td><td>.5</td><td><code>_fixed</code></td><td>.9144 (.0040)</td></tr><tr><td>The same</td><td>I, T1 and control</td><td>200</td><td>.5</td><td><code>_fixed</code></td><td>.9238 (.0038)</td></tr><tr><td>The same</td><td>I, T2 and control</td><td>200</td><td>.5</td><td><code>_fixed</code></td><td>.9286 (.0036)</td></tr><tr><td>Two treatments: control groups and those of T1 by baseline, those of T2 at random</td><td>I, T2 and control</td><td>50</td><td>.5</td><td><code>_fixed</code></td><td>.9158 (.0039)</td></tr><tr><td>The same</td><td>I, T2 and control</td><td>200</td><td>.5</td><td><code>_fixed</code></td><td>.9228 (.0038)</td></tr></table><p>The adjusted test is
 the more precise: with equal cell sizes and complete data, its variance
 is about 1 - r^2 / 2 times the unadjusted one's, for a pretest-posttest
 correlation r (about 0.875 at r = .5). Covariates recorded in all four
@@ -1448,13 +1503,50 @@ numbers in the data (the first 10, and how many more);
 <code>missing_pretest_exposure_covariate</code> gives how many of them lack a
 covariate as well, and the warnings, the print, and the report say so.</p>
 <p>A participant whose condition or pretesting is missing belongs to no
-group. The model leaves them out too, with no warning that says so, and
-they are in none of the numbers above. When <code>y_pre</code> is given, a pretested
-participant whose condition is missing is counted elsewhere. One with a
-pretest is among the pretested participants not analyzed, whose number
-the print and the report give with the pretest center, and their pretest
-is in <code>pretest_mean_observed</code>. One without a pretest is in the number that
-the warning on missing pretests gives.</p>
+group and is in none of the numbers above; see "Participants with a
+missing treatment or pretest assignment".</p>
+    </div>
+    <div class="section level2">
+    <h2 id="participants-with-a-missing-treatment-or-pretest-assignment">Participants with a missing treatment or pretest assignment<a class="anchor" aria-label="anchor" href="#participants-with-a-missing-treatment-or-pretest-assignment"></a></h2>
+
+
+<p><code>treat</code> and <code>pretested</code> say which group of the design a participant is in,
+so one who lacks either belongs to no group, and the model leaves them out.
+The fit then gives a classed warning,
+<code>solomonR_missing_assignment_warning</code>, with the number of these
+participants, whether they lack <code>treat</code>, <code>pretested</code>, or both, and their
+row numbers in the data (the first 10, and how many more). The print and
+the design statement of <code><a href="report_solomon.html">report_solomon()</a></code> give the numbers too, and
+<code>n_missing_assignment</code> returns them. The researcher assigns both, so look
+for the assignment in the study's records first. When it cannot be found,
+report the loss and its reason, as CONSORT 2025 asks for every loss after
+randomization (Hopewell et al., 2025, item 22b).</p>
+<p>Leaving them out assumes that whether an assignment is missing does not
+depend on the posttest, given the other variables of the model, as for a
+missing covariate (Groenwold et al., 2012, p. 1266). The unadjusted
+Pretest x Treatment comes from a model without the pretest, so for it
+leaving them out also assumes that whether an assignment is missing does
+not depend on the pretest.</p>
+<p>Each of them is counted once, and only here, whatever else they lack: a
+pretest, a covariate, the exposure, or the posttest. The numbers by group,
+of missing posttests, pretests, covariates, and exposures, do not have
+them, because they have no group. When a pretested participant has a
+pretest but no recorded condition, the pretest is one of those behind
+<code>pretest_mean_observed</code>, and the number of pretested participants not
+analyzed, which the print and the report give with the pretest center,
+says how many lack a recorded condition.</p>
+<p>These functions give a warning of the same class and return
+<code>n_missing_assignment</code> too: <code><a href="fit_solomon_mi.html">fit_solomon_mi()</a></code>, <code><a href="tipping_point_solomon.html">tipping_point_solomon()</a></code>,
+<code><a href="fit_solomon_mmrm.html">fit_solomon_mmrm()</a></code>, <code><a href="fit_solomon_sem.html">fit_solomon_sem()</a></code>, <code><a href="fit_solomon_sem_latent.html">fit_solomon_sem_latent()</a></code>,
+<code><a href="invariance_solomon.html">invariance_solomon()</a></code>, <code><a href="fit_solomon_classic.html">fit_solomon_classic()</a></code>, <code><a href="fit_solomon_1949.html">fit_solomon_1949()</a></code>,
+<code><a href="fit_solomon_steyn.html">fit_solomon_steyn()</a></code>, <code><a href="fisher_solomon.html">fisher_solomon()</a></code>, <code><a href="compare_solomon_methods.html">compare_solomon_methods()</a></code>,
+<code><a href="baseline_solomon.html">baseline_solomon()</a></code>, and <code><a href="check_solomon_assumptions.html">check_solomon_assumptions()</a></code>. Two of them,
+<code><a href="baseline_solomon.html">baseline_solomon()</a></code> and <code><a href="fit_solomon_sem.html">fit_solomon_sem()</a></code> with <code>ancova = TRUE</code>, are
+about the pretested groups, so they do not count a participant who is known
+to be unpretested and lacks only <code>treat</code>. <code><a href="check_solomon_missing.html">check_solomon_missing()</a></code> and
+<code><a href="validate_solomon.html">validate_solomon()</a></code> print the number of these participants and give no
+such warning. <code><a href="fit_solomon_ml.html">fit_solomon_ml()</a></code>, which needs complete data, stops and
+names what is missing.</p>
     </div>
     <div class="section level2">
     <h2 id="covariates">Covariates<a class="anchor" aria-label="anchor" href="#covariates"></a></h2>
@@ -1837,6 +1929,13 @@ https://doi.org/10.3758/BF03192961</p>
 <p>Holm, S. (1979). A simple sequentially rejective multiple test procedure.
 <em>Scandinavian Journal of Statistics, 6</em>(2), 65–70.
 https://www.jstor.org/stable/4615733</p>
+<p>Hopewell, S., Chan, A.-W., Collins, G. S., Hróbjartsson, A., Moher, D.,
+Schulz, K. F., Tunn, R., Aggarwal, R., Berkwits, M., Berlin, J. A.,
+Bhandari, N., Butcher, N. J., Campbell, M. K., Chidebe, R. C. W.,
+Elbourne, D., Farmer, A., Fergusson, D. A., Golub, R. M., Goodman, S. N.,
+. . . Boutron, I. (2025). CONSORT 2025 explanation and elaboration:
+Updated guideline for reporting randomised trials. <em>BMJ, 389</em>, Article
+e081124. https://doi.org/10.1136/bmj-2024-081124</p>
 <p>Imbens, G. W., &amp; Kolesár, M. (2016). Robust standard errors in small samples:
 Some practical advice. <em>The Review of Economics and Statistics, 98</em>(4),
 701–712. https://doi.org/10.1162/REST_a_00552</p>
@@ -2069,10 +2168,9 @@ covariates. <em>Journal of the American Statistical Association, 119</em>(545),
 <span class="r-out co"><span class="r-pr">#&gt;</span>   The pretest difference 0.03 is 0.10 from randomization and -0.07 from</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   selection by arm (selection shift -0.07 in GS, -0.01 in Control).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   If both pretest conditions lost alike within each condition, the adjusted</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   test is off by 0.01 for RP vs Control (0.03 outcome SD; 95% CI for this bias,</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   treating b as fixed: -0.04 to 0.06) and 0.03 for GS vs Control (0.08 outcome</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   SD; 95% CI for this bias, treating b as fixed: -0.03 to 0.09); the What Works</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Clearinghouse (2022, p. 40) counts 0.05 SD of attrition bias as high.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   test is off by 0.01 for RP vs Control (0.03 outcome SD) and 0.03 for GS vs</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Control (0.08 outcome SD); the What Works Clearinghouse (2022, p. 40) counts</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   0.05 SD of attrition bias as high.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   The unadjusted test assumes that; the adjusted test assumes the unpretested</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   groups' completers are balanced on baseline. The data cannot tell which holds</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   (Campbell, 1957, p. 305). See ?check_solomon_missing.</span>

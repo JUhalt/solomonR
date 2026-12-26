@@ -159,7 +159,11 @@ cells.</p></li>
 the pretest indicator and the treatment, such as <code>1.0</code>.</p></li>
 <li><p><code>ancova_slope_homogeneity_p</code>: the test of homogeneous
 pretest-posttest slopes.</p></li>
-</ul><p>For a design with several treatments, the test across all the posttest
+</ul><p>It also holds <code>n_missing_assignment</code>, the number of participants in no
+check because <code>treat</code>, <code>pretested</code>, or both are missing, named as in
+<code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>. The function gives the classed warning
+<code>solomonR_missing_assignment_warning</code> when there are any.</p>
+<p>For a design with several treatments, the test across all the posttest
 cells is <code>brown_forsythe_cells_p</code>, the cells of <code>shapiro_p_by_cell</code> are
 named by the pretest indicator and the condition, such as <code>1.RP</code>, and
 <code>conditions</code> names the control and the treatments.</p>
