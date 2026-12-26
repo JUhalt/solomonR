@@ -231,6 +231,67 @@ participant with a posttest has a pretest, no result changes.
 * The three elements are in the result only in these cases. Nothing else
   changes.
 
+## Satterthwaite inference by default in `fit_solomon_sem()` (#117)
+
+* **Breaking change.** `fit_solomon_sem()` has a new argument, `inference`,
+  and its default, `"satterthwaite"`, changes the standard errors, tests, and
+  intervals of every fit. The estimates do not change. `inference = "wald"`
+  gives the earlier results, lavaan's large-sample z tests.
+    - **The four-group model:** each group mean has its unbiased variance, and
+      each contrast a t distribution with Welch-Satterthwaite degrees of
+      freedom (Satterthwaite, 1946; Welch, 1947). A contrast of two groups is
+      Welch's t test. With `estimator = "ML"` and `equal_var = TRUE`, the
+      tests are the t tests on the pooled variance.
+    - **The ANCOVA mode:** the small-sample corrections of Ozenne et al.
+      (2020), applied within each group. With `estimator = "ML"` and
+      `equal_var = TRUE`, the test is that of the classical analysis of
+      covariance.
+    - In general the intervals are wider than the earlier ones, and `df` is
+      finite. The protocol posted on #117 states this inference and plans the
+      study of its error rates, which has not been run yet.
+* `inference` comes before `data` in the arguments, so a call that gives
+  `data` by position must name it.
+* The result has new elements: `inference`, `inference_requested`,
+  `equal_var`, and, in the ANCOVA mode, `incomplete`, the numbers of
+  participants with one score only. The print names the inference, and has a
+  column for the degrees of freedom.
+
+## Participants with one score only in the SEM ANCOVA (#117)
+
+* In the ANCOVA mode, `fit_solomon_sem()` now says when full-information
+  maximum likelihood keeps pretested participants who have a posttest and no
+  pretest (message of class `solomonR_sem_fiml_message`). The small-sample
+  corrections are not derived for them, so the inference is then lavaan's
+  Wald inference, as a second message says
+  (`solomonR_sem_wald_fallback_message`).
+* It also says when participants with a pretest and no posttest are left out
+  of the default inference (`solomonR_sem_complete_cases_message`). They do
+  not change the estimated treatment effect.
+* A group that cannot give a variance, with fewer than two participants or
+  with scores all alike, is refused with an error that names the group. Before,
+  lavaan stopped with a message about its own data.
+
+## What the output of `fit_solomon_sem()` says (#117)
+
+* `report_solomon()` names the test of the contrasts, with its sources, and
+  describes the ANCOVA mode as generalized least squares with a residual
+  variance for each group. It called this the analysis of covariance of Huck
+  and Sandler (1973), which it is only with `equal_var = TRUE`. The help page
+  and the SEM article now say so too.
+* `plot_solomon_effects()` names the inference of the fit in its caption, and
+  gives the degrees of freedom of each contrast.
+* **Breaking change.** `plot_solomon_effects()` no longer takes `bounds` for a
+  fit from `fit_solomon_sem()`. It drew the two one-sided tests of
+  `equivalence_solomon()`, which does not accept these fits, and no one-sided
+  test of their contrasts has been validated.
+* `compare_solomon_methods()` gives the two SEM analyses with both
+  inferences, as it does for maximum likelihood. The rows named
+  `"SEM mean structure"` and `"SEM ANCOVA"` are now named
+  `"SEM mean structure (Satterthwaite)"`, `"SEM mean structure (Wald)"`,
+  `"SEM ANCOVA (Satterthwaite)"`, and `"SEM ANCOVA (Wald)"`.
+  When the corrections cannot be computed, the ANCOVA keeps its Wald row, and
+  `skipped` gives the reason.
+
 ## The Solomon estimation plot (#198)
 
 * **`plot_solomon_estimation()` is new.** It draws the participants a fit

@@ -655,3 +655,33 @@ test_that("fit_solomon_mmrm() counts each participant once", {
   expect_identical(r$classes, ma_class)
   expect_identical(r$value$n_missing_assignment, ma_counts(both = 1))
 })
+
+test_that("fit_solomon_sem() counts a missing assignment apart from a missing score, under both inferences", {
+  skip_if_not_installed("lavaan")
+  d <- solomon_example
+  pretested <- which(d$pretested == 1)
+  # Three without a treatment condition, one of them without a pretest and one
+  # without a posttest as well; two others lack a posttest only, and one a
+  # pretest only.
+  d$treat[pretested[c(1, 5, 9)]] <- NA
+  d$y_pre[pretested[c(5, 12)]] <- NA
+  d$y_post[pretested[c(9, 14, 20)]] <- NA
+  known <- d[!is.na(d$treat), ]
+  quiet <- function(e) suppressMessages(suppressWarnings(e))
+  for (inference in c("satterthwaite", "wald")) {
+    for (ancova in c(FALSE, TRUE)) {
+      fit <- function(data) quiet(fit_solomon_sem(y_post, treat, pretested, y_pre, ancova = ancova,
+                                                  inference = inference, data = data))
+      with_them <- fit(d)
+      without <- fit(known)
+      expect_equal(with_them$effects, without$effects, tolerance = 1e-5)
+      expect_identical(with_them$n_missing_assignment, c(treat = 3L, pretested = 0L, both = 0L))
+      expect_identical(with_them$inference, without$inference)
+      # Only those of a group are among the participants with one score.
+      if (ancova) {
+        expect_equal(unname(unlist(with_them$incomplete)), c(1, 2))
+        expect_identical(with_them$inference, "wald")
+      }
+    }
+  }
+})

@@ -30,7 +30,11 @@ analyses, and the SEM ANCOVA require them.}
 \code{"sem"} (requires the lavaan package). Maximum likelihood is reported
 twice: with its default Satterthwaite inference (Satterthwaite, 1946;
 Welch, 1947) and with van Engelenburg's (1999) large-sample Wald
-inference.}
+inference. So are the two SEM analyses: with the default Satterthwaite
+inference of \code{\link[=fit_solomon_sem]{fit_solomon_sem()}}, which in the ANCOVA mode is that of
+Ozenne et al. (2020), and with lavaan's large-sample Wald inference.
+When a pretested participant has a posttest and no pretest, the SEM
+ANCOVA has only the Wald row, as \code{\link[=fit_solomon_sem]{fit_solomon_sem()}} says in a message.}
 
 \item{conf_level}{Confidence level for intervals. Default is 0.95.}
 
@@ -141,6 +145,11 @@ Lundberg, I., Johnson, R., & Stewart, B. M. (2021). What is your estimand?
 Defining the target quantity connects statistical evidence to theory.
 \emph{American Sociological Review, 86}(3), 532–565.
 https://doi.org/10.1177/00031224211004187
+
+Ozenne, B., Fisher, P. M., & Budtz-Jørgensen, E. (2020). Small sample
+corrections for Wald tests in latent variable models. \emph{Journal of the
+Royal Statistical Society Series C: Applied Statistics, 69}(4), 841–861.
+https://doi.org/10.1111/rssc.12414
 
 Satterthwaite, F. E. (1946). An approximate distribution of estimates of
 variance components. \emph{Biometrics Bulletin, 2}(6), 110–114.

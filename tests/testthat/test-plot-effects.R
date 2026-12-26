@@ -208,7 +208,7 @@ test_that("SEM contrasts are shown under the package's contrast names", {
 
   skip_if_not_installed("lavaan")
 
-  sem <- with(solomon_demo, fit_solomon_sem(y_post, treat, pretested))
+  sem <- with(solomon_demo, fit_solomon_sem(y_post, treat, pretested, inference = "wald"))
   p <- plot_solomon_effects(sem)
 
   expect_setequal(

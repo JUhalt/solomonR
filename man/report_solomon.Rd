@@ -155,7 +155,10 @@ a result without those models cannot be reported. For
 chi-square test of the equal-variance constraint (scaled under MLR) and
 the SRMR without the mean residuals, without a cutoff, and no CFI or
 RMSEA; the help page of \code{\link[=fit_solomon_sem]{fit_solomon_sem()}} gives the reasons. The print
-of the fit gives the same test and SRMR.
+of the fit gives the same test and SRMR. The report of
+\code{\link[=fit_solomon_sem]{fit_solomon_sem()}} names the test of the contrasts, which its \code{inference}
+chooses, and for the ANCOVA mode whether the residual variances were held
+equal and what was done with participants who have one score only.
 
 \strong{Nonrandomized designs.} With \code{design$assignment = "nonrandom"}, the
 results describe differences between groups rather than treatment
