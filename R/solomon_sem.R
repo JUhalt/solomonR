@@ -106,15 +106,37 @@
 '
 
 # The effects table of a lavaan fit: its defined parameters, in the order of
-# the model syntax, with lavaan's Wald tests and intervals. The tests are z
+# the model syntax, with lavaan's Wald tests and intervals. Those are z
 # tests, so `df` is Inf, as in the effects tables of the other fits that use
-# a normal reference distribution (issue #110).
-.sem_effects <- function(fit, conf_level) {
+# a normal reference distribution (issue #110). With `inference =
+# "satterthwaite"`, for the models of fit_solomon_sem() only (issue #117), the
+# estimates are the same, and the standard errors, the t tests, and the
+# intervals come from .sem_satterthwaite(), which needs the fit's `estimator`
+# and `equal_var`. The latent models keep the Wald tests.
+.sem_effects <- function(fit, conf_level, inference = "wald", estimator = NULL,
+                         equal_var = NULL) {
   pe <- lavaan::parameterEstimates(fit, standardized = FALSE, level = conf_level)
   pe <- pe[pe$op == ":=", , drop = FALSE]
+  contrast <- unname(.sem_defined_names[pe$lhs])
+  if (identical(inference, "satterthwaite")) {
+    s <- .sem_satterthwaite(fit, contrast, estimator, equal_var)
+    statistic <- pe$est / s$std.error
+    ci <- .wald_ci(pe$est, s$std.error, s$df, conf_level)
+    return(.effects_table(data.frame(
+      contrast = contrast,
+      estimate = pe$est,
+      std.error = s$std.error,
+      statistic = statistic,
+      df = s$df,
+      p.value = 2 * stats::pt(-abs(statistic), s$df),
+      conf.low = ci[, "conf.low"],
+      conf.high = ci[, "conf.high"],
+      stringsAsFactors = FALSE
+    )))
+  }
   # A plain data frame, as the other fits return, not a lavaan.data.frame.
   .effects_table(data.frame(
-    contrast = unname(.sem_defined_names[pe$lhs]),
+    contrast = contrast,
     estimate = pe$est,
     std.error = pe$se,
     statistic = pe$z,
@@ -136,7 +158,11 @@
 #' 2) ancova = TRUE: restricts to pretested groups (P1, P0) and fits y_post ~ beta*y_pre
 #'    with group means; reports the pretested simple effect
 #'    (`Treatment | pretested`). This avoids structural missingness of y_pre
-#'    in U1/U0 and matches Huck & Sandler.
+#'    in U1/U0.
+#'
+#' The "Inference" section says what each mode computes. The tests are t
+#' tests with small-sample corrections by default, and lavaan's Wald z tests
+#' with `inference = "wald"`.
 #'
 #' With the default `equal_var = FALSE`, the four-group mean-structure model
 #' is saturated, so its global fit indices are not diagnostic. With
@@ -224,9 +250,6 @@
 #' [fit_solomon_glm()] without `y_pre`; see "The pretest effect" there. The
 #' ANCOVA mode has no unpretested groups, so it does not report them.
 #'
-#' Tests and confidence intervals for the contrasts are lavaan's Wald
-#' results, which use a large-sample normal reference distribution.
-#'
 #' **Missing pretests** (issue #142). The four-group model uses the
 #' posttests only, so a pretested participant with a posttest but no
 #' pretest enters it. The ANCOVA mode is fitted by full-information maximum
@@ -237,11 +260,75 @@
 #' [fit_solomon_glm()] drops such participants by default; see "Pretested
 #' participants without a pretest" there.
 #'
+#' In the ANCOVA mode the function says how many such participants the model
+#' keeps, in a message of class `solomonR_sem_fiml_message`. Nothing is imputed
+#' for them: maximum likelihood uses their posttests alone. The small-sample
+#' corrections of the default inference are not derived for incomplete pretests,
+#' so the tests are then lavaan's Wald tests, as a second message says
+#' (`solomonR_sem_wald_fallback_message`). A pretested participant with a
+#' pretest and no posttest does not change the estimated treatment effect. The
+#' default inference is then computed from the participants with both scores, and
+#' a message says how many were left out (`solomonR_sem_complete_cases_message`).
+#'
+#' @section Inference:
+#' The estimates are lavaan's under either value of `inference`. With
+#' `"wald"`, so are the tests: z tests, whose standard errors use variances with
+#' the divisor \eqn{n}{n} and which rest on large samples. The default,
+#' `"satterthwaite"`, corrects the standard errors for the size of the groups
+#' and refers the contrasts to a t distribution.
+#'
+#' **The four-group model.** With one observed variable, a free mean, and a free
+#' variance in each group, this is the model of robust means modeling (Fan,
+#' 2006), which tests the equality of all the means by the model's chi-square.
+#' Here each contrast is tested instead. Its estimate is a weighted sum of the
+#' group means, \eqn{\sum_g c_g \bar{y}_g}{the sum of c_g ybar_g}.
+#'
+#' - With `"satterthwaite"`, its variance is \eqn{\sum_g c_g^2 s_g^2 / n_g}{the
+#'   sum of c_g^2 s_g^2 / n_g}, with \eqn{s_g^2}{s_g^2} the unbiased variance of
+#'   the group (divisor \eqn{n_g - 1}{n_g - 1}), and it has Welch-Satterthwaite
+#'   degrees of freedom (Satterthwaite, 1946; Welch, 1947). A contrast of two
+#'   groups is then Welch's t test, as in [stats::t.test()].
+#' - With `"wald"`, the variances have the divisor \eqn{n_g}{n_g}, under MLR as
+#'   under ML. That is the Eicker-Huber-White (HC0) variance of a regression on
+#'   the groups, which is biased downward (Imbens & Kolesár, 2016).
+#' - With `equal_var = TRUE`, MLR gives the same tests as without it, because its
+#'   standard errors do not use the common variance. ML uses the pooled
+#'   variance, and `"satterthwaite"` then gives the t tests of [stats::lm()] with
+#'   \eqn{N - 4}{N - 4} degrees of freedom.
+#'
+#' **The ANCOVA mode.** This is generalized least squares in the two pretested
+#' groups, with a common slope of the pretest and a residual variance for each
+#' group. It is the classical analysis of covariance that Huck and Sandler (1973)
+#' describe for these groups only with `equal_var = TRUE`, which holds the two
+#' residual variances equal.
+#'
+#' - With `"satterthwaite"`, it has the small-sample corrections of Ozenne et al.
+#'   (2020), applied within each group. Each residual variance is corrected for
+#'   the means and the slope estimated from the same scores, by the leverages of
+#'   the participants. Under ML the standard error is that of the corrected
+#'   model, and under MLR it is a robust one, from residuals corrected in the
+#'   same way. The degrees of freedom reflect how well the two residual variances
+#'   are estimated; for the robust standard error they are an approximation.
+#' - With `equal_var = TRUE`, `"satterthwaite"` gives the t test of the classical
+#'   analysis of covariance under ML, and the same test with an HC2 standard
+#'   error under MLR, both with \eqn{n - 3}{n - 3} degrees of freedom.
+#' - With `"wald"`, the standard error is lavaan's: from the information matrix
+#'   under ML, and the Huber-White one under MLR.
+#'
+#' When a group has too little information for the corrections, the function
+#' stops with an error that says why (class
+#' `solomonR_sem_satterthwaite_error`).
+#'
+#' The corrections apply to the `effects` table, and so to the print, the
+#' report, and the figures. Tests computed from the lavaan object in `fit` are
+#' lavaan's own. [fit_solomon_sem_latent()] reports lavaan's Wald tests.
+#'
 #' @section Lifecycle:
-#' Experimental. Its tests rest on large-sample theory (MLR or ML), and no
-#' simulation study in the package has yet checked their error rates at
-#' Solomon sample sizes. [fit_solomon_glm()] is the validated analysis of an
-#' observed outcome. The defaults may change after such a study.
+#' Experimental. No simulation study in the package has yet checked the error
+#' rates of its tests at Solomon sample sizes, under either `inference`. One is
+#' planned; its protocol is posted on issue #117. [fit_solomon_glm()] is the
+#' validated analysis of an observed outcome. The defaults may change after
+#' the study.
 #'
 #' @param y_post numeric posttest
 #' @param treat 0/1 (or logical) treatment indicator. Designs with several
@@ -256,10 +343,20 @@
 #'   protocol posted on issue #117). Other estimators can be fitted with
 #'   lavaan directly.
 #' @param conf_level confidence level for intervals (default 0.95)
+#' @param inference The inference for the contrasts. `"satterthwaite"`, the
+#'   default, gives t tests with unbiased or corrected variances and
+#'   Satterthwaite degrees of freedom; `"wald"` gives lavaan's large-sample z
+#'   tests. See "Inference".
 #' @param data Optional data frame. When supplied, the other data arguments
 #'   are looked up in it first, as bare column names (`y_post = post`) or as
 #'   strings (`y_post = "post"`).
 #' @references
+#' Fan, W. (2006). *Robust means modeling: An alternative to hypothesis testing
+#' of mean equality in the between-subjects design under variance heterogeneity
+#' and nonnormality* \[Doctoral dissertation, University of Maryland, College
+#' Park\]. Digital Repository at the University of Maryland.
+#' https://hdl.handle.net/1903/3786
+#'
 #' Hu, L.-t., & Bentler, P. M. (1999). Cutoff criteria for fit indexes in
 #' covariance structure analysis: Conventional criteria versus new
 #' alternatives. *Structural Equation Modeling: A Multidisciplinary Journal,
@@ -268,6 +365,10 @@
 #' Huck, S. W., & Sandler, H. M. (1973). A note on the Solomon 4-group design:
 #' Appropriate statistical analyses. *The Journal of Experimental Education,
 #' 42*(2), 54–55. https://doi.org/10.1080/00220973.1973.11011460
+#'
+#' Imbens, G. W., & Kolesár, M. (2016). Robust standard errors in small samples:
+#' Some practical advice. *The Review of Economics and Statistics, 98*(4),
+#' 701–712. https://doi.org/10.1162/REST_a_00552
 #'
 #' Kenny, D. A., Kaniskan, B., & McCoach, D. B. (2015). The performance of
 #' RMSEA in models with small degrees of freedom. *Sociological Methods &
@@ -283,12 +384,21 @@
 #' Modeling: A Multidisciplinary Journal, 25*(3), 389–402.
 #' https://doi.org/10.1080/10705511.2017.1389611
 #'
+#' Ozenne, B., Fisher, P. M., & Budtz-Jørgensen, E. (2020). Small sample
+#' corrections for Wald tests in latent variable models. *Journal of the Royal
+#' Statistical Society Series C: Applied Statistics, 69*(4), 841–861.
+#' https://doi.org/10.1111/rssc.12414
+#'
 #' Rosseel, Y. (2012). lavaan: An R package for structural equation modeling.
 #' *Journal of Statistical Software, 48*(2), 1–36.
 #' https://doi.org/10.18637/jss.v048.i02
 #'
 #' Rubin, D. B. (1976). Inference and missing data. *Biometrika, 63*(3),
 #' 581–592. https://doi.org/10.1093/biomet/63.3.581
+#'
+#' Satterthwaite, F. E. (1946). An approximate distribution of estimates of
+#' variance components. *Biometrics Bulletin, 2*(6), 110–114.
+#' https://doi.org/10.2307/3002019
 #'
 #' Shi, D., DiStefano, C., Maydeu-Olivares, A., & Lee, T. (2022). Evaluating
 #' SEM model fit with small degrees of freedom. *Multivariate Behavioral
@@ -299,6 +409,10 @@
 #' misspecification in factor analysis models. *Multivariate Behavioral
 #' Research, 53*(5), 676–694. https://doi.org/10.1080/00273171.2018.1476221
 #'
+#' Welch, B. L. (1947). The generalization of "Student's" problem when several
+#' different population variances are involved. *Biometrika, 34*(1–2), 28–35.
+#' https://doi.org/10.1093/biomet/34.1-2.28
+#'
 #' Widaman, K. F., & Thompson, J. S. (2003). On specifying the null model
 #' for incremental fit indices in structural equation modeling.
 #' *Psychological Methods, 8*(1), 16–37.
@@ -308,9 +422,10 @@
 #'     \item `mode`: `"mean"` or `"ancova_pretested"`
 #'     \item `fit`: the lavaan object
 #'     \item `effects`: data.frame of the contrasts, with the columns
-#'       `contrast`, `estimate`, `std.error`, `statistic` (z), `df` (`Inf`,
-#'       for the normal reference distribution), `p.value`, `conf.low`, and
-#'       `conf.high`. The four-group model gives the rows
+#'       `contrast`, `estimate`, `std.error`, `statistic` (t, or z under
+#'       Wald inference), `df` (`Inf` for the normal reference distribution
+#'       of Wald inference), `p.value`, `conf.low`, and `conf.high`. The
+#'       four-group model gives the rows
 #'       `ATE (avg over pretest)`, `Pretest x Treatment`,
 #'       `Treatment | pretested`, `Treatment | unpretested`,
 #'       `Pretest effect | control`, `Pretest effect | treated`, and
@@ -320,6 +435,14 @@
 #'     \item `conf_level`: the confidence level of the intervals
 #'     \item `estimator`: `"MLR"` or `"ML"`, which [report_solomon()]
 #'       reports
+#'     \item `inference`: the inference of the `effects` table, and
+#'       `inference_requested`: the one asked for, which differs from it when
+#'       the ANCOVA mode kept participants without a pretest (see "Missing
+#'       pretests")
+#'     \item `equal_var`: whether the posttest variances were held equal
+#'     \item `incomplete`: in the ANCOVA mode, the numbers of pretested
+#'       participants with a posttest and no pretest (`no_pretest`) and with a
+#'       pretest and no posttest (`no_posttest`)
 #'   }
 #'
 #'   The `effects` table, `conf_level`, and [`tidy()`][solomon_output],
@@ -327,12 +450,19 @@
 #'   lavaan object in `fit` is not; see [solomon_output].
 #' @examples
 #' if (requireNamespace("lavaan", quietly = TRUE)) {
-#'   with(solomon_example, fit_solomon_sem(y_post, treat, pretested, y_pre))
+#'   with(solomon_example, fit_solomon_sem(y_post, treat, pretested))
+#'
+#'   # lavaan's large-sample z tests instead of the default t tests.
+#'   with(solomon_example, fit_solomon_sem(y_post, treat, pretested, inference = "wald"))
+#'
+#'   # The pretested groups, adjusted for the pretest.
+#'   with(solomon_example, fit_solomon_sem(y_post, treat, pretested, y_pre, ancova = TRUE))
 #' }
 #' @export
 fit_solomon_sem <- function(y_post, treat, pretested, y_pre = NULL,
                             equal_var = FALSE, ancova = FALSE,
                             estimator = "MLR", conf_level = 0.95,
+                            inference = c("satterthwaite", "wald"),
                             data = NULL) {
   .solomon_data_args(
     data, c("y_post", "treat", "pretested", "y_pre"),
@@ -349,6 +479,8 @@ fit_solomon_sem <- function(y_post, treat, pretested, y_pre = NULL,
   )
   .check_conf_level(conf_level)
   estimator <- .check_sem_estimator(estimator, "fit_solomon_sem")
+  inference <- match.arg(inference)
+  equal_var <- isTRUE(equal_var)
 
   if (!requireNamespace("lavaan", quietly = TRUE)) {
     stop("Package 'lavaan' is required for SEM; please install.packages('lavaan').")
@@ -361,7 +493,9 @@ fit_solomon_sem <- function(y_post, treat, pretested, y_pre = NULL,
     lvl <- c("1.1","1.0","0.1","0.0")  # P1, P0, U1, U0
     df$group4 <- factor(grp, levels = lvl, labels = c("P1","P0","U1","U0"))
 
-    var_post <- if (isTRUE(equal_var)) 'y_post ~~ c(v, v, v, v)*y_post'
+    .check_sem_groups(list(posttest = df$y_post), df$group4)
+
+    var_post <- if (equal_var) 'y_post ~~ c(v, v, v, v)*y_post'
     else                    'y_post ~~ c(v_P1, v_P0, v_U1, v_U0)*y_post'
 
     mod <- paste0('
@@ -389,12 +523,14 @@ fit_solomon_sem <- function(y_post, treat, pretested, y_pre = NULL,
       )
     }
 
-    eff <- .sem_effects(fit, conf_level)
+    eff <- .sem_effects(fit, conf_level, inference, estimator, equal_var)
 
     fm <- .sem_fit_measures(fit)
 
     structure(list(mode = "mean", fit = fit, effects = eff, fitmeasures = fm,
-                   conf_level = conf_level, estimator = estimator),
+                   conf_level = conf_level, estimator = estimator,
+                   inference = inference, inference_requested = inference,
+                   equal_var = equal_var),
               class = "solomon_sem")
 
   } else {
@@ -407,7 +543,14 @@ fit_solomon_sem <- function(y_post, treat, pretested, y_pre = NULL,
                      treat = treat[keep])
     df$grp2 <- factor(df$treat, levels = c(1, 0), labels = c("P1","P0"))  # treated vs control among pretested
 
-    var_post <- if (isTRUE(equal_var)) 'y_post ~~ c(v, v)*y_post'
+    .check_sem_groups(list(posttest = df$y_post, pretest = df$y_pre), df$grp2)
+    # The participants with one of the two scores, and the inference that
+    # their data allow (issue #117). A row without a treatment is in no group.
+    in_group <- !is.na(df$grp2)
+    incomplete <- .sem_incomplete(df$y_post[in_group], df$y_pre[in_group])
+    n_complete <- sum(in_group & !is.na(df$y_post) & !is.na(df$y_pre))
+
+    var_post <- if (equal_var) 'y_post ~~ c(v, v)*y_post'
     else                    'y_post ~~ c(v_P1, v_P0)*y_post'
 
     mod2 <- paste0('
@@ -437,12 +580,15 @@ fit_solomon_sem <- function(y_post, treat, pretested, y_pre = NULL,
       )
     }
 
-    eff2 <- .sem_effects(fit2, conf_level)
+    used <- .sem_ancova_inference(inference, incomplete, n_complete)
+    eff2 <- .sem_effects(fit2, conf_level, used, estimator, equal_var)
 
     fm2 <- .sem_fit_measures(fit2)
 
     structure(list(mode = "ancova_pretested", fit = fit2, effects = eff2, fitmeasures = fm2,
-                   conf_level = conf_level, estimator = estimator),
+                   conf_level = conf_level, estimator = estimator,
+                   inference = used, inference_requested = inference,
+                   equal_var = equal_var, incomplete = incomplete),
               class = "solomon_sem")
   }
 }

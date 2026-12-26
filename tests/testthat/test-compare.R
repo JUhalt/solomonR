@@ -83,24 +83,27 @@ test_that("the SEM mean structure matches the unadjusted classic contrasts", {
   )
 
   expect_equal(
-    estimates_for(comparison, "Treatment | pretested", "SEM mean structure"),
+    estimates_for(comparison, "Treatment | pretested", "SEM mean structure (Satterthwaite)"),
     estimates_for(comparison, "Treatment | pretested", "Classic Test B"),
     tolerance = 1e-5
   )
   expect_equal(
-    estimates_for(comparison, "Pretest x Treatment", "SEM mean structure"),
+    estimates_for(comparison, "Pretest x Treatment", "SEM mean structure (Satterthwaite)"),
     estimates_for(comparison, "Pretest x Treatment", "Classic Test A"),
     tolerance = 1e-5
   )
-  expect_true("SEM ANCOVA" %in% comparison$results$method)
 
   # The SEM rows are taken under the labels the fits return (#110): each of
   # the four contrasts once from the mean structure, the pretested effect
-  # from the ANCOVA, and none of the fit's pretest effects.
+  # from the ANCOVA, and none of the fit's pretest effects, for each
+  # inference (#117).
   r <- comparison$results
-  expect_setequal(r$contrast[r$method == "SEM mean structure"], .solomon_contrast_order)
-  expect_identical(sum(r$method == "SEM mean structure"), 4L)
-  expect_identical(r$contrast[r$method == "SEM ANCOVA"], "Treatment | pretested")
+  for (inference in c("(Satterthwaite)", "(Wald)")) {
+    mean <- r$method == paste("SEM mean structure", inference)
+    expect_setequal(r$contrast[mean], .solomon_contrast_order)
+    expect_identical(sum(mean), 4L)
+    expect_identical(r$contrast[r$method == paste("SEM ANCOVA", inference)], "Treatment | pretested")
+  }
   expect_false(anyNA(r$contrast))
   expect_false(any(r$contrast %in% .solomon_pretest_order))
 })

@@ -131,7 +131,8 @@ logarithm, on which the ratio is tested.
 \code{log(estimate) / std.error}).
 \item \code{df}: the degrees of freedom of the t distribution to which \code{statistic}
 is referred. It is \code{Inf} when the reference distribution is the normal
-(a z test), as in the SEM fits, and is never \code{NA}.
+(a z test), as in \code{\link[=fit_solomon_sem_latent]{fit_solomon_sem_latent()}} and with
+\code{inference = "wald"}, and is never \code{NA}.
 \item \code{p.value}: the two-sided p-value, \code{2 * pt(-abs(statistic), df)}. It is
 not adjusted for the number of contrasts.
 \item \code{conf.low} and \code{conf.high}: the limits of the confidence interval at

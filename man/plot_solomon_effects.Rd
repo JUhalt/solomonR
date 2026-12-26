@@ -44,10 +44,13 @@ figure agrees with its printed output, and the caption states the
 confidence level, the reference distribution, and the inference the model
 used. For \code{\link[=fit_solomon_ml]{fit_solomon_ml()}}, that is its default Satterthwaite inference
 (Satterthwaite, 1946; Welch, 1947) or van Engelenburg's (1999)
-large-sample Wald inference. Contrasts a model does not estimate are
-omitted and named in the caption rather than drawn as zero. When the
-degrees of freedom differ from contrast to contrast, as with
-cluster-robust (CR2) standard errors, each row gives its own.
+large-sample Wald inference, and for \code{\link[=fit_solomon_sem]{fit_solomon_sem()}} it is the one
+that its \code{inference} names: for the four-group model Satterthwaite
+inference as above, for the ANCOVA mode the small-sample corrections of
+Ozenne et al. (2020), or lavaan's Wald inference. Contrasts a model does
+not estimate are omitted and named in the caption rather than drawn as
+zero. When the degrees of freedom differ from contrast to contrast, as
+with cluster-robust (CR2) standard errors, each row gives its own.
 
 The label of Pretest x Treatment writes it out as the treatment effect
 with a pretest minus the one without and, with \code{pretest_effects = TRUE},
@@ -104,6 +107,10 @@ noncollapsible link, such as the logit, the figure gives the warning that
 \code{\link[=equivalence_solomon]{equivalence_solomon()}} gives (\code{solomonR_link_scale_warning}): on that
 scale the Pretest x Treatment contrast is nonzero whenever the pretest
 predicts the outcome, even without sensitization.
+
+A fit from \code{\link[=fit_solomon_sem]{fit_solomon_sem()}} does not take \code{bounds}:
+\code{\link[=equivalence_solomon]{equivalence_solomon()}} does not accept it, and no one-sided test of its
+contrasts has been validated.
 }
 
 \examples{
@@ -137,6 +144,11 @@ https://www.jstor.org/stable/4615733
 Lakens, D. (2017). Equivalence tests: A practical primer for t tests,
 correlations, and meta-analyses. \emph{Social Psychological and Personality
 Science, 8}(4), 355–362. https://doi.org/10.1177/1948550617697177
+
+Ozenne, B., Fisher, P. M., & Budtz-Jørgensen, E. (2020). Small sample
+corrections for Wald tests in latent variable models. \emph{Journal of the
+Royal Statistical Society Series C: Applied Statistics, 69}(4), 841–861.
+https://doi.org/10.1111/rssc.12414
 
 Satterthwaite, F. E. (1946). An approximate distribution of estimates of
 variance components. \emph{Biometrics Bulletin, 2}(6), 110–114.
