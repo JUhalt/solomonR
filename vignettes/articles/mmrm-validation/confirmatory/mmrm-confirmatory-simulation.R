@@ -647,6 +647,10 @@ check3_reps <- 20L
 # among the unpretested, whose residual degrees of freedom are the posted 2n
 # - 3 and 2n - 2, because the model has a covariance matrix for each
 # condition.
+# The 1e-3 of check 2, and that of check 3's degrees of freedom, are the
+# platform amendment's. They replace 1e-6 and 1e-5 in check 2 and an absolute
+# 0.01 in check 3. Those were finer than the precision at which mmrm's
+# optimizer stops by its default rule.
 # [Reading] Check 4: the tolerance on the usual part is absolute, on the
 # largest difference between two elements; "on the diagonal" are the 15
 # variances of the fixed effects.
@@ -669,7 +673,7 @@ agreement_layout <- function(s) {
   }
   equivariance <- function(needs) {
     block("c2", needs, needs, check_reps(s), all22$occasion, all22$contrast, all22$quantity,
-          rep(c(1e-6, 1e-5, 1e-5), each = 22L), rep(c(FALSE, TRUE, TRUE), each = 22L))
+          rep(1e-3, 66L), rep(c(FALSE, TRUE, TRUE), each = 22L))
   }
   simple <- which(estimands$contrast %in% c("Treatment | pretested", "Treatment | unpretested"))
   hessian <- function(needs, method) {
@@ -684,8 +688,8 @@ agreement_layout <- function(s) {
     if (complete) rbind(
       block("c3", "M1", "M1", check3_reps, estimands$occasion[1:21], estimands$contrast[1:21], "estimate", 1e-5, FALSE),
       block("c3", "M1", "M1", check3_reps, estimands$occasion[simple], estimands$contrast[simple], "std_error", 1e-3, TRUE),
-      block("c3", "M1", "M1", check3_reps, estimands$occasion[simple], estimands$contrast[simple], "df", 0.01, FALSE),
-      block("c3", "M7", "M7", check3_reps, estimands$occasion, estimands$contrast, "df", 0.01, FALSE)),
+      block("c3", "M1", "M1", check3_reps, estimands$occasion[simple], estimands$contrast[simple], "df", 1e-3, TRUE),
+      block("c3", "M7", "M7", check3_reps, estimands$occasion, estimands$contrast, "df", 1e-3, TRUE)),
     if (main || s$level == "S1") hessian("M1", "M6"),
     if (s$level == "S2") hessian("M10", "M10O"))
   rownames(out) <- NULL
