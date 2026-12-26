@@ -461,6 +461,124 @@ test_that("the panel of a link scale has the observed scores and no bars", {
 })
 
 
+# Data whose pretested participants without a pretest (six of them, in both
+# conditions) all have the outcome `value`.
+alike <- function(d, outcome, value) {
+  d[[outcome]][d$pretested == 1 & is.na(d$y_pre)] <- value
+  d
+}
+pretest_rows <- c("Pretest effect | treated", "Pretest effect | control", "Pretest main effect")
+
+# The figure of a default fit whose participants kept without a pretest share
+# an outcome. The model has no adjusted means for the pretested groups, which
+# plot_sensitization() draws and this figure does not. Panel B has the
+# treatment contrasts, which are those of the fit that drops the
+# participants (`dropped`), whose figure was the default one before (#142).
+expect_drawn_without_means <- function(fit, dropped, info) {
+  expect_identical(fit$missing_pretest, "indicator", info = info)
+  expect_error(plot_sensitization(fit), class = "solomonR_missing_pretest_separation_error", info = info)
+  p <- plot_solomon_estimation(fit)
+  former <- panel_b(plot_solomon_estimation(dropped, pretest_effects = FALSE))
+  rows <- panel_b(p)
+  expect_identical(rows$label, former$label, info = info)
+  for (column in c("estimate", "conf.low", "conf.high", "p.value")) {
+    expect_equal(rows[[column]], former[[column]], tolerance = 1e-5, info = paste(info, column))
+  }
+  expect_length(layer_of(p, "GeomSegment", "bar"), 0L)
+  caption <- flat(p$labels$caption)
+  expect_match(caption, "No bar: the model's values are", fixed = TRUE, info = info)
+  expect_match(caption, "Not estimated by this fit: Pretest effect |", fixed = TRUE, info = info)
+  # The groups' counts have the participants kept.
+  n <- stats::nobs(fit$model)
+  expect_equal(n - stats::nobs(dropped$model), sum(fit$n_missing_pretest), info = info)
+  expect_match(caption, sprintf("Analyzed: all %d.", n), fixed = TRUE, info = info)
+  expect_match(caption, sprintf("%d pretested participants", sum(fit$n_missing_pretest)), fixed = TRUE,
+               info = info)
+  expect_no_error(ggplot2::ggplotGrob(p))
+  p
+}
+
+
+test_that("a logistic fit whose participants kept without a pretest share an outcome is drawn (#142)", {
+
+  local_figure_device(7, 7)
+  for (value in 0:1) {
+    d <- alike(lost_pretests(), "passed", value)
+    fit <- function(...) {
+      suppressWarnings(fit_solomon_glm(passed, treat, pretested, y_pre, family = binomial(), data = d, ...))
+    }
+    kept <- fit()
+    p <- expect_drawn_without_means(kept, fit(missing_pretest = "drop"), info = paste("outcome", value))
+    cells <- panel_a(p)
+    for (i in 1:4) {
+      k <- d$treat == cells$treat[i] & d$pretested == cells$pretested[i]
+      expect_match(cells$right[i], sprintf("%d/%d", sum(d$passed[k]), sum(k)), fixed = TRUE)
+    }
+    # On the outcome's scale every contrast is defined, and the bars are the
+    # risks of marginal_solomon().
+    m <- suppressWarnings(marginal_solomon(kept, method = "delta"))
+    p <- plot_solomon_estimation(kept, marginal = m)
+    table <- m$effects[m$effects$scale == "Risk difference", ]
+    rows <- panel_b(p)
+    expect_setequal(rows$contrast, table$contrast)
+    expect_true(all(pretest_rows %in% rows$contrast))
+    expect_identical(rows$estimate, table$estimate[match(rows$contrast, table$contrast)])
+    cells <- panel_a(p)
+    expect_equal(cells$bar, m$risks$risk[match(paste(cells$treat, cells$pretested),
+                                               paste(m$risks$treat, m$risks$pretested))])
+    expect_true(all(is.finite(cells$bar)))
+  }
+})
+
+
+test_that("a count fit whose participants kept without a pretest all have a count of 0 is drawn (#142)", {
+
+  local_figure_device(7, 7)
+  d <- alike(lost_pretests(), "visits", 0)
+  fit <- function(...) {
+    suppressWarnings(fit_solomon_glm(visits, treat, pretested, y_pre, family = poisson(), data = d, ...))
+  }
+  kept <- fit()
+  p <- expect_drawn_without_means(kept, fit(missing_pretest = "drop"), info = "counts")
+  expect_equal(sort(panel_points(p)$x), sort(d$visits))
+  m <- suppressWarnings(marginal_solomon(kept))
+  p <- plot_solomon_estimation(kept, marginal = m)
+  table <- m$effects[m$effects$scale == "Rate difference", ]
+  rows <- panel_b(p)
+  expect_setequal(rows$contrast, table$contrast)
+  expect_true(all(pretest_rows %in% rows$contrast))
+  expect_identical(rows$estimate, table$estimate[match(rows$contrast, table$contrast)])
+  cells <- panel_a(p)
+  expect_equal(cells$bar, m$rates$rate[match(paste(cells$treat, cells$pretested),
+                                             paste(m$rates$treat, m$rates$pretested))])
+  expect_true(all(is.finite(cells$bar)))
+})
+
+
+test_that("so is one with several treatments, binary or of counts (#142)", {
+
+  local_figure_device(7, 12)
+  d <- mai2020[!is.na(mai2020$post_behavior), ]
+  lost <- which(d$pretested == 1 & !is.na(d$pre_behavior))[c(5, 20, 40, 60)]
+  d$pre_behavior[lost] <- NA
+  d$often <- as.integer(d$post_behavior > stats::median(d$post_behavior))
+  d$times <- round(d$post_behavior)
+  d$often[lost] <- 0L
+  d$times[lost] <- 0
+  for (outcome in c("often", "times")) {
+    d$y <- d[[outcome]]
+    family <- if (outcome == "often") stats::binomial() else stats::poisson()
+    fit <- function(...) {
+      suppressWarnings(fit_solomon_glm(y, condition, pretested, pre_behavior, control = "Control",
+                                       family = family, data = d, ...))
+    }
+    kept <- fit()
+    p <- expect_drawn_without_means(kept, fit(missing_pretest = "drop"), info = outcome)
+    expect_match(flat(p$labels$caption), "Pretest main effect (all).", fixed = TRUE)
+  }
+})
+
+
 test_that("a Gamma fit and a linear fit with a log link are drawn as counts are", {
 
   # Row "Gamma, non-identity gaussian links" of section 4.4 of the record.

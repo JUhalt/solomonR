@@ -566,7 +566,7 @@
       .attrition_sentences(.fit_attrition(fit), is.finite(.null_na(fit$pretest_mean)),
                            differ = isTRUE(fit$pretest_sensitivity$differ)),
       # The pretested participants without a pretest (issue #142).
-      .fit_missing_pretest_sentences(fit, digits)
+      .fit_missing_pretest_sentences(fit, digits, md)
     ),
     table = .report_sensitization_table(fit$effects, sc),
     refs = c(p$refs, .missing_pretest_refs(fit), .missing_covariate_refs(fit),
@@ -788,7 +788,7 @@
              if (!separated) .ngroup_center_sentences(fit, digits, md),
              .attrition_sentences(.fit_attrition(fit), is.finite(.null_na(fit$pretest_mean)),
                                   differ = isTRUE(fit$pretest_sensitivity$differ)),
-             .fit_missing_pretest_sentences(fit, digits))
+             .fit_missing_pretest_sentences(fit, digits, md))
   if (length(added)) {
     results[length(results)] <- paste(c(results[length(results)], added), collapse = " ")
   }
@@ -1111,13 +1111,13 @@
                .marginal_center_sentences(fit, digits),
                .attrition_sentences(fit$attrition, FALSE, "Outcomes were missing"),
                # The pretested participants without a pretest (issue #142).
-               .marginal_missing_pretest_sentences(fit, digits))
+               .marginal_missing_pretest_sentences(fit, digits, md))
   sc <- fit$sensitization_check
   table <- if (is.null(sc)) fit$effects else
     .report_add_rows(fit$effects, sc$estimates[sc$estimates$analysis == "unadjusted", ,
                                                drop = FALSE], "scale")
   list(method = method, results = results, table = table,
-       refs = c(refs, .missing_pretest_refs(fit)), cells = NULL)
+       refs = c(refs, .missing_pretest_refs(fit, marginal = TRUE)), cells = NULL)
 }
 
 .report_equivalence <- function(fit, digits, md) {

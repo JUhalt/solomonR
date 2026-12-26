@@ -145,7 +145,8 @@ participant stops the analysis with an error of class
 \strong{Structural and incidental missingness.} Pretests absent by design are
 never imputed. Pretested participants with a missing pretest are excluded
 with a warning, as \code{missing_pretest = "drop"} excludes them in
-\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, and the print says how many and why. For the
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, whose linear, logistic, and Poisson fits keep them
+by default, and the print says how many and why. For the
 pretest effects, that assumes that in each pretested group those without
 a pretest would have had the same mean posttest as those with one; when
 their loss relates to baseline, the pretest effects are biased (see

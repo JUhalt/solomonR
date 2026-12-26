@@ -137,7 +137,7 @@ test_that("missing_pretest decides whom a covariate alone keeps out", {
   # Under "drop", the pretest keeps participant 5 out with the covariate or
   # without it: the pretest's warning counts them, and this one is not
   # given; the warning on lacking both names them.
-  r <- mc_capture(mc_fit(d, covariates = "z"))
+  r <- mc_capture(mc_fit(d, covariates = "z", missing_pretest = "drop"))
   expect_identical(r$classes, c("solomonR_missing_pretest_warning", mc_both))
   expect_identical(sum(r$value$n_missing_covariate), 0L)
 
@@ -227,7 +227,7 @@ test_that("the several-treatment path warns, prints, and reports the same way", 
                   !is.na(m$post_behavior) & !is.na(m$gender))[1]
   m$pre_behavior[both] <- NA
   m$gender[both] <- NA
-  drop <- suppressWarnings(fit_call())
+  drop <- suppressWarnings(fit_call(missing_pretest = "drop"))
   ind <- suppressWarnings(fit_call(missing_pretest = "indicator", robust = "none"))
   expect_identical(drop$n_missing_covariate, stats::setNames(expected, groups))
   expect_identical(ind$n_missing_covariate,
@@ -367,7 +367,7 @@ test_that("no participant left out with a posttest is counted twice, or not at a
   d$g <- mc_na(d$g, c(40, 70))
   with_posttest <- sum(!is.na(d$y_post))
 
-  r <- mc_capture(mc_fit(d, covariates = c("z", "g"), robust = "none"))
+  r <- mc_capture(mc_fit(d, covariates = c("z", "g"), robust = "none", missing_pretest = "drop"))
   fit <- r$value
   expect_identical(fit$missing_pretest_covariate_rows, c(5L, 40L))
   expect_identical(fit$n_missing_covariate, stats::setNames(c(1L, 0L, 1L, 0L), mc_groups))
@@ -566,7 +566,8 @@ test_that("the groups are named as in the design statement, whatever the conditi
   d$y_pre <- mc_na(d$y_pre, 40)
   d$z <- mc_na(d$z, 40)
   r <- mc_capture(fit_solomon_glm(y_post, arm, pretested, y_pre, covariates = "z",
-                                  control = "placebo", data = d, robust = "none"))
+                                  control = "placebo", data = d, robust = "none",
+                                  missing_pretest = "drop"))
   fit <- r$value
   expect_identical(names(fit$n_missing_covariate), mc_groups)
   expect_identical(mc_design_groups(fit), mc_groups)
@@ -583,7 +584,7 @@ test_that("the groups are named as in the design statement, whatever the conditi
                                            sentence, collapse = " ")))
 
   # With the conditions unnamed, the same names.
-  plain <- suppressWarnings(mc_fit(d, covariates = "z", robust = "none"))
+  plain <- suppressWarnings(mc_fit(d, covariates = "z", robust = "none", missing_pretest = "drop"))
   expect_identical(plain$n_missing_covariate, fit$n_missing_covariate)
 
   # Several treatments: by the conditions, in the order and the words of

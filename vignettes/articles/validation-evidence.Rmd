@@ -622,18 +622,17 @@ power <- function(n) pct(mean(check$value[grepl(sprintf("n per group=%d;", n), c
 ```
 
 - **Loss that does not depend on the arm.** `"indicator"` passed every rule,
-  so by the protocol it is to become the default for gaussian, logistic, and
-  Poisson fits. This page changes no default: it was `"drop"` in the version
-  studied, a new one is a separate change, and the help page of
-  `fit_solomon_glm()` states that of the version you use. `"drop"`, which the
-  rules did not judge, biases the pretest effects unless pretests are lost
-  completely at random within each arm.
+  so by the protocol it is the default for gaussian, logistic, and Poisson
+  fits in every version after 0.8.2. In the version studied the default was
+  `"drop"`. `"drop"`, which the rules did not judge, biases the pretest
+  effects unless pretests are lost completely at random within each arm.
 - **Loss that depends on the arm.** `"indicator"` is then badly biased for the
   treatment contrasts that use the pretest. The check of the arms in
   `check_solomon_missing()` detected that loss in `r power(50)` of studies with
   50 participants per group and `r power(200)` with 200. The protocol described
-  this case and did not judge it. The check kept its level in the study, so by
-  the protocol it may now warn; that is a separate change too.
+  this case and did not judge it. The check kept its level in the study, so,
+  as the protocol allows, the print of a fit that keeps these participants now
+  says what may be biased when the check rejects.
 - **Posttests lost by baseline in the pretested groups only** bias the pretest
   effects at the default pretest center under every analysis, complete
   pretests included.

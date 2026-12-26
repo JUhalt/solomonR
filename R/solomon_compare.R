@@ -22,7 +22,11 @@
 #' estimate of the treatment effect among unpretested participants. The unified
 #' GLM (with pretest scores), maximum likelihood, and classic Test E give the
 #' same pretest-adjusted estimate among pretested participants. Their
-#' uncertainty differs.
+#' uncertainty differs. The last identity needs a pretest score from every
+#' pretested participant analyzed: the unified GLM keeps those with a
+#' posttest but no pretest by default (`missing_pretest = "indicator"` in
+#' [fit_solomon_glm()]), Test E leaves them out, and maximum likelihood is
+#' not fitted.
 #'
 #' @section Not compared:
 #' Analyses that do not estimate a raw-scale Solomon contrast are listed in

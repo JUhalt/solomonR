@@ -123,7 +123,8 @@ test_that("with pretested participants kept by the indicator, the gap takes the 
   expect_true(any(grepl("so it is not given", text, fixed = TRUE)))
   # Under "drop" the same data give the plain identity over those with a
   # pretest.
-  drop <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
+  drop <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
+                                           missing_pretest = "drop"))
   gd <- drop$sensitization_check$gap
   keep <- analyzed & !is.na(d$y_pre)
   expect_lte(abs(gd$gap + gd$slope * (mean(d$y_pre[keep & d$treat == 1L]) -
@@ -387,13 +388,14 @@ test_that("several treatments give each comparison's gap and I against the contr
                      without$omnibus[2, c("test", "reference", "method")], info = info)
     expect_identical(un$omnibus$method, rep(.omnibus_methods[[case$method]], 4L), info = info)
   }
-  # With pretested participants who lack a pretest, left out by the default
-  # "drop", the row is that of the fit without `y_pre` on the participants
-  # the fit analyzed, not on every row.
+  # With pretested participants who lack a pretest, left out by "drop", the
+  # row is that of the fit without `y_pre` on the participants the fit
+  # analyzed, not on every row.
   dm <- d
   dm$y_pre[which(dm$pretested == 1L & !is.na(dm$y_post))[c(1, 5, 9, 30)]] <- NA
   un <- suppressWarnings(fit_solomon_glm(y_post, condition, pretested, y_pre, control = "C",
-                                         data = dm, sensitization_contrast = "unadjusted"))
+                                         data = dm, sensitization_contrast = "unadjusted",
+                                         missing_pretest = "drop"))
   analyzed <- !(dm$pretested == 1L & is.na(dm$y_pre))
   without <- fit_solomon_glm(y_post, condition, pretested, control = "C", data = dm[analyzed, ])
   expect_equal(un$omnibus[2, num], without$omnibus[2, num], tolerance = 1e-10,
@@ -799,6 +801,9 @@ test_that("fits saved by the base print, summarize, report, tidy, and plot as be
     x <- stored$objects[[name]]
     expect_null(x$sensitization_check)
     now <- suppressWarnings(missing_pretest_output(x))
+    # The fit that keeps the participants without a pretest now says that
+    # they put the pretest effects at the observed center off (issue #142).
+    if (name == "glm_indicator") now <- without_observed_caveat(now)
     # The words of the caption of plot_sensitization() changed with issue #198.
     ref <- lapply(stored$objects_output[[name]], sensitization_caption_facts)
     now <- lapply(now, sensitization_caption_facts)
@@ -902,7 +907,7 @@ test_that("the print says why the interval for I is missing", {
   d$y_post[control[is.na(d$y_post[control])]] <- 50
   d$y_pre[control[-1]] <- NA
   fit <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
-                                          robust = "none"))
+                                          robust = "none", missing_pretest = "drop"))
   g <- fit$sensitization_check$gap
   expect_true(is.finite(g$slope_se) && is.finite(g$bias) && is.na(g$bias_conf_low_fixed))
   text <- gsub("\\s+", " ", paste(.sensitization_block(fit), collapse = " "))
@@ -1105,20 +1110,25 @@ test_that("check_solomon_missing() says which participants each row of the raw b
   expect_match(printed, paste("Raw comparison (HC3; 95% CI): the raw rows from a fit without the",
                               "pretest, on every participant with a posttest; the rows adjusted",
                               "for the pretest from a fit with it:"), fixed = TRUE)
-  expect_match(printed, paste("The fit with the pretest leaves out the 3 pretested participants",
-                              "with a posttest but no pretest, whom the raw rows keep."),
-               fixed = TRUE)
-  # The raw row keeps them; the fit's unadjusted contrast does not.
+  expect_match(printed, paste("The fit with the pretest is the default one, which keeps the 3",
+                              "pretested participants with a posttest but no pretest, as the raw",
+                              "rows do."), fixed = TRUE)
+  # Both rows keep them, as the default fit does; the unadjusted contrast of
+  # the fit with missing_pretest = "drop" does not. (All three are in one
+  # group, so the adjusted contrast is the same under either.)
   without <- fit_solomon_glm(y_post, treat, pretested, data = d)
-  fit <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
+  estimates <- function(...) {
+    fit <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d, ...))
+    fit$sensitization_check$estimates$estimate
+  }
   rs <- x$raw_sensitization
   expect_equal(rs$estimate[rs$analysis == "raw"], without$effects$estimate[2], tolerance = 1e-12)
-  expect_false(isTRUE(all.equal(rs$estimate[rs$analysis == "raw"],
-                                fit$sensitization_check$estimates$estimate[2])))
+  expect_equal(rs$estimate, estimates(), tolerance = 1e-12)
+  expect_gt(abs(rs$estimate - estimates(missing_pretest = "drop"))[rs$analysis == "raw"], 0.01)
   # With no such participant, no note.
   x0 <- check_solomon_missing(y_post, treat, pretested, y_pre, data = sens_data())
-  expect_no_match(paste(utils::capture.output(print(x0)), collapse = " "), "leaves out the",
-                  fixed = TRUE)
+  expect_no_match(paste(utils::capture.output(print(x0)), collapse = " "),
+                  "The fit with the pretest", fixed = TRUE)
 })
 
 test_that("the comparator's own warnings are given, once", {
@@ -1551,11 +1561,12 @@ in_group <- function(d, pretested, treat) which(d$pretested == pretested & d$tre
 
 # A fit of text_data() with the unadjusted contrast primary, unless `...`
 # says otherwise, with the messages of its warnings.
-text_fit <- function(d, ..., sensitization_contrast = "unadjusted") {
+text_fit <- function(d, ..., sensitization_contrast = "unadjusted", missing_pretest = "drop") {
   told <- character()
   fit <- withCallingHandlers(
     fit_solomon_glm(..., treat = treat, pretested = pretested, y_pre = y_pre, data = d,
-                    sensitization_contrast = sensitization_contrast),
+                    sensitization_contrast = sensitization_contrast,
+                    missing_pretest = missing_pretest),
     warning = function(w) {
       told <<- c(told, stats::setNames(conditionMessage(w), class(w)[1L]))
       invokeRestart("muffleWarning")
@@ -2151,8 +2162,10 @@ test_that("a plan with the unadjusted contrast primary keeps the other contrasts
                            "does not rest on that assumption but on the one stated with it",
                            "above. Multiple imputation with the pretest estimates the adjusted",
                            "contrast."), fixed = TRUE)
-  expect_match(text, paste("For the pretest effects and the unadjusted Pretest x Treatment",
-                           "contrast, that assumes"), fixed = TRUE)
+  expect_match(flat(analysis_plan_solomon(sensitization_contrast = "unadjusted",
+                                          missing_pretest = "drop")$text),
+               paste("For the pretest effects and the unadjusted Pretest x Treatment",
+                     "contrast, that assumes"), fixed = TRUE)
   expect_match(text, paste("the offset at which the conclusion on the average treatment effect,",
                            "or on the adjusted Pretest x Treatment contrast reported beside the",
                            "primary one, changes"), fixed = TRUE)
@@ -2329,9 +2342,10 @@ test_that("check_solomon_missing() says which fit's unadjusted contrast leaves p
   expect_gt(abs(unadjusted("drop") - raw), 0.01)
   expect_equal(unadjusted("indicator"), raw, tolerance = 1e-12)
   expect_match(flat_print(x), paste(
-    "So does the unadjusted contrast that fit_solomon_glm() prints with missing_pretest =",
-    "\"drop\", the default, which can therefore differ from the raw row here; missing_pretest =",
-    "\"indicator\" keeps them."), fixed = TRUE)
+    "The fit with the pretest is the default one, which keeps the 3 pretested participants with a",
+    "posttest but no pretest, as the raw rows do. With missing_pretest = \"drop\" they are left",
+    "out, also of the unadjusted contrast that fit_solomon_glm() prints, which can then differ",
+    "from the raw row here."), fixed = TRUE)
 })
 
 test_that("results of the unadjusted contrast name it in their reports and figures", {
@@ -2845,7 +2859,7 @@ test_that("the participants dropped for a missing pretest include those who lack
   d6$y_pre[which(d6$pretested == 1L)[c(1, 12, 13)]] <- NA
   d6$y_post[which(d6$pretested == 0L)[1:2]] <- NA
   fit6 <- suppressWarnings(fit_solomon_glm(y_post, condition, pretested, y_pre, control = "C",
-                                           data = d6))
+                                           data = d6, missing_pretest = "drop"))
   clause <- "and that the 3 participants dropped for a missing pretest would have had"
   expect_match(flat_print(fit6), clause, fixed = TRUE)
   expect_match(flat(report_solomon(disagreeing(fit6))$results), clause, fixed = TRUE)
@@ -3136,7 +3150,9 @@ test_that("the help pages say what holds for the unadjusted contrast", {
     report_solomon = c("a row for each contrast that the report gives beside it",
                        "stops when the plan's sensitization_contrast is not that of the fit)",
                        "assumption holds, even when every unpretested participant has a posttest:"),
-    check_solomon_missing = "prints with missing_pretest = \"drop\", the default",
+    check_solomon_missing = c(
+      "That fit has missing_pretest = \"drop\", because the bias is derived for",
+      "With missing_pretest = \"drop\" they are left out, also of the unadjusted contrast that"),
     analysis_plan_solomon = c("is not that of an unadjusted Pretest x Treatment",
                               "leaves a place for an analysis of that contrast's own assumption")
   )

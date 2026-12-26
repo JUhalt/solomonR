@@ -326,13 +326,14 @@
 # have a posttest but no pretest (issue #142): how many there are and how
 # they were handled, with what that assumes; the pretest effects under the
 # other handling; and, where they apply, the sentences on one such
-# participant and on separation. `other_text` gives the pretest effects
+# participant, on separation, and, for those kept, on an arm check that
+# flags a comparison (.arm_check_sentence()). `other_text` gives the pretest effects
 # under the other handling as a clause ("the pretest effect was ..."), and
 # `outcome` words the posttest ("an outcome" for marginal_solomon()).
 # character(0) when there is no such participant and for fits made before
 # #142.
 .missing_pretest_sentences <- function(x, digits, other_text, outcome = "a posttest",
-                                       marginal = FALSE) {
+                                       marginal = FALSE, md = TRUE) {
   s <- x$missing_pretest_sensitivity
   n <- x$n_missing_pretest
   if (is.null(x$missing_pretest) || is.null(n) || !isTRUE(sum(n) > 0L)) return(character(0))
@@ -411,21 +412,29 @@
     shared <- if (!binary) "a count of 0" else if (s$separation < 0) "the outcome 0" else
       "the outcome 1"
     # One participant, as the print says, or several; a single participant
-    # kept with a binary outcome is always separated.
-    who <- if (k == 1L) "That participant" else "Every such participant"
+    # kept with a binary outcome is always separated. `by` of the `k` share
+    # the outcome (.fit_separation()).
+    by <- .separated_by(s, k)
+    who <- if (by < k) {
+      .separation_who(k, by, shared, " participants without a pretest score", past = TRUE)
+    } else {
+      paste(if (k == 1L) "That participant" else "Every such participant", "had", shared)
+    }
     if (marginal) {
       sprintf(paste0(
-        "%s had %s, so the indicator's coefficient had no finite ",
-        "estimate (separation; Albert & Anderson, 1984); with them kept, their %s set to ",
+        "%s, so the indicator's coefficient had no finite ",
+        "estimate (separation; Albert & Anderson, 1984); with them kept, %s %s ",
         "that outcome, the limit of the fit."
-      ), who, shared, if (binary) "risks were" else "rates were")
+      ), who, if (by == k) "their" else if (by == 1L) "that other participant's fitted" else
+        sprintf("those other %d participants' fitted", by),
+      paste(if (binary) "risks were" else "rates were", if (by == k) "set to" else "at"))
     } else {
       sprintf(paste0(
-        "%s had %s, so the indicator's coefficient had no finite ",
+        "%s, so the indicator's coefficient had no finite ",
         "estimate on the %s scale (separation; Albert & Anderson, 1984), and the pretest ",
         "effects with them kept are %sinfinite on that scale, without a standard error; ",
         "they can be estimated from standardized %s."
-      ), who, shared, .center_scale(x$family), if (s$separation < 0) "negatively " else "",
+      ), who, .center_scale(x$family), if (s$separation < 0) "negatively " else "",
       if (binary) "risks" else "rates")
     }
   }
@@ -459,7 +468,70 @@
       }
     )
   }
-  c(handled, other, separation, single)
+  c(handled, other, separation, single,
+    if (is.null(separation) || marginal) .observed_center_sentence(x, digits, marginal),
+    if (kept) .arm_check_sentence(x$missing_pretest_arm_check, digits, md, unadjusted,
+                                  .arm_check_clustered(x, marginal)))
+}
+
+# The sentence of the report on the "observed" center of a fit that keeps
+# the participants without a pretest, when they put the pretest effects there
+# off even if pretests were lost completely at random, as the print says
+# (.observed_center_text()); NULL otherwise. It holds for a fit at either
+# center, because the report gives the pretest effects at both.
+.observed_center_sentence <- function(x, digits, marginal = FALSE) {
+  shift <- .observed_center_shift(x, marginal)
+  if (is.null(shift)) return(NULL)
+  paste(
+    if (marginal) {
+      paste("Standardizing over every pretested participant with a pretest score also assumes",
+            "that pretest scores were missing completely at random among the pretested",
+            "participants. Even then, the values of the pretested groups standardized in that way",
+            "are off, because the participants kept without a pretest score were averaged over",
+            "the participants analyzed only;")
+    } else {
+      sprintf(paste("The mean of every observed pretest score also assumes that pretest scores",
+                    "were missing completely at random among the pretested participants. Even",
+                    "then, %s, because the participants kept without a pretest score stay at the",
+                    "mean of the participants analyzed;"),
+              if (is.na(shift)) "the pretest effects at that mean are off" else
+                paste("each pretest effect at that mean is",
+                      .observed_center_amount(shift, digits, function(v) .apa_num(v, digits))))
+    },
+    "an analysis that excludes them is right in that case."
+  )
+}
+
+# The sentences of the report when the arm check of a fit that keeps the
+# participants without a pretest flags a comparison: the observed pretests
+# of the conditions with their test, and what may then be biased, as the
+# print says (.arm_check_warning()); and, for a fit with clusters
+# (`clustered`), that the test ignores them. NULL when it flags none.
+.arm_check_sentence <- function(a, digits, md, unadjusted = FALSE, clustered = FALSE) {
+  flagged <- a[a$comparison %in% .arm_check_flagged(a), , drop = FALSE]
+  if (is.null(flagged) || !nrow(flagged)) return(NULL)
+  sym <- function(s) if (md) paste0("*", s, "*") else s
+  found <- vapply(seq_len(nrow(flagged)), function(i) {
+    r <- flagged[i, ]
+    arms <- strsplit(r$comparison, " vs ", fixed = TRUE)[[1]]
+    sprintf("%s = %s in the %s condition and %s in the %s condition (Hedges' %s = %s, Welch's %s, %s)",
+            sym("M"), .apa_num(r$mean_treatment, digits), arms[1], .apa_num(r$mean_control, digits),
+            arms[2], sym("g"), .apa_num(r$g, digits), .apa_stat(r$statistic, r$df, md, "t", digits),
+            .apa_p(r$p.value, md))
+  }, "")
+  c(sprintf("Among the pretested participants analyzed, the observed pretest scores differed by condition: %s.",
+            paste(found, collapse = "; ")),
+    paste0("The conditions may therefore have lost pretest scores differently in relation to ",
+           "baseline. The treatment effect among pretested participants and the ",
+           if (unadjusted) "adjusted ", "Pretest x Treatment interaction may then be biased in ",
+           "this analysis, and ",
+           if (unadjusted) "the unadjusted interaction and ", "an analysis without the pretest ",
+           if (unadjusted) "are not." else "is not."),
+    if (clustered) {
+      paste("Welch's test ignored the clusters. When whole clusters are assigned to the",
+            "conditions, it rejects too often (What Works Clearinghouse, 2022, p. 172), so the",
+            "difference can be a false alarm.")
+    })
 }
 
 # The pretest effects under the other handling as a clause, from the rows
@@ -487,16 +559,17 @@
 }
 
 # The sentences of a four-group or several-treatment fit.
-.fit_missing_pretest_sentences <- function(x, digits) {
+.fit_missing_pretest_sentences <- function(x, digits, md = TRUE) {
   s <- x$missing_pretest_sensitivity
   if (is.null(s)) return(character(0))
   column <- if (identical(x$missing_pretest, "indicator")) "dropped" else "kept"
-  .missing_pretest_sentences(x, digits, .other_handling_clause(s$effects, column, digits))
+  .missing_pretest_sentences(x, digits, .other_handling_clause(s$effects, column, digits),
+                             md = md)
 }
 
 # The sentences of a marginal_solomon() result: the pretest effects under
 # the other handling on each scale.
-.marginal_missing_pretest_sentences <- function(x, digits) {
+.marginal_missing_pretest_sentences <- function(x, digits, md = TRUE) {
   s <- x$missing_pretest_sensitivity
   if (is.null(s)) return(character(0))
   column <- if (identical(x$missing_pretest, "indicator")) "dropped" else "kept"
@@ -510,16 +583,20 @@
   }, "")
   .missing_pretest_sentences(
     x, digits, paste("the pretest effects were as follows:", paste(by_scale, collapse = "; ")),
-    outcome = "an outcome", marginal = TRUE
+    outcome = "an outcome", marginal = TRUE, md = md
   )
 }
 
 # The references of those sentences: Groenwold et al. (2012) for the
-# method, and Albert and Anderson (1984) under separation.
-.missing_pretest_refs <- function(x) {
+# method, Albert and Anderson (1984) under separation, and What Works
+# Clearinghouse (2022) when the arm check flags a comparison in a fit with
+# clusters. `marginal` is for a result of marginal_solomon().
+.missing_pretest_refs <- function(x, marginal = FALSE) {
   s <- x$missing_pretest_sensitivity
   if (is.null(x$missing_pretest) || is.null(s)) return(character(0))
-  c("groenwold2012", if (!identical(s$separation, 0L)) "albert1984")
+  clusters <- identical(x$missing_pretest, "indicator") && .arm_check_clustered(x, marginal) &&
+    length(.arm_check_flagged(x$missing_pretest_arm_check))
+  c("groenwold2012", if (!identical(s$separation, 0L)) "albert1984", if (clusters) "wwc2022")
 }
 
 # Whether the pretest effects of a fit are infinite because the indicator

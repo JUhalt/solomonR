@@ -354,7 +354,7 @@ test_that("what else those participants lack is said in the warning, the print, 
   expect_false(me_cov %in% r$classes)
 
   # Under "drop" only 7 and 65 are counted here.
-  r <- me_capture(me_fit(d, covariates = "z"))
+  r <- me_capture(me_fit(d, covariates = "z", missing_pretest = "drop"))
   expect_identical(r$value$missing_exposure_also, c(covariate = 1L))
   expect_match(r$messages[[me_class]], "^2 participant.*model \\(but, for 1 of them, a covariate\\) are")
   expect_match(me_design(r$value), paste(
@@ -375,7 +375,7 @@ test_that("what else those participants lack is said in the warning, the print, 
   expect_match(me_print(r$value), text, fixed = TRUE)
   expect_match(me_design(r$value), "(2 lacked the pretest and 1 lacked a covariate as well): 3 in",
                fixed = TRUE)
-  expect_match(me_design(suppressWarnings(me_fit(q, covariates = "z"))),
+  expect_match(me_design(suppressWarnings(me_fit(q, covariates = "z", missing_pretest = "drop"))),
                "2 pretested participants who had a posttest but lacked both the pretest and the exposure were not",
                fixed = TRUE)
 
@@ -406,7 +406,8 @@ test_that("what else those participants lack is said in the warning, the print, 
     expect_match(me_design(r$value), sprintf(
       "because the exposure was missing (%d also lacked both the pretest and a covariate): %d in", n, n),
       fixed = TRUE)
-    expect_match(me_design(suppressWarnings(me_fit(q, covariates = "z"))), sprintf(paste(
+    expect_match(me_design(suppressWarnings(me_fit(q, covariates = "z",
+                                                   missing_pretest = "drop"))), sprintf(paste(
       "In addition, %d pretested participant%s who had a posttest but lacked both the pretest and",
       "the exposure (and a covariate as well) %s not analyzed."), n, if (n == 1L) "" else "s",
       if (n == 1L) "was" else "were"), fixed = TRUE)
@@ -544,7 +545,8 @@ test_that("those the pretest and the exposure keep out are in the counts of miss
   d$y_pre <- me_na(d$y_pre, c(5, 9, 40, 41))
   d$days <- me_na(d$days, c(5, 40))
   d$z <- me_na(d$z, 41)
-  fit <- suppressWarnings(me_fit(d, covariates = "z", sensitization_contrast = "unadjusted"))
+  fit <- suppressWarnings(me_fit(d, covariates = "z", sensitization_contrast = "unadjusted",
+                                 missing_pretest = "drop"))
   expect_identical(.n_dropped_for_pretest(fit), 4L)
   expect_identical(.n_dropped_for_pretest(summary(fit)), 4L)
   marginal <- suppressWarnings(marginal_solomon(fit))
@@ -562,13 +564,13 @@ test_that("those the pretest and the exposure keep out are in the counts of miss
   # Without the one who lacks a covariate.
   d$z <- me_data()$z
   d$y_pre[41] <- 50
-  fit <- suppressWarnings(me_fit(d, covariates = "z"))
+  fit <- suppressWarnings(me_fit(d, covariates = "z", missing_pretest = "drop"))
   expect_match(me_print(fit), "as were 2 more who also lacked the exposure.", fixed = TRUE)
   expect_match(me_results(fit), "; and 2 who also lacked the exposure)", fixed = TRUE)
 
   # Without the one who lacks the pretest only.
   d$y_pre[9] <- 50
-  fit <- suppressWarnings(me_fit(d))
+  fit <- suppressWarnings(me_fit(d, missing_pretest = "drop"))
   expect_match(me_print(fit), paste(
     "Pretested participants without a pretest 2 pretested participants had a posttest but",
     "lacked both the pretest and the exposure and were dropped (missing_pretest = \"drop\")."),
@@ -583,7 +585,7 @@ test_that("those the pretest and the exposure keep out are in the counts of miss
     "the exposure were not analyzed."), fixed = TRUE)
   d$y_pre[41] <- NA
   d$z[41] <- NA
-  fit <- suppressWarnings(me_fit(d, covariates = "z"))
+  fit <- suppressWarnings(me_fit(d, covariates = "z", missing_pretest = "drop"))
   expect_match(me_print(fit), paste(
     "3 pretested participants had a posttest but lacked both the pretest and a covariate (1) or",
     "the exposure (2) and were dropped"), fixed = TRUE)
@@ -606,7 +608,7 @@ test_that("the counts of missing pretests say how many of those without an expos
     list(print = c(me_print(fit), me_print(summary(fit)), me_print(marginal)),
          results = c(me_results(fit), me_results(marginal)), design = me_design(fit))
   }
-  fit <- suppressWarnings(me_fit(d, covariates = "z"))
+  fit <- suppressWarnings(me_fit(d, covariates = "z", missing_pretest = "drop"))
   expect_identical(.n_dropped_for_pretest(fit), 4L)
   out <- outputs(fit)
   for (text in out$print) {
@@ -659,7 +661,7 @@ test_that("the counts of missing pretests say how many of those without an expos
   d$y_pre <- me_na(d$y_pre, c(9, 40))
   d$days <- me_na(d$days, 40)
   d$z <- me_na(d$z, 40)
-  out <- outputs(suppressWarnings(me_fit(d, covariates = "z")))
+  out <- outputs(suppressWarnings(me_fit(d, covariates = "z", missing_pretest = "drop")))
   for (text in out$print) {
     expect_match(text, "as was 1 more who also lacked the exposure (and a covariate as well).", fixed = TRUE)
   }
@@ -667,12 +669,13 @@ test_that("the counts of missing pretests say how many of those without an expos
     expect_match(text, "; and 1 who also lacked the exposure, and a covariate as well).", fixed = TRUE)
   }
   d$y_pre[9] <- 50
-  expect_match(me_print(suppressWarnings(me_fit(d, covariates = "z"))), paste(
+  expect_match(me_print(suppressWarnings(me_fit(d, covariates = "z",
+                                                missing_pretest = "drop"))), paste(
     "1 pretested participant had a posttest but lacked both the pretest and the exposure (and a",
     "covariate as well) and was dropped (missing_pretest = \"drop\")."), fixed = TRUE)
   d$y_pre[5] <- NA
   d$days[5] <- NA
-  fit <- suppressWarnings(me_fit(d, covariates = "z"))
+  fit <- suppressWarnings(me_fit(d, covariates = "z", missing_pretest = "drop"))
   expect_match(me_print(fit), paste(
     "2 pretested participants had a posttest but lacked both the pretest and the exposure (1 of",
     "them a covariate as well) and were dropped"), fixed = TRUE)

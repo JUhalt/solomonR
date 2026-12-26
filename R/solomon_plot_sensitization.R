@@ -355,7 +355,8 @@
 #' covariates at their sample means. With missing posttests that mean is the
 #' fit's pretest center, chosen by `pretest_center` in [fit_solomon_glm()];
 #' when the two centers differ, the caption names the center used and gives
-#' the other (issue #135). For a fit with `missing_pretest = "indicator"`
+#' the other (issue #135). For a fit with `missing_pretest = "indicator"`,
+#' the default of linear, logistic, and Poisson fits,
 #' that keeps pretested participants without a pretest (issue #142), the
 #' pretested groups' means also have the indicator at its mean among the
 #' pretested participants analyzed, and the unpretested groups' at 0, so
@@ -363,10 +364,12 @@
 #' effects; the caption gives the number kept. With one such participant
 #' the pretested groups' means have no HC3 interval, by the rule of "HC3 at
 #' leverage 1" in [fit_solomon_glm()]. When every such participant has the
-#' same binary outcome, or a count of 0, those means are infinite on the
-#' model's scale, and the figure stops with an error of class
-#' `solomonR_missing_pretest_separation_error`. With `missing_pretest =
-#' "drop"`, the default, the figure leaves them out, as the fit does; see
+#' same binary outcome, as a single one always does, or a count of 0, those
+#' means are infinite on the model's scale, and the figure stops with an
+#' error of class `solomonR_missing_pretest_separation_error`;
+#' [plot_solomon_estimation()] draws such a fit. In both cases, those with a
+#' level of a covariate that only such participants have do not count. With
+#' `missing_pretest = "drop"`, the figure leaves them out, as the fit does; see
 #' "Pretested participants without a pretest" in [fit_solomon_glm()] for
 #' what each handling assumes. Because neither model has a
 #' treatment-by-pretest-score term, the difference of differences among these

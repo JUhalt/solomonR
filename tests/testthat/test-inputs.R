@@ -46,7 +46,7 @@ test_that("logical design indicators match 0/1 coding", {
 })
 
 
-test_that("incidental pretest missingness is reported, not silently dropped", {
+test_that("incidental pretest missingness is reported, whether kept or dropped", {
 
   data(solomon_demo, package = "solomonR")
   d <- solomon_demo
@@ -57,7 +57,15 @@ test_that("incidental pretest missingness is reported, not silently dropped", {
     "missing pretest scores"
   )
 
-  expect_equal(stats::nobs(fit$model), nrow(d) - 1L)
+  # Kept by default since issue #142.
+  expect_equal(stats::nobs(fit$model), nrow(d))
+
+  expect_warning(
+    dropped <- fit_solomon_glm(d$y_post, d$treat, d$pretested, d$y_pre, missing_pretest = "drop"),
+    "missing pretest scores"
+  )
+
+  expect_equal(stats::nobs(dropped$model), nrow(d) - 1L)
 })
 
 

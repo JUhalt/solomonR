@@ -237,14 +237,22 @@ test_that("an empty group or a collinear term of a four-group design is named", 
     "no analyzable participants: Unpretested, control.", fixed = TRUE
   )
 
-  # Every pretest missing: the pretested groups are empty at either center.
+  # Every pretest missing: the pretested groups are empty at either center
+  # when the participants are dropped, and hold no pretest when they are kept,
+  # the default (issue #142).
   no_pretest <- d
   no_pretest$y_pre <- NA_real_
   for (center in c("analyzed", "observed")) {
     expect_error(
       suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = no_pretest,
-                                       pretest_center = center)),
+                                       pretest_center = center, missing_pretest = "drop")),
       "no analyzable participants: Pretested, treatment; Pretested, control.", fixed = TRUE
+    )
+    expect_error(
+      suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = no_pretest,
+                                       pretest_center = center)),
+      paste("no analyzable participants with a pretest: Pretested, treatment;",
+            "Pretested, control."), fixed = TRUE
     )
   }
 

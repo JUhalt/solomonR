@@ -93,7 +93,11 @@ likelihood, classic Tests C and H, and the SEM mean structure give the same
 estimate of the treatment effect among unpretested participants. The unified
 GLM (with pretest scores), maximum likelihood, and classic Test E give the
 same pretest-adjusted estimate among pretested participants. Their
-uncertainty differs.
+uncertainty differs. The last identity needs a pretest score from every
+pretested participant analyzed: the unified GLM keeps those with a
+posttest but no pretest by default (\code{missing_pretest = "indicator"} in
+\code{\link[=fit_solomon_glm]{fit_solomon_glm()}}), Test E leaves them out, and maximum likelihood is
+not fitted.
 }
 
 \section{Not compared}{

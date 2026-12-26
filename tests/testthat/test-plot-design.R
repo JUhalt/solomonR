@@ -263,12 +263,18 @@ test_that("designs of eight groups or more give the pretested in the caption (ro
   d$x[d$arm == "A" & pretested & d$i <= 3] <- NA
   d$y[d$arm == "A" & pretested & d$i > 10] <- NA
   d$x[d$arm == "Control" & pretested & d$i == 1] <- NA
-  fit <- suppressWarnings(fit_solomon_glm(y, arm, pretested, x, control = "Control", data = d))
-  p <- plot_solomon_design(fit)
-  expect_identical(unique(p$data$note), "")
-  expect_identical(summary_layer(p)$n_observed[c(1, 4)], c(7L, 11L))
-  expect_match(one_line(p$labels$caption),
-               "With a pretest score: 9 of 12 in Group 1 and 11 of 12 in Group 4.", fixed = TRUE)
+  # The pretests are counted alike whether the participants without one are
+  # kept, the default, or dropped; those analyzed are not.
+  analyzed <- list(indicator = c(10L, 12L), drop = c(7L, 11L))
+  for (handling in names(analyzed)) {
+    fit <- suppressWarnings(fit_solomon_glm(y, arm, pretested, x, control = "Control", data = d,
+                                            missing_pretest = handling))
+    p <- plot_solomon_design(fit)
+    expect_identical(unique(p$data$note), "")
+    expect_identical(summary_layer(p)$n_observed[c(1, 4)], analyzed[[handling]])
+    expect_match(one_line(p$labels$caption),
+                 "With a pretest score: 9 of 12 in Group 1 and 11 of 12 in Group 4.", fixed = TRUE)
+  }
 })
 
 
@@ -279,7 +285,7 @@ test_that("the figures of the data show the same counts and means (row U1)", {
   d$pre_behavior[c(2, 9, 40)] <- NA
   fits <- list(
     suppressWarnings(fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
-                                     control = "Control", data = d)),
+                                     control = "Control", data = d, missing_pretest = "drop")),
     suppressWarnings(fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
                                      control = "Control", data = d,
                                      missing_pretest = "indicator")),

@@ -295,9 +295,14 @@ part1 <- function() {
       d <- gen(s)
       lost_pre[r] <- mean(is.na(d$y_post[d$pretested == 1L]))
       lost_un[r] <- mean(is.na(d$y_post[d$pretested == 0L]))
-      fit <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d))
+      # Scenario P1 loses pretests, and the record's numbers are those of a
+      # fit without the participants who lost them, the default then; the
+      # default has kept them since issue #142.
+      fit <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
+                                              missing_pretest = "drop"))
       obs <- suppressWarnings(fit_solomon_glm(y_post, treat, pretested, y_pre, data = d,
-                                              pretest_center = "observed"))
+                                              pretest_center = "observed",
+                                              missing_pretest = "drop"))
       e <- fit$effects
       sens <- fit$pretest_sensitivity$effects
       at_b <- sens[sens$center == "observed", ]

@@ -116,7 +116,7 @@ effects, it assumes that in each pretested group those without a pretest
 would have had the same mean posttest as those with one, and when their
 loss relates to baseline the pretest effects are biased (see "Pretested
 participants without a pretest" in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}, whose
-\code{missing_pretest = "indicator"} keeps them).
+default, \code{missing_pretest = "indicator"}, keeps them).
 }
 \section{Inference options}{
 

@@ -69,7 +69,8 @@
 #' (lavaan's `missing = "fiml"`; Rosseel, 2012), so it keeps a pretested
 #' participant whose PRE indicators are missing too. That assumes they are
 #' missing at random (Rubin, 1976) given the treatment condition and the
-#' POST indicators. [fit_solomon_glm()] drops such participants by default;
+#' POST indicators. [fit_solomon_glm()] keeps such participants in a linear
+#' fit too, by the missing-indicator method, which assumes something else;
 #' see "Pretested participants without a pretest" there.
 #'
 #' @section Invariance check:

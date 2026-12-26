@@ -22,7 +22,8 @@
 #   7. pretested participants without a pretest (issue #142; the decision
 #      record posted there, section 5): (a) their counts, (b) their
 #      posttests beside those of the participants with a pretest, (c) the
-#      pretest effects with them kept and dropped, and (d) the arm check;
+#      pretest effects with them kept and dropped, (d) the arm check, and
+#      (e) what follows when its test of the observed pretests gives p < .05;
 #   8. what cannot be checked: the unpretested groups' losses against
 #      baseline (Campbell, 1957, p. 305), and so their selection by arm.
 # Item 1 also tests loss by condition, pooled over the pretest conditions,
@@ -31,11 +32,17 @@
 # each pretest condition, with Hedges' g between each treatment and the
 # control (Groenwold et al., 2014, p. 1157).
 # Items 4 and 5 come from an identity-link fit_solomon_glm() of the data,
-# with the default `missing_pretest`; item 7c from one with missing_pretest
-# = "indicator", which returns the pretest effects under both handlings;
-# the selection by arm and I of item 3 from one with the pretest and
-# without the covariates, under HC3 (`sensitization_check`, issue #143);
-# and the raw comparison of items 3 and 7 from one without the pretest.
+# with the default `missing_pretest`, "indicator" (or, when the covariates
+# do not allow it, with "drop"); item 7c from one with
+# missing_pretest = "indicator", which returns the pretest effects under
+# both handlings; the selection by arm and I of item 3 from one with the
+# pretest and without the covariates, under HC3 (`sensitization_check`,
+# issue #143), with missing_pretest = "drop", because the split and I are
+# derived for participants who all have a pretest; the raw comparison of
+# items 3 and 7 from one without the pretest; and the rows adjusted for the
+# pretest beside it from the fit of item 3, or, when pretested participants
+# with a posttest lack a pretest, from that fit under the default handling,
+# which analyzes the participants of the raw rows.
 # Each fit is wrapped so that
 # check_solomon_missing() never fails because the data do not support a
 # model. A covariate that the model cannot take, one with a name that the
@@ -416,6 +423,7 @@
     missing_pretest_effects = NULL,
     missing_pretest_arm_check = NULL,
     raw_pretest_effects = NULL,
+    raw_treatment_pretested = NULL,
     raw_sensitization = NULL,
     unverifiable = attrition$groups$posttest_missing[attrition$groups$pretested == 0L] > 0L
   )
@@ -440,8 +448,12 @@
   # SD of every observed pretest in the two arms compared, and the
   # completers' pretest difference as Hedges' g, with the bands of What
   # Works Clearinghouse (2022, Table 10, p. 54) as descriptions. No test
-  # decides what is shown.
-  lin <- .diagnostic_fit(y_post, treat, pretested, y_pre, control = control)
+  # decides what is shown. The fit drops the pretested participants without
+  # a pretest, whatever the default handling: with them kept the gap has
+  # another form, and neither its split nor I is given (issues #142 and
+  # #143).
+  lin <- .diagnostic_fit(y_post, treat, pretested, y_pre, control = control,
+                         missing_pretest = "drop")
   sc <- if (!is.null(lin)) lin$sensitization_check
   if (!is.null(sc) && !is.null(sc$gap)) {
     g <- sc$gap
@@ -480,8 +492,9 @@
   }
 
   # Item 7d, the arm check, among the pretested participants with a
-  # posttest: a description until the validation study of issue #142 has
-  # run, so no statement follows from it here.
+  # posttest. Its test of the observed pretests passed rule R3 of the
+  # validation study of issue #142, so what follows from it, item 7e, is
+  # printed (.missing_pretest_lines()).
   if (any_kept) {
     analyzed <- pretested %in% 1L & !is.na(condition) & !is.na(y_post)
     out$missing_pretest_arm_check <- .missing_pretest_arm_check(
@@ -493,14 +506,24 @@
   # default handling of the pretested participants without a pretest. Under
   # "indicator" the gap between the centers has the share of the pretested
   # participants in the model who have a pretest as a factor (`share`).
+  # When each of those participants has a level of a covariate that only
+  # they have, the levels repeat the indicator and that fit cannot be made.
+  # Neither item needs them, so both then come from the fit without them,
+  # which `gap` records in its attribute `missing_pretest` and the print says.
   fit <- .diagnostic_fit(y_post, treat, pretested, y_pre, covariates = covariates,
                          robust = "none", control = control)
+  without_them <- is.null(fit) && any_kept
+  if (without_them) {
+    fit <- .diagnostic_fit(y_post, treat, pretested, y_pre, covariates = covariates,
+                           robust = "none", control = control, missing_pretest = "drop")
+  }
   s <- if (!is.null(fit)) fit$pretest_sensitivity
   if (!is.null(s)) {
     out$gap <- c(slope = s$slope, m1 = s$m1, analyzed = s$pretest_means[["analyzed"]],
                  not_analyzed = s$pretest_means[["not_analyzed"]],
                  gap = s$difference$difference[1], predicted = s$predicted)
     if (.has_missing_indicator(fit)) out$gap[["share"]] <- 1 - fit$missing_pretest_share
+    if (without_them) attr(out$gap, "missing_pretest") <- "drop"
     unpretested <- attrition$groups[attrition$groups$pretested == 0L,
                                     c("condition", "n", "posttest_missing"), drop = FALSE]
     # The fit's conditions come in the same order, the control first, but a
@@ -528,9 +551,19 @@
   # pretested participants lack a pretest. No test decides it: the gate of
   # issue #135, the Wald test of equal shifts, was removed by issue #143.
   # The raw Pretest x Treatment of each comparison is given beside the one
-  # adjusted for the pretest (from the fit of item 3).
+  # adjusted for the pretest (from the fit of item 3). When pretested
+  # participants with a posttest lack a pretest, the adjusted row comes from
+  # the default handling, which keeps them, as the raw row does, and
+  # Treatment | pretested is given in the same way, because the arm check
+  # bears on both (item 7e of the decision record on issue #142).
   if (lost_any || any_kept) {
     raw <- .diagnostic_fit(y_post, treat, pretested, control = control)
+    adjusted_fit <- if (any_kept) {
+      .diagnostic_fit(y_post, treat, pretested, y_pre, control = control)
+    } else {
+      lin
+    }
+    sc <- if (!is.null(adjusted_fit)) adjusted_fit$sensitization_check
     if (!is.null(raw)) {
       e <- raw$effects
       keys <- intersect("comparison", names(e))
@@ -550,6 +583,18 @@
         raw_rows <- rbind(adjusted[names(raw_rows)], raw_rows)
       }
       out$raw_sensitization <- .effects_table(raw_rows, keys = c(keys, "analysis"))
+      if (any_kept) {
+        treatment_rows <- function(fit, analysis) {
+          if (is.null(fit)) return(NULL)
+          r <- fit$effects[fit$effects$contrast == "Treatment | pretested",
+                           c(keys, .solomon_effect_columns), drop = FALSE]
+          data.frame(analysis = rep(analysis, nrow(r)), r, stringsAsFactors = FALSE)
+        }
+        out$raw_treatment_pretested <- .effects_table(
+          rbind(treatment_rows(adjusted_fit, "adjusted"), treatment_rows(raw, "raw")),
+          keys = c(keys, "analysis")
+        )
+      }
     }
   }
   out
@@ -558,9 +603,10 @@
 # The lines of item 7, "Pretested participants without a pretest" (issue
 # #142), for .missing_diagnostic_lines(): the heading, indented by two
 # spaces, and under it, indented by four, the counts (7a), the posttests
-# (7b), the pretest effects kept and dropped (7c), and the arm check (7d),
-# which is a description. Nothing when no pretested participant with a
-# posttest lacks a pretest.
+# (7b), the pretest effects kept and dropped (7c), the arm check (7d), and,
+# when its test of the observed pretests flags a comparison
+# (.arm_check_flagged()), what may be biased and what is not (7e). Nothing
+# when no pretested participant with a posttest lacks a pretest.
 .missing_pretest_lines <- function(x, digits = 2) {
   mp <- x$missing_pretest
   if (is.null(mp) || !sum(mp$n_without_pretest)) return(character(0))
@@ -570,8 +616,9 @@
   # 7a.
   lines <- c(lines, wrap(sprintf(paste(
     "Pretested participants with both scores, a posttest only, a pretest only, and neither:",
-    "%s. fit_solomon_glm() leaves out those with a posttest only under missing_pretest =",
-    "\"drop\" and keeps them under \"indicator\"."
+    "%s. fit_solomon_glm() keeps those with a posttest only under missing_pretest =",
+    "\"indicator\", the default of linear, logistic, and Poisson fits, and leaves them out",
+    "under \"drop\"."
   ), paste(sprintf("%s %d, %d, %d, and %d", mp$condition, mp$n_with_pretest, mp$n_without_pretest,
                    mp$n_pretest_only, mp$n_neither), collapse = "; "))))
   # 7b.
@@ -624,12 +671,31 @@
         })
     }
     lines <- c(lines, wrap(sprintf(paste(
-      "Arm check, a description: %s. Keeping them assumes that losing the pretest did not",
-      "depend on the treatment condition. A difference between the conditions' observed",
-      "pretests is what would bias the kept analysis (Kayembe et al., 2020, sec. 5); a",
-      "difference in the rates alone does not. No statement follows from these tests until",
-      "the validation study of issue #142 has run."
+      "Arm check: %s. Keeping them assumes that losing the pretest did not depend on the",
+      "treatment condition. A difference between the conditions' observed pretests is what",
+      "would bias the kept analysis (Kayembe et al., 2020, sec. 5); a difference in the rates",
+      "alone does not when the loss is not selective."
     ), paste(vapply(seq_len(nrow(a)), function(i) arm(a[i, ]), ""), collapse = "; "))))
+    # 7e.
+    flagged <- .arm_check_flagged(a)
+    if (length(flagged)) {
+      lines <- c(lines, wrap(sprintf(paste(
+        "The conditions' observed pretests differ (%sp < .05, the package's rule), so the",
+        "conditions may have lost pretests differently in relation to baseline. Treatment |",
+        "pretested and Pretest x Treatment may then be biased in the default fit, which keeps",
+        "these participants (Zhao & Ding, 2024, Prop. S3). The fit with missing_pretest =",
+        "\"drop\" is right for both if the loss depended only on the pretest and the condition",
+        "(Carpenter & Smuk, 2021, Table 2). A fit without the pretest is not biased by the loss",
+        "of pretests in any contrast (Zhao & Ding, 2024, sec. 7.4): it gives the raw rows below."
+      ), if (nrow(a) > 1L) paste0(paste(flagged, collapse = "; "), "; ") else "")))
+    } else if (any(is.finite(a$p.value))) {
+      scope <- .arm_check_scope(a)
+      lines <- c(lines, wrap(sprintf(paste(
+        "The observed pretests do not differ by this test%s (p < .05 is the package's rule)%s.",
+        "That does not show that the loss did not depend on the condition; see",
+        "?check_solomon_missing."
+      ), scope[["tested"]], scope[["untested"]])))
+    }
   }
   lines
 }
@@ -747,6 +813,25 @@
     formatC(g[["gap"]], format = "f", digits = digits + 1L),
     if (is.null(x$covariates)) "" else ", with the covariates",
     if (kept_share) "; p is the share of the pretested participants in the model who have a pretest" else "")))
+    # Those kept without a pretest put the pretest effects at the observed
+    # center off by the rest of b m1 (completers - dropouts), even when
+    # pretests were lost completely at random (.observed_center_shift()).
+    if (kept_share) {
+      rest <- g[["slope"]] * (1 - g[["share"]]) * g[["m1"]] * (g[["analyzed"]] - g[["not_analyzed"]])
+      lines <- c(lines, wrap(sprintf(paste(
+        "The participants kept without a pretest do not move with the center. The pretest effects",
+        "at the observed center of the default fit are therefore %s even when pretests were missing",
+        "completely at random, b (1 - p) m1 (completers - dropouts); missing_pretest = \"drop\" is",
+        "right in that case."
+      ), .observed_center_amount(rest, digits, num))))
+    }
+    if (identical(attr(g, "missing_pretest"), "drop")) {
+      lines <- c(lines, wrap(paste(
+        "The gap, and what is said of the unpretested groups, come from a fit with",
+        "missing_pretest = \"drop\": these covariates have levels that only the participants",
+        "without a pretest have, so the default fit, which keeps them, cannot be made."
+      )))
+    }
   }
   u <- x$unpretested
   if (!is.null(u) && lost && !is.null(g) && is.finite(g[["not_analyzed"]])) {
@@ -811,17 +896,22 @@
     labels <- .center_labels(raw)
     # The raw Pretest x Treatment of each comparison, beside the one adjusted
     # for the pretest (issue #143); results made before it have neither.
+    # Before it, in the same way, Treatment | pretested, when pretested
+    # participants with a posttest lack a pretest (issue #142).
     rs <- x$raw_sensitization
-    if (!is.null(rs)) {
-      what <- ifelse(rs$analysis == "raw", "raw", "adjusted for the pretest")
-      labels <- c(labels, if ("comparison" %in% names(rs)) {
-        sprintf("Pretest x Treatment, %s, %s", rs$comparison, what)
+    add_rows <- function(r, contrast) {
+      if (is.null(r) || !nrow(r)) return()
+      what <- ifelse(r$analysis == "raw", "raw", "adjusted for the pretest")
+      labels <<- c(labels, if ("comparison" %in% names(r)) {
+        sprintf("%s, %s, %s", contrast, r$comparison, what)
       } else {
-        sprintf("Pretest x Treatment, %s", what)
+        sprintf("%s, %s", contrast, what)
       })
-      raw <- rbind(raw[c("estimate", "conf.low", "conf.high")],
-                   rs[c("estimate", "conf.low", "conf.high")])
+      raw <<- rbind(raw[c("estimate", "conf.low", "conf.high")],
+                    r[c("estimate", "conf.low", "conf.high")])
     }
+    add_rows(x$raw_treatment_pretested, "Treatment | pretested")
+    add_rows(rs, "Pretest x Treatment")
     column <- function(v) formatC(num(v), width = max(nchar(num(c(raw$estimate, raw$conf.low,
                                                                     raw$conf.high)))))
     # Since issue #143 the block also holds a row adjusted for the pretest,
@@ -842,10 +932,10 @@
     }
     note <- if (left_out > 0L) {
       strwrap(sprintf(paste(
-        "The fit with the pretest leaves out the %d pretested participant%s with a posttest",
-        "but no pretest, whom the raw rows keep. So does the unadjusted contrast that",
-        "fit_solomon_glm() prints with missing_pretest = \"drop\", the default, which can",
-        "therefore differ from the raw row here; missing_pretest = \"indicator\" keeps them."
+        "The fit with the pretest is the default one, which keeps the %d pretested",
+        "participant%s with a posttest but no pretest, as the raw rows do. With missing_pretest",
+        "= \"drop\" they are left out, also of the unadjusted contrast that fit_solomon_glm()",
+        "prints, which can then differ from the raw row here."
       ), left_out, if (left_out == 1L) "" else "s"), width = 80, indent = 4, exdent = 4)
     }
     lines <- c(lines, heading,
@@ -934,14 +1024,18 @@
       r$comparison, num(r$selection), num(r$selection_sd), num(r$bias), num(r$bias_sd),
       interval(r), g_text)
   }, "")
+  # The split and I are those of a fit that drops the pretested participants
+  # without a pretest, which is said when there are any (issue #142).
+  dropped <- isTRUE(sum(x$missing_pretest$n_without_pretest) > 0L)
   wrap(sprintf(paste(
     "Selection by arm, the difference of the selection shifts, and the bias it implies for",
-    "the adjusted Pretest x Treatment of a linear model of y_post if both pretest conditions",
+    "the adjusted Pretest x Treatment of a linear model of y_post%s if both pretest conditions",
     "lost alike within each arm (see ?fit_solomon_glm): %s. The What Works Clearinghouse",
     "(2022, p. 40) counts %s SD of attrition bias as high, and grades baseline differences",
     "by |g| (2022, Table 10, p. 54): 0.05 or less, above 0.05 to 0.25, and above 0.25.",
     "These are descriptions: no test decides what is shown."
-  ), paste(parts, collapse = "; "), format(.wwc_attrition_bias)))
+  ), if (dropped) " with missing_pretest = \"drop\"" else "",
+  paste(parts, collapse = "; "), format(.wwc_attrition_bias)))
 }
 
 # The lines of item 6 by condition (issue #143) for one covariate (`cv`,

@@ -151,12 +151,14 @@ for the attrition checks.
 
 ### Participants without a pretest
 
-The pretests can have gaps too. By default, `fit_solomon_glm()` leaves out a
-pretested participant without a pretest, and `missing_pretest = "indicator"`
-keeps them with the missing-indicator method, which random assignment
-justifies (Groenwold et al., 2012; see `?fit_solomon_glm`). Here eight pretests
-of `solomon_example` are lost at random, and the two figures show whom each
-analysis compares:
+The pretests can have gaps too. By default, a linear, logistic, or Poisson
+fit of `fit_solomon_glm()` keeps a pretested participant who has a posttest
+but no pretest, with the missing-indicator method, which random assignment
+justifies as long as losing the pretest did not depend on the treatment
+condition (Groenwold et al., 2012; see `?fit_solomon_glm`).
+`missing_pretest = "drop"` leaves them out, as earlier versions did. Here
+eight pretests of `solomon_example` are lost at random, and the two figures
+show whom each analysis compares:
 
 ```{r lost-pretests, fig.width = 7, fig.height = 6.8, fig.alt = ggplot2::get_alt_text(dropped_figure)}
 lost <- solomon_example
@@ -184,6 +186,27 @@ participants without one. Compare the intervals of the rows, not the places
 of the bars: the two figures' bars are not at the same point. The figures
 cannot show why the pretests are missing, which decides whether either
 analysis is right.
+
+Leaving the participants out biases the pretest effects when the loss
+relates to baseline, and keeping them biases the treatment contrasts when the
+loss depends on the treatment condition. In the validation study behind the
+default, where the control condition lost a third of its pretests, more of the
+low scores than of the high, and the treated condition a third at random, the
+default put Treatment | pretested off by 0.12 to 0.25 standard deviations and
+`"drop"` by at most 0.05. The printed fit compares the conditions' observed
+pretests, and says so when they differ, but that check noticed the case in
+only a third of the data sets with 50 participants per group. So when the
+condition could have influenced who has a pretest, fit the model both ways and
+without the pretest as well, and compare. See "Pretested participants without
+a pretest" in `?fit_solomon_glm` and the article "Missing Pretests: Validating
+the Default".
+
+The observed center of the section above is a case for leaving them out. The
+participants kept without a pretest stay at the mean of the participants
+analyzed, so with `pretest_center = "observed"` they put the pretest effects
+off even when pretests were lost at random, and `"drop"` does not. The printed
+fit says so, with the amount, also of the values at the observed center that a
+fit at the default center gives beside its own.
 
 ### How far could the assumption be wrong?
 
