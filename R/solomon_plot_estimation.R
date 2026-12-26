@@ -70,7 +70,7 @@ utils::globalVariables(c("yy", "x0", "xend", "yend", "kept", "sd"))
 #' observed proportions of a binary outcome, without bars, and panel B the
 #' contrasts on the scale of the link. For a binary outcome or a count,
 #' `marginal` puts both panels on the outcome's scale. On a link scale a
-#' dagger marks the contrasts that do not compare like with like when the fit
+#' section sign marks the contrasts that do not compare like with like when the fit
 #' has a pretest score, for which [equivalence_solomon()] warns (Daniel et
 #' al., 2021).
 #'
@@ -816,7 +816,7 @@ utils::globalVariables("bar")
     named[sensitization] <- paste0(named[sensitization], ", unadjusted for the pretest")
   }
   left_b <- .wrap_row_labels(named, chars)
-  left_b[rows$flag] <- paste0(left_b[rows$flag], " \u2020")
+  left_b[rows$flag] <- paste(left_b[rows$flag], .link_scale_mark)
   for (i in which(sensitization)) {
     parts <- rows$identity[[i]]$text
     if (!length(parts)) next
@@ -1119,7 +1119,7 @@ utils::globalVariables("bar")
       sprintf("%s: %s.", if (is.null(marginal)) "Not estimated by this fit" else
         "Not in the result of marginal_solomon()", .series_and(b$not_estimated))
     },
-    if (any(rows$flag)) .link_scale_text(fit, unique(rows$contrast[rows$flag]), "\u2020 "),
+    if (any(rows$flag)) .link_scale_text(fit, unique(rows$contrast[rows$flag]), paste0(.link_scale_mark, " ")),
     if (b$unadjusted) sub("^\n", "", gsub("=\n", "= ", .unadjusted_caption(fit))),
     if (identical(marginal$sensitization_check$contrast, "unadjusted")) {
       paste("The fit names the Pretest x Treatment unadjusted for the pretest as primary; the",

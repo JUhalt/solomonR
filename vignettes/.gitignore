@@ -24,3 +24,5 @@ articles/ngroup-validation/checkpoints/
 !articles/missing-pretest-validation/disclosed-runs/*.R
 !articles/attrition-validation/*.R
 !articles/attrition-validation/disclosed-runs/*.R
+!articles/mmrm-validation/confirmatory/*.R
+!articles/mmrm-validation/confirmatory/checks/*.R

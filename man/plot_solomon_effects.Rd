@@ -58,8 +58,8 @@ also as the pretest effect with the treatment minus the one without. Its
 interval, not the gap between the two effects, shows whether they differ:
 without any sensitization, one of the two is often significant and the
 other not, so that comparing their significance misleads (Gelman & Stern,
-2006). On the scale of a link, a dagger marks the contrasts that do not
-compare like with like when the fit has a pretest score, for which
+2006). On the scale of a link, a section sign marks the contrasts that do
+not compare like with like when the fit has a pretest score, for which
 \code{\link[=equivalence_solomon]{equivalence_solomon()}} warns (Daniel et al., 2021).
 
 For a fit with \code{sensitization_contrast = "unadjusted"} (issue #143), the
