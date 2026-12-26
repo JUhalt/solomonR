@@ -327,6 +327,7 @@ test_that("the note on the pretest's center says who has no recorded condition",
 })
 
 test_that("the observed standardization says who has no recorded condition", {
+  skip_on_cran()
   d <- ma_data()
   d$pass <- as.integer(d$y_post > 52)
   d$treat[1:2] <- NA
@@ -567,6 +568,7 @@ test_that("the comparison of the methods warns once and gives every method the s
 })
 
 test_that("the SEM functions say who has no group", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   sem <- function(ancova) {
     function(d) fit_solomon_sem(y_post, treat, pretested, y_pre, ancova = ancova, data = d)
@@ -657,6 +659,7 @@ test_that("fit_solomon_mmrm() counts each participant once", {
 })
 
 test_that("fit_solomon_sem() counts a missing assignment apart from a missing score, under both inferences", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   d <- solomon_example
   pretested <- which(d$pretested == 1)

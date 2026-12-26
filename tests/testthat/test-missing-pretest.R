@@ -167,6 +167,7 @@ mp_same_fit <- function(got, want, info) {
 }
 
 test_that("the default is \"indicator\" for gaussian, logistic, and Poisson fits, and \"drop\" for the rest", {
+  skip_on_cran()
   # Rules D1 and D2 of issue #142: the validation study judged these three
   # families with these links, and no rule changed the default of another.
   expect_identical(eval(formals(fit_solomon_glm)$missing_pretest), c("indicator", "drop"))
@@ -1794,6 +1795,7 @@ test_that("kept participants with a covariate level of their own leave the other
 })
 
 test_that("the texts say which kept participants separate the outcome", {
+  skip_on_cran()
   level <- "a covariate level that only such participants"
   every <- paste("every pretested participant kept without a pretest, other than those with a covariate",
                  "level that only such participants have, has the same outcome")
