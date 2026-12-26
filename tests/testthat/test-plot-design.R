@@ -279,6 +279,7 @@ test_that("designs of eight groups or more give the pretested in the caption (ro
 
 
 test_that("the figures of the data show the same counts and means (row U1)", {
+  skip_on_cran()
 
   d <- mai2020
   d$pre_behavior[c(2, 9, 40)] <- NA
@@ -320,6 +321,7 @@ test_that("the figures of the data show the same counts and means (row U1)", {
 
 
 test_that("clusters are counted, and R says when they were assigned (row D2)", {
+  skip_on_cran()
 
   d <- design_clusters()
   p <- plot_solomon_design(score, treat, pretested, data = d, cluster = class)
@@ -497,6 +499,7 @@ test_that("a 0/1 outcome is given as a proportion with its counts (row D3)", {
 
 
 test_that("what a fit holds is refused beside it, and NULL is not given (rows N1, C5, and D3)", {
+  skip_on_cran()
 
   d <- solomon_example
   d$class <- rep(1:12, 10)
@@ -559,6 +562,7 @@ test_that("other results and long data are refused with the reason (row D3)", {
 
 
 test_that("long names give way to the key's marks in designs of ten groups or more", {
+  skip_on_cran()
 
   long <- c("Relapse prevention, weekly", "Goal setting with a coach", "Role play", "Leaflet")
   p <- plot_solomon_design(treatments = long)

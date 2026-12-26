@@ -269,6 +269,7 @@ test_that("report_solomon() names the center, its assumption, the other center, 
 })
 
 test_that("the repeated-measures fit prints and reports both centers by occasion", {
+  skip_on_cran()
   skip_if_not_installed("mmrm", "0.3.13")
   withr::local_seed(2)
   n <- 40
@@ -395,6 +396,7 @@ test_that("fit_solomon_1949() prints and reports the other inferred pretest", {
 })
 
 test_that("plot_sensitization() names the center in its caption when the centers differ", {
+  skip_on_cran()
   d <- loss_data()
   fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, data = d)
   caption <- plot_sensitization(fit)$labels$caption

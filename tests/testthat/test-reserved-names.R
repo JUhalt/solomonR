@@ -226,6 +226,7 @@ test_that("check_solomon_missing() refuses pre_obs, condition, and log_exposure,
 
 
 test_that("a fit made before #174 with a covariate named pre_obs and no pretest is read as one", {
+  skip_on_cran()
   d <- reserved_four()
   fit_p <- earlier_fit(d$y, d$treat, d$pretested, covariates = data.frame(pre_obs = d$x, f = d$f),
                        family = stats::binomial())

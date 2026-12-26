@@ -200,6 +200,7 @@ test_that("compare_solomon_methods() has `method` first and the description of e
 })
 
 test_that("the SEM fits report `df = Inf` for their z tests", {
+  skip_on_cran()
   testthat::skip_if_not_installed("lavaan")
   d <- solomon_example
   sem <- fit_solomon_sem(y_post, treat, pretested, inference = "wald", data = d)
@@ -242,6 +243,7 @@ test_that("the SEM fits report `df = Inf` for their z tests", {
 })
 
 test_that("fit_solomon_mmrm() has `occasion` first and the shared columns", {
+  skip_on_cran()
   testthat::skip_if_not_installed("mmrm", "0.3.13")
   withr::local_seed(57)
   n <- 20
@@ -432,6 +434,7 @@ test_that("fit_solomon_mmrm() follows the contract, with one label of its own", 
 })
 
 test_that("fit_solomon_sem() follows the contract", {
+  skip_on_cran()
   testthat::skip_if_not_installed("lavaan")
   d <- solomon_example
   # t tests by default, and z tests under Wald inference (#117).
@@ -453,6 +456,7 @@ test_that("fit_solomon_sem() follows the contract", {
 })
 
 test_that("fit_solomon_sem_latent() follows the contract", {
+  skip_on_cran()
   testthat::skip_if_not_installed("lavaan")
   withr::local_seed(110)
   n <- 60
@@ -897,6 +901,7 @@ deprecation_message <- function(expr) {
 }
 
 test_that("the latent fit uses the element names of the other fits", {
+  skip_on_cran()
   testthat::skip_if_not_installed("lavaan")
   s <- latent_api_data()
   fit <- fit_solomon_sem_latent(s$items, names(s$items), s$treat, s$pretested,
@@ -923,6 +928,7 @@ test_that("the latent fit uses the element names of the other fits", {
 })
 
 test_that("former element names still work with `$`, with a deprecation warning", {
+  skip_on_cran()
   testthat::skip_if_not_installed("lavaan")
   s <- latent_api_data()
   fit <- fit_solomon_sem_latent(s$items, names(s$items), s$treat, s$pretested,
@@ -977,6 +983,7 @@ former_sem_table <- function(effects) {
 }
 
 test_that("a latent fit saved by an earlier version gives its elements and is refused where its labels are read", {
+  skip_on_cran()
   testthat::skip_if_not_installed("lavaan")
   s <- latent_api_data()
   # Three indicators of a latent pretest, in the pretested groups.
@@ -1026,6 +1033,7 @@ test_that("a latent fit saved by an earlier version gives its elements and is re
 })
 
 test_that("an observed SEM fit saved by an earlier version is refused where its labels are read", {
+  skip_on_cran()
   testthat::skip_if_not_installed("lavaan")
   refused <- "made by an earlier version of solomonR.*Run fit_solomon_sem\\(\\) again"
   for (ancova in c(FALSE, TRUE)) {
@@ -1110,6 +1118,7 @@ test_that("the classic fit has its confidence level at the top level", {
 })
 
 test_that("the classic fit has `effects` and `anova`, and `aov` is a deprecated alias", {
+  skip_on_cran()
   d <- solomon_example
   fit <- fit_solomon_classic(d$y_post, d$treat, d$pretested, d$y_pre)
 

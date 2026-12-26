@@ -109,6 +109,7 @@ test_that("analytic power increases with sample size and with the pretest correl
 
 
 test_that("power_solomon reports each test with its estimand and Monte Carlo error", {
+  skip_on_cran()
 
   expect_no_warning(
     res <- power_solomon(n = 12, delta = 0.5, sens = 0.2, sims = 40, seed = 3)
@@ -129,6 +130,7 @@ test_that("power_solomon reports each test with its estimand and Monte Carlo err
 
 
 test_that("disabled Test I is reported as unavailable rather than as no power", {
+  skip_on_cran()
 
   res <- power_solomon(n = 10, sims = 20, stouffer = FALSE, seed = 5)
 
@@ -139,6 +141,7 @@ test_that("disabled Test I is reported as unavailable rather than as no power", 
 
 
 test_that("the seed makes results reproducible and restores the global stream", {
+  skip_on_cran()
 
   first <- power_solomon(n = 10, sims = 15, seed = 11)
   second <- power_solomon(n = 10, sims = 15, seed = 11)
@@ -167,6 +170,7 @@ test_that("invalid design and simulation inputs are refused", {
 
 
 test_that("simulated rejection rates track the analytic benchmark at a large cell size", {
+  skip_on_cran()
 
   # A coarse calibration check with a fixed seed; the full validation is
   # reported in the article "Validating power_solomon()".

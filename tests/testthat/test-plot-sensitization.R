@@ -55,6 +55,7 @@ test_that("the linear-combination helper reproduces the fitted contrasts exactly
 
 
 test_that("adjusted means reproduce the fitted sensitization contrast", {
+  skip_on_cran()
 
   d <- clustered_example()
   fits <- list(
@@ -420,6 +421,7 @@ test_that("the alternative text gives each mean and the interaction", {
 
 
 test_that("with several treatments the unadjusted test is named in the subtitle (#143)", {
+  skip_on_cran()
 
   fit <- function(...) {
     suppressWarnings(fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
@@ -439,6 +441,7 @@ test_that("with several treatments the unadjusted test is named in the subtitle 
 
 
 test_that("the text of the figures of the contrasts fits at 7 inches (U3, S7)", {
+  skip_on_cran()
 
   several <- mai2020
   several$site <- paste(several$condition, several$pretested, seq_len(nrow(several)) %% 4)

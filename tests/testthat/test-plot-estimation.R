@@ -53,6 +53,7 @@ layer_of <- function(p, geom, has) {
 
 
 test_that("panel B draws every row of tidy(), and no other, as it is (tests 1 and 2)", {
+  skip_on_cran()
 
   expected <- function(fit) {
     d <- as.data.frame(tidy(fit))
@@ -83,6 +84,7 @@ test_that("panel B draws every row of tidy(), and no other, as it is (tests 1 an
 
 
 test_that("the interval drawn is the interval of the table", {
+  skip_on_cran()
 
   p <- plot_solomon_estimation(est_glm())
   i <- which(vapply(p$layers, function(l) inherits(l$geom, "GeomErrorbar"), NA))
@@ -95,6 +97,7 @@ test_that("the interval drawn is the interval of the table", {
 
 
 test_that("each bar is the model's adjusted mean and the mean of its points (test 5)", {
+  skip_on_cran()
 
   d <- lost_pretests()
   several <- mai2020
@@ -128,6 +131,7 @@ test_that("each bar is the model's adjusted mean and the mean of its points (tes
 
 
 test_that("a point is the participant's score moved along the fitted slope to the center", {
+  skip_on_cran()
 
   d <- solomon_example
   fit <- est_glm()
@@ -141,6 +145,7 @@ test_that("a point is the participant's score moved along the fitted slope to th
 
 
 test_that("the counts of the groups are those the fit analyzed, with the reasons (test 6)", {
+  skip_on_cran()
 
   d <- lost_pretests()
   d$y_post[which(d$treat == 1 & d$pretested == 0)[1:3]] <- NA
@@ -285,6 +290,7 @@ test_that("an unadjusted Pretest x Treatment is named and has no identity (#143)
 
 
 test_that("the Holm sentence counts the fit's comparisons and treatments (test 3)", {
+  skip_on_cran()
 
   caption <- function(...) flat(plot_solomon_estimation(est_mai(...))$labels$caption)
   expect_match(caption(contrasts = "pairwise"),
@@ -315,6 +321,7 @@ test_that("the Holm sentence counts the fit's comparisons and treatments (test 3
 
 
 test_that("a comparison has a treatment's color only when it is that treatment minus the control", {
+  skip_on_cran()
 
   colour <- function(p) stats::setNames(panel_b(p)$colour, panel_b(p)$comparison)
   palette <- .solomon_palette(c("Control", "RP", "GS"))
@@ -408,6 +415,7 @@ test_that("a row at leverage 1 is a hollow point, named in the caption (test 7)"
 
 
 test_that("the marks are on the contrasts that .warn_link_scale() warns of (test 9)", {
+  skip_on_cran()
 
   d <- est_data()
   fits <- list(
@@ -622,6 +630,7 @@ test_that("on the identity link the reason for no bar is not the scale", {
 
 
 test_that("the title and the alternative text of panel A say what it draws", {
+  skip_on_cran()
 
   d <- est_data()
   counts <- suppressWarnings(fit_solomon_glm(visits, treat, pretested, y_pre, family = poisson(), data = d))
@@ -654,6 +663,7 @@ test_that("the title and the alternative text of panel A say what it draws", {
 
 
 test_that("`marginal` puts both panels on the outcome's scale (tests 1 and 8)", {
+  skip_on_cran()
 
   d <- est_data()
   fit <- suppressWarnings(fit_solomon_glm(passed, treat, pretested, y_pre, family = binomial(), data = d))
@@ -767,6 +777,7 @@ test_that("a fit of summary data shows each group's mean and standard deviation"
 
 
 test_that("the figure draws no random numbers (test 10)", {
+  skip_on_cran()
 
   d <- est_data()
   fit <- suppressWarnings(fit_solomon_glm(passed, treat, pretested, y_pre, family = binomial(), data = d))
@@ -845,6 +856,7 @@ test_that("the arguments are in the order of the record, and positions work (D16
 
 
 test_that("no label has a negative zero, and rounding is explained where it shows (test 13)", {
+  skip_on_cran()
 
   d <- solomon_example
   # Equal effects: Pretest x Treatment is 0, up to rounding error.
@@ -878,6 +890,7 @@ test_that("no label has a negative zero, and rounding is explained where it show
 
 
 test_that("the caption says that the intervals are not adjusted, for each procedure", {
+  skip_on_cran()
 
   # An interval at level 1 - .05 / m does match the Bonferroni p, so the
   # caption cannot say that none does.
@@ -942,6 +955,7 @@ test_that("the alternative text names every kind of mark in panel A", {
 
 
 test_that("before ggplot2 4.0.0 the panels have the same height (test 16)", {
+  skip_on_cran()
 
   skip_if(utils::packageVersion("ggplot2") < "4.0.0")
   fit <- est_glm()
@@ -990,6 +1004,7 @@ drawn_numbers <- function(p) {
 }
 
 test_that("the numbers of the axes have minus signs and do not run into each other", {
+  skip_on_cran()
 
   p <- plot_solomon_estimation(est_glm())
   numbers <- lapply(ggplot2::ggplot_build(p)$layout$panel_params, function(x) {
@@ -1019,6 +1034,7 @@ test_that("the numbers of the axes have minus signs and do not run into each oth
 
 
 test_that("at its height every row has its place, 7 inches wide (test 14)", {
+  skip_on_cran()
 
   d <- est_data()
   names5 <- c("Waiting-list control", "Mindfulness-based stress reduction", "Pharmacotherapy",

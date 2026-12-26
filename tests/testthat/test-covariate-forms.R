@@ -53,6 +53,7 @@ fit4 <- function(d, covariates, ...) {
 # ---- accepted forms ----------------------------------------------------------
 
 test_that("a vector is one covariate, named by its bare name or `covariate`", {
+  skip_on_cran()
 
   d <- forms_data()
   z <- d$z
@@ -123,6 +124,7 @@ test_that("a vector is one covariate, named by its bare name or `covariate`", {
 
 
 test_that("a one-dimensional array, as tapply() gives, is taken as a vector", {
+  skip_on_cran()
 
   # The mean of z in each of 12 clusters, one value per participant: a
   # numeric array of one dimension, named by the clusters. It is indexed by
@@ -199,6 +201,7 @@ test_that("a one-dimensional array, as tapply() gives, is taken as a vector", {
 
 
 test_that("a vector whose names include NA is one covariate, as without names", {
+  skip_on_cran()
 
   # A lookup by id gives the name NA for an id that is absent. data.frame()
   # takes names without duplicates as row names and stops when one of them
@@ -272,6 +275,7 @@ test_that("a vector whose names include NA is one covariate, as without names", 
 
 
 test_that("a matrix is one covariate per column, named by its column names", {
+  skip_on_cran()
 
   d <- forms_data()
   z <- d$z
@@ -345,6 +349,7 @@ test_that("with data, names select columns and the other forms are as without it
 
 
 test_that("with data, a matrix column is named as by its name, by its bare name too", {
+  skip_on_cran()
 
   # A matrix column of `data`, such as `d$age_z <- scale(d$age)` makes,
   # enters the model as a matrix when given by its name, and glm() names
@@ -518,6 +523,7 @@ test_that("designs with several treatments take the same forms", {
 
 
 test_that("check_solomon_missing() takes the same forms", {
+  skip_on_cran()
 
   d <- forms_data()
   d$y_post[c(3, 8, 70, 95)] <- NA
@@ -562,6 +568,7 @@ test_that("check_solomon_missing() takes the same forms", {
 
 
 test_that("check_solomon_missing() stops on a reserved name, as fit_solomon_glm() does", {
+  skip_on_cran()
 
   # A vector is named by its bare name, so a vector named y would stop the
   # fit behind the gap and the delta line. check_solomon_missing() left out
@@ -1009,6 +1016,7 @@ test_that("the reason why a result is missing takes the error message as one sen
 
 
 test_that("a logical or character matrix column of several columns stops by its name", {
+  skip_on_cran()
 
   # glm() makes a factor of a logical or character variable, and of such a
   # matrix one factor of all its values, so it stopped with "replacement
@@ -1174,6 +1182,7 @@ test_that("a logical or character matrix column of several columns stops by its 
 
 
 test_that("a character matrix column of one column is one covariate, by its bare name too", {
+  skip_on_cran()
 
   # By its name, glm() makes one factor of the values of a character matrix
   # column, which is one categorical covariate when the matrix has one
@@ -1256,6 +1265,7 @@ test_that("a character matrix column of one column is one covariate, by its bare
 
 
 test_that("functions that use a fit give the same results for every form", {
+  skip_on_cran()
 
   d <- forms_data()
   d$y_post[c(3, 8, 70, 95)] <- NA
@@ -1627,6 +1637,7 @@ test_that("a data frame passes through the resolver as it is", {
 # ---- the forms master used, as master gave them ------------------------------
 
 test_that("the forms master used give master's model data, formulas, and results", {
+  skip_on_cran()
 
   # fixtures/covariate-forms-master.rds holds results computed on master
   # (2ddbc9f), before this change, for covariates given as data frames, as

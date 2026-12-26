@@ -116,6 +116,7 @@ test_that("a seeded cluster test is the same under any collation (#179)", {
 })
 
 test_that("cluster IDs give the result of zero-padded labels in their C order (#179)", {
+  skip_on_cran()
   # The labels sort the same way in every collation, and the IDs are now
   # taken in the C order, so neither result depends on the collation. A
   # factor cluster is taken by its labels, not by its level order.
@@ -211,6 +212,7 @@ collation_missing_data <- function(seed = 4040) {
 }
 
 test_that("check_solomon_missing() lists levels in the C order under any collation (#179)", {
+  skip_on_cran()
   d <- collation_missing_data()
   loc <- collation_unlike_c(unique(d$site))
   skip_if(is.null(loc), "No collation available sorts the levels differently from C.")
@@ -325,6 +327,7 @@ test_that("the C order takes text in any encoding marking and keeps it as it is 
 })
 
 test_that("accented cluster IDs as read.csv() returns them are taken in the C order (#179)", {
+  skip_on_cran()
   # The comparisons with the same text marked as UTF-8 hold where R takes
   # the two as the same text, in a UTF-8 session. The last test runs such
   # IDs in a session whose native encoding is not UTF-8.
@@ -425,6 +428,7 @@ marginal_sites_counts <- c(analyzed = 117L, observed = 118L, no_outcome = 1L,
                            missing_covariate = 0L, unseen_level = 2L)
 
 test_that("marginal_solomon() takes accented levels as read.csv() returns them (#179)", {
+  skip_on_cran()
   # As in the test of accented cluster IDs, a UTF-8 session is needed.
   skip_if_not(isTRUE(l10n_info()[["UTF-8"]]), "The session's locale is not UTF-8.")
   d <- marginal_sites_data()

@@ -226,6 +226,7 @@ small-sample criteria are published.
 
 \examples{
 \donttest{
+# Not run in every check: it can take over 5 seconds on a slow machine.
 if (requireNamespace("lavaan", quietly = TRUE)) {
   set.seed(55)
   g <- rep(1:4, each = 120)

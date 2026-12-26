@@ -665,7 +665,6 @@
 #'   study with three posttest occasions.
 #'
 #' @examples
-#' \donttest{
 #' if (requireNamespace("mmrm", quietly = TRUE) && utils::packageVersion("mmrm") >= "0.3.13") {
 #'   # Three posttest occasions for the example participants, with dropout.
 #'   set.seed(57)
@@ -679,7 +678,6 @@
 #'   }))
 #'   long$y_post[long$occasion == 3 & runif(nrow(long)) < 0.3] <- NA
 #'   fit_solomon_mmrm(y_post, treat, pretested, id, occasion, y_pre, data = long)
-#' }
 #' }
 #'
 #' @export

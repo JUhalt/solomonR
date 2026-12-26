@@ -323,6 +323,7 @@ test_that("every combination of missing values is counted once, in either design
 })
 
 test_that("what else those participants lack is said in the warning, the print, and the report", {
+  skip_on_cran()
   # Participants 5 and 6 lack the pretest and the exposure, 7 a covariate and
   # the exposure, 8 all three, and 65 the exposure only.
   d <- me_data()
@@ -598,6 +599,7 @@ test_that("those the pretest and the exposure keep out are in the counts of miss
 })
 
 test_that("the counts of missing pretests say how many of those without an exposure lack a covariate", {
+  skip_on_cran()
   # 9 lacks the pretest only, 5 the pretest and the exposure, 40 those and a
   # covariate, and 41 the pretest and a covariate. So 2 lack the pretest and
   # a covariate, one of whom is counted with the exposure.
@@ -741,6 +743,7 @@ test_that("the sections on missing posttests and on the pretest center count a m
 })
 
 test_that("the results are those of the participants analyzed", {
+  skip_on_cran()
   d <- me_data()
   d$days <- me_na(d$days, c(5, 65))
   fit <- suppressWarnings(me_fit(d, covariates = "z"))

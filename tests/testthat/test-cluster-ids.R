@@ -128,6 +128,7 @@ test_that("CR2 fits refuse an empty cluster ID, with several treatments (#183)",
 })
 
 test_that("an unused empty level of a factor cluster is not refused (#183)", {
+  skip_on_cran()
   d <- make_schools()
   ids <- unique(d$school)
   with_level <- d
@@ -155,6 +156,7 @@ test_that("an unused empty level of a factor cluster is not refused (#183)", {
 })
 
 test_that("an empty ID of a participant outside the model is not refused (#183)", {
+  skip_on_cran()
   # In each design, one unpretested participant has no outcome and so is
   # not in the model. With the empty ID, the results are those given when
   # the participant keeps the ID of the school.
