@@ -758,10 +758,10 @@ test_that("check_solomon_missing() says why the gap is missing when the fit fail
   lines <- "^  (Gap between the centers:|Unpretested groups, the share)"
   expect_length(grep(lines, utils::capture.output(print(without))), 2L)
   for (name in c("one", "const")) {
-    expect_error(
+    # R's own words, which differ between its versions.
+    refused <- expect_error(
       fit_solomon_glm(y_post, treat, pretested, y_pre, covariates = name, data = d),
-      "contrasts can be applied only to factors with 2 or more levels", fixed = TRUE,
-      info = name
+      "factors with 2 or more levels", fixed = TRUE, info = name
     )
     checked <- expect_silent(
       check_solomon_missing(y_post, treat, pretested, y_pre, covariates = name, data = d)
@@ -771,14 +771,13 @@ test_that("check_solomon_missing() says why the gap is missing when the fit fail
     expect_identical(names(checked$covariates), name, info = name)
     expect_identical(unclass(checked)[kept], unclass(without)[kept], info = name)
     expect_identical(setdiff(names(checked), names(without)), "gap_error", info = name)
-    expect_identical(checked$gap_error,
-                     "contrasts can be applied only to factors with 2 or more levels")
+    expect_identical(checked$gap_error, conditionMessage(refused))
     out <- utils::capture.output(print(checked))
     expect_length(grep(lines, out), 0L)
     expect_match(gsub("\\s+", " ", paste(out, collapse = " ")), paste0(
       " Gap between the centers, and the offset for the unpretested groups' dropouts: not ",
       "computed, because the model behind both could not be fitted to these data: ",
-      "contrasts can be applied only to factors with 2 or more levels. "
+      gsub("\\s+", " ", conditionMessage(refused)), ". "
     ), fixed = TRUE, info = name)
   }
 })
@@ -800,7 +799,8 @@ test_that("check_solomon_missing() gives the fit's error for the cases of issue 
   expect_null(x$unpretested)
   expect_identical(x$gap_error, error_of(d$y_post, d$treat, d$pretested, d$y_pre,
                                          covariates = "f1", data = d))
-  expect_match(flat(x), paste0("could not be fitted to these data: ", x$gap_error), fixed = TRUE)
+  expect_match(flat(x), paste0("could not be fitted to these data: ",
+                               gsub("\\s+", " ", x$gap_error)), fixed = TRUE)
   # A date-time of class POSIXlt, which glm() does not take.
   d$when <- as.POSIXlt(as.POSIXct("2026-01-01", tz = "UTC") + 86400 * rep(0:1, 60))
   x <- check_solomon_missing(d$y_post, d$treat, d$pretested, d$y_pre, covariates = "when",
@@ -809,7 +809,8 @@ test_that("check_solomon_missing() gives the fit's error for the cases of issue 
   expect_type(x$gap_error, "character")
   expect_identical(x$gap_error, error_of(d$y_post, d$treat, d$pretested, d$y_pre,
                                          covariates = "when", data = d, robust = "none"))
-  expect_match(flat(x), paste0("could not be fitted to these data: ", x$gap_error, "."),
+  expect_match(flat(x), paste0("could not be fitted to these data: ",
+                               gsub("\\s+", " ", x$gap_error), "."),
                fixed = TRUE)
   # With several treatments.
   m <- mai2020
@@ -820,13 +821,15 @@ test_that("check_solomon_missing() gives the fit's error for the cases of issue 
     post_behavior, condition, pretested, pre_behavior, control = "Control", data = m,
     covariates = "f1"
   ))
-  expect_identical(x$gap_error, "contrasts can be applied only to factors with 2 or more levels")
+  expect_identical(x$gap_error, error_of(post_behavior, condition, pretested, pre_behavior,
+                                         control = "Control", data = m, covariates = "f1"))
   expect_match(flat(x), "Gap between the centers, and the offset", fixed = TRUE)
   # No posttest missing, so neither line applies, and the print says nothing.
   full <- solomon_example
   full$f1 <- factor(rep("a", nrow(full)), levels = c("a", "b"))
   x <- check_solomon_missing(y_post, treat, pretested, y_pre, data = full, covariates = "f1")
-  expect_identical(x$gap_error, "contrasts can be applied only to factors with 2 or more levels")
+  expect_identical(x$gap_error, error_of(y_post, treat, pretested, y_pre, data = full,
+                                         covariates = "f1"))
   expect_no_match(flat(x), "not computed", fixed = TRUE)
 })
 
@@ -855,7 +858,13 @@ test_that("the gap has an error only when the fit without the participants kept 
   d$session[kept] <- "absent"
   x <- check()
   expect_null(x$gap)
-  expect_identical(x$gap_error, "contrasts can be applied only to factors with 2 or more levels")
+  error_under <- function(handling) {
+    conditionMessage(tryCatch(suppressWarnings(fit_solomon_glm(
+      y_post, treat, pretested, y_pre, data = d, covariates = "session",
+      missing_pretest = handling)), error = identity))
+  }
+  expect_identical(x$gap_error, error_under("drop"))
+  expect_false(identical(x$gap_error, error_under("indicator")))
   expect_match(flat(x), "Gap between the centers, and the offset", fixed = TRUE)
 })
 
@@ -1000,7 +1009,7 @@ test_that("check_solomon_missing() says why only the dropped effects are missing
     expect_false(any(c("gap_error", "missing_pretest_effects_reason") %in% names(x)))
     expect_match(flat(x), paste0(
       " NA NA Pretest effects with them dropped: not computed, because the model behind them ",
-      "could not be fitted to these data: ", error, ". Arm check:"
+      "could not be fitted to these data: ", gsub("\\s+", " ", error), ". Arm check:"
     ), fixed = TRUE)
   }
 })
