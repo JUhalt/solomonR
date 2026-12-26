@@ -647,10 +647,10 @@ check3_reps <- 20L
 # among the unpretested, whose residual degrees of freedom are the posted 2n
 # - 3 and 2n - 2, because the model has a covariance matrix for each
 # condition.
-# The 1e-3 of check 2, and that of check 3's degrees of freedom, are the fifth
-# amendment's. They replace 1e-6 and 1e-5 in check 2 and an absolute 0.01 in
-# check 3, which are finer than the point where mmrm's optimizer stops by its
-# default rule.
+# The 1e-3 of check 2, and that of check 3's degrees of freedom, are the
+# platform amendment's. They replace 1e-6 and 1e-5 in check 2 and an absolute
+# 0.01 in check 3. Those were finer than the precision at which mmrm's
+# optimizer stops by its default rule.
 # [Reading] Check 4: the tolerance on the usual part is absolute, on the
 # largest difference between two elements; "on the diagonal" are the 15
 # variances of the fixed effects.
