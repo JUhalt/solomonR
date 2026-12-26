@@ -117,7 +117,8 @@ An object of class `solomon_tipping`, a list with:
 - `sd`: the pooled within-group standard deviation of the observed
   posttests.
 
-- `missing`: the posttests missing in each group, as in
+- `missing`: the posttests missing in each group, and `excluded` and
+  `excluded_pretest`, the numbers of participants left out, as in
   [`fit_solomon_mi()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mi.md).
 
 - `pretest` (whether pretest scores were supplied) and `data` (the
@@ -154,6 +155,18 @@ the imputations embody the `"observed"` center in the pretested groups:
 at offset 0 they assume that the pretested participants' posttests are
 missing at random given the pretest (issue \#135).
 
+**Pretested participants without a pretest.** As
+[`fit_solomon_mi()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mi.md)
+does, the analysis leaves them out, with a warning, and the print says
+how many; the linear, logistic, and Poisson fits of
+[`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
+keep them by default. For the contrasts that use the pretested groups,
+leaving them out assumes that losing the pretest depended at most on the
+pretest and the condition (Carpenter & Smuk, 2021, Table 2), and the
+result describes the pretested participants with a pretest; see
+"Pretested participants without a pretest" in
+[`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md).
+
 **Common random numbers.** Every offset uses the same imputation draws,
 so the estimates change smoothly with the offset. The location of the
 tipping point still carries Monte Carlo error from the imputations: in
@@ -175,6 +188,10 @@ Experimental, with
 whose validation study it shares.
 
 ## References
+
+Carpenter, J. R., & Smuk, M. (2021). Missing data: A statistical
+framework for practice. *Biometrical Journal, 63*(5), 915–947.
+https://doi.org/10.1002/bimj.202000196
 
 Little, R. J., D'Agostino, R., Cohen, M. L., Dickersin, K., Emerson, S.
 S., Farrar, J. T., Frangakis, C., Hogan, J. W., Molenberghs, G., Murphy,

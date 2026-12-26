@@ -151,6 +151,15 @@ the fit has a pretest score, for which
 [`equivalence_solomon()`](https://juhalt.github.io/solomonR/reference/equivalence_solomon.md)
 warns (Daniel et al., 2021).
 
+When the pretested participants kept without a pretest all have the same
+binary outcome, or a count of 0 (leaving aside those with a level of a
+covariate that only such participants have), the pretest effects are
+infinite on the link scale (see "Pretested participants without a
+pretest" in
+[`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)).
+The figure then draws the other contrasts, and the caption names the
+pretest effects as not estimated; `marginal` draws them too.
+
 For a fit with `sensitization_contrast = "unadjusted"` (issue \#143),
 the Pretest x Treatment row comes from the model without the pretest. It
 is then not the difference between the effects drawn above it, so its

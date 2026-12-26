@@ -411,13 +411,16 @@ the printed fit and <code><a href="../reference/report_solomon.html">report_solo
 <div class="section level3">
 <h3 id="participants-without-a-pretest">Participants without a pretest<a class="anchor" aria-label="anchor" href="#participants-without-a-pretest"></a>
 </h3>
-<p>The pretests can have gaps too. By default,
-<code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code> leaves out a pretested participant
-without a pretest, and <code>missing_pretest = "indicator"</code> keeps
-them with the missing-indicator method, which random assignment
-justifies (Groenwold et al., 2012; see <code><a href="../reference/fit_solomon_glm.html">?fit_solomon_glm</a></code>).
-Here eight pretests of <code>solomon_example</code> are lost at random,
-and the two figures show whom each analysis compares:</p>
+<p>The pretests can have gaps too. By default, a linear, logistic, or
+Poisson fit of <code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code> keeps a pretested
+participant who has a posttest but no pretest, with the
+missing-indicator method, which random assignment justifies as long as
+losing the pretest did not depend on the treatment condition (Groenwold
+et al., 2012; see <code><a href="../reference/fit_solomon_glm.html">?fit_solomon_glm</a></code>).
+<code>missing_pretest = "drop"</code> leaves them out, as earlier
+versions did. Here eight pretests of <code>solomon_example</code> are
+lost at random, and the two figures show whom each analysis
+compares:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">lost</span> <span class="op">&lt;-</span> <span class="va">solomon_example</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1980700</span><span class="op">)</span></span>
@@ -442,6 +445,27 @@ share of participants without one. Compare the intervals of the rows,
 not the places of the bars: the two figures’ bars are not at the same
 point. The figures cannot show why the pretests are missing, which
 decides whether either analysis is right.</p>
+<p>Leaving the participants out biases the pretest effects when the loss
+relates to baseline, and keeping them biases the treatment contrasts
+when the loss depends on the treatment condition. In the validation
+study behind the default, where the control condition lost a third of
+its pretests, more of the low scores than of the high, and the treated
+condition a third at random, the default put Treatment | pretested off
+by 0.12 to 0.25 standard deviations and <code>"drop"</code> by at most
+0.05. The printed fit compares the conditions’ observed pretests, and
+says so when they differ, but that check noticed the case in only a
+third of the data sets with 50 participants per group. So when the
+condition could have influenced who has a pretest, fit the model both
+ways and without the pretest as well, and compare. See “Pretested
+participants without a pretest” in <code><a href="../reference/fit_solomon_glm.html">?fit_solomon_glm</a></code> and the
+article “Missing Pretests: Validating the Default”.</p>
+<p>The observed center of the section above is a case for leaving them
+out. The participants kept without a pretest stay at the mean of the
+participants analyzed, so with <code>pretest_center = "observed"</code>
+they put the pretest effects off even when pretests were lost at random,
+and <code>"drop"</code> does not. The printed fit says so, with the
+amount, also of the values at the observed center that a fit at the
+default center gives beside its own.</p>
 </div>
 <div class="section level3">
 <h3 id="how-far-could-the-assumption-be-wrong">How far could the assumption be wrong?<a class="anchor" aria-label="anchor" href="#how-far-could-the-assumption-be-wrong"></a>

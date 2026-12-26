@@ -756,8 +756,15 @@ center is offered and printed beside it —
 [\#135](https://github.com/JUhalt/solomonR/issues/135); merged in [PR
 \#145](https://github.com/JUhalt/solomonR/pull/145)
 
-Pretested participants without a pretest, whom every fit with a pretest
-drops — [\#142](https://github.com/JUhalt/solomonR/issues/142)
+Pretested participants without a pretest:
+[`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
+keeps them by default in linear, logistic, and Poisson fits, as its
+validation study decided, and
+[`fit_solomon_mmrm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mmrm.md)
+and
+[`fit_solomon_mi()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mi.md)
+still leave them out —
+[\#142](https://github.com/JUhalt/solomonR/issues/142)
 
 Pretest × Treatment when attrition differs between the treatment arms —
 [\#143](https://github.com/JUhalt/solomonR/issues/143)

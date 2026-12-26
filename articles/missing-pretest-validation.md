@@ -20,8 +20,8 @@ replications in each of 472 scenarios. It judges the package at commit
 - **`"indicator"` passed every rule, when the loss of pretests did not
   depend on the treatment arm.** In 3,216 tests of bias and as many of
   coverage, for continuous, binary, and count outcomes, none failed. By
-  the rules posted in advance it is to become the default for gaussian,
-  logistic, and Poisson fits.
+  the rules posted in advance it is therefore the default for gaussian,
+  logistic, and Poisson fits in every version after 0.8.2.
 - **It is badly wrong when the loss depends on the arm.** When pretests
   were lost by their own value in the control arm and at random in the
   treated arm, `"indicator"` was biased for `Treatment | pretested` by

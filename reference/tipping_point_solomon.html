@@ -214,7 +214,8 @@ change"), <code>NA</code> when it does not change within the range; and
 <code>robust</code>: the settings used.</p></li>
 <li><p><code>sd</code>: the pooled within-group standard deviation of the observed
 posttests.</p></li>
-<li><p><code>missing</code>: the posttests missing in each group, as in
+<li><p><code>missing</code>: the posttests missing in each group, and <code>excluded</code> and
+<code>excluded_pretest</code>, the numbers of participants left out, as in
 <code><a href="fit_solomon_mi.html">fit_solomon_mi()</a></code>.</p></li>
 <li><p><code>pretest</code> (whether pretest scores were supplied) and <code>data</code> (the
 design indicators), which solomonR's own functions use.</p></li>
@@ -242,6 +243,14 @@ contrasts, which do not depend on the pretest center of
 <code>"observed"</code> center in the pretested groups: at offset 0 they assume that
 the pretested participants' posttests are missing at random given the
 pretest (issue #135).</p>
+<p><strong>Pretested participants without a pretest.</strong> As <code><a href="fit_solomon_mi.html">fit_solomon_mi()</a></code> does,
+the analysis leaves them out, with a warning, and the print says how many;
+the linear, logistic, and Poisson fits of <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code> keep them by
+default. For the contrasts that use the pretested groups, leaving them
+out assumes that losing the pretest depended at most on the pretest and
+the condition (Carpenter &amp; Smuk, 2021, Table 2), and the result describes
+the pretested participants with a pretest; see "Pretested participants
+without a pretest" in <code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code>.</p>
 <p><strong>Common random numbers.</strong> Every offset uses the same imputation draws,
 so the estimates change smoothly with the offset. The location of the
 tipping point still carries Monte Carlo error from the imputations: in
@@ -261,7 +270,10 @@ participant whose leverage is 1 has no standard error and no p-value
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Little, R. J., D'Agostino, R., Cohen, M. L., Dickersin, K., Emerson, S.
+    <p>Carpenter, J. R., &amp; Smuk, M. (2021). Missing data: A statistical framework
+for practice. <em>Biometrical Journal, 63</em>(5), 915–947.
+https://doi.org/10.1002/bimj.202000196</p>
+<p>Little, R. J., D'Agostino, R., Cohen, M. L., Dickersin, K., Emerson, S.
 S., Farrar, J. T., Frangakis, C., Hogan, J. W., Molenberghs, G., Murphy,
 S. A., Neaton, J. D., Rotnitzky, A., Scharfstein, D., Shih, W. J.,
 Siegel, J. P., &amp; Stern, H. (2012). The prevention and treatment of

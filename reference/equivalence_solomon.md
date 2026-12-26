@@ -176,6 +176,26 @@ that the unpretested groups' completers are balanced on baseline between
 the arms; for the unadjusted one, that both pretest conditions of each
 arm lost the same kinds of participants.
 
+## Pretested participants without a pretest
+
+The test needs the standard error of the contrast, and stops when the
+fit has none. In a fit that keeps pretested participants without a
+pretest (`missing_pretest = "indicator"`, the default of linear,
+logistic, and Poisson fits of
+[`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)),
+a pretest effect has no standard error in two cases: under HC3, when
+exactly one such participant is kept, and in a logistic or a count fit,
+when all of them have the same binary outcome, as a single one always
+does, or a count of 0. A participant with a level of a covariate that
+only such participants have does not count in either case, because that
+level takes up their outcome: of two kept, one with such a level leaves
+the other as the only one. `robust = "none"` does not help in the second
+case. `missing_pretest = "drop"` gives a standard error in both, under
+another assumption (see "Pretested participants without a pretest" in
+[`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)).
+The treatment contrasts, Pretest x Treatment among them, keep their
+standard errors.
+
 ## Inference
 
 Each one-sided test uses the estimate, standard error, and reference

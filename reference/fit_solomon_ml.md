@@ -158,7 +158,7 @@ same mean posttest as those with one, and when their loss relates to
 baseline the pretest effects are biased (see "Pretested participants
 without a pretest" in
 [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md),
-whose `missing_pretest = "indicator"` keeps them).
+whose default, `missing_pretest = "indicator"`, keeps them).
 
 ## Inference options
 

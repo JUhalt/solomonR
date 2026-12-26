@@ -1314,11 +1314,9 @@ posttests were lost in the pretested groups only are left out.</caption>
 <ul>
 <li>
 <strong>Loss that does not depend on the arm.</strong>
-<code>"indicator"</code> passed every rule, so by the protocol it is to
-become the default for gaussian, logistic, and Poisson fits. This page
-changes no default: it was <code>"drop"</code> in the version studied, a
-new one is a separate change, and the help page of
-<code><a href="../reference/fit_solomon_glm.html">fit_solomon_glm()</a></code> states that of the version you use.
+<code>"indicator"</code> passed every rule, so by the protocol it is the
+default for gaussian, logistic, and Poisson fits in every version after
+0.8.2. In the version studied the default was <code>"drop"</code>.
 <code>"drop"</code>, which the rules did not judge, biases the pretest
 effects unless pretests are lost completely at random within each
 arm.</li>
@@ -1329,8 +1327,9 @@ contrasts that use the pretest. The check of the arms in
 <code><a href="../reference/check_solomon_missing.html">check_solomon_missing()</a></code> detected that loss in 33% of
 studies with 50 participants per group and 87% with 200. The protocol
 described this case and did not judge it. The check kept its level in
-the study, so by the protocol it may now warn; that is a separate change
-too.</li>
+the study, so, as the protocol allows, the print of a fit that keeps
+these participants now says what may be biased when the check
+rejects.</li>
 <li>
 <strong>Posttests lost by baseline in the pretested groups
 only</strong> bias the pretest effects at the default pretest center

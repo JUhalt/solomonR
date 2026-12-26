@@ -184,11 +184,12 @@ with a single participant stops the analysis with an error of class
 never imputed. Pretested participants with a missing pretest are
 excluded with a warning, as `missing_pretest = "drop"` excludes them in
 [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md),
-and the print says how many and why. For the pretest effects, that
-assumes that in each pretested group those without a pretest would have
-had the same mean posttest as those with one; when their loss relates to
-baseline, the pretest effects are biased (see "Pretested participants
-without a pretest" in
+whose linear, logistic, and Poisson fits keep them by default, and the
+print says how many and why. For the pretest effects, that assumes that
+in each pretested group those without a pretest would have had the same
+mean posttest as those with one; when their loss relates to baseline,
+the pretest effects are biased (see "Pretested participants without a
+pretest" in
 [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)).
 Keeping them by the missing-indicator method, with the indicator in the
 imputation model as well, waits for an amendment to the protocol of

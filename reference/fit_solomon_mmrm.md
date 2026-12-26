@@ -342,11 +342,12 @@ version 0.3.13 or later, which must be installed.
 A pretested participant with no pretest score in any row is excluded,
 with a warning, as `missing_pretest = "drop"` excludes them in
 [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md),
-and the print says how many and why. For the pretest effects, that
-assumes that in each pretested group those without a pretest would have
-had the same mean posttests as those with one; when their loss relates
-to baseline, the pretest effects are biased (see "Pretested participants
-without a pretest" in
+whose linear, logistic, and Poisson fits keep them by default, and the
+print says how many and why. For the pretest effects, that assumes that
+in each pretested group those without a pretest would have had the same
+mean posttests as those with one; when their loss relates to baseline,
+the pretest effects are biased (see "Pretested participants without a
+pretest" in
 [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)).
 Keeping them by the missing-indicator method, as
 `missing_pretest = "indicator"` does there, waits for an amendment to

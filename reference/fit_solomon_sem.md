@@ -231,8 +231,9 @@ likelihood, with the pretest's distribution estimated (lavaan's
 that participant too. That assumes the pretest is missing at random
 (Rubin, 1976) given the treatment condition and the posttest.
 [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
-drops such participants by default; see "Pretested participants without
-a pretest" there.
+keeps such participants in a linear fit too, by the missing-indicator
+method, which assumes something else; see "Pretested participants
+without a pretest" there.
 
 In the ANCOVA mode the function says how many such participants the
 model keeps, in a message of class `solomonR_sem_fiml_message`. Nothing

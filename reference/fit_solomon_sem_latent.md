@@ -219,8 +219,9 @@ participant whose PRE indicators are missing too. That assumes they are
 missing at random (Rubin, 1976) given the treatment condition and the
 POST indicators.
 [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
-drops such participants by default; see "Pretested participants without
-a pretest" there.
+keeps such participants in a linear fit too, by the missing-indicator
+method, which assumes something else; see "Pretested participants
+without a pretest" there.
 
 ## Invariance check
 

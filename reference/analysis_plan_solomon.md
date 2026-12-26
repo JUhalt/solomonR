@@ -116,15 +116,20 @@ analysis_plan_solomon(
   the assumption of the pretest effects, apart from those of the
   treatment contrasts, which do not depend on it. A plan that assumes
   missingness at random for the pretest effects chooses `"observed"`.
+  The pretest effects at that center also assume that pretests are lost
+  completely at random, and `missing_pretest = "drop"` is the handling
+  that goes with them; a plan with `"indicator"` says so at either
+  center, because at the default it reports them as a sensitivity
+  analysis.
 
 - missing_pretest:
 
   How the planned fit handles pretested participants who have a posttest
-  but no pretest (issue \#142): `"drop"` or `"indicator"`, as in
+  but no pretest (issue \#142): `"indicator"` or `"drop"`, as in
   [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md),
-  whose default it follows when `NULL` (the default). The plan writes
-  the fit's call with it, and states the handling and what it assumes. A
-  longitudinal plan states that
+  whose default for a linear fit, `"indicator"`, it follows when `NULL`
+  (the default). The plan writes the fit's call with it, and states the
+  handling and what it assumes. A longitudinal plan states that
   [`fit_solomon_mmrm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_mmrm.md)
   excludes them, whatever this says.
 
@@ -387,8 +392,8 @@ analysis_plan_solomon(
 #> ### Missing data and the analysis population (SPIRIT 20c)
 #> 
 #> - **Population.** For the treatment contrasts, all randomized participants, analyzed in the groups to which they were assigned.
-#> - **Main assumption.** For the treatment contrasts, missing posttests are missing at random given group and, in the pretested groups, the pretest. Under that assumption the model above, fitted to the observed posttests, is the main analysis; multiple imputation under the same assumption agrees with it (Carpenter et al., 2023, p. 256).  Missing pretests among pretested participants are not imputed: those who have a posttest are left out of the model (`missing_pretest = "drop"`). For the pretest effects, that assumes that, in each pretested group, they would have had the same mean posttest as those with a pretest. The pretest effects with them kept by the missing-indicator method (`missing_pretest = "indicator"`; Groenwold et al., 2012) are reported beside them.
-#> - **Pretest effects.** The pretest effects compare the pretested groups, at the mean pretest of the pretested participants analyzed (`pretest_center = "analyzed"`, the default), with the unpretested groups in the same treatment condition. Their population is the participants who would be analyzed in either pretest condition, and they assume that, within each treatment condition, the pretested and unpretested groups lose the same kinds of participants. The pretest effects at the mean of every observed pretest (`pretest_center = "observed"`), which assume instead that the pretested groups' losses depend at most on the pretest and that the unpretested groups' losses are unrelated to baseline and to the posttest, are reported beside them as a sensitivity analysis, with the attrition of each group. [A plan that assumes missingness at random for the pretest effects chooses `pretest_center = "observed"`.]
+#> - **Main assumption.** For the treatment contrasts, missing posttests are missing at random given group and, in the pretested groups, the pretest. Under that assumption the model above, fitted to the observed posttests, is the main analysis; multiple imputation under the same assumption agrees with it (Carpenter et al., 2023, p. 256).  Missing pretests among pretested participants are not imputed: those who have a posttest are kept by the missing-indicator method (`missing_pretest = "indicator"`; Groenwold et al., 2012), with their centered pretest set to 0 and an indicator that marks them. That assumes that losing the pretest does not depend on the treatment condition, and the pretest effects then describe all the pretested participants analyzed. The pretest effects with these participants dropped are reported beside them.
+#> - **Pretest effects.** The pretest effects compare the pretested groups, at the mean pretest of the pretested participants analyzed (`pretest_center = "analyzed"`, the default), with the unpretested groups in the same treatment condition. Their population is the participants who would be analyzed in either pretest condition, and they assume that, within each treatment condition, the pretested and unpretested groups lose the same kinds of participants. The pretest effects at the mean of every observed pretest (`pretest_center = "observed"`), which assume instead that the pretested groups' losses depend at most on the pretest and that the unpretested groups' losses are unrelated to baseline and to the posttest, are reported beside them as a sensitivity analysis, with the attrition of each group. At the observed center they also assume that pretests are missing completely at random among the pretested participants. [Even then, `missing_pretest = "indicator"` puts them off when posttests are missing as well: the participants it keeps without a pretest stay at the mean pretest of the participants analyzed, so each pretest effect at the observed center is off by about the pretest slope times their share times the analyzed minus the observed center. `missing_pretest = "drop"` is right in that case, so a plan that expects lost pretests takes this sensitivity analysis from a fit with it.] [A plan that assumes missingness at random for the pretest effects chooses `pretest_center = "observed"`.]
 #> - **Sensitivity analysis.** `tipping_point_solomon(..., groups = "treatment")` shifts the imputed posttests of the treatment groups from -1 to 1 standard deviation and reports the offset at which each confirmatory conclusion changes (White et al., 2011; Carpenter et al., 2023).
 #> - **Sensitization-specific sensitivity analysis.** `tipping_point_solomon(..., contrast = "Pretest x Treatment", groups = 1)` shifts the imputed posttests of the pretested treatment group alone, the departure from missing at random that bears on the sensitization contrast.
 #> - **Sensitivity analysis for selection by arm in the unpretested groups.** `tipping_point_solomon(..., contrast = "Pretest x Treatment", groups = 4)` (experimental) shifts the imputed posttests of the unpretested control group alone, and `groups = 3` those of the unpretested treatment group: the departure that the adjusted contrast's assumption rules out. It addresses a different departure from the sensitization-specific analysis above, and both are reported.

@@ -26,7 +26,7 @@ fit_solomon_glm(
   adjust = c("holm", "bonferroni", "none"),
   data = NULL,
   pretest_center = c("analyzed", "observed"),
-  missing_pretest = c("drop", "indicator"),
+  missing_pretest = c("indicator", "drop"),
   sensitization_contrast = c("adjusted", "unadjusted"),
   y = deprecated(),
   pretest_score = deprecated()
@@ -197,13 +197,17 @@ fit_solomon_glm(
 - missing_pretest:
 
   with `y_pre`, how pretested participants who have a posttest but no
-  pretest are handled (issue \#142). `"drop"` (the default) leaves them
-  out of the model, as earlier versions did. `"indicator"` keeps them by
-  the missing-indicator method (Groenwold et al., 2012): their centered
+  pretest are handled (issue \#142). `"indicator"` keeps them by the
+  missing-indicator method (Groenwold et al., 2012): their centered
   pretest is set to 0, a 0/1 column, `pre_missing`, marks them, and each
   pretest effect is evaluated at that column's mean among the pretested
-  participants in the model. See "Pretested participants without a
-  pretest", which says what each assumes. Ignored without `y_pre`.
+  participants in the model. `"drop"` leaves them out of the model, as
+  earlier versions did. When it is not given, or is `NULL`, it is
+  `"indicator"` for linear (gaussian, identity link), logistic, and
+  Poisson (log link) fits, and `"drop"` for every other family and link.
+  See "Pretested participants without a pretest", which says what each
+  assumes, when the default is badly biased, and why `"drop"` goes with
+  `pretest_center = "observed"`. Ignored without `y_pre`.
 
 - sensitization_contrast:
 
@@ -301,8 +305,8 @@ An object of class `solomon_glm`, a list with:
   [solomon_output](https://juhalt.github.io/solomonR/reference/solomon_output.md)).
 
 - `missing_pretest`: the handling of pretested participants without a
-  pretest, `"drop"` or `"indicator"` (see "Pretested participants
-  without a pretest").
+  pretest that the fit used, `"indicator"` or `"drop"` (see "Pretested
+  participants without a pretest").
 
 - `n_missing_pretest`: by condition, the number of pretested
   participants who have a posttest and every other variable of the model
@@ -319,8 +323,11 @@ An object of class `solomon_glm`, a list with:
   pretest, `n_without` and `mean_without`, and with one, `n_with` and
   `mean_with`); `separation` (-1 when every participant kept has the
   outcome 0 or a count of 0, 1 when every one has the outcome 1, and 0
-  otherwise); and `one` (whether there is exactly one). Otherwise
-  `NULL`. Outside the stable interface.
+  otherwise); and `one` (whether there is exactly one). When some of
+  them have a level of a covariate that only such participants have,
+  `separation` is about the others, and, if it is not 0 although the
+  outcomes of all of them differ, `separated_by` gives the number of the
+  others. Otherwise `NULL`. Outside the stable interface.
 
 - `missing_pretest_arm_check`: when there is such a participant, the arm
   check, a row for each treatment against the control (`comparison`):
@@ -525,11 +532,11 @@ pretest effects, robust and cluster-robust inference, other families,
 and designs with several treatments. Regression adjustment for baseline
 covariates in randomized experiments, and the case for pairing it with
 heteroskedasticity-robust standard errors, is discussed by Lin (2013).
-Pretested participants who have a posttest but no pretest score are left
-out or kept, as `missing_pretest` says, with a classed warning
+Pretested participants who have a posttest but no pretest score are kept
+or left out, as `missing_pretest` says, with a classed warning
 (`solomonR_missing_pretest_warning`); a missing pretest is never imputed
-from the treatment or the outcome. See "Pretested participants without a
-pretest".
+from the treatment or the outcome. Linear, logistic, and Poisson fits
+keep them by default. See "Pretested participants without a pretest".
 
 ## Inference
 
@@ -879,7 +886,10 @@ with a row for everyone randomized to them. A burdensome pretest that
 adds losses makes the default doubtful, but it does not make
 `"observed"` right. Loss rates that differ between the pretest
 conditions suggest that pretesting changed who dropped out, in which
-case neither center is free of assumptions.
+case neither center is free of assumptions. When pretests are missing as
+well, the pretest effects at `"observed"` also need them to be missing
+completely at random, and `missing_pretest = "drop"` (see "The observed
+center" under "Pretested participants without a pretest").
 
 **Cautions.**
 
@@ -910,11 +920,13 @@ case neither center is free of assumptions.
   posttest is missing, the raw comparison of posttest means in each
   condition.
 
-- With `missing_pretest = "drop"`, the default, pretested participants
-  with a posttest and no pretest are dropped at either center. When that
-  loss relates to baseline, both centers are biased alike, and a fit
-  without `y_pre` is not; see "Pretested participants without a
-  pretest".
+- When pretested participants with a posttest lack a pretest, the
+  default (`missing_pretest = "indicator"`) corrects only the
+  participants with a pretest for the center, and with
+  `missing_pretest = "drop"` a loss that relates to baseline biases both
+  centers alike. A fit without `y_pre` is not biased by the loss of
+  pretests. See "Pretested participants without a pretest", which gives
+  the validation study's results for the observed center.
 
 - When loss depends on the posttest itself, both centers understate a
   real pretest effect: in a derivation reported on issue \#135, a true
@@ -1115,19 +1127,17 @@ A pretested participant can have a posttest but no pretest score, as
 when the pretest was lost or skipped. `missing_pretest` says what the
 fit does with such participants:
 
-- `"drop"` (the default) leaves them out of the model, as every earlier
-  version of solomonR did.
-
-- `"indicator"` keeps them by the missing-indicator method (Groenwold et
-  al., 2012; Carpenter & Kenward, 2007, pp. 37–38). Their centered
-  pretest is set to 0, so that they sit at the center, and a 0/1 column,
-  `pre_missing`, marks them. The column is common to all the conditions,
-  and no covariate can take its name. Both centers are computed from
-  observed pretests only. The coefficient of `pretested` then compares
-  the participants with a pretest, and each pretest effect adds the
-  column's mean among the pretested participants analyzed, m, times the
-  column's coefficient. That standardizes the pretest effects over all
-  the pretested participants analyzed, with a pretest or without, a step
+- `"indicator"`, the default of linear, logistic, and Poisson fits,
+  keeps them by the missing-indicator method (Groenwold et al., 2012;
+  Carpenter & Kenward, 2007, pp. 37–38). Their centered pretest is set
+  to 0, so that they sit at the center, and a 0/1 column, `pre_missing`,
+  marks them. The column is common to all the conditions, and no
+  covariate can take its name. Both centers are computed from observed
+  pretests only. The coefficient of `pretested` then compares the
+  participants with a pretest, and each pretest effect adds the column's
+  mean among the pretested participants analyzed, m, times the column's
+  coefficient. That standardizes the pretest effects over all the
+  pretested participants analyzed, with a pretest or without, a step
   that is the package's own, by analogy with Morris et al. (2022, p.
   14), who standardize over the distribution of a complete covariate.
   The treatment contrasts and the adjusted Pretest x Treatment are the
@@ -1141,11 +1151,135 @@ fit does with such participants:
   column's coefficient alone, estimated in the other groups, or could
   not be estimated at all.
 
-`"indicator"` is new. The default stays `"drop"`, so no estimate of an
-existing call changes, until the validation study of issue \#142 has
-run; the default will then follow the rules posted there. The decision
-record posted on that issue gives the method and the reasons for each
-choice below.
+- `"drop"` leaves them out of the model, as every fit did before the
+  default changed. It gives the results of those versions, and it is
+  still the default of every other family and link.
+
+**The default.** The rules that set it were posted on issue \#142 before
+the validation study ran. The study met them for linear fits
+([`gaussian()`](https://rdrr.io/r/stats/family.html) with the identity
+link), for logistic fits, and for Poisson fits with the log link, the
+last two on the risk and rate scales of
+[`marginal_solomon()`](https://juhalt.github.io/solomonR/reference/marginal_solomon.md),
+so `"indicator"` is the default of those three, with one treatment or
+several. No rule covers another family or link, such as
+`"negative_binomial"`, a quasi-family, or a probit link, so their
+default stays `"drop"`. The study used HC3 standard errors and the
+pretest as the only covariate. Fits with `robust = "none"` or `"CR2"`
+and fits with `covariates` have the same default, but the study does not
+cover them. The decision record posted on that issue gives the method
+and the reasons for each choice below.
+
+**What the indicator assumes.** That losing the pretest did not depend
+on the treatment condition: the pretested conditions lost pretests by
+the same rule, whatever drove the loss. That holds by design when the
+pretest is taken before anyone knows their condition (Zhao & Ding, 2024,
+Condition 2). Then the treatment contrasts are consistent (Groenwold et
+al., 2012), and so are the pretest effects: on the identity link, each
+equals the raw comparison of posttest means plus terms that vanish as
+the sample grows (identity (iii) of the decision record, a derivation,
+checked numerically on fixed data in the package's tests). When the
+conditions lost pretests by different rules in relation to baseline, as
+when the condition is known when the pretest is taken, Treatment \|
+pretested and the adjusted Pretest x Treatment may be biased under the
+indicator (Zhao & Ding, 2024, Prop. S3), where dropping is right for
+them if the loss depended only on the pretest and the condition
+(Carpenter & Smuk, 2021, Table 2). A fit without `y_pre` is right for
+every contrast, at a cost in precision. The unadjusted Pretest x
+Treatment under the indicator is that of the fit without `y_pre`, on
+everyone analyzed, so it needs no assumption about the lost pretests.
+
+**What the validation study found.** It had 472 scenarios with 5,000
+data sets each, 50 or 200 participants per group, and 15% or 33% of the
+pretests missing; for linear fits the pretest and the posttest
+correlated .5, .7, or .9. See the article "Missing Pretests: Validating
+the Default". Bias is in units of the standard deviation of the posttest
+in the control groups. For linear fits at the default center, when
+losing the pretest did not depend on the condition, whatever else drove
+the loss:
+
+- With the indicator, no contrast was off by more than 0.012, the 95%
+  intervals held the true value in 94.1% to 96.6% of the data sets, and
+  the tests of a true effect of 0 rejected in 3.7% to 5.9%. This held
+  with one treatment and with two, with every posttest observed and with
+  a third lost by baseline alike in all groups, and when the treatment
+  effect varied with baseline.
+  [`marginal_solomon()`](https://juhalt.github.io/solomonR/reference/marginal_solomon.md)
+  gives the results for logistic and Poisson fits.
+
+- With `"drop"`, the pretest effects were off by up to 0.40 when the
+  loss related to the pretest or the posttest, and Treatment \|
+  pretested and Pretest x Treatment by up to 0.08 when the treatment
+  effect varied with baseline as well. When the loss was completely at
+  random, `"drop"` was right too.
+
+**When the loss depends on the condition, the default is badly biased,
+much more than `"drop"`.** In the study's case the control condition
+lost a third of its pretests by the pretest itself, the lower scores
+more often, and the treated condition a third at random:
+
+- With the indicator, Treatment \| pretested was too large by 0.12 to
+  0.25 standard deviations. Its 95% intervals held the true value in 62%
+  to 91% of the data sets with 50 participants per group and in 8% to
+  73% with 200, and its test of a true effect of 0 rejected in 9% to 35%
+  and in 27% to 90%. The adjusted Pretest x Treatment was off by as
+  much, the average treatment effect by half as much, and the two
+  conditional pretest effects by 0.06 to 0.13 in opposite directions, so
+  that the pretest main effect was not off.
+
+- With `"drop"`, Treatment \| pretested and Pretest x Treatment were off
+  by at most 0.05, but the pretest effects by 0.06 to 0.19.
+
+- Without `y_pre`, no contrast was off by more than 0.006.
+
+If the condition could have influenced who has a pretest, as when
+pretests were taken, or lost, after it was known, do not rest on the
+default alone. Fit the model with `missing_pretest = "drop"` and without
+`y_pre` as well, and compare the three. The print gives the pretest
+effects of `"drop"` and the unadjusted Pretest x Treatment beside the
+default's, and
+[`check_solomon_missing()`](https://juhalt.github.io/solomonR/reference/check_solomon_missing.md)
+gives Treatment \| pretested, Pretest x Treatment, and the pretest
+effects of a linear fit without the pretest.
+
+**The arm check.** The print and
+[`check_solomon_missing()`](https://juhalt.github.io/solomonR/reference/check_solomon_missing.md)
+(item 7d) compare, for each treatment against the control, the mean
+observed pretest of the pretested participants analyzed, as Hedges' g
+with Welch's (1947) t test, the check that Kayembe et al. (2020, sec. 5)
+give, and the shares without a pretest, with Fisher's exact test. When
+Welch's test gives p \< .05 (the package's rule), the print of a fit
+that keeps these participants and
+[`report_solomon()`](https://juhalt.github.io/solomonR/reference/report_solomon.md)
+say what may be biased. Otherwise the print says that the test does not
+show that the loss did not depend on the condition. The rates are a
+description only: when they differ but the loss is not selective,
+nothing is biased (Kayembe et al., 2020, sec. 3.3). In the validation
+study Welch's test rejected in 4.0% to 6.1% of the data sets when the
+loss did not depend on the condition, also when one condition lost twice
+as many pretests at random as the other. **A nonsignificant check does
+not rule the bias out.** In the case above it rejected in only 32% to
+34% of the data sets with 50 participants per group, and in 87% to 88%
+with 200. Fisher's test rejected there in 3% to 4%, because the two
+conditions lost equally many.
+
+**In a clustered design the arm check rejects too often.** Welch's test
+treats the participants as independent, also in a clustered (CR2) fit,
+and the validation study had no clustered design. When whole clusters
+were assigned to the conditions, the difference between the observed
+pretests varies more than the test takes it to, by a factor of about 1 +
+(n - 1) ICC in its variance, where n is the number of observed pretests
+in a cluster and ICC the intracluster correlation (What Works
+Clearinghouse, 2022, Equation E.22, p. 172). The test then finds
+differences where no loss was selective. In a simulation with clusters
+of 20 and 30% of the pretests lost completely at random, it rejected in
+12% to 13% of the data sets at an ICC of .05, 20% to 21% at .10, and 30%
+to 31% at .20 (4,000 data sets for each case). When every cluster had
+participants of both conditions, it rejected in 4% to 5%. The print of a
+CR2 fit says that the test ignores the clusters whenever it gives the
+test's result.
+[`report_solomon()`](https://juhalt.github.io/solomonR/reference/report_solomon.md)
+mentions the check only when the test rejects, and says so then.
 
 **What dropping assumes.**
 
@@ -1169,48 +1303,56 @@ choice below.
   different rules in relation to baseline, it is biased, even if the
   loss depended only on the pretest and the condition.
 
-**What the indicator assumes.** That losing the pretest did not depend
-on the treatment condition: the pretested conditions lost pretests by
-the same rule, whatever drove the loss. That holds by design when the
-pretest is taken before anyone knows their condition (Zhao & Ding, 2024,
-Condition 2). Then the treatment contrasts are consistent (Groenwold et
-al., 2012), and so are the pretest effects: on the identity link, each
-equals the raw comparison of posttest means plus terms that vanish as
-the sample grows (identity (iii) of the decision record, a derivation,
-checked numerically on fixed data in the package's tests). Whether the
-tests of the pretest effects keep their level is what the validation
-study checks. When the conditions lost pretests by different rules in
-relation to baseline, as when the condition is known when the pretest is
-taken, Treatment \| pretested and the adjusted Pretest x Treatment may
-be biased under the indicator (Zhao & Ding, 2024, Prop. S3), where
-dropping is right for them if the loss depended only on the pretest and
-the condition (Carpenter & Smuk, 2021, Table 2). A fit without `y_pre`
-is right for every contrast, at a cost in precision. The unadjusted
-Pretest x Treatment under the indicator is that of the fit without
-`y_pre`, on everyone analyzed, so it needs no assumption about the lost
-pretests.
-
-**The arm check.** The print and
-[`check_solomon_missing()`](https://juhalt.github.io/solomonR/reference/check_solomon_missing.md)
-(item 7d) compare, for each treatment against the control, the mean
-observed pretest of the pretested participants analyzed, as Hedges' g
-with Welch's (1947) t test, the check that Kayembe et al. (2020, sec. 5)
-give, and the shares without a pretest, with Fisher's exact test. Until
-the validation study has run, both are a description, and no warning
-follows from them.
+**Precision.** How the indicator compares depends on the correlation
+between the pretest and the posttest. In the study's 360 scenarios with
+four groups and a linear fit, the standard deviation of its estimates of
+Treatment \| pretested was 0.82 to 0.97 times that of `"drop"` at a
+correlation of .5, 0.89 to 1.02 times at .7, and 1.04 to 1.45 times at
+.9; for Pretest x Treatment, 0.91 to 0.99, 0.95 to 1.02, and 1.01 to
+1.09 times. So at a high correlation the default is the less precise of
+the two. Against a fit without `y_pre` it was always the more precise:
+0.50 to 0.95 times for Treatment \| pretested and 0.78 to 0.97 times for
+Pretest x Treatment.
 
 **Weighting.** The sources advise weighting the rows without a pretest
 when the pretest and the posttest correlate above about .6 (White &
 Thompson, 2005; Carpenter & Kenward, 2007, pp. 41–42). The method here
 is unweighted, because weights that depend on the indicator change what
 the treatment contrasts estimate when the treatment effect varies with
-what drove the loss. That reason is a derivation in the decision record,
-and the choice a judgment, not a published result. The cost is precision
-when the correlation is high: in one large illustrative data set with a
-third of the pretests missing, the HC3 standard error of Treatment \|
-pretested was 1.15 to 1.27 times that of dropping at a correlation of
-.9, and 0.85 to 0.86 times at .5. The validation study judges the
-weighted form as well.
+what drove the loss, a derivation in the decision record. The study
+judged the weighted form by the same rules, and it failed them. When the
+treatment effect varied with baseline and the correlation was .9, its
+estimates of Treatment \| pretested and Pretest x Treatment were off by
+up to 0.06 standard deviations, and its intervals held the true value in
+as few as 82% of the data sets. The unweighted form gives up precision
+for that: at .9 the standard deviation of its estimates of Treatment \|
+pretested was 1.05 to 1.50 times the weighted form's.
+
+**The observed center.** With `pretest_center = "observed"`, only the
+participants with a pretest move to the center. The study looked at that
+center's own case, posttests lost by baseline in the pretested groups
+only, with 200 participants per group and a third of the pretests
+missing. The indicator's pretest effects were too large by 0.06 (at a
+correlation of .5) and 0.11 (at .9) when the pretests were lost at
+random, and by 0.10 and 0.18 when they were lost by the pretest.
+`"drop"` was right when they were lost at random and off by 0.18 and
+0.32 when they were not, and with every pretest observed the center was
+right. At the default center, whose case this is not, the indicator's
+pretest effects were off by 0.18 and 0.32, as they were with every
+pretest observed.
+
+So at the observed center the indicator needs more than pretests lost at
+random. The participants it keeps without a pretest stay at the mean of
+the participants analyzed, which puts each pretest effect off by b m
+(c_A - c_B), where b is the pretest slope, m the share kept, and c_A and
+c_B the analyzed and the observed center (a derivation, which the
+numbers above bear out). **Where the observed center is the right one
+and pretests were lost at random, use `missing_pretest = "drop"` with
+it.** The same holds for the pretest effects at the observed center that
+a fit at the default center gives beside its own. The print and
+[`report_solomon()`](https://juhalt.github.io/solomonR/reference/report_solomon.md)
+say so for a fit at either center, whenever the two centers differ, with
+the amount for a linear fit.
 
 **Standard errors.** The indicator's mean, m, is a sample mean, like the
 center. A pretest effect's standard error therefore includes the
@@ -1223,7 +1365,9 @@ moves only the participants with a pretest, so a pretest effect moves by
 b (1 - m) for each point the center moves, where b is the pretest slope,
 and the pretest effects at the two centers differ by b (1 - m) times the
 difference between the centers. Clustered (CR2) fits stack the means by
-cluster; the validation study does not cover them.
+cluster; the validation study does not cover them, so the level of their
+tests and the coverage of their intervals with missing pretests are not
+known.
 
 **One such participant, or separation.** With exactly one such
 participant, the indicator fits that participant exactly, at a leverage
@@ -1246,20 +1390,50 @@ standard error. It leaves out the variance of that participant's
 posttest, because the model fits them exactly, with a residual of 0. On
 the identity link, each pretest effect moves by m for each point of that
 posttest, so the part left out is m squared times its variance (a
-derivation), which `robust = "none"` includes; the print says so. Having
-one such participant is not rare: with 50 pretested participants per
-condition and 2% of pretests missing, exactly one is missing in about
-27% of studies (binomial arithmetic). In a logistic fit, and in a count
-fit on the log link, the indicator's coefficient has no finite estimate
-when every participant it marks has the same outcome (or a count of 0):
-the outcome is separated (Albert & Anderson, 1984). The pretest effects
-are then reported as minus or plus infinity on the model's scale, with
-no standard error, test, or interval, and the classed warning
+derivation), which `robust = "none"` includes; the print says so. On the
+rate scale of
+[`marginal_solomon()`](https://juhalt.github.io/solomonR/reference/marginal_solomon.md),
+more contrasts of a Poisson fit then lose their HC3 standard errors,
+treatment contrasts among them (see "Pretested participants without a
+pretest" there). Having one such participant is not rare: with 50
+pretested participants per condition and 2% of pretests missing, exactly
+one is missing in about 27% of studies (binomial arithmetic). In a
+logistic fit, and in a count fit on the log link, the indicator's
+coefficient has no finite estimate when every participant it marks has
+the same outcome (or a count of 0): the outcome is separated (Albert &
+Anderson, 1984). The pretest effects are then reported as minus or plus
+infinity on the model's scale, with no standard error, test, or
+interval, and the classed warning
 `solomonR_missing_pretest_separation_warning` says so; the treatment
 contrasts keep theirs.
 [`marginal_solomon()`](https://juhalt.github.io/solomonR/reference/marginal_solomon.md)
 estimates the pretest effects from standardized risks or rates, which
 are defined.
+
+A pretest effect without a standard error has no equivalence test, so
+[`equivalence_solomon()`](https://juhalt.github.io/solomonR/reference/equivalence_solomon.md)
+stops for it. When the outcome is separated,
+[`plot_sensitization()`](https://juhalt.github.io/solomonR/reference/plot_sensitization.md)
+stops too, because the adjusted means it draws for the pretested groups
+are infinite.
+[`plot_solomon_estimation()`](https://juhalt.github.io/solomonR/reference/plot_solomon_estimation.md)
+draws the fit, without the pretest effects unless `marginal` gives them.
+
+**A covariate that marks the same participants.** When each of these
+participants has a level of a covariate that only they have, such as a
+session recorded as "absent", those levels repeat the indicator. The fit
+then stops with the error on collinear terms, which names the indicator.
+`"drop"` leaves the levels out with the participants. With such levels
+in two covariates, they need not repeat it. A logistic or Poisson fit
+then stops when the outcomes leave the pretest effects without a finite
+estimate, and the error says so. When only some of them have such a
+level, it takes up their outcomes, and the pretest effects rest on the
+others: they have no HC3 standard error when there is one other, and are
+infinite on the model's scale when the others share a binary outcome or
+a count of 0, with the warning named above.
+[`marginal_solomon()`](https://juhalt.github.io/solomonR/reference/marginal_solomon.md)
+still estimates them then, but its bootstrap, the default for a logistic
+fit, gives no intervals.
 
 **Other links.** On a link other than the identity, a pretest effect at
 the indicator's mean averages, on the link scale, the fitted values of
@@ -1283,7 +1457,9 @@ model. If some of these participants never took the pretest, the pretest
 effects under `"indicator"` describe assignment to pretesting. With
 `pretest_center = "observed"`, the center also assumes that pretests
 were missing completely at random among the pretested participants, so
-when they were lost by baseline it is biased under either handling.
+when they were lost by baseline it is biased under either handling; when
+they were lost at random, `"drop"` is right there and `"indicator"` is
+not (see "The observed center" above).
 
 ## Participants with a missing covariate
 

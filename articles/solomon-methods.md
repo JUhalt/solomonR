@@ -209,7 +209,12 @@ g corrects the small-sample bias of the standardized mean difference
 - **Incidental missing pretests:** because treatment is randomized,
   simple approaches such as mean imputation with a missingness indicator
   retain participants without biasing the treatment effect (White &
-  Thompson, 2005; Groenwold et al., 2012).
+  Thompson, 2005; Groenwold et al., 2012), provided losing the pretest
+  did not depend on the treatment condition. Linear, logistic, and
+  Poisson fits of
+  [`fit_solomon_glm()`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)
+  do so by default (see “Pretested participants without a pretest” in
+  [`?fit_solomon_glm`](https://juhalt.github.io/solomonR/reference/fit_solomon_glm.md)).
 - **Missing outcomes:** the classification of missing-data mechanisms
   follows Rubin (1976) and Little and Rubin (2019).
 - **Missing posttests:** for the treatment contrasts adjusted for the

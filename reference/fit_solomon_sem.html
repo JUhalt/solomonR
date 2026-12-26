@@ -311,7 +311,8 @@ likelihood, with the pretest's distribution estimated (lavaan's
 <code>missing = "fiml"</code> and <code>fixed.x = FALSE</code>; Rosseel, 2012), so it keeps
 that participant too. That assumes the pretest is missing at random
 (Rubin, 1976) given the treatment condition and the posttest.
-<code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code> drops such participants by default; see "Pretested
+<code><a href="fit_solomon_glm.html">fit_solomon_glm()</a></code> keeps such participants in a linear fit too, by the
+missing-indicator method, which assumes something else; see "Pretested
 participants without a pretest" there.</p>
 <p>In the ANCOVA mode the function says how many such participants the model
 keeps, in a message of class <code>solomonR_sem_fiml_message</code>. Nothing is imputed
