@@ -60,7 +60,7 @@ participant with a posttest has a pretest, no result changes.
     terms names it. `"drop"` leaves them out with the participants. With such
     levels in two covariates, a logistic or a Poisson fit also stops when the
     outcomes leave the pretest effects without a finite estimate. Before, a fit
-    with `"indicator"` reported finite ones there.
+    with `"indicator"` usually reported finite ones there.
   - *`plot_sensitization()`* for a logistic or a Poisson fit, when all the
     participants kept without a pretest have the same binary outcome, or a
     count of 0. A single one kept in a logistic fit is always such a case,
