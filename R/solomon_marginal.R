@@ -1473,8 +1473,9 @@
 #'   - `missing_pretest_sensitivity`: when a pretested participant analyzed
 #'     lacks a pretest, a list with `effects` (each pretest effect on each
 #'     `scale`, `kept` and `dropped`, and their `difference`) and the fit's
-#'     `posttests`, `separation`, and `one`; otherwise `NULL`. Outside the
-#'     stable interface (see [solomon_output]).
+#'     `posttests`, `separation`, `one`, and, if it has it, `separated_by`;
+#'     otherwise `NULL`. Outside the stable interface (see
+#'     [solomon_output]).
 #'   - `indicator_refits`: with `method = "bootstrap"` and a fit with the
 #'     indicator, the number of resamples refitted without it because they
 #'     drew no participant kept without a pretest (`none_kept`), and the

@@ -257,8 +257,11 @@ the mean posttest of the pretested participants analyzed without a
 pretest, \code{n_without} and \code{mean_without}, and with one, \code{n_with} and
 \code{mean_with}); \code{separation} (-1 when every participant kept has the
 outcome 0 or a count of 0, 1 when every one has the outcome 1, and 0
-otherwise); and \code{one} (whether there is exactly one). Otherwise
-\code{NULL}. Outside the stable interface.
+otherwise); and \code{one} (whether there is exactly one). When some of
+them have a level of a covariate that only such participants have,
+\code{separation} is about the others, and, if it is not 0 although the
+outcomes of all of them differ, \code{separated_by} gives the number of
+the others. Otherwise \code{NULL}. Outside the stable interface.
 \item \code{missing_pretest_arm_check}: when there is such a participant, the
 arm check, a row for each treatment against the control
 (\code{comparison}): among the pretested participants analyzed and, under
@@ -1270,7 +1273,13 @@ fit, without the pretest effects unless \code{marginal} gives them.
 participants has a level of a covariate that only they have, such as a
 session recorded as "absent", those levels repeat the indicator. The fit
 then stops with the error on collinear terms, which names the indicator.
-\code{"drop"} leaves the levels out with the participants.
+\code{"drop"} leaves the levels out with the participants. When only some of
+them have such a level, it takes up their outcomes, and the pretest
+effects rest on the others: they have no HC3 standard error when there is
+one other, and are infinite on the model's scale when the others share a
+binary outcome or a count of 0, with the warning named above.
+\code{\link[=marginal_solomon]{marginal_solomon()}} still estimates them then, but its bootstrap, the
+default for a logistic fit, gives no intervals.
 
 \strong{Other links.} On a link other than the identity, a pretest effect
 at the indicator's mean averages, on the link scale, the fitted values of

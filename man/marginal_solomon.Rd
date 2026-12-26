@@ -123,8 +123,9 @@ only when they are not empty.
 \item \code{missing_pretest_sensitivity}: when a pretested participant analyzed
 lacks a pretest, a list with \code{effects} (each pretest effect on each
 \code{scale}, \code{kept} and \code{dropped}, and their \code{difference}) and the fit's
-\code{posttests}, \code{separation}, and \code{one}; otherwise \code{NULL}. Outside the
-stable interface (see \link{solomon_output}).
+\code{posttests}, \code{separation}, \code{one}, and, if it has it, \code{separated_by};
+otherwise \code{NULL}. Outside the stable interface (see
+\link{solomon_output}).
 \item \code{indicator_refits}: with \code{method = "bootstrap"} and a fit with the
 indicator, the number of resamples refitted without it because they
 drew no participant kept without a pretest (\code{none_kept}), and the

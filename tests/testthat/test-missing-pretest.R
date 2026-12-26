@@ -1655,6 +1655,199 @@ test_that("equivalence_solomon() stops for a pretest effect without a standard e
   expect_s3_class(test(several, "Pretest x Treatment", comparison = "A vs Control"), "solomon_equivalence")
 })
 
+# mp_data() with every pretest observed but those of `k` participants, some
+# in each condition, the first `own` of whom have a level of `session` that
+# no one else has. `passed` and `visits` are those participants' outcomes.
+mp_session <- function(k, own, passed, visits = passed) {
+  d <- mp_data()
+  d$y_pre <- ifelse(d$pretested == 1, 50 + seq_len(nrow(d)) %% 17, NA)
+  d$session <- rep_len(c("morning", "noon", "evening"), nrow(d))
+  has_post <- which(d$pretested == 1 & !is.na(d$y_post))
+  rows <- has_post[round(seq(4, length(has_post) - 3, length.out = k))]
+  d$y_pre[rows] <- NA
+  d$session[rows[seq_len(own)]] <- "absent"
+  d$passed[rows] <- passed
+  d$visits[rows] <- visits
+  list(data = d, rows = rows)
+}
+mp_shown <- function(x) gsub("\\s+", " ", paste(utils::capture.output(print(x)), collapse = " "))
+mp_session_fit <- function(d, outcome, ...) {
+  d$out <- d[[outcome]]
+  fit_solomon_glm(out, treat, pretested, y_pre, data = d, covariates = "session",
+                  family = if (outcome == "passed") stats::binomial() else if (outcome == "visits") stats::poisson() else stats::gaussian(),
+                  ...)
+}
+
+test_that("kept participants with a covariate level of their own leave the others to separate the outcome", {
+  # `by` is the number who share the outcome, of the kept without the level.
+  cases <- list(
+    list(s = mp_session(5, 2, c(1, 0, 0, 0, 0)), outcome = "passed", sign = -1, by = 3, k = 5,
+         lead = "Of the 5 pretested participants kept without a pretest, 2 have a covariate level that only such participants have, and the other 3 all have the outcome 0, so"),
+    list(s = mp_session(5, 2, c(1, 0, 1, 1, 1)), outcome = "passed", sign = 1, by = 3, k = 5,
+         lead = "and the other 3 all have the outcome 1, so"),
+    list(s = mp_session(2, 1, c(1, 0)), outcome = "passed", sign = -1, by = 1, k = 2,
+         lead = "Of the 2 pretested participants kept without a pretest, 1 has a covariate level that only such participants have, and the other has the outcome 0, so"),
+    list(s = mp_session(5, 2, 0, c(4, 1, 0, 0, 0)), outcome = "visits", sign = -1, by = 3, k = 5,
+         lead = "and the other 3 all have a count of 0, so")
+  )
+  for (case in cases) {
+    d <- case$s$data
+    for (robust in c("HC3", "none")) {
+      info <- paste(case$outcome, case$k, case$sign, robust)
+      w <- mp_warnings(mp_session_fit(d, case$outcome, robust = robust))
+      fit <- w$value
+      classes <- mp_classes(w$warnings)
+      # The warning says who shares the outcome, and none names a leverage of
+      # 1, whose advice (robust = "none") would give nothing here.
+      expect_identical(sum(classes == "solomonR_missing_pretest_separation_warning"), 1L, info = info)
+      expect_false("solomonR_hc3_leverage_warning" %in% classes, info = info)
+      expect_match(conditionMessage(w$warnings[[match("solomonR_missing_pretest_separation_warning", classes)]]),
+                   case$lead, fixed = TRUE, info = info)
+      expect_identical(mp_rows(fit, mp_pretest)$estimate, rep(case$sign * Inf, 3), info = info)
+      expect_true(all(is.na(unlist(mp_rows(fit, mp_pretest)[mp_inference]))), info = info)
+      expect_identical(fit$missing_pretest_sensitivity$separation, as.integer(case$sign), info = info)
+      expect_identical(fit$missing_pretest_sensitivity$separated_by, as.integer(case$by), info = info)
+      # In the limit those who share the outcome are fitted exactly, so the
+      # treatment contrasts are those of a model without them; the level of
+      # the others then does what the indicator did.
+      shares <- case$s$rows[-seq_len(case$k - case$by)]
+      e <- d[-shares, ]
+      e$out <- e[[case$outcome]]
+      e$x <- ifelse(is.na(e$y_pre), 0, e$y_pre - mean(e$y_pre, na.rm = TRUE))
+      hand <- stats::glm(out ~ treat * pretested + x + session, data = e,
+                         family = if (case$outcome == "passed") stats::binomial() else stats::poisson(),
+                         control = stats::glm.control(epsilon = 1e-12, maxit = 100))
+      b <- stats::coef(hand)
+      expect_equal(mp_rows(fit, c("Pretest x Treatment", "Treatment | unpretested"))$estimate,
+                   unname(b[c("treat:pretested", "treat")]), tolerance = 1e-5, info = info)
+      if (robust == "none") {
+        expect_equal(mp_rows(fit, "Treatment | unpretested")$std.error,
+                     sqrt(stats::vcov(hand)["treat", "treat"]), tolerance = 1e-4, info = info)
+      }
+      # The fit with "drop" reports the same of the other handling.
+      drop <- suppressWarnings(mp_session_fit(d, case$outcome, robust = robust, missing_pretest = "drop"))
+      expect_identical(drop$missing_pretest_sensitivity[c("separation", "separated_by")],
+                       fit$missing_pretest_sensitivity[c("separation", "separated_by")], info = info)
+      expect_identical(drop$missing_pretest_sensitivity$effects$kept, rep(case$sign * Inf, 3), info = info)
+      expect_true(all(is.finite(mp_rows(drop, mp_pretest)$std.error)), info = info)
+    }
+  }
+  # Not separated: the others have both outcomes, though those with the level
+  # share one.
+  finite <- function(fit) {
+    expect_identical(fit$missing_pretest_sensitivity$separation, 0L)
+    expect_null(fit$missing_pretest_sensitivity$separated_by)
+    expect_true(all(is.finite(unlist(mp_rows(fit, mp_pretest)[c("estimate", mp_inference)]))))
+  }
+  finite(suppressWarnings(mp_session_fit(mp_session(5, 2, c(1, 1, 0, 1, 0))$data, "passed")))
+  # Nor with two such covariates when those who have their levels hold the
+  # coefficient back: a participant with neither level has the outcome 0,
+  # those with one of the levels 1, and the one with both 0.
+  s <- mp_session(4, 0, c(0, 1, 1, 0))
+  d <- s$data
+  d$out <- d$passed
+  d$first <- as.integer(seq_len(nrow(d)) %in% s$rows[c(2, 4)])
+  d$second <- as.integer(seq_len(nrow(d)) %in% s$rows[c(3, 4)])
+  finite(suppressWarnings(fit_solomon_glm(out, treat, pretested, y_pre, data = d, robust = "none",
+                                          covariates = c("first", "second"), family = stats::binomial())))
+  # All of them share the outcome: said of all, as without the level.
+  all <- suppressWarnings(mp_session_fit(mp_session(5, 2, 0)$data, "passed"))
+  expect_identical(all$missing_pretest_sensitivity$separation, -1L)
+  expect_null(all$missing_pretest_sensitivity$separated_by)
+  expect_match(mp_shown(all), "All 5 have the outcome 0, so", fixed = TRUE)
+  expect_match(paste(format(report_solomon(suppressWarnings(marginal_solomon(all, method = "delta")))), collapse = " "),
+               "Every such participant had the outcome 0, so the indicator's coefficient had no finite estimate (separation; Albert & Anderson, 1984); with them kept, their risks were set to that outcome",
+               fixed = TRUE)
+
+  # Several treatments.
+  six <- mp_six()
+  six$passed <- as.integer(six$y_post > 0.3)
+  six$session <- rep_len(c("morning", "noon"), nrow(six))
+  kept <- which(six$pretested == 1 & is.na(six$y_pre) & !is.na(six$y_post))
+  six$session[kept[1:4]] <- "absent"
+  six$passed[kept] <- 1L
+  six$passed[kept[1:2]] <- 0L
+  w <- mp_warnings(fit_solomon_glm(passed, cond, pretested, y_pre, data = six, control = "Control",
+                                   covariates = "session", family = stats::binomial()))
+  k <- length(kept)
+  expect_match(paste(vapply(w$warnings, conditionMessage, ""), collapse = " "),
+               sprintf("Of the %d pretested participants kept without a pretest, 4 have a covariate level that only such participants have, and the other %d all have the outcome 1, so", k, k - 4L),
+               fixed = TRUE)
+  expect_true(all(w$value$effects$estimate[w$value$effects$contrast %in% mp_pretest] == Inf))
+  expect_true(all(is.finite(w$value$effects$std.error[w$value$effects$contrast %in% mp_treatment])))
+  expect_identical(w$value$missing_pretest_sensitivity$separated_by, k - 4L)
+  drop6 <- suppressWarnings(fit_solomon_glm(passed, cond, pretested, y_pre, data = six, control = "Control",
+                                            covariates = "session", family = stats::binomial(),
+                                            missing_pretest = "drop"))
+  expect_identical(drop6$missing_pretest_sensitivity$separated_by, k - 4L)
+})
+
+test_that("the texts say which kept participants separate the outcome", {
+  level <- "a covariate level that only such participants"
+  every <- paste("every pretested participant kept without a pretest, other than those with a covariate",
+                 "level that only such participants have, has the same outcome")
+  for (case in list(list(k = 5, own = 2, passed = c(1, 0, 0, 0, 0), all = "the other 3 all",
+                         risks = "the fitted risks of those other 3 are at that outcome",
+                         reported = "those other 3 participants' fitted risks were at that outcome"),
+                    list(k = 2, own = 1, passed = c(1, 0), all = "the other",
+                         risks = "the fitted risks of that other participant are at that outcome",
+                         reported = "that other participant's fitted risks were at that outcome"),
+                    list(k = 3, own = 1, passed = c(1, 0, 0), all = "the other 2 all",
+                         risks = "the fitted risks of those other 2 are at that outcome",
+                         reported = "those other 2 participants' fitted risks were at that outcome"))) {
+    d <- mp_session(case$k, case$own, case$passed)$data
+    fit <- suppressWarnings(mp_session_fit(d, "passed"))
+    has <- if (case$own == 1L) "has" else "have"
+    expect_match(mp_shown(fit), sprintf("Of the %d, %d %s %s have, and %s %s the outcome 0, so the indicator's coefficient has no finite estimate on the log-odds scale (separation; Albert & Anderson, 1984).",
+                               case$k, case$own, has, level, case$all, if (case$k == 2) "has" else "have"),
+                 fixed = TRUE)
+    report <- paste(format(report_solomon(fit)), collapse = " ")
+    expect_match(report, sprintf("Of the %d participants without a pretest score, %d had %s had, and %s had the outcome 0, so",
+                                 case$k, case$own, level, case$all), fixed = TRUE)
+    err <- expect_error(plot_sensitization(fit), class = "solomonR_missing_pretest_separation_error")
+    expect_match(conditionMessage(err), every, fixed = TRUE)
+    expect_error(equivalence_solomon(fit, bounds = 1, contrast = "Pretest main effect"), every, fixed = TRUE)
+    expect_s3_class(suppressWarnings(equivalence_solomon(fit, bounds = 1)), "solomon_equivalence")
+    expect_match(gsub("\\s+", " ", suppressWarnings(plot_solomon_estimation(fit))$labels$caption),
+                 "Not estimated by this fit: Pretest effect | treated, Pretest effect | control, and Pretest main effect.",
+                 fixed = TRUE)
+    # marginal_solomon() has the limit from the fit itself.
+    m <- suppressWarnings(marginal_solomon(fit, method = "delta"))
+    expect_identical(m$missing_pretest_sensitivity$separated_by, as.integer(case$k - case$own))
+    expect_true(all(is.finite(m$effects$estimate)))
+    # A level held by one participant alone leaves no HC3 standard error for
+    # the contrasts that depend on that participant (issue #173).
+    if (case$own > 1) expect_true(all(is.finite(m$effects$std.error)))
+    expect_match(mp_shown(m), case$risks, fixed = TRUE)
+    expect_match(paste(format(report_solomon(m)), collapse = " "), case$reported, fixed = TRUE)
+  }
+})
+
+test_that("under HC3 the pretest effects rest on the only kept participant without a covariate level of their own", {
+  for (case in list(c(k = 2, own = 1), c(k = 5, own = 4), c(k = 5, own = 3))) {
+    s <- mp_session(case[["k"]], case[["own"]], 0)
+    alone <- case[["k"]] - case[["own"]] == 1
+    info <- paste(case, collapse = " ")
+    for (outcome in c("y_post", "visits")) {
+      s$data$visits[s$rows] <- 1:case[["k"]]
+      hc3 <- suppressWarnings(mp_session_fit(s$data, outcome))
+      expect_identical(anyNA(mp_rows(hc3, mp_pretest)$std.error), alone, info = info)
+      expect_true(all(is.finite(mp_rows(hc3, mp_treatment)$std.error)), info = info)
+      test <- function(fit) suppressWarnings(equivalence_solomon(fit, bounds = 1, contrast = "Pretest main effect"))
+      if (alone) {
+        expect_true(s$rows[case[["k"]]] %in% hc3$hc3_leverage, info = info)
+        expect_error(test(hc3), "which is undefined under HC3: the contrast depends on a participant whose leverage is 1",
+                     fixed = TRUE, info = info)
+      } else {
+        expect_s3_class(test(hc3), "solomon_equivalence")
+      }
+      expect_s3_class(test(suppressWarnings(mp_session_fit(s$data, outcome, robust = "none"))), "solomon_equivalence")
+      expect_s3_class(test(suppressWarnings(mp_session_fit(s$data, outcome, missing_pretest = "drop"))),
+                      "solomon_equivalence")
+    }
+  }
+})
+
 
 # ---- check_solomon_missing() -------------------------------------------------------
 

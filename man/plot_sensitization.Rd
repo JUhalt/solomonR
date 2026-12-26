@@ -67,7 +67,9 @@ leverage 1" in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}}. When every suc
 same binary outcome, as a single one always does, or a count of 0, those
 means are infinite on the model's scale, and the figure stops with an
 error of class \code{solomonR_missing_pretest_separation_error};
-\code{\link[=plot_solomon_estimation]{plot_solomon_estimation()}} draws such a fit. With \code{missing_pretest = "drop"}, the figure leaves them out, as the fit does; see
+\code{\link[=plot_solomon_estimation]{plot_solomon_estimation()}} draws such a fit. In both cases, those with a
+level of a covariate that only such participants have do not count. With
+\code{missing_pretest = "drop"}, the figure leaves them out, as the fit does; see
 "Pretested participants without a pretest" in \code{\link[=fit_solomon_glm]{fit_solomon_glm()}} for
 what each handling assumes. Because neither model has a
 treatment-by-pretest-score term, the difference of differences among these

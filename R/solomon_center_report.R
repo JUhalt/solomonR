@@ -412,21 +412,29 @@
     shared <- if (!binary) "a count of 0" else if (s$separation < 0) "the outcome 0" else
       "the outcome 1"
     # One participant, as the print says, or several; a single participant
-    # kept with a binary outcome is always separated.
-    who <- if (k == 1L) "That participant" else "Every such participant"
+    # kept with a binary outcome is always separated. `by` of the `k` share
+    # the outcome (.fit_separation()).
+    by <- .separated_by(s, k)
+    who <- if (by < k) {
+      .separation_who(k, by, shared, " participants without a pretest score", past = TRUE)
+    } else {
+      paste(if (k == 1L) "That participant" else "Every such participant", "had", shared)
+    }
     if (marginal) {
       sprintf(paste0(
-        "%s had %s, so the indicator's coefficient had no finite ",
-        "estimate (separation; Albert & Anderson, 1984); with them kept, their %s set to ",
+        "%s, so the indicator's coefficient had no finite ",
+        "estimate (separation; Albert & Anderson, 1984); with them kept, %s %s ",
         "that outcome, the limit of the fit."
-      ), who, shared, if (binary) "risks were" else "rates were")
+      ), who, if (by == k) "their" else if (by == 1L) "that other participant's fitted" else
+        sprintf("those other %d participants' fitted", by),
+      paste(if (binary) "risks were" else "rates were", if (by == k) "set to" else "at"))
     } else {
       sprintf(paste0(
-        "%s had %s, so the indicator's coefficient had no finite ",
+        "%s, so the indicator's coefficient had no finite ",
         "estimate on the %s scale (separation; Albert & Anderson, 1984), and the pretest ",
         "effects with them kept are %sinfinite on that scale, without a standard error; ",
         "they can be estimated from standardized %s."
-      ), who, shared, .center_scale(x$family), if (s$separation < 0) "negatively " else "",
+      ), who, .center_scale(x$family), if (s$separation < 0) "negatively " else "",
       if (binary) "risks" else "rates")
     }
   }

@@ -75,7 +75,10 @@
 #' Poisson fits of [fit_solomon_glm()]), a pretest effect has no standard
 #' error in two cases: under HC3, when exactly one such participant is kept,
 #' and in a logistic or a count fit, when all of them have the same binary
-#' outcome, as a single one always does, or a count of 0. `robust = "none"`
+#' outcome, as a single one always does, or a count of 0. A participant with
+#' a level of a covariate that only such participants have does not count in
+#' either case, because that level takes up their outcome: of two kept, one
+#' with such a level leaves the other as the only one. `robust = "none"`
 #' does not help in the second case. `missing_pretest = "drop"` gives a
 #' standard error in both, under another assumption (see "Pretested
 #' participants without a pretest" in [fit_solomon_glm()]). The treatment
@@ -324,7 +327,7 @@ equivalence_solomon <- function(
       "The equivalence test needs the standard error of the ", contrast, " contrast, ",
       if (pretest && .pretest_effects_separated(fit)) {
         paste0(
-          "which has none: every pretested participant kept without a pretest has the same ",
+          "which has none: ", .separated_every(fit), " has the same ",
           "outcome, so that effect is infinite on the ", .separation_scale(fit$family),
           " scale. A fit with `missing_pretest = \"drop\"` gives one."
         )

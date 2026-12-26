@@ -710,9 +710,11 @@
     ))
   }
 
-  # Separation: every kept participant has the same outcome, at a bound.
+  # Separation: every kept participant has the same outcome, at a bound, or
+  # every one the indicator's coefficient rests on.
   if (!is.null(s) && !identical(s$separation, 0L)) {
-    notes <- c(notes, .missing_pretest_separation_text(x, k, s$separation, marginal, kept))
+    notes <- c(notes, .missing_pretest_separation_text(x, k, s$separation, marginal, kept,
+                                                       .separated_by(s, k)))
   }
 
   # One such participant: the indicator fits them exactly, so they leave the
@@ -920,25 +922,39 @@
 # On the model's scale the pretest effects with them kept are infinite; on
 # the risk or rate scale of marginal_solomon() their risks are set to that
 # outcome, the limit of the fit; the pointer to it is given for the fits it
-# takes (.marginal_advice()).
-.missing_pretest_separation_text <- function(x, k, direction, marginal, kept) {
+# takes (.marginal_advice()). When only `n` of the `k` share the outcome
+# (.fit_separation()), marginal_solomon() fits all participants together, and
+# the fit has the risks of those `n` at that outcome.
+.missing_pretest_separation_text <- function(x, k, direction, marginal, kept, n = k) {
   binary <- if (marginal) identical(x$outcome, "binary") else {
     x$family$family %in% c("binomial", "quasibinomial")
   }
   shared <- if (!binary) "a count of 0" else if (direction < 0) "the outcome 0" else "the outcome 1"
-  who <- if (k == 1L) "That participant has" else sprintf("All %d have", k)
+  who <- if (n < k) {
+    .separation_who(k, n, shared)
+  } else {
+    paste(if (k == 1L) "That participant has" else sprintf("All %d have", k), shared)
+  }
+  if (marginal && n < k) {
+    return(sprintf(paste(
+      "%s, so the indicator's coefficient has no finite estimate (separation; Albert &",
+      "Anderson, 1984). With them kept, the fitted %s of %s at that outcome, the limit of",
+      "the fit."
+    ), who, if (binary) "risks" else "rates",
+    if (n == 1L) "that other participant are" else sprintf("those other %d are", n)))
+  }
   if (marginal) {
     return(sprintf(paste(
-      "%s %s, so the indicator's coefficient has no finite estimate (separation; Albert &",
+      "%s, so the indicator's coefficient has no finite estimate (separation; Albert &",
       "Anderson, 1984). With them kept, their %s set to that outcome, the limit of the fit,",
       "and the other participants are fitted without them."
-    ), who, shared, if (binary) "risks are" else "rates are"))
+    ), who, if (binary) "risks are" else "rates are"))
   }
   sprintf(paste(
-    "%s %s, so the indicator's coefficient has no finite estimate on the %s scale",
+    "%s, so the indicator's coefficient has no finite estimate on the %s scale",
     "(separation; Albert & Anderson, 1984). With them kept, the pretest effects are %sinfinity",
     "on that scale, with no standard error, test, or interval%s.%s"
-  ), who, shared, .center_scale(x$family), if (direction < 0) "minus " else "",
+  ), who, .center_scale(x$family), if (direction < 0) "minus " else "",
   if (kept) "; the treatment contrasts keep theirs" else "",
   .marginal_advice(sprintf("estimates them from standardized %s, which are defined",
                            if (binary) "risks" else "rates"),

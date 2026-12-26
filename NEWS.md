@@ -70,6 +70,12 @@ participant with a posttest has a pretest, no result changes.
     pretest effect then has no standard error, and the message says why. The
     tests of the other contrasts, Pretest x Treatment among them, run as
     before.
+
+  In the last two, a participant with a covariate level that only
+  participants without a pretest have does not count, because that level
+  takes up their outcome. Of two kept, one with such a level leaves the other
+  as the only one; and when the others share an outcome, the pretest effects
+  are reported as infinite, as when all of them do.
 * **The arm check may now warn.** It kept its level in the study, so, when
   Welch's (1947) t test finds that the conditions' observed pretests differ
   (p < .05), the print of a fit that keeps these participants and

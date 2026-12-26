@@ -217,11 +217,88 @@
   0L
 }
 
+# Which of the participants the indicator marks (`kept`, over the rows of the
+# model `fit`) its coefficient rests on: those whose other terms the rest of
+# the model's participants inform. A kept participant with a level of a
+# covariate that only kept participants have is not among them: that level's
+# coefficient takes up their outcome. In algebra, a kept participant is among
+# them when their row of the model matrix without the indicator is a
+# combination of the rows of the participants who are not kept. `kept` itself
+# when there is no such participant.
+.indicator_rests_on <- function(fit, kept) {
+  X <- stats::model.matrix(fit)[, -.indicator_column(fit), drop = FALSE]
+  X <- sweep(X, 2, pmax(sqrt(colSums(X^2)), .Machine$double.xmin), "/")
+  others <- qr(X[!kept, , drop = FALSE])
+  if (others$rank == ncol(X)) return(kept)
+  R <- qr.R(others)[seq_len(others$rank), order(others$pivot), drop = FALSE]
+  basis <- qr.Q(qr(t(R)))
+  rows <- t(X[kept, , drop = FALSE])
+  beyond <- sqrt(colSums((rows - basis %*% crossprod(basis, rows))^2))
+  informed <- beyond <= 1e-7 * sqrt(colSums(rows^2))
+  if (!any(informed)) return(kept)
+  out <- kept
+  out[kept] <- informed
+  out
+}
+
+# The separation of the outcome by the indicator in the model `fit`, whose
+# rows `kept` flags the participants the indicator marks:
+# - `direction`, as from .indicator_separation(). The outcome is separated
+#   when all of them share an outcome at a bound, and also when only those do
+#   whom the coefficient rests on (.indicator_rests_on()), while the others
+#   have a covariate level that only kept participants have. Then the fit
+#   must also have them at that bound: with two covariates that have such
+#   levels, the others' outcomes can keep the coefficient finite.
+# - `rows`, who shares the outcome, over the model's rows (`kept` when there
+#   is no separation).
+.fit_separation <- function(fit, kept) {
+  family <- stats::family(fit)
+  direction <- .indicator_separation(family, fit$y[kept])
+  none <- list(direction = direction, rows = kept)
+  if (direction != 0L || sum(kept) < 2L) return(none)
+  if (!family$family %in% c("binomial", "quasibinomial") && !.is_count_family(family)) return(none)
+  rows <- .indicator_rests_on(fit, kept)
+  if (identical(rows, kept)) return(none)
+  direction <- .indicator_separation(family, fit$y[rows])
+  if (direction == 0L || any(abs(fit$fitted.values[rows] - fit$y[rows]) > 1e-3)) return(none)
+  list(direction = direction, rows = rows)
+}
+
+# Who shares the outcome `shared` (as "the outcome 0") that separates it, for
+# the texts: of the `k` participants without a pretest, all, or the `n` who
+# have no covariate level that only such participants have
+# (.fit_separation()). `whom` follows their number, and `past` puts the
+# clause in the past tense.
+.separation_who <- function(k, n, shared, whom = "", past = FALSE) {
+  has <- if (past) "had" else "has"
+  have <- if (past) "had" else "have"
+  sprintf(
+    "Of the %d%s, %d %s a covariate level that only such participants %s, and the other %s %s",
+    k, whom, k - n, if (k - n == 1L) has else have, have,
+    if (n == 1L) has else paste(n, "all", have), shared
+  )
+}
+
+# How many of the participants without a pretest share the outcome, from the
+# `missing_pretest_sensitivity` (`s`) of a fit or a marginal result with `k`
+# of them: all, or `separated_by` when that is given.
+.separated_by <- function(s, k) if (is.null(s$separated_by)) k else s$separated_by
+
+# The subject of an error on a pretest effect that separation leaves
+# infinite, before "has the same outcome".
+.separated_every <- function(fit) {
+  paste0("every pretested participant kept without a pretest",
+         if (!is.null(fit$missing_pretest_sensitivity$separated_by)) {
+           ", other than those with a covariate level that only such participants have,"
+         })
+}
+
 # The classed warning of a fit whose indicator separates the outcome
-# (.indicator_separation()): the estimates that weight the indicator's
+# (.fit_separation()): the estimates that weight the indicator's
 # coefficient, the pretest effects, are infinite on the model's scale and
-# have no standard error.
-.warn_indicator_separation <- function(k, direction, family, robust, several = FALSE) {
+# have no standard error. `k` participants are kept, and `n` of them share
+# the outcome.
+.warn_indicator_separation <- function(k, direction, family, robust, several = FALSE, n = k) {
   outcome <- if (family$family %in% c("binomial", "quasibinomial")) {
     if (direction < 0) "the outcome 0" else "the outcome 1"
   } else {
@@ -230,7 +307,9 @@
   warning(structure(
     class = c("solomonR_missing_pretest_separation_warning", "warning", "condition"),
     list(message = paste0(
-      if (k == 1L) {
+      if (n < k) {
+        .separation_who(k, n, outcome, " pretested participants kept without a pretest")
+      } else if (k == 1L) {
         paste0("The pretested participant kept without a pretest has ", outcome)
       } else {
         paste0("All ", k, " pretested participants kept without a pretest have ", outcome)
@@ -480,7 +559,7 @@
 #   added at a centered pretest of 0 with the indicator, and each pretest
 #   effect is its contrast plus the indicator's mean times its coefficient;
 #   plus or minus infinity when the indicator separates the outcome
-#   (.indicator_separation()).
+#   (.fit_separation()).
 # - `to = "drop"` (the fit kept them): they are left out, with the
 #   indicator.
 # `fml` is the formula of the other handling's model, `data` the data the
@@ -488,11 +567,11 @@
 # the fit's coefficients. The centers are those of the fit: both handlings
 # take them from observed pretests only. Returns `estimates`, one per
 # contrast, NA where the other fit cannot be made or leaves a coefficient
-# inestimable, and `direction`, the separation of the indicator in a fit
-# that kept them (0 otherwise).
+# inestimable; `direction`, the separation of the indicator in a fit that
+# kept them (0 otherwise); and `n`, the number who share the outcome then.
 .other_handling_estimates <- function(fml, data, family, negbin, kept, to, Ls) {
   column <- .missing_pretest_column
-  none <- list(estimates = rep(NA_real_, length(Ls)), direction = 0L)
+  none <- list(estimates = rep(NA_real_, length(Ls)), direction = 0L, n = sum(kept))
   if (to == "indicator") {
     data$pre_obs[kept] <- 0
     data[[column]] <- as.integer(kept)
@@ -507,10 +586,13 @@
   if (!is.null(fit$na.action)) used[fit$na.action] <- FALSE
   m <- 0
   direction <- 0L
+  n <- sum(kept)
   if (to == "indicator") {
     if (!column %in% names(cf) || is.na(cf[[column]])) return(none)
     m <- sum(kept & used) / sum(used & data$pretested %in% 1L)
-    direction <- .indicator_separation(stats::family(fit), fit$y[kept[used]])
+    separation <- .fit_separation(fit, kept[used])
+    direction <- separation$direction
+    n <- sum(separation$rows)
   }
   estimates <- vapply(Ls, function(L) {
     terms <- names(L)[L != 0]
@@ -520,7 +602,7 @@
     if (to == "indicator") estimate <- estimate + L[["pretested"]] * m * cf[[column]]
     estimate
   }, numeric(1), USE.NAMES = FALSE)
-  list(estimates = estimates, direction = direction)
+  list(estimates = estimates, direction = direction, n = n)
 }
 
 # The position of the indicator's column among the coefficients of `model`,
@@ -554,8 +636,8 @@
     stop(structure(
       class = c("solomonR_missing_pretest_separation_error", "error", "condition"),
       list(message = paste0(
-        "plot_sensitization() cannot draw the pretested groups' adjusted means: every ",
-        "pretested participant kept without a pretest has the same outcome, so the ",
+        "plot_sensitization() cannot draw the pretested groups' adjusted means: ",
+        .separated_every(fit), " has the same outcome, so the ",
         "coefficient of ", .missing_pretest_column, " has no finite estimate, and those ",
         "means are infinite on the ", .separation_scale(fit$family), " scale. ",
         "marginal_solomon() estimates the contrasts from standardized risks or rates, ",
@@ -647,6 +729,7 @@
     separation = fit$missing_pretest_sensitivity$separation,
     one = fit$missing_pretest_sensitivity$one
   )
+  out$missing_pretest_sensitivity$separated_by <- fit$missing_pretest_sensitivity$separated_by
   out
 }
 
@@ -839,12 +922,13 @@
 # first. `y` is the posttest and `x` the pretest as given. `labels` holds
 # the columns that index the pretest effects (`contrast`, after
 # `comparison` for several treatments), `kept_estimates` and
-# `dropped_estimates` their estimates under each handling, and `direction`
-# the separation of the indicator (.indicator_separation()).
+# `dropped_estimates` their estimates under each handling, `direction` the
+# separation of the indicator, and `separated_by` the number who share the
+# outcome then (.fit_separation()), returned only when that is not all.
 .missing_pretest_elements <- function(handling, kept = NULL, analyzed = NULL, condition = NULL,
                                       levels = NULL, y = NULL, x = NULL, labels = NULL,
                                       kept_estimates = NULL, dropped_estimates = NULL,
-                                      direction = 0L) {
+                                      direction = 0L, separated_by = sum(kept)) {
   if (is.null(kept)) {
     return(list(missing_pretest = handling, n_missing_pretest = NULL,
                 missing_pretest_share = NA_real_, missing_pretest_sensitivity = NULL,
@@ -867,6 +951,9 @@
     separation = direction,
     one = sum(kept) == 1L
   )
+  if (direction != 0L && separated_by < sum(kept)) {
+    out$missing_pretest_sensitivity$separated_by <- separated_by
+  }
   out$missing_pretest_arm_check <- .missing_pretest_arm_check(
     ifelse(kept, NA_real_, x)[analyzed], condition[analyzed], levels
   )

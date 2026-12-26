@@ -1496,7 +1496,13 @@ stouffer_solomon <- function(p) {
 #' participants has a level of a covariate that only they have, such as a
 #' session recorded as "absent", those levels repeat the indicator. The fit
 #' then stops with the error on collinear terms, which names the indicator.
-#' `"drop"` leaves the levels out with the participants.
+#' `"drop"` leaves the levels out with the participants. When only some of
+#' them have such a level, it takes up their outcomes, and the pretest
+#' effects rest on the others: they have no HC3 standard error when there is
+#' one other, and are infinite on the model's scale when the others share a
+#' binary outcome or a count of 0, with the warning named above.
+#' [marginal_solomon()] still estimates them then, but its bootstrap, the
+#' default for a logistic fit, gives no intervals.
 #'
 #' **Other links.** On a link other than the identity, a pretest effect
 #' at the indicator's mean averages, on the link scale, the fitted values of
@@ -2186,8 +2192,11 @@ stouffer_solomon <- function(p) {
 #'     pretest, `n_without` and `mean_without`, and with one, `n_with` and
 #'     `mean_with`); `separation` (-1 when every participant kept has the
 #'     outcome 0 or a count of 0, 1 when every one has the outcome 1, and 0
-#'     otherwise); and `one` (whether there is exactly one). Otherwise
-#'     `NULL`. Outside the stable interface.
+#'     otherwise); and `one` (whether there is exactly one). When some of
+#'     them have a level of a covariate that only such participants have,
+#'     `separation` is about the others, and, if it is not 0 although the
+#'     outcomes of all of them differ, `separated_by` gives the number of
+#'     the others. Otherwise `NULL`. Outside the stable interface.
 #'   - `missing_pretest_arm_check`: when there is such a participant, the
 #'     arm check, a row for each treatment against the control
 #'     (`comparison`): among the pretested participants analyzed and, under
@@ -2834,14 +2843,20 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
 
   # When every participant the indicator marks has the same outcome, at a
   # bound of the family's mean, the indicator's coefficient has no finite
-  # estimate (issue #142; .indicator_separation()): the pretest effects,
-  # which weight it, are then infinite on the model's scale, with no
-  # standard error under any covariance.
+  # estimate (issue #142; .fit_separation()): the pretest effects, which
+  # weight it, are then infinite on the model's scale, with no standard
+  # error under any covariance. The same holds when only those share it who
+  # have no covariate level that only kept participants have; `separated_by`
+  # is the number who share it.
   separation <- 0L
+  separated_by <- sum(kept)
   if (indicator) {
-    separation <- .indicator_separation(stats::family(fit), fit$y[kept[in_model]])
+    by_indicator <- .fit_separation(fit, kept[in_model])
+    separation <- by_indicator$direction
+    separated_by <- sum(by_indicator$rows)
     if (separation != 0L) {
-      .warn_indicator_separation(sum(kept), separation, stats::family(fit), robust)
+      .warn_indicator_separation(sum(kept), separation, stats::family(fit), robust,
+                                 n = separated_by)
     }
   }
 
@@ -3160,7 +3175,10 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
       other <- .other_handling_estimates(fml_other, scaling$data, family, negbin, kept,
                                          if (indicator) "drop" else "indicator", L_design)
       other_estimates <- other$estimates
-      if (!indicator) direction <- other$direction
+      if (!indicator) {
+        direction <- other$direction
+        separated_by <- other$n
+      }
     }
     missing <- .missing_pretest_elements(
       missing_pretest, kept, (in_model & df$pretested %in% 1L) | kept,
@@ -3168,7 +3186,7 @@ fit_solomon_glm <- function(y_post, treat, pretested, y_pre = NULL,
       data.frame(contrast = .solomon_pretest_order, stringsAsFactors = FALSE),
       kept_estimates = if (indicator) used_estimates else other_estimates,
       dropped_estimates = if (indicator) other_estimates else used_estimates,
-      direction = direction
+      direction = direction, separated_by = separated_by
     )
   }
 

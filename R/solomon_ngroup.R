@@ -759,13 +759,16 @@
   }
 
   # Separation by the indicator, as in the four-group model (issue #142;
-  # .indicator_separation()).
+  # .fit_separation()).
   separation <- 0L
+  separated_by <- sum(kept)
   if (indicator) {
-    separation <- .indicator_separation(stats::family(fit), fit$y[kept[used]])
+    by_indicator <- .fit_separation(fit, kept[used])
+    separation <- by_indicator$direction
+    separated_by <- sum(by_indicator$rows)
     if (separation != 0L) {
       .warn_indicator_separation(sum(kept), separation, stats::family(fit), robust,
-                                 several = TRUE)
+                                 several = TRUE, n = separated_by)
     }
   }
 
@@ -1080,7 +1083,10 @@
       other <- .other_handling_estimates(fml_other, scaling$data, family, negbin, kept,
                                          if (indicator) "drop" else "indicator", L_design)
       other_estimates <- other$estimates
-      if (!indicator) direction <- other$direction
+      if (!indicator) {
+        direction <- other$direction
+        separated_by <- other$n
+      }
     }
     missing <- .missing_pretest_elements(
       missing_pretest, kept, (used & df$pretested %in% 1L) | kept,
@@ -1089,7 +1095,7 @@
                  contrast = effects$contrast[pretest_rows], stringsAsFactors = FALSE),
       kept_estimates = if (indicator) used_estimates else other_estimates,
       dropped_estimates = if (indicator) other_estimates else used_estimates,
-      direction = direction
+      direction = direction, separated_by = separated_by
     )
   }
 
