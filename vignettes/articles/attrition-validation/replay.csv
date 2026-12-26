@@ -1,0 +1,5 @@
+"task_id","rule","chunk","chunk_cpu","replay_cpu","other_cpu","identical","results_max_abs_diff","columns_differing","same_software"
+"s0039-t0001","a","0001","Intel(R) Xeon(R) 6973P-C","AMD EPYC 7763 64-Core Processor",TRUE,TRUE,0,"",TRUE
+"s0040-t0001","b","0002","AMD EPYC 9V45 96-Core Processor","AMD EPYC 7763 64-Core Processor",TRUE,TRUE,0,"",TRUE
+"s0001-t0014","c","0003","AMD EPYC 7763 64-Core Processor","AMD EPYC 7763 64-Core Processor",FALSE,TRUE,0,"",TRUE
+"s0001-t0011","d","0016","AMD EPYC 9V45 96-Core Processor","AMD EPYC 7763 64-Core Processor",TRUE,TRUE,0,"",TRUE

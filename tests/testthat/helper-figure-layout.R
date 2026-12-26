@@ -21,9 +21,10 @@ local_figure_device <- function(width, height, env = parent.frame()) {
 }
 
 # Expects that the pdf() device can write all text of `p` in ISO Latin 1, its
-# encoding on Linux; Windows has a larger one. With the variable set, as
-# R CMD check --as-cran sets it, a character without a code is an error. R
-# writes a hyphen for a minus sign and for an en dash, which is no loss.
+# default encoding on Linux and macOS; Windows has a larger one. With the
+# variable set, as R CMD check --as-cran sets it, a character without a code is
+# an error. R writes a hyphen for a minus sign and for an en dash, which is no
+# loss.
 expect_latin1_text <- function(p, size) {
   withr::local_envvar("_R_CHECK_MBCS_CONVERSION_FAILURE_" = "true")
   grDevices::pdf(NULL, width = size[1], height = size[2], encoding = "ISOLatin1.enc")
@@ -34,7 +35,7 @@ expect_latin1_text <- function(p, size) {
     suppressWarnings(grid::grid.draw(ggplot2::ggplotGrob(p)))
     NULL
   }, error = conditionMessage)
-  expect(is.null(lost), paste("The pdf() device cannot write this figure's text on Linux:", lost))
+  expect(is.null(lost), paste("The pdf() device cannot write this figure's text in ISO Latin 1:", lost))
   invisible(p)
 }
 

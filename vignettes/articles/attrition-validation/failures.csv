@@ -1,0 +1,1503 @@
+"scenario","part","kind","method","center","occasion","comparison","contrast","interval","replications","count","undefined","error","not_converged"
+1,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+1,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+1,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+1,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+1,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+1,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+1,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+1,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+1,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+1,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+1,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+1,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+1,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+1,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+1,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+1,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+1,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+1,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+1,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+1,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+1,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+1,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+1,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+1,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+1,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+2,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+2,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+2,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+2,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+2,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+2,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+2,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+2,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+2,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+2,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+2,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+2,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+2,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+2,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+2,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+2,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+2,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+2,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+2,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+2,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+2,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+2,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+2,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+2,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+2,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+3,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+3,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+3,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+3,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+3,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+3,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+3,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+3,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+3,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+3,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+3,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+3,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+3,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+3,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+3,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+3,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+3,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+3,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+3,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+3,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+3,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+3,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+3,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+3,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+3,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+4,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+4,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+4,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+4,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+4,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+4,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+4,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+4,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+4,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+4,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+4,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+4,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+4,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+4,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+4,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+4,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+4,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+4,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+4,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+4,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+4,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+4,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+4,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+4,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+4,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+5,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+5,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+5,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+5,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+5,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+5,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+5,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+5,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+5,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+5,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+5,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+5,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+5,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+5,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+5,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+5,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+5,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+5,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+5,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+5,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+5,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+5,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+5,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+5,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+5,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+6,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+6,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+6,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+6,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+6,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+6,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+6,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+6,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+6,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+6,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+6,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+6,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+6,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+6,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+6,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+6,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+6,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+6,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+6,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+6,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+6,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+6,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+6,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+6,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+6,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+7,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+7,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+7,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+7,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+7,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+7,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+7,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+7,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+7,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+7,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+7,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+7,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+7,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+7,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+7,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+7,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+7,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+7,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+7,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+7,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+7,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+7,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+7,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+7,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+7,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+8,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+8,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+8,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+8,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+8,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+8,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+8,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+8,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+8,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+8,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+8,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+8,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+8,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+8,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+8,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+8,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+8,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+8,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+8,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+8,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+8,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+8,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+8,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+8,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+8,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+9,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+9,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+9,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+9,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+9,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+9,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+9,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+9,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+9,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+9,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+9,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+9,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+9,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+9,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+9,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+9,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+9,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+9,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+9,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+9,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+9,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+9,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+9,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+9,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+9,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+10,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+10,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+10,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+10,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+10,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+10,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+10,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+10,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+10,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+10,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+10,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+10,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+10,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+10,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+10,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+10,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+10,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+10,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+10,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+10,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+10,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+10,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+10,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+10,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+10,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+11,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+11,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+11,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+11,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+11,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+11,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+11,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+11,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+11,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+11,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+11,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+11,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+11,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+11,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+11,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+11,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+11,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+11,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+11,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+11,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+11,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+11,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+11,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+11,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+11,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+12,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+12,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+12,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+12,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+12,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+12,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+12,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+12,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+12,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+12,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+12,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+12,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+12,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+12,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+12,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+12,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+12,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+12,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+12,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+12,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+12,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+12,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+12,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+12,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+12,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+13,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+13,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+13,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+13,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+13,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+13,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+13,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+13,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+13,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+13,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+13,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+13,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+13,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+13,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+13,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+13,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+13,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+13,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+13,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+13,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+13,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+13,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+13,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+13,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+13,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+14,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+14,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+14,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+14,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+14,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+14,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+14,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+14,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+14,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+14,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+14,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+14,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+14,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+14,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+14,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+14,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+14,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+14,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+14,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+14,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+14,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+14,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+14,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+14,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+14,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+15,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+15,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+15,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+15,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+15,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+15,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+15,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+15,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+15,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+15,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+15,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+15,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+15,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+15,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+15,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+15,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+15,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+15,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+15,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+15,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+15,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+15,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+15,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+15,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+15,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+16,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+16,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+16,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+16,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+16,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+16,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+16,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+16,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+16,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+16,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+16,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+16,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+16,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+16,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+16,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+16,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+16,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+16,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+16,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+16,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+16,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+16,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+16,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+16,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+16,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+17,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+17,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+17,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+17,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+17,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+17,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+17,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+17,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+17,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+17,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+17,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+17,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+17,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+17,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+17,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+17,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+17,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+17,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+17,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+17,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+17,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+17,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+17,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+17,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+17,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+18,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+18,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+18,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+18,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+18,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+18,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+18,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+18,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+18,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+18,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+18,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+18,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+18,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+18,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+18,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+18,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+18,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+18,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+18,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+18,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+18,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+18,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+18,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+18,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+18,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+19,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+19,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+19,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+19,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+19,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+19,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+19,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+19,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+19,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+19,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+19,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+19,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+19,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+19,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+19,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+19,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+19,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+19,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+19,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+19,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+19,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+19,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+19,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+19,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+19,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+20,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+20,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+20,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+20,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+20,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+20,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+20,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+20,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+20,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+20,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+20,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+20,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+20,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+20,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+20,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+20,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+20,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+20,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+20,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+20,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+20,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+20,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+20,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+20,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+20,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+21,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+21,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+21,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+21,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+21,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+21,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+21,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+21,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+21,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+21,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+21,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+21,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+21,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+21,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+21,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+21,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+21,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+21,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+21,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+21,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+21,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+21,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+21,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+21,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+21,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+22,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+22,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+22,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+22,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+22,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+22,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+22,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+22,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+22,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+22,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+22,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+22,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+22,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+22,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+22,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+22,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+22,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+22,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+22,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+22,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+22,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+22,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+22,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+22,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+22,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+23,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+23,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+23,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+23,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+23,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+23,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+23,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+23,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+23,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+23,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+23,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+23,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+23,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+23,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+23,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+23,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+23,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+23,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+23,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+23,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+23,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+23,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+23,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+23,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+23,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+24,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+24,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+24,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+24,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+24,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+24,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+24,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+24,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+24,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+24,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+24,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+24,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+24,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+24,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+24,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+24,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+24,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+24,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+24,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+24,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+24,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+24,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+24,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+24,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+24,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+25,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+25,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+25,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+25,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+25,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+25,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+25,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+25,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+25,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+25,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+25,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+25,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+25,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+25,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+25,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+25,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+25,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+25,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+25,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+25,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+25,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+25,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+25,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+25,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+25,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+26,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+26,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+26,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+26,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+26,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+26,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+26,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+26,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+26,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+26,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+26,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+26,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+26,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+26,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+26,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+26,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+26,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+26,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+26,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+26,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+26,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+26,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+26,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+26,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+26,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+27,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+27,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+27,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+27,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+27,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+27,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+27,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+27,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+27,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+27,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+27,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+27,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+27,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+27,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+27,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+27,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+27,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+27,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+27,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+27,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+27,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+27,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+27,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+27,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+27,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+28,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+28,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+28,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+28,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+28,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+28,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+28,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+28,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+28,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+28,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+28,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+28,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+28,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+28,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+28,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+28,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+28,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+28,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+28,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+28,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+28,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+28,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+28,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+28,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+28,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+29,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+29,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+29,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+29,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+29,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+29,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+29,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+29,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+29,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+29,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+29,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+29,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+29,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+29,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+29,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+29,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+29,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+29,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+29,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+29,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+29,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+29,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+29,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+29,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+29,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+30,"A","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+30,"A","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+30,"A","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+30,"A","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+30,"A","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+30,"A","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+30,"A","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+30,"A","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+30,"A","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+30,"A","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+30,"A","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+30,"A","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+30,"A","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+30,"A","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+30,"A","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+30,"A","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+30,"A","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+30,"A","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+30,"A","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+30,"A","values not returned","MA","","","","Bias I","I-fixed",5000,0,0,0,0
+30,"A","values not returned","MA","","","","Bias I","I-delta",5000,0,0,0,0
+30,"A","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+30,"A","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+30,"A","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+30,"A","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+31,"B","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+31,"B","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+31,"B","values not returned","MA","","","T1 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+31,"B","values not returned","MA","","","T2 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+31,"B","values not returned","MA","","","T1 vs C","Pretest x Treatment","",5000,0,0,0,0
+31,"B","values not returned","MA","","","T2 vs C","Pretest x Treatment","",5000,0,0,0,0
+31,"B","values not returned","MA","","","T1 vs C","Treatment | pretested","",5000,0,0,0,0
+31,"B","values not returned","MA","","","T2 vs C","Treatment | pretested","",5000,0,0,0,0
+31,"B","values not returned","MA","","","T1 vs C","Treatment | unpretested","",5000,0,0,0,0
+31,"B","values not returned","MA","","","T2 vs C","Treatment | unpretested","",5000,0,0,0,0
+31,"B","values not returned","MA","analyzed","","C","Pretest effect | control","",5000,0,0,0,0
+31,"B","values not returned","MA","analyzed","","T1","Pretest effect | treated","",5000,0,0,0,0
+31,"B","values not returned","MA","analyzed","","T2","Pretest effect | treated","",5000,0,0,0,0
+31,"B","values not returned","MA","analyzed","","All conditions","Pretest main effect","",5000,0,0,0,0
+31,"B","values not returned","MA","observed","","C","Pretest effect | control","",5000,0,0,0,0
+31,"B","values not returned","MA","observed","","T1","Pretest effect | treated","",5000,0,0,0,0
+31,"B","values not returned","MA","observed","","T2","Pretest effect | treated","",5000,0,0,0,0
+31,"B","values not returned","MA","observed","","All conditions","Pretest main effect","",5000,0,0,0,0
+31,"B","values not returned","MU","","","T1 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+31,"B","values not returned","MU","","","T2 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+31,"B","values not returned","MU","","","T1 vs C","Pretest x Treatment","",5000,0,0,0,0
+31,"B","values not returned","MU","","","T2 vs C","Pretest x Treatment","",5000,0,0,0,0
+31,"B","values not returned","MU","","","T1 vs C","Treatment | pretested","",5000,0,0,0,0
+31,"B","values not returned","MU","","","T2 vs C","Treatment | pretested","",5000,0,0,0,0
+31,"B","values not returned","MU","","","T1 vs C","Treatment | unpretested","",5000,0,0,0,0
+31,"B","values not returned","MU","","","T2 vs C","Treatment | unpretested","",5000,0,0,0,0
+31,"B","values not returned","MU","raw","","C","Pretest effect | control","",5000,0,0,0,0
+31,"B","values not returned","MU","raw","","T1","Pretest effect | treated","",5000,0,0,0,0
+31,"B","values not returned","MU","raw","","T2","Pretest effect | treated","",5000,0,0,0,0
+31,"B","values not returned","MU","raw","","All conditions","Pretest main effect","",5000,0,0,0,0
+31,"B","values not returned","MA","","","T1 vs C","Bias I","I-fixed",5000,0,0,0,0
+31,"B","values not returned","MA","","","T1 vs C","Bias I","I-delta",5000,0,0,0,0
+31,"B","values not returned","MA","","","T2 vs C","Bias I","I-fixed",5000,0,0,0,0
+31,"B","values not returned","MA","","","T2 vs C","Bias I","I-delta",5000,0,0,0,0
+31,"B","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+31,"B","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+31,"B","warnings of the method's calls, by class","MA","","","","solomonR_small_df_warning","",5000,0,NA,NA,NA
+31,"B","warnings of the method's calls, by class","MA","","","","solomonR_singular_test_warning","",5000,0,NA,NA,NA
+31,"B","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+31,"B","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+31,"B","warnings of the method's calls, by class","MU","","","","solomonR_small_df_warning","",5000,0,NA,NA,NA
+31,"B","warnings of the method's calls, by class","MU","","","","solomonR_singular_test_warning","",5000,0,NA,NA,NA
+32,"B","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+32,"B","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+32,"B","values not returned","MA","","","T1 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+32,"B","values not returned","MA","","","T2 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+32,"B","values not returned","MA","","","T1 vs C","Pretest x Treatment","",5000,0,0,0,0
+32,"B","values not returned","MA","","","T2 vs C","Pretest x Treatment","",5000,0,0,0,0
+32,"B","values not returned","MA","","","T1 vs C","Treatment | pretested","",5000,0,0,0,0
+32,"B","values not returned","MA","","","T2 vs C","Treatment | pretested","",5000,0,0,0,0
+32,"B","values not returned","MA","","","T1 vs C","Treatment | unpretested","",5000,0,0,0,0
+32,"B","values not returned","MA","","","T2 vs C","Treatment | unpretested","",5000,0,0,0,0
+32,"B","values not returned","MA","analyzed","","C","Pretest effect | control","",5000,0,0,0,0
+32,"B","values not returned","MA","analyzed","","T1","Pretest effect | treated","",5000,0,0,0,0
+32,"B","values not returned","MA","analyzed","","T2","Pretest effect | treated","",5000,0,0,0,0
+32,"B","values not returned","MA","analyzed","","All conditions","Pretest main effect","",5000,0,0,0,0
+32,"B","values not returned","MA","observed","","C","Pretest effect | control","",5000,0,0,0,0
+32,"B","values not returned","MA","observed","","T1","Pretest effect | treated","",5000,0,0,0,0
+32,"B","values not returned","MA","observed","","T2","Pretest effect | treated","",5000,0,0,0,0
+32,"B","values not returned","MA","observed","","All conditions","Pretest main effect","",5000,0,0,0,0
+32,"B","values not returned","MU","","","T1 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+32,"B","values not returned","MU","","","T2 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+32,"B","values not returned","MU","","","T1 vs C","Pretest x Treatment","",5000,0,0,0,0
+32,"B","values not returned","MU","","","T2 vs C","Pretest x Treatment","",5000,0,0,0,0
+32,"B","values not returned","MU","","","T1 vs C","Treatment | pretested","",5000,0,0,0,0
+32,"B","values not returned","MU","","","T2 vs C","Treatment | pretested","",5000,0,0,0,0
+32,"B","values not returned","MU","","","T1 vs C","Treatment | unpretested","",5000,0,0,0,0
+32,"B","values not returned","MU","","","T2 vs C","Treatment | unpretested","",5000,0,0,0,0
+32,"B","values not returned","MU","raw","","C","Pretest effect | control","",5000,0,0,0,0
+32,"B","values not returned","MU","raw","","T1","Pretest effect | treated","",5000,0,0,0,0
+32,"B","values not returned","MU","raw","","T2","Pretest effect | treated","",5000,0,0,0,0
+32,"B","values not returned","MU","raw","","All conditions","Pretest main effect","",5000,0,0,0,0
+32,"B","values not returned","MA","","","T1 vs C","Bias I","I-fixed",5000,0,0,0,0
+32,"B","values not returned","MA","","","T1 vs C","Bias I","I-delta",5000,0,0,0,0
+32,"B","values not returned","MA","","","T2 vs C","Bias I","I-fixed",5000,0,0,0,0
+32,"B","values not returned","MA","","","T2 vs C","Bias I","I-delta",5000,0,0,0,0
+32,"B","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+32,"B","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+32,"B","warnings of the method's calls, by class","MA","","","","solomonR_small_df_warning","",5000,0,NA,NA,NA
+32,"B","warnings of the method's calls, by class","MA","","","","solomonR_singular_test_warning","",5000,0,NA,NA,NA
+32,"B","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+32,"B","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+32,"B","warnings of the method's calls, by class","MU","","","","solomonR_small_df_warning","",5000,0,NA,NA,NA
+32,"B","warnings of the method's calls, by class","MU","","","","solomonR_singular_test_warning","",5000,0,NA,NA,NA
+33,"B","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+33,"B","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+33,"B","values not returned","MA","","","T1 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+33,"B","values not returned","MA","","","T2 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+33,"B","values not returned","MA","","","T1 vs C","Pretest x Treatment","",5000,0,0,0,0
+33,"B","values not returned","MA","","","T2 vs C","Pretest x Treatment","",5000,0,0,0,0
+33,"B","values not returned","MA","","","T1 vs C","Treatment | pretested","",5000,0,0,0,0
+33,"B","values not returned","MA","","","T2 vs C","Treatment | pretested","",5000,0,0,0,0
+33,"B","values not returned","MA","","","T1 vs C","Treatment | unpretested","",5000,0,0,0,0
+33,"B","values not returned","MA","","","T2 vs C","Treatment | unpretested","",5000,0,0,0,0
+33,"B","values not returned","MA","analyzed","","C","Pretest effect | control","",5000,0,0,0,0
+33,"B","values not returned","MA","analyzed","","T1","Pretest effect | treated","",5000,0,0,0,0
+33,"B","values not returned","MA","analyzed","","T2","Pretest effect | treated","",5000,0,0,0,0
+33,"B","values not returned","MA","analyzed","","All conditions","Pretest main effect","",5000,0,0,0,0
+33,"B","values not returned","MA","observed","","C","Pretest effect | control","",5000,0,0,0,0
+33,"B","values not returned","MA","observed","","T1","Pretest effect | treated","",5000,0,0,0,0
+33,"B","values not returned","MA","observed","","T2","Pretest effect | treated","",5000,0,0,0,0
+33,"B","values not returned","MA","observed","","All conditions","Pretest main effect","",5000,0,0,0,0
+33,"B","values not returned","MU","","","T1 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+33,"B","values not returned","MU","","","T2 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+33,"B","values not returned","MU","","","T1 vs C","Pretest x Treatment","",5000,0,0,0,0
+33,"B","values not returned","MU","","","T2 vs C","Pretest x Treatment","",5000,0,0,0,0
+33,"B","values not returned","MU","","","T1 vs C","Treatment | pretested","",5000,0,0,0,0
+33,"B","values not returned","MU","","","T2 vs C","Treatment | pretested","",5000,0,0,0,0
+33,"B","values not returned","MU","","","T1 vs C","Treatment | unpretested","",5000,0,0,0,0
+33,"B","values not returned","MU","","","T2 vs C","Treatment | unpretested","",5000,0,0,0,0
+33,"B","values not returned","MU","raw","","C","Pretest effect | control","",5000,0,0,0,0
+33,"B","values not returned","MU","raw","","T1","Pretest effect | treated","",5000,0,0,0,0
+33,"B","values not returned","MU","raw","","T2","Pretest effect | treated","",5000,0,0,0,0
+33,"B","values not returned","MU","raw","","All conditions","Pretest main effect","",5000,0,0,0,0
+33,"B","values not returned","MA","","","T1 vs C","Bias I","I-fixed",5000,0,0,0,0
+33,"B","values not returned","MA","","","T1 vs C","Bias I","I-delta",5000,0,0,0,0
+33,"B","values not returned","MA","","","T2 vs C","Bias I","I-fixed",5000,0,0,0,0
+33,"B","values not returned","MA","","","T2 vs C","Bias I","I-delta",5000,0,0,0,0
+33,"B","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+33,"B","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+33,"B","warnings of the method's calls, by class","MA","","","","solomonR_small_df_warning","",5000,0,NA,NA,NA
+33,"B","warnings of the method's calls, by class","MA","","","","solomonR_singular_test_warning","",5000,0,NA,NA,NA
+33,"B","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+33,"B","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+33,"B","warnings of the method's calls, by class","MU","","","","solomonR_small_df_warning","",5000,0,NA,NA,NA
+33,"B","warnings of the method's calls, by class","MU","","","","solomonR_singular_test_warning","",5000,0,NA,NA,NA
+34,"B","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+34,"B","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+34,"B","values not returned","MA","","","T1 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+34,"B","values not returned","MA","","","T2 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+34,"B","values not returned","MA","","","T1 vs C","Pretest x Treatment","",5000,0,0,0,0
+34,"B","values not returned","MA","","","T2 vs C","Pretest x Treatment","",5000,0,0,0,0
+34,"B","values not returned","MA","","","T1 vs C","Treatment | pretested","",5000,0,0,0,0
+34,"B","values not returned","MA","","","T2 vs C","Treatment | pretested","",5000,0,0,0,0
+34,"B","values not returned","MA","","","T1 vs C","Treatment | unpretested","",5000,0,0,0,0
+34,"B","values not returned","MA","","","T2 vs C","Treatment | unpretested","",5000,0,0,0,0
+34,"B","values not returned","MA","analyzed","","C","Pretest effect | control","",5000,0,0,0,0
+34,"B","values not returned","MA","analyzed","","T1","Pretest effect | treated","",5000,0,0,0,0
+34,"B","values not returned","MA","analyzed","","T2","Pretest effect | treated","",5000,0,0,0,0
+34,"B","values not returned","MA","analyzed","","All conditions","Pretest main effect","",5000,0,0,0,0
+34,"B","values not returned","MA","observed","","C","Pretest effect | control","",5000,0,0,0,0
+34,"B","values not returned","MA","observed","","T1","Pretest effect | treated","",5000,0,0,0,0
+34,"B","values not returned","MA","observed","","T2","Pretest effect | treated","",5000,0,0,0,0
+34,"B","values not returned","MA","observed","","All conditions","Pretest main effect","",5000,0,0,0,0
+34,"B","values not returned","MU","","","T1 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+34,"B","values not returned","MU","","","T2 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+34,"B","values not returned","MU","","","T1 vs C","Pretest x Treatment","",5000,0,0,0,0
+34,"B","values not returned","MU","","","T2 vs C","Pretest x Treatment","",5000,0,0,0,0
+34,"B","values not returned","MU","","","T1 vs C","Treatment | pretested","",5000,0,0,0,0
+34,"B","values not returned","MU","","","T2 vs C","Treatment | pretested","",5000,0,0,0,0
+34,"B","values not returned","MU","","","T1 vs C","Treatment | unpretested","",5000,0,0,0,0
+34,"B","values not returned","MU","","","T2 vs C","Treatment | unpretested","",5000,0,0,0,0
+34,"B","values not returned","MU","raw","","C","Pretest effect | control","",5000,0,0,0,0
+34,"B","values not returned","MU","raw","","T1","Pretest effect | treated","",5000,0,0,0,0
+34,"B","values not returned","MU","raw","","T2","Pretest effect | treated","",5000,0,0,0,0
+34,"B","values not returned","MU","raw","","All conditions","Pretest main effect","",5000,0,0,0,0
+34,"B","values not returned","MA","","","T1 vs C","Bias I","I-fixed",5000,0,0,0,0
+34,"B","values not returned","MA","","","T1 vs C","Bias I","I-delta",5000,0,0,0,0
+34,"B","values not returned","MA","","","T2 vs C","Bias I","I-fixed",5000,0,0,0,0
+34,"B","values not returned","MA","","","T2 vs C","Bias I","I-delta",5000,0,0,0,0
+34,"B","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+34,"B","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+34,"B","warnings of the method's calls, by class","MA","","","","solomonR_small_df_warning","",5000,0,NA,NA,NA
+34,"B","warnings of the method's calls, by class","MA","","","","solomonR_singular_test_warning","",5000,0,NA,NA,NA
+34,"B","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+34,"B","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+34,"B","warnings of the method's calls, by class","MU","","","","solomonR_small_df_warning","",5000,0,NA,NA,NA
+34,"B","warnings of the method's calls, by class","MU","","","","solomonR_singular_test_warning","",5000,0,NA,NA,NA
+35,"B","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+35,"B","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+35,"B","values not returned","MA","","","T1 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+35,"B","values not returned","MA","","","T2 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+35,"B","values not returned","MA","","","T1 vs C","Pretest x Treatment","",5000,0,0,0,0
+35,"B","values not returned","MA","","","T2 vs C","Pretest x Treatment","",5000,0,0,0,0
+35,"B","values not returned","MA","","","T1 vs C","Treatment | pretested","",5000,0,0,0,0
+35,"B","values not returned","MA","","","T2 vs C","Treatment | pretested","",5000,0,0,0,0
+35,"B","values not returned","MA","","","T1 vs C","Treatment | unpretested","",5000,0,0,0,0
+35,"B","values not returned","MA","","","T2 vs C","Treatment | unpretested","",5000,0,0,0,0
+35,"B","values not returned","MA","analyzed","","C","Pretest effect | control","",5000,0,0,0,0
+35,"B","values not returned","MA","analyzed","","T1","Pretest effect | treated","",5000,0,0,0,0
+35,"B","values not returned","MA","analyzed","","T2","Pretest effect | treated","",5000,0,0,0,0
+35,"B","values not returned","MA","analyzed","","All conditions","Pretest main effect","",5000,0,0,0,0
+35,"B","values not returned","MA","observed","","C","Pretest effect | control","",5000,0,0,0,0
+35,"B","values not returned","MA","observed","","T1","Pretest effect | treated","",5000,0,0,0,0
+35,"B","values not returned","MA","observed","","T2","Pretest effect | treated","",5000,0,0,0,0
+35,"B","values not returned","MA","observed","","All conditions","Pretest main effect","",5000,0,0,0,0
+35,"B","values not returned","MU","","","T1 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+35,"B","values not returned","MU","","","T2 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+35,"B","values not returned","MU","","","T1 vs C","Pretest x Treatment","",5000,0,0,0,0
+35,"B","values not returned","MU","","","T2 vs C","Pretest x Treatment","",5000,0,0,0,0
+35,"B","values not returned","MU","","","T1 vs C","Treatment | pretested","",5000,0,0,0,0
+35,"B","values not returned","MU","","","T2 vs C","Treatment | pretested","",5000,0,0,0,0
+35,"B","values not returned","MU","","","T1 vs C","Treatment | unpretested","",5000,0,0,0,0
+35,"B","values not returned","MU","","","T2 vs C","Treatment | unpretested","",5000,0,0,0,0
+35,"B","values not returned","MU","raw","","C","Pretest effect | control","",5000,0,0,0,0
+35,"B","values not returned","MU","raw","","T1","Pretest effect | treated","",5000,0,0,0,0
+35,"B","values not returned","MU","raw","","T2","Pretest effect | treated","",5000,0,0,0,0
+35,"B","values not returned","MU","raw","","All conditions","Pretest main effect","",5000,0,0,0,0
+35,"B","values not returned","MA","","","T1 vs C","Bias I","I-fixed",5000,0,0,0,0
+35,"B","values not returned","MA","","","T1 vs C","Bias I","I-delta",5000,0,0,0,0
+35,"B","values not returned","MA","","","T2 vs C","Bias I","I-fixed",5000,0,0,0,0
+35,"B","values not returned","MA","","","T2 vs C","Bias I","I-delta",5000,0,0,0,0
+35,"B","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+35,"B","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+35,"B","warnings of the method's calls, by class","MA","","","","solomonR_small_df_warning","",5000,0,NA,NA,NA
+35,"B","warnings of the method's calls, by class","MA","","","","solomonR_singular_test_warning","",5000,0,NA,NA,NA
+35,"B","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+35,"B","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+35,"B","warnings of the method's calls, by class","MU","","","","solomonR_small_df_warning","",5000,0,NA,NA,NA
+35,"B","warnings of the method's calls, by class","MU","","","","solomonR_singular_test_warning","",5000,0,NA,NA,NA
+36,"B","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+36,"B","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+36,"B","values not returned","MA","","","T1 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+36,"B","values not returned","MA","","","T2 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+36,"B","values not returned","MA","","","T1 vs C","Pretest x Treatment","",5000,0,0,0,0
+36,"B","values not returned","MA","","","T2 vs C","Pretest x Treatment","",5000,0,0,0,0
+36,"B","values not returned","MA","","","T1 vs C","Treatment | pretested","",5000,0,0,0,0
+36,"B","values not returned","MA","","","T2 vs C","Treatment | pretested","",5000,0,0,0,0
+36,"B","values not returned","MA","","","T1 vs C","Treatment | unpretested","",5000,0,0,0,0
+36,"B","values not returned","MA","","","T2 vs C","Treatment | unpretested","",5000,0,0,0,0
+36,"B","values not returned","MA","analyzed","","C","Pretest effect | control","",5000,0,0,0,0
+36,"B","values not returned","MA","analyzed","","T1","Pretest effect | treated","",5000,0,0,0,0
+36,"B","values not returned","MA","analyzed","","T2","Pretest effect | treated","",5000,0,0,0,0
+36,"B","values not returned","MA","analyzed","","All conditions","Pretest main effect","",5000,0,0,0,0
+36,"B","values not returned","MA","observed","","C","Pretest effect | control","",5000,0,0,0,0
+36,"B","values not returned","MA","observed","","T1","Pretest effect | treated","",5000,0,0,0,0
+36,"B","values not returned","MA","observed","","T2","Pretest effect | treated","",5000,0,0,0,0
+36,"B","values not returned","MA","observed","","All conditions","Pretest main effect","",5000,0,0,0,0
+36,"B","values not returned","MU","","","T1 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+36,"B","values not returned","MU","","","T2 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+36,"B","values not returned","MU","","","T1 vs C","Pretest x Treatment","",5000,0,0,0,0
+36,"B","values not returned","MU","","","T2 vs C","Pretest x Treatment","",5000,0,0,0,0
+36,"B","values not returned","MU","","","T1 vs C","Treatment | pretested","",5000,0,0,0,0
+36,"B","values not returned","MU","","","T2 vs C","Treatment | pretested","",5000,0,0,0,0
+36,"B","values not returned","MU","","","T1 vs C","Treatment | unpretested","",5000,0,0,0,0
+36,"B","values not returned","MU","","","T2 vs C","Treatment | unpretested","",5000,0,0,0,0
+36,"B","values not returned","MU","raw","","C","Pretest effect | control","",5000,0,0,0,0
+36,"B","values not returned","MU","raw","","T1","Pretest effect | treated","",5000,0,0,0,0
+36,"B","values not returned","MU","raw","","T2","Pretest effect | treated","",5000,0,0,0,0
+36,"B","values not returned","MU","raw","","All conditions","Pretest main effect","",5000,0,0,0,0
+36,"B","values not returned","MA","","","T1 vs C","Bias I","I-fixed",5000,0,0,0,0
+36,"B","values not returned","MA","","","T1 vs C","Bias I","I-delta",5000,0,0,0,0
+36,"B","values not returned","MA","","","T2 vs C","Bias I","I-fixed",5000,0,0,0,0
+36,"B","values not returned","MA","","","T2 vs C","Bias I","I-delta",5000,0,0,0,0
+36,"B","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+36,"B","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+36,"B","warnings of the method's calls, by class","MA","","","","solomonR_small_df_warning","",5000,0,NA,NA,NA
+36,"B","warnings of the method's calls, by class","MA","","","","solomonR_singular_test_warning","",5000,0,NA,NA,NA
+36,"B","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+36,"B","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+36,"B","warnings of the method's calls, by class","MU","","","","solomonR_small_df_warning","",5000,0,NA,NA,NA
+36,"B","warnings of the method's calls, by class","MU","","","","solomonR_singular_test_warning","",5000,0,NA,NA,NA
+37,"B","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+37,"B","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+37,"B","values not returned","MA","","","T1 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+37,"B","values not returned","MA","","","T2 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+37,"B","values not returned","MA","","","T1 vs C","Pretest x Treatment","",5000,0,0,0,0
+37,"B","values not returned","MA","","","T2 vs C","Pretest x Treatment","",5000,0,0,0,0
+37,"B","values not returned","MA","","","T1 vs C","Treatment | pretested","",5000,0,0,0,0
+37,"B","values not returned","MA","","","T2 vs C","Treatment | pretested","",5000,0,0,0,0
+37,"B","values not returned","MA","","","T1 vs C","Treatment | unpretested","",5000,0,0,0,0
+37,"B","values not returned","MA","","","T2 vs C","Treatment | unpretested","",5000,0,0,0,0
+37,"B","values not returned","MA","analyzed","","C","Pretest effect | control","",5000,0,0,0,0
+37,"B","values not returned","MA","analyzed","","T1","Pretest effect | treated","",5000,0,0,0,0
+37,"B","values not returned","MA","analyzed","","T2","Pretest effect | treated","",5000,0,0,0,0
+37,"B","values not returned","MA","analyzed","","All conditions","Pretest main effect","",5000,0,0,0,0
+37,"B","values not returned","MA","observed","","C","Pretest effect | control","",5000,0,0,0,0
+37,"B","values not returned","MA","observed","","T1","Pretest effect | treated","",5000,0,0,0,0
+37,"B","values not returned","MA","observed","","T2","Pretest effect | treated","",5000,0,0,0,0
+37,"B","values not returned","MA","observed","","All conditions","Pretest main effect","",5000,0,0,0,0
+37,"B","values not returned","MU","","","T1 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+37,"B","values not returned","MU","","","T2 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+37,"B","values not returned","MU","","","T1 vs C","Pretest x Treatment","",5000,0,0,0,0
+37,"B","values not returned","MU","","","T2 vs C","Pretest x Treatment","",5000,0,0,0,0
+37,"B","values not returned","MU","","","T1 vs C","Treatment | pretested","",5000,0,0,0,0
+37,"B","values not returned","MU","","","T2 vs C","Treatment | pretested","",5000,0,0,0,0
+37,"B","values not returned","MU","","","T1 vs C","Treatment | unpretested","",5000,0,0,0,0
+37,"B","values not returned","MU","","","T2 vs C","Treatment | unpretested","",5000,0,0,0,0
+37,"B","values not returned","MU","raw","","C","Pretest effect | control","",5000,0,0,0,0
+37,"B","values not returned","MU","raw","","T1","Pretest effect | treated","",5000,0,0,0,0
+37,"B","values not returned","MU","raw","","T2","Pretest effect | treated","",5000,0,0,0,0
+37,"B","values not returned","MU","raw","","All conditions","Pretest main effect","",5000,0,0,0,0
+37,"B","values not returned","MA","","","T1 vs C","Bias I","I-fixed",5000,0,0,0,0
+37,"B","values not returned","MA","","","T1 vs C","Bias I","I-delta",5000,0,0,0,0
+37,"B","values not returned","MA","","","T2 vs C","Bias I","I-fixed",5000,0,0,0,0
+37,"B","values not returned","MA","","","T2 vs C","Bias I","I-delta",5000,0,0,0,0
+37,"B","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+37,"B","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+37,"B","warnings of the method's calls, by class","MA","","","","solomonR_small_df_warning","",5000,0,NA,NA,NA
+37,"B","warnings of the method's calls, by class","MA","","","","solomonR_singular_test_warning","",5000,0,NA,NA,NA
+37,"B","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+37,"B","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+37,"B","warnings of the method's calls, by class","MU","","","","solomonR_small_df_warning","",5000,0,NA,NA,NA
+37,"B","warnings of the method's calls, by class","MU","","","","solomonR_singular_test_warning","",5000,0,NA,NA,NA
+38,"B","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+38,"B","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+38,"B","values not returned","MA","","","T1 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+38,"B","values not returned","MA","","","T2 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+38,"B","values not returned","MA","","","T1 vs C","Pretest x Treatment","",5000,0,0,0,0
+38,"B","values not returned","MA","","","T2 vs C","Pretest x Treatment","",5000,0,0,0,0
+38,"B","values not returned","MA","","","T1 vs C","Treatment | pretested","",5000,0,0,0,0
+38,"B","values not returned","MA","","","T2 vs C","Treatment | pretested","",5000,0,0,0,0
+38,"B","values not returned","MA","","","T1 vs C","Treatment | unpretested","",5000,0,0,0,0
+38,"B","values not returned","MA","","","T2 vs C","Treatment | unpretested","",5000,0,0,0,0
+38,"B","values not returned","MA","analyzed","","C","Pretest effect | control","",5000,0,0,0,0
+38,"B","values not returned","MA","analyzed","","T1","Pretest effect | treated","",5000,0,0,0,0
+38,"B","values not returned","MA","analyzed","","T2","Pretest effect | treated","",5000,0,0,0,0
+38,"B","values not returned","MA","analyzed","","All conditions","Pretest main effect","",5000,0,0,0,0
+38,"B","values not returned","MA","observed","","C","Pretest effect | control","",5000,0,0,0,0
+38,"B","values not returned","MA","observed","","T1","Pretest effect | treated","",5000,0,0,0,0
+38,"B","values not returned","MA","observed","","T2","Pretest effect | treated","",5000,0,0,0,0
+38,"B","values not returned","MA","observed","","All conditions","Pretest main effect","",5000,0,0,0,0
+38,"B","values not returned","MU","","","T1 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+38,"B","values not returned","MU","","","T2 vs C","ATE (avg over pretest)","",5000,0,0,0,0
+38,"B","values not returned","MU","","","T1 vs C","Pretest x Treatment","",5000,0,0,0,0
+38,"B","values not returned","MU","","","T2 vs C","Pretest x Treatment","",5000,0,0,0,0
+38,"B","values not returned","MU","","","T1 vs C","Treatment | pretested","",5000,0,0,0,0
+38,"B","values not returned","MU","","","T2 vs C","Treatment | pretested","",5000,0,0,0,0
+38,"B","values not returned","MU","","","T1 vs C","Treatment | unpretested","",5000,0,0,0,0
+38,"B","values not returned","MU","","","T2 vs C","Treatment | unpretested","",5000,0,0,0,0
+38,"B","values not returned","MU","raw","","C","Pretest effect | control","",5000,0,0,0,0
+38,"B","values not returned","MU","raw","","T1","Pretest effect | treated","",5000,0,0,0,0
+38,"B","values not returned","MU","raw","","T2","Pretest effect | treated","",5000,0,0,0,0
+38,"B","values not returned","MU","raw","","All conditions","Pretest main effect","",5000,0,0,0,0
+38,"B","values not returned","MA","","","T1 vs C","Bias I","I-fixed",5000,0,0,0,0
+38,"B","values not returned","MA","","","T1 vs C","Bias I","I-delta",5000,0,0,0,0
+38,"B","values not returned","MA","","","T2 vs C","Bias I","I-fixed",5000,0,0,0,0
+38,"B","values not returned","MA","","","T2 vs C","Bias I","I-delta",5000,0,0,0,0
+38,"B","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+38,"B","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+38,"B","warnings of the method's calls, by class","MA","","","","solomonR_small_df_warning","",5000,0,NA,NA,NA
+38,"B","warnings of the method's calls, by class","MA","","","","solomonR_singular_test_warning","",5000,0,NA,NA,NA
+38,"B","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+38,"B","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+38,"B","warnings of the method's calls, by class","MU","","","","solomonR_small_df_warning","",5000,0,NA,NA,NA
+38,"B","warnings of the method's calls, by class","MU","","","","solomonR_singular_test_warning","",5000,0,NA,NA,NA
+39,"C","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+39,"C","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+39,"C","values not returned","MA","","1","","ATE (avg over pretest)","",5000,0,0,0,0
+39,"C","values not returned","MA","","1","","Pretest x Treatment","",5000,0,0,0,0
+39,"C","values not returned","MA","","1","","Treatment | pretested","",5000,0,0,0,0
+39,"C","values not returned","MA","","1","","Treatment | unpretested","",5000,0,0,0,0
+39,"C","values not returned","MA","analyzed","1","","Pretest effect | control","",5000,0,0,0,0
+39,"C","values not returned","MA","analyzed","1","","Pretest effect | treated","",5000,0,0,0,0
+39,"C","values not returned","MA","analyzed","1","","Pretest main effect","",5000,0,0,0,0
+39,"C","values not returned","MA","","2","","ATE (avg over pretest)","",5000,0,0,0,0
+39,"C","values not returned","MA","","2","","Pretest x Treatment","",5000,0,0,0,0
+39,"C","values not returned","MA","","2","","Treatment | pretested","",5000,0,0,0,0
+39,"C","values not returned","MA","","2","","Treatment | unpretested","",5000,0,0,0,0
+39,"C","values not returned","MA","analyzed","2","","Pretest effect | control","",5000,0,0,0,0
+39,"C","values not returned","MA","analyzed","2","","Pretest effect | treated","",5000,0,0,0,0
+39,"C","values not returned","MA","analyzed","2","","Pretest main effect","",5000,0,0,0,0
+39,"C","values not returned","MA","","2 vs 1","","Change in Pretest x Treatment","",5000,0,0,0,0
+39,"C","values not returned","MA","observed","1","","Pretest effect | control","",5000,0,0,0,0
+39,"C","values not returned","MA","observed","1","","Pretest effect | treated","",5000,0,0,0,0
+39,"C","values not returned","MA","observed","1","","Pretest main effect","",5000,0,0,0,0
+39,"C","values not returned","MA","observed","2","","Pretest effect | control","",5000,0,0,0,0
+39,"C","values not returned","MA","observed","2","","Pretest effect | treated","",5000,0,0,0,0
+39,"C","values not returned","MA","observed","2","","Pretest main effect","",5000,0,0,0,0
+39,"C","values not returned","MU","","1","","ATE (avg over pretest)","",5000,0,0,0,0
+39,"C","values not returned","MU","","1","","Pretest x Treatment","",5000,0,0,0,0
+39,"C","values not returned","MU","","1","","Treatment | pretested","",5000,0,0,0,0
+39,"C","values not returned","MU","","1","","Treatment | unpretested","",5000,0,0,0,0
+39,"C","values not returned","MU","raw","1","","Pretest effect | control","",5000,0,0,0,0
+39,"C","values not returned","MU","raw","1","","Pretest effect | treated","",5000,0,0,0,0
+39,"C","values not returned","MU","raw","1","","Pretest main effect","",5000,0,0,0,0
+39,"C","values not returned","MU","","2","","ATE (avg over pretest)","",5000,0,0,0,0
+39,"C","values not returned","MU","","2","","Pretest x Treatment","",5000,0,0,0,0
+39,"C","values not returned","MU","","2","","Treatment | pretested","",5000,0,0,0,0
+39,"C","values not returned","MU","","2","","Treatment | unpretested","",5000,0,0,0,0
+39,"C","values not returned","MU","raw","2","","Pretest effect | control","",5000,0,0,0,0
+39,"C","values not returned","MU","raw","2","","Pretest effect | treated","",5000,0,0,0,0
+39,"C","values not returned","MU","raw","2","","Pretest main effect","",5000,0,0,0,0
+39,"C","values not returned","MU","","2 vs 1","","Change in Pretest x Treatment","",5000,0,0,0,0
+39,"C","values not returned","MA","","1","","Bias I","I-fixed",5000,0,0,0,0
+39,"C","values not returned","MA","","1","","Bias I","I-delta",5000,0,0,0,0
+39,"C","values not returned","MA","","2","","Bias I","I-fixed",5000,0,0,0,0
+39,"C","values not returned","MA","","2","","Bias I","I-delta",5000,0,0,0,0
+39,"C","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+39,"C","warnings of the method's calls, by class","MA","","","","solomonR_mmrm_fallback_warning","",5000,0,NA,NA,NA
+39,"C","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+39,"C","warnings of the method's calls, by class","MU","","","","solomonR_mmrm_fallback_warning","",5000,0,NA,NA,NA
+40,"C","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+40,"C","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+40,"C","values not returned","MA","","1","","ATE (avg over pretest)","",5000,0,0,0,0
+40,"C","values not returned","MA","","1","","Pretest x Treatment","",5000,0,0,0,0
+40,"C","values not returned","MA","","1","","Treatment | pretested","",5000,0,0,0,0
+40,"C","values not returned","MA","","1","","Treatment | unpretested","",5000,0,0,0,0
+40,"C","values not returned","MA","analyzed","1","","Pretest effect | control","",5000,0,0,0,0
+40,"C","values not returned","MA","analyzed","1","","Pretest effect | treated","",5000,0,0,0,0
+40,"C","values not returned","MA","analyzed","1","","Pretest main effect","",5000,0,0,0,0
+40,"C","values not returned","MA","","2","","ATE (avg over pretest)","",5000,0,0,0,0
+40,"C","values not returned","MA","","2","","Pretest x Treatment","",5000,0,0,0,0
+40,"C","values not returned","MA","","2","","Treatment | pretested","",5000,0,0,0,0
+40,"C","values not returned","MA","","2","","Treatment | unpretested","",5000,0,0,0,0
+40,"C","values not returned","MA","analyzed","2","","Pretest effect | control","",5000,0,0,0,0
+40,"C","values not returned","MA","analyzed","2","","Pretest effect | treated","",5000,0,0,0,0
+40,"C","values not returned","MA","analyzed","2","","Pretest main effect","",5000,0,0,0,0
+40,"C","values not returned","MA","","2 vs 1","","Change in Pretest x Treatment","",5000,0,0,0,0
+40,"C","values not returned","MA","observed","1","","Pretest effect | control","",5000,0,0,0,0
+40,"C","values not returned","MA","observed","1","","Pretest effect | treated","",5000,0,0,0,0
+40,"C","values not returned","MA","observed","1","","Pretest main effect","",5000,0,0,0,0
+40,"C","values not returned","MA","observed","2","","Pretest effect | control","",5000,0,0,0,0
+40,"C","values not returned","MA","observed","2","","Pretest effect | treated","",5000,0,0,0,0
+40,"C","values not returned","MA","observed","2","","Pretest main effect","",5000,0,0,0,0
+40,"C","values not returned","MU","","1","","ATE (avg over pretest)","",5000,0,0,0,0
+40,"C","values not returned","MU","","1","","Pretest x Treatment","",5000,0,0,0,0
+40,"C","values not returned","MU","","1","","Treatment | pretested","",5000,0,0,0,0
+40,"C","values not returned","MU","","1","","Treatment | unpretested","",5000,0,0,0,0
+40,"C","values not returned","MU","raw","1","","Pretest effect | control","",5000,0,0,0,0
+40,"C","values not returned","MU","raw","1","","Pretest effect | treated","",5000,0,0,0,0
+40,"C","values not returned","MU","raw","1","","Pretest main effect","",5000,0,0,0,0
+40,"C","values not returned","MU","","2","","ATE (avg over pretest)","",5000,0,0,0,0
+40,"C","values not returned","MU","","2","","Pretest x Treatment","",5000,0,0,0,0
+40,"C","values not returned","MU","","2","","Treatment | pretested","",5000,0,0,0,0
+40,"C","values not returned","MU","","2","","Treatment | unpretested","",5000,0,0,0,0
+40,"C","values not returned","MU","raw","2","","Pretest effect | control","",5000,0,0,0,0
+40,"C","values not returned","MU","raw","2","","Pretest effect | treated","",5000,0,0,0,0
+40,"C","values not returned","MU","raw","2","","Pretest main effect","",5000,0,0,0,0
+40,"C","values not returned","MU","","2 vs 1","","Change in Pretest x Treatment","",5000,0,0,0,0
+40,"C","values not returned","MA","","1","","Bias I","I-fixed",5000,0,0,0,0
+40,"C","values not returned","MA","","1","","Bias I","I-delta",5000,0,0,0,0
+40,"C","values not returned","MA","","2","","Bias I","I-fixed",5000,0,0,0,0
+40,"C","values not returned","MA","","2","","Bias I","I-delta",5000,0,0,0,0
+40,"C","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+40,"C","warnings of the method's calls, by class","MA","","","","solomonR_mmrm_fallback_warning","",5000,0,NA,NA,NA
+40,"C","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+40,"C","warnings of the method's calls, by class","MU","","","","solomonR_mmrm_fallback_warning","",5000,0,NA,NA,NA
+41,"C","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+41,"C","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+41,"C","values not returned","MA","","1","","ATE (avg over pretest)","",5000,0,0,0,0
+41,"C","values not returned","MA","","1","","Pretest x Treatment","",5000,0,0,0,0
+41,"C","values not returned","MA","","1","","Treatment | pretested","",5000,0,0,0,0
+41,"C","values not returned","MA","","1","","Treatment | unpretested","",5000,0,0,0,0
+41,"C","values not returned","MA","analyzed","1","","Pretest effect | control","",5000,0,0,0,0
+41,"C","values not returned","MA","analyzed","1","","Pretest effect | treated","",5000,0,0,0,0
+41,"C","values not returned","MA","analyzed","1","","Pretest main effect","",5000,0,0,0,0
+41,"C","values not returned","MA","","2","","ATE (avg over pretest)","",5000,0,0,0,0
+41,"C","values not returned","MA","","2","","Pretest x Treatment","",5000,0,0,0,0
+41,"C","values not returned","MA","","2","","Treatment | pretested","",5000,0,0,0,0
+41,"C","values not returned","MA","","2","","Treatment | unpretested","",5000,0,0,0,0
+41,"C","values not returned","MA","analyzed","2","","Pretest effect | control","",5000,0,0,0,0
+41,"C","values not returned","MA","analyzed","2","","Pretest effect | treated","",5000,0,0,0,0
+41,"C","values not returned","MA","analyzed","2","","Pretest main effect","",5000,0,0,0,0
+41,"C","values not returned","MA","","2 vs 1","","Change in Pretest x Treatment","",5000,0,0,0,0
+41,"C","values not returned","MA","observed","1","","Pretest effect | control","",5000,0,0,0,0
+41,"C","values not returned","MA","observed","1","","Pretest effect | treated","",5000,0,0,0,0
+41,"C","values not returned","MA","observed","1","","Pretest main effect","",5000,0,0,0,0
+41,"C","values not returned","MA","observed","2","","Pretest effect | control","",5000,0,0,0,0
+41,"C","values not returned","MA","observed","2","","Pretest effect | treated","",5000,0,0,0,0
+41,"C","values not returned","MA","observed","2","","Pretest main effect","",5000,0,0,0,0
+41,"C","values not returned","MU","","1","","ATE (avg over pretest)","",5000,0,0,0,0
+41,"C","values not returned","MU","","1","","Pretest x Treatment","",5000,0,0,0,0
+41,"C","values not returned","MU","","1","","Treatment | pretested","",5000,0,0,0,0
+41,"C","values not returned","MU","","1","","Treatment | unpretested","",5000,0,0,0,0
+41,"C","values not returned","MU","raw","1","","Pretest effect | control","",5000,0,0,0,0
+41,"C","values not returned","MU","raw","1","","Pretest effect | treated","",5000,0,0,0,0
+41,"C","values not returned","MU","raw","1","","Pretest main effect","",5000,0,0,0,0
+41,"C","values not returned","MU","","2","","ATE (avg over pretest)","",5000,0,0,0,0
+41,"C","values not returned","MU","","2","","Pretest x Treatment","",5000,0,0,0,0
+41,"C","values not returned","MU","","2","","Treatment | pretested","",5000,0,0,0,0
+41,"C","values not returned","MU","","2","","Treatment | unpretested","",5000,0,0,0,0
+41,"C","values not returned","MU","raw","2","","Pretest effect | control","",5000,0,0,0,0
+41,"C","values not returned","MU","raw","2","","Pretest effect | treated","",5000,0,0,0,0
+41,"C","values not returned","MU","raw","2","","Pretest main effect","",5000,0,0,0,0
+41,"C","values not returned","MU","","2 vs 1","","Change in Pretest x Treatment","",5000,0,0,0,0
+41,"C","values not returned","MA","","1","","Bias I","I-fixed",5000,0,0,0,0
+41,"C","values not returned","MA","","1","","Bias I","I-delta",5000,0,0,0,0
+41,"C","values not returned","MA","","2","","Bias I","I-fixed",5000,0,0,0,0
+41,"C","values not returned","MA","","2","","Bias I","I-delta",5000,0,0,0,0
+41,"C","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+41,"C","warnings of the method's calls, by class","MA","","","","solomonR_mmrm_fallback_warning","",5000,0,NA,NA,NA
+41,"C","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+41,"C","warnings of the method's calls, by class","MU","","","","solomonR_mmrm_fallback_warning","",5000,0,NA,NA,NA
+42,"C","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+42,"C","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+42,"C","values not returned","MA","","1","","ATE (avg over pretest)","",5000,0,0,0,0
+42,"C","values not returned","MA","","1","","Pretest x Treatment","",5000,0,0,0,0
+42,"C","values not returned","MA","","1","","Treatment | pretested","",5000,0,0,0,0
+42,"C","values not returned","MA","","1","","Treatment | unpretested","",5000,0,0,0,0
+42,"C","values not returned","MA","analyzed","1","","Pretest effect | control","",5000,0,0,0,0
+42,"C","values not returned","MA","analyzed","1","","Pretest effect | treated","",5000,0,0,0,0
+42,"C","values not returned","MA","analyzed","1","","Pretest main effect","",5000,0,0,0,0
+42,"C","values not returned","MA","","2","","ATE (avg over pretest)","",5000,0,0,0,0
+42,"C","values not returned","MA","","2","","Pretest x Treatment","",5000,0,0,0,0
+42,"C","values not returned","MA","","2","","Treatment | pretested","",5000,0,0,0,0
+42,"C","values not returned","MA","","2","","Treatment | unpretested","",5000,0,0,0,0
+42,"C","values not returned","MA","analyzed","2","","Pretest effect | control","",5000,0,0,0,0
+42,"C","values not returned","MA","analyzed","2","","Pretest effect | treated","",5000,0,0,0,0
+42,"C","values not returned","MA","analyzed","2","","Pretest main effect","",5000,0,0,0,0
+42,"C","values not returned","MA","","2 vs 1","","Change in Pretest x Treatment","",5000,0,0,0,0
+42,"C","values not returned","MA","observed","1","","Pretest effect | control","",5000,0,0,0,0
+42,"C","values not returned","MA","observed","1","","Pretest effect | treated","",5000,0,0,0,0
+42,"C","values not returned","MA","observed","1","","Pretest main effect","",5000,0,0,0,0
+42,"C","values not returned","MA","observed","2","","Pretest effect | control","",5000,0,0,0,0
+42,"C","values not returned","MA","observed","2","","Pretest effect | treated","",5000,0,0,0,0
+42,"C","values not returned","MA","observed","2","","Pretest main effect","",5000,0,0,0,0
+42,"C","values not returned","MU","","1","","ATE (avg over pretest)","",5000,0,0,0,0
+42,"C","values not returned","MU","","1","","Pretest x Treatment","",5000,0,0,0,0
+42,"C","values not returned","MU","","1","","Treatment | pretested","",5000,0,0,0,0
+42,"C","values not returned","MU","","1","","Treatment | unpretested","",5000,0,0,0,0
+42,"C","values not returned","MU","raw","1","","Pretest effect | control","",5000,0,0,0,0
+42,"C","values not returned","MU","raw","1","","Pretest effect | treated","",5000,0,0,0,0
+42,"C","values not returned","MU","raw","1","","Pretest main effect","",5000,0,0,0,0
+42,"C","values not returned","MU","","2","","ATE (avg over pretest)","",5000,0,0,0,0
+42,"C","values not returned","MU","","2","","Pretest x Treatment","",5000,0,0,0,0
+42,"C","values not returned","MU","","2","","Treatment | pretested","",5000,0,0,0,0
+42,"C","values not returned","MU","","2","","Treatment | unpretested","",5000,0,0,0,0
+42,"C","values not returned","MU","raw","2","","Pretest effect | control","",5000,0,0,0,0
+42,"C","values not returned","MU","raw","2","","Pretest effect | treated","",5000,0,0,0,0
+42,"C","values not returned","MU","raw","2","","Pretest main effect","",5000,0,0,0,0
+42,"C","values not returned","MU","","2 vs 1","","Change in Pretest x Treatment","",5000,0,0,0,0
+42,"C","values not returned","MA","","1","","Bias I","I-fixed",5000,0,0,0,0
+42,"C","values not returned","MA","","1","","Bias I","I-delta",5000,0,0,0,0
+42,"C","values not returned","MA","","2","","Bias I","I-fixed",5000,0,0,0,0
+42,"C","values not returned","MA","","2","","Bias I","I-delta",5000,0,0,0,0
+42,"C","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+42,"C","warnings of the method's calls, by class","MA","","","","solomonR_mmrm_fallback_warning","",5000,0,NA,NA,NA
+42,"C","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+42,"C","warnings of the method's calls, by class","MU","","","","solomonR_mmrm_fallback_warning","",5000,0,NA,NA,NA
+43,"D","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+43,"D","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+43,"D","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+43,"D","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+43,"D","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+43,"D","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+43,"D","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+43,"D","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+43,"D","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+43,"D","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+43,"D","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+43,"D","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+43,"D","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+43,"D","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+43,"D","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+43,"D","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+43,"D","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+43,"D","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+43,"D","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+43,"D","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+43,"D","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+43,"D","warnings of the method's calls, by class","MA","","","","solomonR_noncollapsible_warning","",5000,5000,NA,NA,NA
+43,"D","warnings of the method's calls, by class","MA","","","","solomonR_link_scale_warning","",5000,0,NA,NA,NA
+43,"D","warnings of the method's calls, by class","MA","","","","solomonR_sparse_cell_warning","",5000,0,NA,NA,NA
+43,"D","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+43,"D","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+43,"D","warnings of the method's calls, by class","MU","","","","solomonR_noncollapsible_warning","",5000,0,NA,NA,NA
+43,"D","warnings of the method's calls, by class","MU","","","","solomonR_link_scale_warning","",5000,0,NA,NA,NA
+43,"D","warnings of the method's calls, by class","MU","","","","solomonR_sparse_cell_warning","",5000,0,NA,NA,NA
+44,"D","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+44,"D","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+44,"D","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+44,"D","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+44,"D","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+44,"D","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+44,"D","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+44,"D","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+44,"D","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+44,"D","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+44,"D","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+44,"D","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+44,"D","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+44,"D","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+44,"D","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+44,"D","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+44,"D","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+44,"D","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+44,"D","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+44,"D","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+44,"D","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+44,"D","warnings of the method's calls, by class","MA","","","","solomonR_noncollapsible_warning","",5000,5000,NA,NA,NA
+44,"D","warnings of the method's calls, by class","MA","","","","solomonR_link_scale_warning","",5000,0,NA,NA,NA
+44,"D","warnings of the method's calls, by class","MA","","","","solomonR_sparse_cell_warning","",5000,0,NA,NA,NA
+44,"D","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+44,"D","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+44,"D","warnings of the method's calls, by class","MU","","","","solomonR_noncollapsible_warning","",5000,0,NA,NA,NA
+44,"D","warnings of the method's calls, by class","MU","","","","solomonR_link_scale_warning","",5000,0,NA,NA,NA
+44,"D","warnings of the method's calls, by class","MU","","","","solomonR_sparse_cell_warning","",5000,0,NA,NA,NA
+45,"D","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+45,"D","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+45,"D","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+45,"D","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+45,"D","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+45,"D","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+45,"D","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+45,"D","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+45,"D","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+45,"D","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+45,"D","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+45,"D","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+45,"D","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+45,"D","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+45,"D","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+45,"D","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+45,"D","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+45,"D","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+45,"D","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+45,"D","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,2,NA,NA,NA
+45,"D","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+45,"D","warnings of the method's calls, by class","MA","","","","solomonR_noncollapsible_warning","",5000,5000,NA,NA,NA
+45,"D","warnings of the method's calls, by class","MA","","","","solomonR_link_scale_warning","",5000,0,NA,NA,NA
+45,"D","warnings of the method's calls, by class","MA","","","","solomonR_sparse_cell_warning","",5000,0,NA,NA,NA
+45,"D","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+45,"D","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+45,"D","warnings of the method's calls, by class","MU","","","","solomonR_noncollapsible_warning","",5000,0,NA,NA,NA
+45,"D","warnings of the method's calls, by class","MU","","","","solomonR_link_scale_warning","",5000,0,NA,NA,NA
+45,"D","warnings of the method's calls, by class","MU","","","","solomonR_sparse_cell_warning","",5000,0,NA,NA,NA
+46,"D","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+46,"D","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+46,"D","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+46,"D","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+46,"D","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+46,"D","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+46,"D","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+46,"D","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+46,"D","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+46,"D","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+46,"D","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+46,"D","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+46,"D","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+46,"D","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+46,"D","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+46,"D","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+46,"D","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+46,"D","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+46,"D","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+46,"D","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,1,NA,NA,NA
+46,"D","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+46,"D","warnings of the method's calls, by class","MA","","","","solomonR_noncollapsible_warning","",5000,5000,NA,NA,NA
+46,"D","warnings of the method's calls, by class","MA","","","","solomonR_link_scale_warning","",5000,0,NA,NA,NA
+46,"D","warnings of the method's calls, by class","MA","","","","solomonR_sparse_cell_warning","",5000,0,NA,NA,NA
+46,"D","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+46,"D","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+46,"D","warnings of the method's calls, by class","MU","","","","solomonR_noncollapsible_warning","",5000,0,NA,NA,NA
+46,"D","warnings of the method's calls, by class","MU","","","","solomonR_link_scale_warning","",5000,0,NA,NA,NA
+46,"D","warnings of the method's calls, by class","MU","","","","solomonR_sparse_cell_warning","",5000,0,NA,NA,NA
+47,"D","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+47,"D","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+47,"D","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+47,"D","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+47,"D","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+47,"D","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+47,"D","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+47,"D","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+47,"D","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+47,"D","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+47,"D","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+47,"D","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+47,"D","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+47,"D","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+47,"D","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+47,"D","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+47,"D","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+47,"D","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+47,"D","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+47,"D","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+47,"D","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+47,"D","warnings of the method's calls, by class","MA","","","","solomonR_noncollapsible_warning","",5000,5000,NA,NA,NA
+47,"D","warnings of the method's calls, by class","MA","","","","solomonR_link_scale_warning","",5000,0,NA,NA,NA
+47,"D","warnings of the method's calls, by class","MA","","","","solomonR_sparse_cell_warning","",5000,0,NA,NA,NA
+47,"D","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+47,"D","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+47,"D","warnings of the method's calls, by class","MU","","","","solomonR_noncollapsible_warning","",5000,0,NA,NA,NA
+47,"D","warnings of the method's calls, by class","MU","","","","solomonR_link_scale_warning","",5000,0,NA,NA,NA
+47,"D","warnings of the method's calls, by class","MU","","","","solomonR_sparse_cell_warning","",5000,0,NA,NA,NA
+48,"D","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+48,"D","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+48,"D","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+48,"D","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+48,"D","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+48,"D","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+48,"D","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+48,"D","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+48,"D","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+48,"D","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+48,"D","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+48,"D","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+48,"D","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+48,"D","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+48,"D","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+48,"D","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+48,"D","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+48,"D","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+48,"D","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+48,"D","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+48,"D","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+48,"D","warnings of the method's calls, by class","MA","","","","solomonR_noncollapsible_warning","",5000,5000,NA,NA,NA
+48,"D","warnings of the method's calls, by class","MA","","","","solomonR_link_scale_warning","",5000,0,NA,NA,NA
+48,"D","warnings of the method's calls, by class","MA","","","","solomonR_sparse_cell_warning","",5000,0,NA,NA,NA
+48,"D","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+48,"D","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+48,"D","warnings of the method's calls, by class","MU","","","","solomonR_noncollapsible_warning","",5000,0,NA,NA,NA
+48,"D","warnings of the method's calls, by class","MU","","","","solomonR_link_scale_warning","",5000,0,NA,NA,NA
+48,"D","warnings of the method's calls, by class","MU","","","","solomonR_sparse_cell_warning","",5000,0,NA,NA,NA
+49,"D","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+49,"D","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+49,"D","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+49,"D","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+49,"D","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+49,"D","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+49,"D","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+49,"D","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+49,"D","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+49,"D","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+49,"D","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+49,"D","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+49,"D","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+49,"D","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+49,"D","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+49,"D","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+49,"D","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+49,"D","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+49,"D","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+49,"D","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+49,"D","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+49,"D","warnings of the method's calls, by class","MA","","","","solomonR_noncollapsible_warning","",5000,5000,NA,NA,NA
+49,"D","warnings of the method's calls, by class","MA","","","","solomonR_link_scale_warning","",5000,0,NA,NA,NA
+49,"D","warnings of the method's calls, by class","MA","","","","solomonR_sparse_cell_warning","",5000,0,NA,NA,NA
+49,"D","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+49,"D","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+49,"D","warnings of the method's calls, by class","MU","","","","solomonR_noncollapsible_warning","",5000,0,NA,NA,NA
+49,"D","warnings of the method's calls, by class","MU","","","","solomonR_link_scale_warning","",5000,0,NA,NA,NA
+49,"D","warnings of the method's calls, by class","MU","","","","solomonR_sparse_cell_warning","",5000,0,NA,NA,NA
+50,"D","failed fits (rule D7)","MA","","","","any judged quantity","",5000,0,NA,NA,NA
+50,"D","failed fits (rule D7)","MU","","","","any judged quantity","",5000,0,NA,NA,NA
+50,"D","values not returned","MA","","","","ATE (avg over pretest)","",5000,0,0,0,0
+50,"D","values not returned","MA","","","","Pretest x Treatment","",5000,0,0,0,0
+50,"D","values not returned","MA","","","","Treatment | pretested","",5000,0,0,0,0
+50,"D","values not returned","MA","","","","Treatment | unpretested","",5000,0,0,0,0
+50,"D","values not returned","MA","analyzed","","","Pretest effect | control","",5000,0,0,0,0
+50,"D","values not returned","MA","analyzed","","","Pretest effect | treated","",5000,0,0,0,0
+50,"D","values not returned","MA","analyzed","","","Pretest main effect","",5000,0,0,0,0
+50,"D","values not returned","MA","observed","","","Pretest effect | control","",5000,0,0,0,0
+50,"D","values not returned","MA","observed","","","Pretest effect | treated","",5000,0,0,0,0
+50,"D","values not returned","MA","observed","","","Pretest main effect","",5000,0,0,0,0
+50,"D","values not returned","MU","","","","ATE (avg over pretest)","",5000,0,0,0,0
+50,"D","values not returned","MU","","","","Pretest x Treatment","",5000,0,0,0,0
+50,"D","values not returned","MU","","","","Treatment | pretested","",5000,0,0,0,0
+50,"D","values not returned","MU","","","","Treatment | unpretested","",5000,0,0,0,0
+50,"D","values not returned","MU","raw","","","Pretest effect | control","",5000,0,0,0,0
+50,"D","values not returned","MU","raw","","","Pretest effect | treated","",5000,0,0,0,0
+50,"D","values not returned","MU","raw","","","Pretest main effect","",5000,0,0,0,0
+50,"D","warnings of the method's calls, by class","MA","","","","simpleWarning","",5000,0,NA,NA,NA
+50,"D","warnings of the method's calls, by class","MA","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+50,"D","warnings of the method's calls, by class","MA","","","","solomonR_noncollapsible_warning","",5000,5000,NA,NA,NA
+50,"D","warnings of the method's calls, by class","MA","","","","solomonR_link_scale_warning","",5000,0,NA,NA,NA
+50,"D","warnings of the method's calls, by class","MA","","","","solomonR_sparse_cell_warning","",5000,0,NA,NA,NA
+50,"D","warnings of the method's calls, by class","MU","","","","simpleWarning","",5000,0,NA,NA,NA
+50,"D","warnings of the method's calls, by class","MU","","","","solomonR_hc3_leverage_warning","",5000,0,NA,NA,NA
+50,"D","warnings of the method's calls, by class","MU","","","","solomonR_noncollapsible_warning","",5000,0,NA,NA,NA
+50,"D","warnings of the method's calls, by class","MU","","","","solomonR_link_scale_warning","",5000,0,NA,NA,NA
+50,"D","warnings of the method's calls, by class","MU","","","","solomonR_sparse_cell_warning","",5000,0,NA,NA,NA

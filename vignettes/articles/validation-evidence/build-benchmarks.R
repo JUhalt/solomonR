@@ -763,6 +763,103 @@ studies <- rbind(studies, data.frame(
   stringsAsFactors = FALSE
 ))
 
+# ---- Pretest x Treatment when treatment changes who drops out (#143) ---------------
+# Every row that the study has for a scenario is here, except the shares of
+# failed fits, which are all 0. In the study's files "MA" is the analysis
+# with the pretest and "MU" the one without it. A departure is the estimate
+# minus the value predicted for it; the note gives that value and says
+# whether a rule judges the row. null_effect says whether the quantity is 0
+# (the true effect, or the predicted bias I), and for the two tests of who
+# was lost whether their null hypothesis is true.
+
+at <- read_study("attrition-validation", "performance.csv")
+at_scenarios <- read_study("attrition-validation", "scenarios.csv")
+at_failures <- read_study("attrition-validation", "failures.csv")
+at_info <- read_study("attrition-validation", "run-information.csv")
+at_run <- stats::setNames(as.list(at_info$value), at_info$item)
+stopifnot(all(at$estimate[at$measure == "failure_share"] == 0),
+          sum(at_failures$count[at_failures$kind %in% c("failed fits (rule D7)", "values not returned")]) == 0)
+at <- at[!is.na(at$scenario) & at$measure != "failure_share", ]
+for (v in c("method", "center", "occasion", "comparison", "contrast", "interval", "mcse_note")) at[[v]][is.na(at[[v]])] <- ""
+at_loss <- c(M0 = "at random in every group", M1 = "by baseline in every group",
+             M2 = "control groups by baseline, treated groups at random",
+             M3 = "control and treated groups by baseline, in opposite directions",
+             M4 = "control groups by baseline, treated groups at random and more often",
+             M5 = "pretested control group by baseline, the others at random",
+             M6 = "control groups by an attribute the pretest measures, treated groups at random",
+             M7 = "control groups by their own posttest, treated groups at random",
+             T2a = "control groups by baseline, both treatments at random",
+             T2b = "control groups and T1 by baseline, T2 at random")
+at_kind <- c(A = "outcome=gaussian; treatments=1", B = "outcome=gaussian; treatments=2",
+             C = "outcome=gaussian; treatments=1; occasions=2", D = "outcome=binary; treatments=1")
+at_design <- sprintf("%s; n per group=%d; r=%s; posttests lost=%s (%s); effects=%s", at_kind[at$part], at$n, at$rho,
+                     at_loss[at$mech], at$mech, c(E0 = "none", E1 = "constant")[at$effects])
+at_function <- c(A = "fit_solomon_glm()", B = "fit_solomon_glm(control = )", C = "fit_solomon_mmrm()",
+                 D = "marginal_solomon(method = \"delta\")")
+at_tests <- c(rejection_rate_loss_by_arm = "Fisher's exact test of loss by arm, pretested groups",
+              rejection_rate_equal_shifts = "Wald test of equal selection shifts, pretested groups",
+              mean_g = "Completers' pretest means compared (Hedges' g)", sd_g = "Completers' pretest means compared (Hedges' g)")
+at_method <- ifelse(at$measure %in% names(at_tests), at_tests[at$measure],
+                    paste0(at_function[at$part], ifelse(at$method == "MU", " without the pretest", " with the pretest"),
+                           ifelse(at$center == "observed", ", pretest_center = \"observed\"", ""),
+                           ifelse(nzchar(at$interval), paste0(", ", at$interval, " interval"), "")))
+at_share <- at$measure == "share_I_at_least_0.05_SD"
+at_is_I <- at$contrast == "Bias I" | at_share
+at_estimand <- ifelse(at_is_I, "Predicted bias I of the adjusted Pretest x Treatment",
+                      ifelse(at$measure %in% names(at_tests), "Who was lost, treatment against control", at$contrast))
+at_estimand <- paste0(at_estimand, ifelse(nzchar(at$comparison), paste0(": ", at$comparison), ""),
+                      ifelse(nzchar(at$occasion), paste0(", occasion ", at$occasion), ""),
+                      ifelse(at$part == "D" & !at$measure %in% names(at_tests), " (risk difference)", ""))
+at_same <- at$mech %in% c("M0", "M1") | (at$mech == "T2b" & at$comparison == "T1 vs C")
+at_null <- ifelse(at_is_I | at$measure %in% c("rejection_rate_equal_shifts", "mean_g", "sd_g"), at_same,
+                  ifelse(at$measure == "rejection_rate_loss_by_arm", at$mech != "M4",
+                         ifelse(at$measure == "power_E1", FALSE, at$truth == 0)))
+# The predicted value of I is 0 exactly where the arms' loss is alike.
+at_I <- at[at$contrast == "Bias I" & at$measure == "departure", ]
+stopifnot(!anyNA(at_null), !anyNA(at_method), !grepl("NA", at_design), all(at_estimand != ""),
+          identical(at_I$target == 0, at_I$mech %in% c("M0", "M1") | (at_I$mech == "T2b" & at_I$comparison == "T1 vs C")))
+at_notes <- cbind(ifelse(at$measure == "departure", sprintf("predicted value %s", signif(at$target, 6)), ""),
+                  ifelse(grepl("^judged", at$role), sub(" by rule ", " by the protocol's rule ", at$role), ""), at$mcse_note)
+at_long <- data.frame(
+  study = "attrition",
+  scenario = at$scenario,
+  design = at_design,
+  method = at_method,
+  estimand = at_estimand,
+  null_effect = at_null,
+  measure = at$measure,
+  value = at$estimate,
+  mcse = at$mcse,
+  n_successful = at$n_success,
+  n_failed = as.integer(at_run$reps) - at$n_success,
+  note = apply(at_notes, 1, function(x) paste(x[nzchar(x)], collapse = "; ")),
+  stringsAsFactors = FALSE
+)
+stopifnot(all(at_long$n_failed == 0L), !anyDuplicated(at_long[c("scenario", "method", "estimand", "measure")]))
+at_long[c("value", "mcse")] <- lapply(at_long[c("value", "mcse")], signif, digits = 6)
+rownames(at_long) <- NULL
+benchmarks <- rbind(benchmarks, at_long)
+at_time <- function(x) sub("T", " ", substr(x, 1, 19))
+studies <- rbind(studies, data.frame(
+  study = "attrition",
+  title = "Attrition by treatment arm: the report of Pretest x Treatment",
+  issues = "#143",
+  protocol = "https://github.com/JUhalt/solomonR/issues/143#issuecomment-7054236914",
+  article = file.path(site, "attrition-validation.html"),
+  scenarios = nrow(at_scenarios),
+  replications = sprintf("%s per scenario", at_run$reps),
+  methods = paste("fit_solomon_glm(), HC3, one and two treatments", "fit_solomon_mmrm(), Kenward-Roger",
+                  "marginal_solomon(), delta method", "each with and without the pretest",
+                  "Two 95% intervals for the predicted bias I of the adjusted Pretest x Treatment", sep = "; "),
+  estimands = "Solomon contrasts for continuous, repeated, and binary outcomes, and the predicted bias I, when the treatment changes who drops out",
+  package_commit = substr(at_run$package_sha, 1, 7),
+  r_version = at_run$r_version,
+  started = at_time(at_run$started_utc),
+  finished = at_time(at_run$finished_utc),
+  failed_fits = 0L,
+  stringsAsFactors = FALSE
+))
+
 dir.create("validation-evidence", showWarnings = FALSE)
 utils::write.csv(studies, file.path("validation-evidence", "studies.csv"), row.names = FALSE)
 utils::write.csv(benchmarks, file.path("validation-evidence", "benchmarks.csv"), row.names = FALSE)

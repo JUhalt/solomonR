@@ -1,0 +1,2 @@
+Plan: 200 tasks, 50 scenarios, R = 100, purpose gate, design gate.
+Preflight: 140 checks passed.

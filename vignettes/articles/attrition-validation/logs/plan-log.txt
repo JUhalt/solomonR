@@ -1,0 +1,2 @@
+Plan: 1000 tasks, 50 scenarios, R = 5000, purpose study, design run.
+Preflight: 140 checks passed.

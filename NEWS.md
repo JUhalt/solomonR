@@ -176,6 +176,11 @@ record.
 * **When both intervals have the same level.** With `alpha = .025` the thick
   bar of the equivalence test hid the fit's 95% interval; it is now
   translucent.
+* **The joint test in words.** With several treatments and a logistic or a
+  Poisson model, the subtitle of `plot_sensitization()` gives a joint test
+  that is not an F test as "chi-square(2) = ", not with the Greek letter. The encodings in which the
+  `pdf()` device writes text by default in most languages have no chi, so a
+  figure saved with it showed a dot in its place.
 * A quasi-Poisson fit is on the scale of the log rate ratio, as a Poisson
   fit is; the figures and reports said "log ratio of means".
 * `plot_sensitization()` checks `alpha` without `bounds` too.
@@ -543,6 +548,20 @@ of a Solomon study use.
   `marginal_solomon()`, the means that the figure draws, the results of
   `fit_solomon_glm()`, and those of `family = "negative_binomial"`, which
   estimates theta, are as before.
+* **The simulation study of these reports** is in the new article
+  *Attrition by Treatment Arm: Validating the Report of Pretest x
+  Treatment* and on the Validation Evidence page (50 scenarios, 5,000
+  replications each; rules posted on #143 before the run). No estimate
+  departed from its predicted value, and no test rejected a true null
+  hypothesis too often where its assumption held. The unadjusted test was
+  right where both pretest conditions of each arm lost the same kinds of
+  participants, and the adjusted one where only the pretested control
+  group lost selectively; the data cannot show which is the case. Both
+  intervals for I covered it too rarely in some scenarios (the one that
+  treats b as fixed in 26 of 48 tests, the other in 5 of 48), so by the
+  posted rule the prints of `fit_solomon_glm()` and `fit_solomon_mmrm()`
+  are to give I without an interval. That change is separate: this entry
+  changes no output.
 
 ## No significance test of a baseline difference after random assignment (#192)
 
