@@ -651,6 +651,7 @@ test_that("check_solomon_missing() stops on a reserved name, as fit_solomon_glm(
 
 
 test_that("check_solomon_missing() gives each column of a matrix column its own table", {
+  skip_on_cran()
 
   # Issue #159: the tables of item 6, and those by condition, against those
   # of the columns given one by one, and against counts and means from the

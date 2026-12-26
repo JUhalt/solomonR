@@ -240,8 +240,7 @@ test_that("the print gives the decision record's example", {
                            "from selection by arm (selection shift 0.05 in the treated arm,",
                            "0.33 in the control arm)."), fixed = TRUE)
   expect_match(text, paste("If both pretest conditions lost alike within each treatment arm,",
-                           "the adjusted test is off by 0.11, 0.11 outcome SD (95% CI for this",
-                           "bias, treating b as fixed: 0.05 to 0.16); the What Works",
+                           "the adjusted test is off by 0.11, 0.11 outcome SD; the What Works",
                            "Clearinghouse (2022, p. 40) counts 0.05 SD of attrition bias as",
                            "high."), fixed = TRUE)
   expect_match(text, "The data cannot tell which holds (Campbell, 1957, p. 305).", fixed = TRUE)
@@ -250,8 +249,10 @@ test_that("the print gives the decision record's example", {
   expect_identical(round(c(g$bias_conf_low_delta, g$bias_conf_high_delta), 2), c(0.04, 0.17))
   expect_identical(round(c(g$bias, g$bias_se_fixed, g$bias_se_delta), 4),
                    c(0.1059, 0.0275, 0.0315))
-  # The printed interval is the one .sensitization_interval names.
-  expect_identical(.sensitization_interval, "fixed")
+  # The study of issue #143 found neither interval good enough to print
+  # (rule D6 of its protocol).
+  expect_identical(.sensitization_interval, "none")
+  expect_identical(.sensitization_interval_mmrm, "none")
   # The block follows the pretest-center block in the print.
   printed <- utils::capture.output(print(fit))
   expect_gt(match(block[1], printed), match("Missing posttests and the pretest effects", printed))
@@ -454,6 +455,10 @@ test_that("under CR2 the bias is printed without an interval, and both intervals
   without <- fit_solomon_glm(y_post, treat, pretested, data = d, robust = "CR2", cluster = site)
   expect_equal(unlist(sc$estimates[2, .solomon_effect_columns[-1]]),
                unlist(without$effects[2, .solomon_effect_columns[-1]]), tolerance = 1e-10)
+  # No fit prints an interval for I, so the print gives no reason that
+  # holds for clustered fits only.
+  expect_no_match(paste(.sensitization_block(fit), collapse = " "), "no interval", fixed = TRUE)
+  local_mocked_bindings(.sensitization_interval = "fixed")
   text <- paste(.sensitization_block(fit), collapse = " ")
   expect_match(text, "no interval: the fit is clustered", fixed = TRUE)
 })
@@ -897,8 +902,10 @@ test_that("a number that rounds to 0 prints without its sign", {
   expect_identical(.sens_num(-1e-9, 1), "0.0")
 })
 
-test_that("the print says why the interval for I is missing", {
+test_that("a print that gives an interval for I says why it is missing", {
   skip_on_cran()
+  # The prints give none, by rule D6; one that gave one would say why not.
+  local_mocked_bindings(.sensitization_interval = "fixed", .sensitization_interval_mmrm = "fixed")
   # Every pretested control participant keeps the posttest, and only one of
   # them has a pretest: that arm's shift is 0 with no standard error, while
   # b's standard error is defined.
@@ -966,7 +973,7 @@ test_that("links other than the identity, log, and logit links are named without
   }
 })
 
-test_that("rule D6 is switched by one line for fit_solomon_glm() and one for fit_solomon_mmrm()", {
+test_that("the prints give I without an interval, and one line for each function switches it (rule D6)", {
   skip_if_not_installed("mmrm")
   source(test_path("fixtures", "missing-pretest-master.R"), local = TRUE)
   source(test_path("fixtures", "sensitization-base.R"), local = TRUE)
@@ -982,8 +989,24 @@ test_that("rule D6 is switched by one line for fit_solomon_glm() and one for fit
   }
   fixed <- "treating b as fixed"
   delta <- "with b's sampling variance"
+  g <- fit$sensitization_check$gap
   default <- shown()
-  for (part in names(default)) expect_match(default[[part]], fixed, fixed = TRUE)
+  for (part in names(default)) {
+    # I is there, and nothing of an interval for it.
+    expect_match(default[[part]], "the adjusted test is off by|bias", info = part)
+    for (text in c(fixed, delta, "no interval", "CI for this bias", "CI treating")) {
+      expect_no_match(default[[part]], text, fixed = TRUE)
+    }
+  }
+  expect_match(default[["glm"]], sprintf("is off by %.2f, %.2f outcome SD; the What Works",
+                                         g$bias, g$bias_sd), fixed = TRUE)
+  # Both intervals stay in the result.
+  stored <- c("bias_conf_low_fixed", "bias_conf_high_fixed", "bias_conf_low_delta",
+              "bias_conf_high_delta")
+  expect_true(all(is.finite(unlist(g[stored]))))
+  expect_true(all(is.finite(unlist(mm$sensitization_check$gap[stored]))))
+  local_mocked_bindings(.sensitization_interval = "fixed", .sensitization_interval_mmrm = "fixed")
+  for (text in shown()) expect_match(text, fixed, fixed = TRUE)
   local({
     local_mocked_bindings(.sensitization_interval_mmrm = "delta")
     now <- shown()
@@ -1092,10 +1115,13 @@ test_that("losses are printed by group, by arm, and by pretest condition with se
   # print.solomon_ngroup() gives the block.
   printed <- utils::capture.output(print(fit))
   expect_true(all(block %in% printed))
-  # Under CR2 the reason for the missing intervals is given once.
   d$site <- rep(seq_len(24), length.out = nrow(d))
   cr2 <- fit_solomon_glm(y_post, condition, pretested, y_pre, control = "C", data = d,
                          robust = "CR2", cluster = site)
+  # No print gives an interval for I, and none says why (rule D6). One that
+  # gave them would give the reason for a clustered fit once.
+  expect_no_match(paste(.sensitization_block(cr2), collapse = " "), "no interval", fixed = TRUE)
+  local_mocked_bindings(.sensitization_interval = "fixed")
   text <- gsub("\\s+", " ", paste(.sensitization_block(cr2), collapse = " "))
   expect_identical(lengths(regmatches(text, gregexpr("no interval: the fit is clustered", text,
                                                      fixed = TRUE))), 1L)

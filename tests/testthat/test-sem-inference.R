@@ -314,6 +314,7 @@ test_that("a pretested participant without a pretest makes the ANCOVA mode use W
 })
 
 test_that("participants without a posttest are left out of the Satterthwaite computation (#117)", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   d <- sem_data(c(15, 14, 5, 5), 2117011)
   d$y_post[c(2, 5, 25)] <- NA
@@ -436,6 +437,7 @@ test_that("the corrections stop when a group has too little information for them
 })
 
 test_that("the print shows t with its degrees of freedom, and names the inference (#117)", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   d <- solomon_example
   printed <- function(x) utils::capture.output(print(x))
@@ -490,6 +492,7 @@ test_that("the print shows t with its degrees of freedom, and names the inferenc
 })
 
 test_that("the report names the test of each mode, with its sources (#117)", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   d <- solomon_example
   has <- function(r, author) any(startsWith(r$references, author))
@@ -597,6 +600,7 @@ test_that("the report names the test of each mode, with its sources (#117)", {
 })
 
 test_that("plot_solomon_effects() names the inference of a SEM fit and takes no bounds for it (#117)", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   skip_if_not_installed("ggplot2")
   d <- solomon_example
@@ -629,6 +633,7 @@ test_that("plot_solomon_effects() names the inference of a SEM fit and takes no 
 })
 
 test_that("compare_solomon_methods() gives the SEM analyses with both inferences (#117)", {
+  skip_on_cran()
   skip_if_not_installed("lavaan")
   d <- sem_data(c(12, 15, 11, 14), 2117015)
   compare <- function(d) {

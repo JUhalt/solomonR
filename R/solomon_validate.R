@@ -408,7 +408,7 @@
 #'    Treatment of a linear model of `y_post`, I = -b (s_T - s_C), if both
 #'    pretest conditions lost the same kinds of participants within each
 #'    arm, in outcome units and in units of the pooled within-cell SD of
-#'    the posttest, with its 95% interval, beside the 0.05 SD of attrition
+#'    the posttest, beside the 0.05 SD of attrition
 #'    bias that the What Works Clearinghouse (2022, p. 40) counts as high;
 #'    and the completers' pretest difference between the arms as Hedges' g
 #'    (What Works Clearinghouse, 2022, Equations E.1--E.3, p. 162), with the
@@ -421,8 +421,15 @@
 #'    covariates. That fit has `missing_pretest = "drop"`, because the bias
 #'    is derived for the participants with both scores; see "Pretest x
 #'    Treatment when posttests are missing" in
-#'    [fit_solomon_glm()], which gives both intervals for I and how the
-#'    printed one is chosen. When no pretested participant without a
+#'    [fit_solomon_glm()], which has a table of what each test assumes. An
+#'    estimate of I can reach 0.05 SD by chance: in the simulation study of
+#'    issue #143, when treatment did not change who dropped out, it did in
+#'    59% of data sets with 50 participants per group and in 30% with 200.
+#'    The print gives I without an interval, because neither of the two
+#'    studied covered it often enough in every scenario: the one that treats
+#'    b as fixed covered I in as few as 79% of data sets, and the one that
+#'    adds the variance of b in 93% to 98% with 50 per group and in 94% to
+#'    96% with 200. The result returns both. When no pretested participant without a
 #'    posttest is in the data while posttests are missing in the
 #'    unpretested groups, the dropouts' rows may have been removed: the
 #'    selection by arm is then not estimable, and the print says so rather

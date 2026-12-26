@@ -694,13 +694,12 @@ stopifnot(nrow(at_judged("B")) == 526L, nrow(at_judged("L")) == 274L, nrow(at_C)
 - **The data cannot show which test is right.** The primary test has to be chosen
   before the data are seen.
 - **The intervals for I failed.** The interval that treats the pretest's slope
-  as fixed (I-fixed), which the version studied prints, covered I too rarely in
+  as fixed (I-fixed), which the version studied printed, covered I too rarely in
   `r sum(at_off$interval == "I-fixed")` of `r sum(at_C$interval == "I-fixed")`
   tests. The one that adds the slope's variance (I-delta) did so in
   `r sum(at_off$interval == "I-delta")` of `r sum(at_C$interval == "I-delta")`, all
   with 50 participants per group. By the protocol, `fit_solomon_glm()` and
-  `fit_solomon_mmrm()` are to print I without an interval; that is a separate
-  change.
+  `fit_solomon_mmrm()` print I without an interval since version 0.9.0.
 
 The next table lists every condition in which an interval covered I too rarely.
 The protocol calls those that are not material documented limitations. The

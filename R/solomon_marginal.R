@@ -1116,7 +1116,11 @@
 #' carries the unpretested contrast's selection, and the unadjusted one is
 #' protected when both pretest conditions of each arm lose the same kinds
 #' of participants; see "Pretest x Treatment when posttests are missing"
-#' in [fit_solomon_glm()]. When the fit dropped participants without a
+#' in [fit_solomon_glm()]. In the simulation study described there, with a
+#' binary outcome and loss by baseline in the control groups only, the
+#' unadjusted Pretest x Treatment and the unadjusted pretest effects were
+#' unbiased as risk differences; the study does not judge their tests or
+#' intervals. When the fit dropped participants without a
 #' pretest, the unadjusted contrasts also assume that these would have had
 #' the same mean outcome as the others of their pretested group. Both
 #' contrasts are marginal, so they compare

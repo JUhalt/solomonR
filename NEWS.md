@@ -617,9 +617,8 @@ of a Solomon study use.
   and SD units, beside the 0.05 SD of attrition bias that the What Works
   Clearinghouse (2022, p. 40) counts as high. Two intervals for I are
   stored, one that treats b as fixed and one that adds its variance by
-  the delta method; the print gives the first until the validation study
-  under the protocol posted on #143 decides which one, if either, it
-  gives. Under `robust = "CR2"` I is printed without an interval. With
+  the delta method. The print gives I without either, because each covered
+  it too rarely in some scenarios of the simulation study (below). With
   covariates, and with pretested participants kept by
   `missing_pretest = "indicator"`, the gap is given in its exact form,
   without the split and I. When no pretested participant without a
@@ -636,7 +635,7 @@ of a Solomon study use.
 * **`check_solomon_missing()`** adds Fisher's test of loss by treatment
   condition, as a description (Steyn, 2009, step 7); for each
   comparison, the selection by arm, the bias I of a linear model of
-  `y_post` with the interval the print uses, and the completers' pretest
+  `y_post`, and the completers' pretest
   g with the What Works Clearinghouse (2022, Table 10, p. 54) bands as
   descriptions; each covariate among the completers by treatment
   condition within each pretest condition, with g; and the raw Pretest x
@@ -740,9 +739,10 @@ of a Solomon study use.
   group lost selectively; the data cannot show which is the case. Both
   intervals for I covered it too rarely in some scenarios (the one that
   treats b as fixed in 26 of 48 tests, the other in 5 of 48), so by the
-  posted rule the prints of `fit_solomon_glm()` and `fit_solomon_mmrm()`
-  are to give I without an interval. That change is separate: this entry
-  changes no output.
+  posted rule the prints of `fit_solomon_glm()`, `check_solomon_missing()`,
+  and `fit_solomon_mmrm()` give I without an interval. The help pages of
+  these functions give the results. That of `fit_solomon_glm()` has a table
+  of what each test assumes.
 
 ## No significance test of a baseline difference after random assignment (#192)
 
