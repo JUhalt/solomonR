@@ -149,6 +149,42 @@ center beside it, as the
 printed fit and `report_solomon()` do, and see `check_solomon_missing()`
 for the attrition checks.
 
+### Participants without a pretest
+
+The pretests can have gaps too. By default, `fit_solomon_glm()` leaves out a
+pretested participant without a pretest, and `missing_pretest = "indicator"`
+keeps them with the missing-indicator method, which random assignment
+justifies (Groenwold et al., 2012; see `?fit_solomon_glm`). Here eight pretests
+of `solomon_example` are lost at random, and the two figures show whom each
+analysis compares:
+
+```{r lost-pretests, fig.width = 7, fig.height = 6.8, fig.alt = ggplot2::get_alt_text(dropped_figure)}
+lost <- solomon_example
+set.seed(1980700)
+lost$y_pre[sample(which(lost$pretested == 1), 8)] <- NA
+dropped <- suppressWarnings(
+  fit_solomon_glm(y_post, treat, pretested, y_pre, missing_pretest = "drop", data = lost)
+)
+kept <- suppressWarnings(
+  fit_solomon_glm(y_post, treat, pretested, y_pre, missing_pretest = "indicator", data = lost)
+)
+dropped_figure <- plot_solomon_estimation(dropped)
+dropped_figure
+```
+
+```{r kept-pretests, fig.width = 7, fig.height = 6.8, fig.alt = ggplot2::get_alt_text(kept_figure)}
+kept_figure <- plot_solomon_estimation(kept)
+kept_figure
+```
+
+The circled points are the eight participants. They have no pretest to be
+moved by, so each lies at its score moved only by what the model gives to the
+indicator, and the bars are at the mean pretest and at the share of
+participants without one. Compare the intervals of the rows, not the places
+of the bars: the two figures' bars are not at the same point. The figures
+cannot show why the pretests are missing, which decides whether either
+analysis is right.
+
 ### How far could the assumption be wrong?
 
 Missing at random cannot be checked from the data. The sensitivity analysis
@@ -333,6 +369,12 @@ ed.). Wiley. https://doi.org/10.1002/9781119756118
 
 Fitzmaurice, G. M., Laird, N. M., & Ware, J. H. (2011). *Applied longitudinal
 analysis* (2nd ed.). Wiley. https://doi.org/10.1002/9781119513469
+
+Groenwold, R. H. H., White, I. R., Donders, A. R. T., Carpenter, J. R.,
+Altman, D. G., & Moons, K. G. M. (2012). Missing covariate data in clinical
+research: When and when not to use the missing-indicator method for
+analysis. *Canadian Medical Association Journal, 184*(11), 1265–1269.
+https://doi.org/10.1503/cmaj.110977
 
 Kenward, M. G., & Molenberghs, G. (1998). Likelihood based frequentist
 inference when data are missing at random. *Statistical Science, 13*(3),

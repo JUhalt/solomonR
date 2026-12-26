@@ -177,14 +177,12 @@ test_that("the participants are drawn by default, by a fixed spread (row N2)", {
 
 test_that("the subtitle says what the intervals are, and are not (row N3)", {
 
-  # plot_solomon_estimation() takes the place of plot_solomon_effects() here
-  # when it is added (issue #198).
   expect_identical(
     one_line(means_plot()$labels$subtitle),
     paste("95% confidence intervals of each mean; they do not test any contrast;",
-          "see plot_solomon_effects()")
+          "see plot_solomon_estimation()")
   )
-  expect_true(is.function(plot_solomon_effects))
+  expect_true(is.function(plot_solomon_estimation))
   expect_match(means_plot(conf_level = 0.9)$labels$subtitle, "^90% ")
   expect_match(one_line(means_plot()$labels$caption),
                paste0("t with n ", intToUtf8(0x2212), " 1 df in each group."), fixed = TRUE)

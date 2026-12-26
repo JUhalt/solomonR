@@ -432,8 +432,9 @@ test_that("sensitization_contrast = \"unadjusted\" fills the row of effects and 
   expect_match(flat_print(e), paste("Pretest x Treatment, unadjusted for the pretest",
                                     "(sensitization_contrast = \"unadjusted\")"), fixed = TRUE)
   plot <- plot_sensitization(un)
-  expect_match(plot$labels$caption, "the means are not adjusted for the pretest", fixed = TRUE)
-  expect_match(plot$labels$subtitle,
+  expect_match(flat(plot$labels$caption), "the means are not adjusted for the pretest", fixed = TRUE)
+  # The figures write a true minus sign (#198, U7).
+  expect_match(gsub("\u2212", "-", plot$labels$subtitle, fixed = TRUE),
                formatC(without$effects$estimate[2], format = "f", digits = 2), fixed = TRUE)
 })
 
@@ -794,7 +795,9 @@ test_that("fits saved by the base print, summarize, report, tidy, and plot as be
     x <- stored$objects[[name]]
     expect_null(x$sensitization_check)
     now <- suppressWarnings(missing_pretest_output(x))
-    ref <- stored$objects_output[[name]]
+    # The words of the caption of plot_sensitization() changed with issue #198.
+    ref <- lapply(stored$objects_output[[name]], sensitization_caption_facts)
+    now <- lapply(now, sensitization_caption_facts)
     expect_named(now, names(ref))
     for (part in names(ref)) {
       # The text review of #143 corrected a sentence that the base printed.
@@ -2354,8 +2357,9 @@ test_that("results of the unadjusted contrast name it in their reports and figur
   caption <- flat(plot$labels$caption)
   expect_identical(plot$labels$y, "Posttest mean")
   expect_match(caption, "Pretest x Treatment: unadjusted for the pretest", fixed = TRUE)
-  expect_match(caption, "Hollow points: observed cell means of the participants analyzed.",
-               fixed = TRUE)
+  expect_match(plot$labels$subtitle, "^Pretest x Treatment, unadjusted: ")
+  observed <- cross_layers(plot)[[1]]$data
+  expect_equal(sort(observed$y), sort(plot$data$estimate), tolerance = 1e-8)
   analyzed <- d[!seq_len(nrow(d)) %in% gone, ]
   means <- tapply(analyzed$y_post, list(analyzed$pretested, analyzed$treat), mean)
   drawn <- plot$data
@@ -2365,10 +2369,11 @@ test_that("results of the unadjusted contrast name it in their reports and figur
   }, NA)))
   adjusted <- plot_sensitization(default)
   expect_identical(adjusted$labels$y, "Adjusted posttest mean")
-  expect_match(adjusted$labels$caption, "Hollow points: observed cell means.", fixed = TRUE)
+  expect_length(cross_layers(adjusted), 1L)
+  expect_match(adjusted$labels$subtitle, "^Pretest x Treatment: ")
   with_z <- plot_sensitization(text_fit(d, y_post, covariates = "z")$fit)
   expect_identical(with_z$labels$y, "Adjusted posttest mean")
-  expect_match(with_z$labels$caption, "Pretest x Treatment: unadjusted for the pretest",
+  expect_match(flat(with_z$labels$caption), "Pretest x Treatment: unadjusted for the pretest",
                fixed = TRUE)
   count <- text_fit(d, count, family = stats::poisson())$fit
   expect_identical(plot_sensitization(count)$labels$y, "Mean (log link scale)")
@@ -2380,7 +2385,7 @@ test_that("results of the unadjusted contrast name it in their reports and figur
   log_link <- text_fit(positive, y_up, family = stats::gaussian(link = "log"))$fit
   log_plot <- plot_sensitization(log_link)
   expect_identical(log_plot$labels$y, "Mean (log link scale)")
-  expect_no_match(log_plot$labels$caption, "Hollow points")
+  expect_length(cross_layers(log_plot), 0L)
   positive6 <- transform(sens_data6(), y_up = y_post - min(y_post, na.rm = TRUE) + 5)
   log6 <- fit_solomon_glm(y_up, condition, pretested, y_pre, control = "C", data = positive6,
                           family = stats::gaussian(link = "log"),
@@ -2390,8 +2395,7 @@ test_that("results of the unadjusted contrast name it in their reports and figur
                          data = sens_data6(), sensitization_contrast = "unadjusted")
   plot6 <- plot_sensitization(un6)
   expect_identical(plot6$labels$y, "Posttest mean")
-  expect_match(plot6$labels$caption, "observed cell means of the participants analyzed",
-               fixed = TRUE)
+  expect_equal(sort(cross_layers(plot6)[[1]]$data$y), sort(plot6$data$estimate), tolerance = 1e-8)
 })
 
 test_that("a cluster test on a model that adjusts for nothing reports unweighted summaries", {

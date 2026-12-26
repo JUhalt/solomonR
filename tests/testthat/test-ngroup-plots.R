@@ -252,7 +252,7 @@ difference_of_differences <- function(p, treatment, control = "Control") {
 }
 
 
-test_that("the sensitization figure has one line per condition, the control first", {
+test_that("the sensitization figure has a line for each pretest status, the control first", {
 
   fit <- mai_fit()
   p <- plot_sensitization(fit)
@@ -261,12 +261,18 @@ test_that("the sensitization figure has one line per condition, the control firs
   expect_equal(nrow(p$data), 6L)
   expect_equal(levels(p$data$treatment), c("Control", "RP", "GS"))
   expect_equal(levels(p$data$condition), c("Pretested", "Unpretested"))
-  expect_equal(mapped(p$mapping$colour), "treatment")
-  expect_equal(mapped(p$mapping$x), "condition")
+  # One orientation, whatever the number of treatments (row S6 of #198).
+  four <- plot_sensitization(fit_solomon_glm(y_post, treat, pretested, y_pre, data = solomon_example))
+  for (each in list(p, four)) {
+    expect_equal(mapped(each$mapping$colour), "condition")
+    expect_equal(mapped(each$mapping$x), "treatment")
+  }
 
   built <- ggplot2::ggplot_build(p)
   line <- built$data[[which(layer_geoms(p) == "GeomLine")]]
-  expect_equal(length(unique(line$group)), 3L)
+  expect_equal(length(unique(line$group)), 2L)
+  expect_equal(length(unique(line$colour)), 2L)
+  expect_equal(length(unique(line$linetype)), 2L)
 })
 
 
@@ -409,10 +415,14 @@ test_that("the subtitle reports the omnibus Pretest x Condition test", {
   binary <- fit_solomon_glm(high, condition, pretested, control = "Control", data = d,
                             family = stats::binomial())
   pb <- plot_sensitization(binary)
-  expect_match(pb$labels$subtitle, paste0(intToUtf8(c(0x03C7, 0x00B2)), "\\(2\\) = "))
+  # In words, as the pdf() device cannot write a chi in ISO Latin 1.
+  om <- binary$omnibus[binary$omnibus$test == "Pretest x Condition", ]
+  expect_identical(pb$labels$subtitle,
+                   sprintf("Pretest x Condition: chi-square(2) = %.2f, p = %s", om$statistic,
+                           sub("^0", "", sprintf("%.3f", om$p.value))))
   # The model has no pretest and no covariate, so nothing adjusts the means.
-  expect_equal(pb$labels$y, "Mean (logit link scale)")
-  expect_length(Filter(function(l) identical(l$aes_params$shape, 21), pb$layers), 0L)
+  expect_equal(pb$labels$y, "Log odds")
+  expect_length(cross_layers(pb), 0L)
   expect_equal(difference_of_differences(pb, "GS"),
                binary$effects$estimate[binary$effects$comparison == "GS vs Control" &
                                          binary$effects$contrast == "Pretest x Treatment"],
@@ -424,16 +434,15 @@ test_that("observed cell means are overlaid, and bounds point to equivalence_sol
 
   fit <- mai_fit()
   p <- plot_sensitization(fit)
-  hollow <- Filter(function(l) identical(l$aes_params$shape, 21), p$layers)
-  expect_length(hollow, 1L)
-  plotted <- hollow[[1]]$data
+  crosses <- cross_layers(p)
+  expect_length(crosses, 1L)
+  plotted <- crosses[[1]]$data
   expect_equal(nrow(plotted), 6L)
   rp_pre <- plotted$y[plotted$treat == "RP" & plotted$pretested == 1]
   expect_equal(rp_pre, mean(mai2020$post_behavior[mai2020$condition == "RP" &
                                                     mai2020$pretested == 1], na.rm = TRUE))
 
-  expect_length(Filter(function(l) identical(l$aes_params$shape, 21),
-                       plot_sensitization(fit, show_observed = FALSE)$layers), 0L)
+  expect_length(cross_layers(plot_sensitization(fit, show_observed = FALSE)), 0L)
 
   expect_error(plot_sensitization(fit, bounds = 0.3), "equivalence_solomon\\(fit, bounds = , comparison = \\)")
 })
@@ -474,8 +483,8 @@ test_that("the caption names the p-value adjustment and says intervals are not a
 
   p <- plot_solomon_effects(mai_fit())
   expect_match(p$labels$caption, "confidence intervals, not adjusted for multiple comparisons")
-  expect_match(p$labels$caption, "Holm's (1979) procedure within each contrast, across the 2 comparisons",
-               fixed = TRUE)
+  expect_match(gsub("\n", " ", p$labels$caption),
+               "Holm's (1979) procedure: each treatment contrast across the 2 comparisons.", fixed = TRUE)
   # The inference label has its own line, so that no line is cut off.
   expect_match(p$labels$caption, "comparisons.\nInference: HC3 heteroskedasticity-consistent",
                fixed = TRUE)
@@ -581,17 +590,19 @@ test_that("equivalence bounds are drawn on every Pretest x Treatment row", {
 
   expect_equal(nrow(rect), 2L)
   expect_true(all(rect$contrast == "Pretest x Treatment"))
-  expect_equal(rect$x_from, c(-0.3, -0.3))
-  expect_equal(rect$x_to, c(0.3, 0.3))
-  rows <- match(c("RP vs Control", "GS vs Control"), levels(p$data$comparison))
-  expect_equal(rect$y_from, rows - 0.4)
-  expect_equal(rect$y_to, rows + 0.4)
-  expect_match(p$labels$caption, "equivalence bounds for sensitization \\(-0.3 to 0.3\\)")
+  expect_equal(rect$xmin, c(-0.3, -0.3))
+  expect_equal(rect$xmax, c(0.3, 0.3))
+  rows <- p$data$at[p$data$contrast == "Pretest x Treatment"]
+  expect_equal(rect$ymin, rows - 0.4)
+  expect_equal(rect$ymax, rows + 0.4)
+  expect_match(p$labels$caption, "equivalence bounds for sensitization (\u22120.3 to 0.3)",
+               fixed = TRUE)
 
   # The band is drawn in the Pretest x Treatment panel only.
   built <- ggplot2::ggplot_build(p)
   panel <- built$layout$layout$PANEL[built$layout$layout$contrast == "Pretest x Treatment"]
-  expect_true(all(built$data[[1]]$PANEL == panel))
+  band <- which(layer_geoms(p) == "GeomRect")
+  expect_true(all(built$data[[band]]$PANEL == panel))
 
   expect_error(plot_solomon_effects(fit, bounds = c(0.1, 0.3)), "lower < 0 < upper")
 })

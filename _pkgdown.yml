@@ -93,6 +93,7 @@ reference:
 
   - title: "Plotting"
     contents:
+      - plot_solomon_estimation
       - plot_solomon_means
       - plot_tipping_point
       - plot_perm

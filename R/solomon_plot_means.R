@@ -32,7 +32,7 @@
 #' @section Intervals:
 #' The intervals are of each mean. They do not test any contrast: two groups
 #' can differ at the .05 level while their 95% intervals overlap (Payton et
-#' al., 2003). For the contrasts, see [plot_solomon_effects()]. The caption
+#' al., 2003). For the contrasts, see [plot_solomon_estimation()]. The caption
 #' names the method:
 #'
 #' * t with n - 1 degrees of freedom, for scores.
@@ -227,7 +227,7 @@ plot_solomon_means <- function(y_post = NULL, treat = NULL, pretested = NULL,
   subtitle <- .wrap_figure_text(
     c(sprintf("%s%% confidence intervals of each %s; they do not test any contrast;",
               format(100 * conf_level), if (binary) "proportion" else "mean"),
-      "see plot_solomon_effects()"),
+      "see plot_solomon_estimation()"),
     .figure_note_size
   )
   caption <- .wrap_figure_text(

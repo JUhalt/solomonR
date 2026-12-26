@@ -23,14 +23,19 @@ Biometrika
 Biopharmaceutics
 Bonferroni
 Bornstein
+Bostock
 Boutron
 Bove
 Bracht
 Braver's
+Breheny
+Bretz
 Breukelen
+Burchett
 Butor
 Buuren
 Byrne
+Calin
 CBO
 CFI
 CGP
@@ -46,9 +51,11 @@ Cipriani
 Cousens
 Cro
 Crossref
+Crowdsourcing
 Crowther
 Cumsille
 D'Agostino
+dabestr
 DLS
 DeHaven
 DeRouen
@@ -76,6 +83,7 @@ Entwisle
 Eq
 Eqs
 Ervin
+esci
 Estimand
 Estimands
 FIRSTORDER
@@ -85,8 +93,11 @@ Fellingham
 Fergusson
 Fidler
 Fitzmaurice
+Forstmann
 Forsythe
+fpsyg
 Frangakis
+ggeffects
 GLS
 Galati
 Garovic
@@ -95,6 +106,7 @@ Giner
 Goldstein
 Golub
 Gosho
+graphicacy
 Greenstone
 Groenwold
 Gulliford
@@ -102,6 +114,7 @@ Gøtzsche
 HC
 Harmonisation
 Hedges's
+Heer
 Heteroskedasticity
 Higham
 Hofman
@@ -115,10 +128,12 @@ II's
 Imbens
 Isager
 Ishii
+Jageman
 Jerić
 Jolani
 Jordaan
 Jordaan's
+joss
 Kaniskan
 Karkri
 Kayembe
@@ -133,6 +148,8 @@ Krieger
 Krleža
 Kunzmann
 Kvalem
+Lian
+Liao
 LISREL
 Lakens
 Laupacis
@@ -143,6 +160,7 @@ Liang
 Lifecycle
 Localio
 Locock
+Lüdecke
 Lundberg
 Lundgard
 MCAR
@@ -182,9 +200,11 @@ Mynhardt
 Myors
 NBER
 NEJMsr
+Nieuwenhuis
 NIHR
 Neaton
 Nezu
+nn
 Noninvariance
 Nonrandomized
 Nosek
@@ -194,6 +214,7 @@ Olchowski
 Olivares
 Oo
 Operationalization
+Peebles
 PLoS
 PRE
 PROC
@@ -236,8 +257,10 @@ Rotnitzky
 SESOI
 SEs
 SICI
+SIGCHI
 SPDX
 SRMR
+Strassburger
 STS
 Sabanes
 Salanti
@@ -290,6 +313,7 @@ Toeplitz
 Totaal
 Trafimow
 Trivedi
+Tumkaya
 Tunn
 Twente
 ULS
@@ -302,7 +326,10 @@ Vandenberg
 Vandenbroucke
 Vaux
 Venables
+visreg
+Wagenmakers
 WCAG
+Weisberg
 WLS
 WWC
 Weissgerber

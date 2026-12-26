@@ -2427,9 +2427,11 @@ test_that("\"drop\", and fits without a missing pretest, give the results of mas
           got <- got[names(ref)]
         }
         if (same_platform) {
-          expect_identical(got, ref, info = info)
+          expect_identical(sensitization_caption_facts(got), sensitization_caption_facts(ref),
+                           info = info)
         } else {
-          expect_equal(got, ref, tolerance = tolerance(name), info = info)
+          expect_equal(sensitization_caption_facts(got), sensitization_caption_facts(ref),
+                       tolerance = tolerance(name), info = info)
         }
       }
     }
@@ -2457,7 +2459,9 @@ test_that("fits saved by master print, summarize, report, tidy, and plot as on m
     x <- stored$objects[[name]]
     expect_null(x$missing_pretest)
     now <- suppressWarnings(missing_pretest_output(x))
-    ref <- stored$objects_output[[name]]
+    # The words of the caption of plot_sensitization() changed with issue #198.
+    ref <- lapply(stored$objects_output[[name]], sensitization_caption_facts)
+    now <- lapply(now, sensitization_caption_facts)
     expect_named(now, names(ref))
     for (part in names(ref)) {
       if (same_platform) {

@@ -128,7 +128,7 @@ test_that("plot_sensitization() names the link scale of a Gaussian log-link fit 
   # The observed means, on the outcome's scale, are not drawn beside means
   # on the log scale.
   expect_length(p$layers, 3L)
-  expect_no_match(p$labels$caption, "Hollow points")
+  expect_length(cross_layers(p), 0L)
 
   # An identity link keeps the outcome's scale, whatever the family.
   identity <- fit_solomon_glm(y_post, treat, pretested, y_pre, data = solomon_example)
@@ -154,7 +154,7 @@ test_that("plot_sensitization()'s observed means leave out those the fit dropped
     fit_solomon_glm(y_post, treat, pretested, y_pre, missing_pretest = "drop", data = d)
   )
   p <- plot_sensitization(fit)
-  observed <- p$layers[[4]]$data
+  observed <- cross_layers(p)[[1]]$data
   analyzed <- !is.na(d$y_post) & (d$pretested == 0 | !is.na(d$y_pre))
   for (i in seq_len(nrow(observed))) {
     rows <- analyzed & d$treat == observed$treat[i] & d$pretested == observed$pretested[i]
@@ -173,7 +173,7 @@ test_that("plot_sensitization()'s observed means with several treatments are of 
     fit_solomon_glm(post_behavior, condition, pretested, pre_behavior,
                     control = "Control", missing_pretest = "drop", data = d)
   )
-  observed <- plot_sensitization(fit)$layers[[4]]$data
+  observed <- cross_layers(plot_sensitization(fit))[[1]]$data
   analyzed <- !is.na(d$post_behavior) & (d$pretested == 0 | !is.na(d$pre_behavior))
   for (i in seq_len(nrow(observed))) {
     rows <- analyzed & d$condition == observed$treat[i] & d$pretested == observed$pretested[i]
@@ -411,45 +411,34 @@ test_that("plot_solomon_change() keeps a pretested group with no pretests with s
 # The fig.alt of the chunk `label` in a vignette of the source package. The
 # vignettes are not installed with the tests, so the test runs only from the
 # source tree (devtools::test()).
-vignette_alt <- function(file, label) {
+vignette_lines <- function(file) {
   path <- testthat::test_path("..", "..", "vignettes", file)
   testthat::skip_if_not(file.exists(path), "the vignettes are not beside the tests")
-  lines <- readLines(path, encoding = "UTF-8", warn = FALSE)
-  header <- grep(paste0("^```\\{r ", label, "[ ,]"), lines, value = TRUE)
-  expect_length(header, 1L)
-  sub('.*fig\\.alt = "([^"]*)".*', "\\1", header)
+  readLines(path, encoding = "UTF-8", warn = FALSE)
 }
 
 test_that("the vignette alt texts describe what their figures draw (W8)", {
-  # plot_sensitization() draws adjusted means; with `bounds` it reports the
-  # equivalence test in the caption and draws no bounds.
-  alt <- vignette_alt("getting-started.Rmd", "sensitization-plot")
-  expect_match(alt, "^Model-adjusted posttest means")
-  expect_match(alt, "the bounds are not drawn", fixed = TRUE)
-  # Its numbers are those of the figure the chunk draws: the adjusted means
-  # of each line, from control to treatment, and the equivalence test of
-  # the caption.
-  fit <- fit_solomon_glm(y_post, treat, pretested, y_pre, data = solomon_example)
-  p <- plot_sensitization(fit, bounds = 5)
-  ends <- function(pretested) {
-    cells <- p$data[p$data$pretested == pretested, ]
-    formatC(cells$estimate[order(cells$treat)], format = "f", digits = 1)
+  # The figures of the contrasts take the alternative text made from their own
+  # numbers (issue #198), which their tests check, so that it cannot differ
+  # from what they draw.
+  chunks <- list(
+    "getting-started.Rmd" = c("estimation-plot", "sensitization-plot"),
+    "glm-solomon.Rmd" = "binary-figure",
+    "articles/several-treatments.Rmd" = c("plot-estimation", "plot-pairwise", "plot-sens", "plot-effects"),
+    "articles/missing-and-repeated.Rmd" = c("lost-pretests", "kept-pretests"),
+    "articles/teaching.Rmd" = c("lesson2-plot", "lesson2-estimation")
+  )
+  for (file in names(chunks)) {
+    lines <- vignette_lines(file)
+    for (chunk in chunks[[file]]) {
+      header <- grep(paste0("^```\\{r ", chunk, ","), lines)
+      expect_length(header, 1L)
+      object <- sub(".*fig.alt = ggplot2::get_alt_text\\(([a-z_]+)\\)\\}$", "\\1", lines[header])
+      # The object drawn by this chunk, and by no other of the file.
+      expect_match(lines[header + 1:12], paste0("^", object, " <- plot_"), all = FALSE)
+      expect_length(grep(paste0("^", object, " <- "), lines), 1L)
+    }
   }
-  expect_match(alt, sprintf("The pretested line rises from %s to %s and the unpretested line from %s to %s.",
-                            ends(1)[1], ends(1)[2], ends(0)[1], ends(0)[2]), fixed = TRUE)
-  test <- regmatches(p$labels$caption,
-                     regexec("bounds -([0-9.]+) to ([0-9.]+) \\(outcome units\\): ([a-z]+)",
-                             p$labels$caption))[[1]]
-  expect_length(test, 4L)
-  expect_match(alt, sprintf("bounds of \u2212%s to %s, which is %s;", test[2], test[3], test[4]),
-               fixed = TRUE)
-  alt <- vignette_alt(file.path("articles", "teaching.Rmd"), "lesson2-plot")
-  expect_match(alt, "^Model-adjusted posttest means")
-  # The estimate is the effect among the pretested minus the effect among
-  # the unpretested.
-  expect_match(alt, paste("\u22120.61 (95% CI \u22121.08 to \u22120.15), the treatment effect among",
-                          "pretested participants minus the treatment effect among unpretested",
-                          "participants."), fixed = TRUE)
 })
 
 test_that("getting-started draws the power for sensitization, with the design planned above it (W4)", {

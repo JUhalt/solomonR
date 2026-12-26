@@ -271,7 +271,9 @@ test_that("with the default center, results equal those of master (a6c771a)", {
         expect_true(all(names(ref) %in% names(got)), info = info)
         got <- got[names(ref)]
       }
-      expect_equal(got, ref, tolerance = tolerance(name), info = info)
+      # The words of the caption changed with issue #198.
+      expect_equal(sensitization_caption_facts(got), sensitization_caption_facts(ref),
+                   tolerance = tolerance(name), info = info)
     }
   }
 })

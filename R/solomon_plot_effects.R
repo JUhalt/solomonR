@@ -27,7 +27,9 @@
   if (identical(link, "logit")) return("log odds ratio")
   if (identical(link, "log")) {
     if (identical(family$family, "binomial")) return("log risk ratio")
-    if (identical(family$family, "poisson") || .is_negbin(family)) return("log rate ratio")
+    if (family$family %in% c("poisson", "quasipoisson") || .is_negbin(family)) {
+      return("log rate ratio")
+    }
     return("log ratio of means")
   }
   paste(link, "link")
@@ -122,7 +124,8 @@
 #' treatment effect across pretest conditions, the Pretest x Treatment
 #' sensitization contrast, and the treatment effects among pretested and
 #' unpretested participants, each with its confidence interval and a
-#' reference line at zero.
+#' reference line at zero. [plot_solomon_estimation()] draws the same
+#' contrasts beside the participants, with their numbers.
 #'
 #' Estimates and intervals are taken unchanged from the fitted object, so the
 #' figure agrees with its printed output, and the caption states the
@@ -130,12 +133,24 @@
 #' used. For [fit_solomon_ml()], that is its default Satterthwaite inference
 #' (Satterthwaite, 1946; Welch, 1947) or van Engelenburg's (1999)
 #' large-sample Wald inference. Contrasts a model does not estimate are
-#' omitted and named in the caption rather than drawn as zero.
+#' omitted and named in the caption rather than drawn as zero. When the
+#' degrees of freedom differ from contrast to contrast, as with
+#' cluster-robust (CR2) standard errors, each row gives its own.
+#'
+#' The label of Pretest x Treatment writes it out as the treatment effect
+#' with a pretest minus the one without and, with `pretest_effects = TRUE`,
+#' also as the pretest effect with the treatment minus the one without. Its
+#' interval, not the gap between the two effects, shows whether they differ:
+#' without any sensitization, one of the two is often significant and the
+#' other not, so that comparing their significance misleads (Gelman & Stern,
+#' 2006). On the scale of a link, a section sign marks the contrasts that do
+#' not compare like with like when the fit has a pretest score, for which
+#' [equivalence_solomon()] warns (Daniel et al., 2021).
 #'
 #' For a fit with `sensitization_contrast = "unadjusted"` (issue #143), the
 #' Pretest x Treatment row comes from the model without the pretest, so it
 #' is not the difference between the two treatment effects drawn, and the
-#' caption says so.
+#' caption says so. Its label then writes no difference.
 #'
 #' @section Designs with several treatments:
 #' For a fit from [fit_solomon_glm()] with several treatments and a control,
@@ -148,8 +163,15 @@
 #' Pretest x Treatment row, and the caption gives each comparison's TOST
 #' outcome, not adjusted for the other comparisons.
 #'
-#' The pretest effects of the fit (see [fit_solomon_glm()]) are not drawn;
-#' the figure shows the four treatment contrasts.
+#' With `pretest_effects = TRUE`, the pretest effects have a panel each, with
+#' one row for each condition. The figure then has seven panels and needs a
+#' height of about 8.5 inches for two treatments, or 9.5 with `bounds`. More
+#' treatments, and names that make labels of several lines, need more: four
+#' treatments with long names and cluster-robust standard errors about 10
+#' inches, and 13 with the pretest effects. All pairs of conditions
+#' (`contrasts = "pairwise"`) need the most: with such names and the pretest
+#' effects, at least about 11 inches for two treatments, 16 for three, and
+#' 23 for four, and 1 inch more with `bounds`.
 #'
 #' @section Equivalence bounds:
 #' With `bounds`, the Pretest x Treatment row shows the two one-sided tests
@@ -157,16 +179,16 @@
 #' `alpha` interval, the 90% interval when `alpha = 0.05`, lies inside the
 #' bounds (Schuirmann, 1987; Lakens, 2017), so that interval is drawn as a
 #' thick bar inside the thin `conf_level` interval of the fit, over a shaded
-#' band at the bounds. The thin interval is the one the fit reports for the
-#' test against zero; a 95% interval can cross a bound when the 90% interval
-#' does not, and the contrast is still statistically equivalent. The caption
-#' states both confidence levels, the scale of the bounds, and the TOST
-#' outcome: equivalent, trivial, different, or inconclusive (Lakens, 2017).
-#' On a fit with a pretest covariate and a noncollapsible link, such as the
-#' logit, the figure gives the warning that [equivalence_solomon()] gives
-#' (`solomonR_link_scale_warning`): on that scale the Pretest x Treatment
-#' contrast is nonzero whenever the pretest predicts the outcome, even
-#' without sensitization.
+#' band whose edges, at the bounds, are dashed lines. The thin interval is
+#' the one the fit reports for the test against zero; a 95% interval can
+#' cross a bound when the 90% interval does not, and the contrast is still
+#' statistically equivalent. The caption states both confidence levels, the
+#' scale of the bounds, and the TOST outcome: equivalent, trivial, different,
+#' or inconclusive (Lakens, 2017). On a fit with a pretest covariate and a
+#' noncollapsible link, such as the logit, the figure gives the warning that
+#' [equivalence_solomon()] gives (`solomonR_link_scale_warning`): on that
+#' scale the Pretest x Treatment contrast is nonzero whenever the pretest
+#' predicts the outcome, even without sensitization.
 #'
 #' @param fit A fit from [fit_solomon_glm()], [fit_solomon_ml()],
 #'   [fit_solomon_sem()], or [fit_solomon_sem_latent()].
@@ -178,10 +200,24 @@
 #' @param alpha Significance level of each one-sided test when `bounds` is
 #'   supplied, as in [equivalence_solomon()]. The thick interval has
 #'   confidence level 1 - 2 `alpha`. Default is 0.05.
+#' @param pretest_effects Logical; if `TRUE`, also draw the pretest effects of
+#'   the fit (see [fit_solomon_glm()]): among treated participants, among
+#'   controls, and their average. Default is `FALSE`. (The default in
+#'   [plot_solomon_estimation()] is `TRUE`.)
 #'
-#' @return A ggplot object.
+#' @return A ggplot object, with alternative text made from the numbers
+#'   ([ggplot2::get_alt_text()]).
 #'
 #' @references
+#' Daniel, R., Zhang, J., & Farewell, D. (2021). Making apples from oranges:
+#' Comparing noncollapsible effect estimators and their standard errors after
+#' adjustment for different covariate sets. *Biometrical Journal, 63*(3),
+#' 528–557. https://doi.org/10.1002/bimj.201900297
+#'
+#' Gelman, A., & Stern, H. (2006). The difference between "significant" and
+#' "not significant" is not itself statistically significant. *The American
+#' Statistician, 60*(4), 328–331. https://doi.org/10.1198/000313006X152649
+#'
 #' Holm, S. (1979). A simple sequentially rejective multiple test procedure.
 #' *Scandinavian Journal of Statistics, 6*(2), 65–70.
 #' https://www.jstor.org/stable/4615733
@@ -221,91 +257,230 @@
 #' plot_solomon_effects(fit6)
 #'
 #' @export
-plot_solomon_effects <- function(fit, bounds = NULL, alpha = 0.05) {
+plot_solomon_effects <- function(fit, bounds = NULL, alpha = 0.05, pretest_effects = FALSE) {
 
   .check_tost_alpha(alpha)
-
-  if (inherits(fit, "solomon_ngroup")) {
-    return(.plot_ngroup_effects(fit, bounds, alpha))
-  }
+  .check_flag(pretest_effects, "pretest_effects")
 
   x <- .effects_for_plot(fit)
+  several <- inherits(fit, "solomon_ngroup")
   eff <- x$effects
   if (!"df" %in% names(eff)) eff$df <- Inf
-
-  eff <- eff[eff$contrast %in% .solomon_contrast_order, , drop = FALSE]
+  wanted <- c(.solomon_contrast_order, if (pretest_effects) .solomon_pretest_order)
+  eff <- eff[eff$contrast %in% wanted, , drop = FALSE]
+  comparisons <- if (several) unique(eff$comparison[eff$contrast %in% .solomon_contrast_order])
+  row_name <- function(rows) {
+    if (several) paste0(rows$comparison, ": ", rows$contrast, recycle0 = TRUE) else rows$contrast
+  }
   estimated <- is.finite(eff$estimate) & is.finite(eff$conf.low) & is.finite(eff$conf.high)
   # Under HC3, a contrast that depends on a participant whose leverage is 1
   # has an estimate but no interval (issue #173); it is left out and named
   # apart from the contrasts the model does not estimate.
-  undefined <- eff$contrast[.hc3_no_interval(fit, eff)]
-  omitted <- setdiff(.solomon_contrast_order, c(eff$contrast[estimated], undefined))
+  undefined <- .hc3_no_interval(fit, eff)
+  no_interval <- row_name(eff[undefined, , drop = FALSE])
+  no_interval_pt <- any(undefined & eff$contrast == "Pretest x Treatment")
+  omitted <- if (several) row_name(eff[!estimated & !undefined, , drop = FALSE]) else
+    setdiff(wanted, eff$contrast[estimated | undefined])
+  identities <- .effects_identities(eff[is.finite(eff$estimate), , drop = FALSE], fit, several)
   eff <- eff[estimated, , drop = FALSE]
-
   if (nrow(eff) == 0L) {
     stop("The fit reports no Solomon contrasts with confidence intervals.", call. = FALSE)
   }
 
-  levels_present <- rev(.solomon_contrast_order[.solomon_contrast_order %in% eff$contrast])
-  eff$contrast <- factor(eff$contrast, levels = levels_present)
-
-  # The inference, with its sources, goes on its own line: with the confidence
-  # level and reference distribution, one line is too long for a figure of
-  # ordinary width.
-  caption <- sprintf(
-    "%s%% confidence intervals%s; %s.\nInference: %s.",
-    format(100 * x$conf_level), if (is.null(bounds)) "" else " (thin bars)",
-    .reference_label(eff$df), x$inference
-  )
-  if (length(omitted)) {
-    caption <- paste0(caption, "\nNot estimated by this model: ",
-                      paste(omitted, collapse = ", "), ".")
+  # The rows, from the bottom of a panel to its top.
+  present <- wanted[wanted %in% eff$contrast]
+  if (several) {
+    order <- c(comparisons, setdiff(unique(eff$comparison), comparisons))
+    eff$comparison <- factor(eff$comparison, levels = rev(order[order %in% eff$comparison]))
+    eff$contrast <- factor(eff$contrast, levels = present)
+  } else {
+    eff$contrast <- factor(eff$contrast, levels = rev(present))
+    eff$at <- as.integer(eff$contrast)
   }
-  caption <- paste0(caption, .hc3_no_interval_caption(fit$hc3_leverage, undefined),
-                    .unadjusted_caption(fit))
 
-  p <- ggplot2::ggplot(eff, ggplot2::aes(x = estimate, y = contrast))
-  tost_layer <- NULL
-
+  tost <- NULL
   if (!is.null(bounds)) {
     bounds <- .equivalence_bounds(bounds)
-    if (!"Pretest x Treatment" %in% levels_present) {
-      .stop_hc3_no_interval(fit, "Pretest x Treatment" %in% undefined)
+    if (!"Pretest x Treatment" %in% present) {
+      .stop_hc3_no_interval(fit, no_interval_pt)
       stop("`bounds` apply to the Pretest x Treatment contrast, which this fit does not estimate.",
            call. = FALSE)
     }
     # The same warning as equivalence_solomon() for a link-scale contrast
     # that does not compare like with like (issue #114).
     .warn_link_scale(fit, "Pretest x Treatment")
-    position <- match("Pretest x Treatment", levels_present)
-    p <- p + ggplot2::annotate(
-      "rect",
-      xmin = bounds[["lower"]], xmax = bounds[["upper"]],
-      ymin = position - 0.4, ymax = position + 0.4,
-      alpha = 0.15
-    )
     # The TOST interval (1 - 2 alpha) of equivalence_solomon(), from the
-    # same estimate, standard error, and reference distribution (issue #107).
+    # same estimate, standard error, and reference distribution (issue
+    # #107), for each comparison.
     tost <- .tost_rows(eff[eff$contrast == "Pretest x Treatment", , drop = FALSE], bounds, alpha)
-    tost_layer <- .tost_layer(tost)
-    caption <- paste0(
-      caption, "\nShaded band: equivalence bounds for sensitization (",
-      format(bounds[["lower"]]), " to ", format(bounds[["upper"]]), ") ", x$bounds_scale, ".",
-      "\n", .tost_caption(tost, alpha, bar = "Thick bar"),
-      "\nTOST outcome: ", tost$outcome, "."
-    )
   }
 
-  p +
-    ggplot2::geom_vline(xintercept = 0, linetype = "dashed") +
-    ggplot2::geom_errorbar(
-      ggplot2::aes(xmin = conf.low, xmax = conf.high),
-      width = 0.2, orientation = "y"
-    ) +
-    tost_layer +
-    ggplot2::geom_point(size = 3) +
-    ggplot2::labs(x = x$scale, y = NULL, title = "Solomon contrasts", caption = caption) +
-    ggplot2::theme_minimal(base_size = 12)
+  flagged <- .link_scale_flags(fit, as.character(eff$contrast))
+  text <- .effects_text(fit, x, eff, identities, flagged, tost, bounds, alpha, omitted,
+                        no_interval, several, comparisons)
+  if (several) {
+    # The panels share one axis of rows, 1000 apart, so that a place names
+    # one row. A label of more lines has a higher row.
+    at <- numeric(nrow(eff))
+    height <- .forest_row_height(vapply(text$labels, .count_lines, 1, USE.NAMES = FALSE))
+    for (i in seq_along(present)) {
+      k <- which(eff$contrast == present[i])
+      k <- k[order(as.integer(eff$comparison[k]))]
+      at[k] <- cumsum(height[k]) - height[k] / 2 - 1000 * i
+    }
+    eff$at <- at
+    if (!is.null(tost)) tost$at <- at[eff$contrast == "Pretest x Treatment"]
+  }
+  mapping <- if (several) ggplot2::aes(x = estimate, y = at) else
+    ggplot2::aes(x = estimate, y = contrast)
+  p <- ggplot2::ggplot(eff, mapping) +
+    # The other layers place the rows by number; this one names them.
+    ggplot2::geom_blank() +
+    (if (several) {
+      ggplot2::scale_y_continuous(breaks = eff$at, labels = text$labels, minor_breaks = NULL,
+                                  expand = ggplot2::expansion(add = 0.6))
+    } else {
+      ggplot2::scale_y_discrete(labels = stats::setNames(text$labels, eff$contrast))
+    }) +
+    .forest_layers(eff, zero = ggplot2::geom_vline(xintercept = 0, linetype = "dashed"),
+                   tost = tost, bounds = bounds, same_level = .same_level(alpha, x$conf_level)) +
+    ggplot2::scale_x_continuous(labels = .analysis_minus_labels) +
+    ggplot2::labs(x = x$scale, y = NULL, title = "Solomon contrasts", caption = text$caption,
+                  alt = text$alt) +
+    .figure_theme()
+  if (several) {
+    facet <- list(facets = ~ contrast, ncol = 1, scales = "free_y",
+                  labeller = ggplot2::as_labeller(text$strips))
+    if (.facet_space()) facet$space <- "free_y"
+    p <- p + do.call(ggplot2::facet_wrap, facet) +
+      ggplot2::theme(strip.text = ggplot2::element_text(hjust = 0, face = "bold"))
+  }
+  p
+}
+
+# The identity of each Pretest x Treatment row of `eff`, a list named by its
+# comparison, or by its contrast for one treatment. The pretest effects are a
+# second difference only where the figure draws them.
+.effects_identities <- function(eff, fit, several) {
+  sensitization <- eff[eff$contrast == "Pretest x Treatment", , drop = FALSE]
+  digits <- .text_digits(c(eff$estimate, eff$conf.low, eff$conf.high), 2L)
+  out <- lapply(seq_len(nrow(sensitization)), function(i) {
+    comparison <- if (several) sensitization$comparison[i]
+    each <- .sensitization_identity(sensitization$estimate[i],
+                                    .identity_pairs(eff, comparison, fit$weights), digits)
+    each$result <- .num(sensitization$estimate[i], digits)
+    each
+  })
+  stats::setNames(out, if (several) sensitization$comparison else sensitization$contrast)
+}
+
+# The labels of the rows, the titles of the panels (`strips`), the caption,
+# and the alternative text of plot_solomon_effects().
+.effects_text <- function(fit, x, eff, identities, flagged, tost, bounds, alpha, omitted,
+                          no_interval, several, comparisons) {
+  unadjusted <- .unadjusted_primary(fit)
+  contrast <- as.character(eff$contrast)
+  sensitization <- contrast == "Pretest x Treatment"
+  own <- if (several) as.character(eff$comparison) else contrast
+  labels <- if (several) own else
+    paste0(contrast, ifelse(sensitization & unadjusted, ", unadjusted for the pretest", ""))
+  mark <- paste0(.df_text(eff$df), ifelse(flagged, paste0(" ", .link_scale_mark), ""))
+  labels <- mapply(.marked_label, labels, mark, MoreArgs = list(width = 34L), USE.NAMES = FALSE)
+  written <- character()
+  exact <- TRUE
+  for (i in which(sensitization)) {
+    each <- identities[[own[i]]]
+    if (!length(each$text)) next
+    written <- union(written, names(each$text))
+    exact <- exact && each$adds_up
+    sums <- paste(each$text, "=", each$result)
+    labels[i] <- if (several && length(sums) == 1L && nchar(labels[i]) + nchar(sums) < 40L) {
+      paste0(labels[i], ": ", sums)
+    } else {
+      paste(c(labels[i], sums), collapse = "\n")
+    }
+  }
+  present <- levels(eff$contrast)
+  strips <- stats::setNames(present, present)
+  if (unadjusted) {
+    strips[present == "Pretest x Treatment"] <- "Pretest x Treatment, unadjusted for the pretest"
+  }
+
+  level <- format(100 * x$conf_level)
+  thin <- if (is.null(bounds)) "" else " (thin bars)"
+  # The inference, with its sources, goes on its own line: with the
+  # confidence level and reference distribution, one line is too long for a
+  # figure of ordinary width.
+  reference <- .reference_label(eff$df)
+  lines <- if (several) {
+    across <- .adjusted_across(fit, length(comparisons),
+                               pretest = "Pretest effect | treated" %in% contrast)
+    c(sprintf("%s%% confidence intervals%s, not adjusted for multiple comparisons.", level, thin),
+      sprintf("Inference: %s; %s.", x$inference, reference),
+      if (!is.null(across)) {
+        sprintf("The fit's p-values are %s.", across)
+      } else if (identical(fit$adjust, "none")) {
+        "The fit's p-values are not adjusted for multiple comparisons."
+      } else {
+        "With one comparison, the treatment contrasts need no adjustment for multiple comparisons."
+      })
+  } else {
+    c(sprintf("%s%% confidence intervals%s; %s.", level, thin, reference),
+      sprintf("Inference: %s.", x$inference))
+  }
+  between <- if (several) "; " else ", "
+  one_line <- function(text) gsub("=\n", "= ", sub("^\n", "", text), fixed = FALSE)
+  caption <- c(
+    lines,
+    if (length(omitted)) {
+      paste0("Not estimated by this model: ", paste(omitted, collapse = between), ".")
+    },
+    if (length(no_interval)) {
+      one_line(.hc3_no_interval_caption(fit$hc3_leverage, no_interval, between))
+    },
+    if (unadjusted) one_line(.unadjusted_caption(fit)),
+    if (any(flagged)) .link_scale_text(fit, unique(contrast[flagged]), paste0(.link_scale_mark, " ")),
+    if (!is.null(tost)) {
+      outcomes <- if (several) {
+        paste0("TOST outcomes, not adjusted for multiple comparisons: ",
+               paste(sprintf("%s, %s", own[sensitization], tost$outcome), collapse = "; "), ".")
+      } else {
+        paste0("TOST outcome: ", tost$outcome, ".")
+      }
+      c(sprintf("Shaded band%s: equivalence bounds for sensitization (%s to %s) %s.",
+                if (several) "s" else "", .minus(format(bounds[["lower"]])),
+                .minus(format(bounds[["upper"]])), x$bounds_scale),
+        .tost_caption(tost, alpha, bar = if (several) "Thick bars" else "Thick bar"),
+        outcomes)
+    },
+    if (several && length(written)) {
+      paste0("With each comparison of Pretest x Treatment: its effect among the pretested minus its ",
+             "effect among the unpretested",
+             if ("pretest" %in% written) {
+               ", and the pretest effect of its first condition minus that of its second"
+             }, ".")
+    },
+    paste(c(if (!exact) .rounded_identity_text,
+            if (any(sensitization) && nrow(eff) > 1L) .own_row_text), collapse = " ")
+  )
+  list(
+    labels = labels, strips = strips,
+    caption = .wrap_figure_text(caption[nzchar(caption)], .figure_caption_size),
+    alt = .forest_alt("Forest plot of the Solomon contrasts of a fit, with their intervals.",
+                      paste0(if (several) paste0(own, ": "), contrast,
+                             ifelse(sensitization & unadjusted, ", unadjusted for the pretest", "")),
+                      eff, level, tost, which(sensitization))
+  )
+}
+
+# A row label on lines of `width` characters, with its `mark`: ", df 5.9",
+# the mark of a link scale, both, or "". The df stay with their number, on a
+# line of their own when the last line has no room for them.
+.marked_label <- function(label, mark, width) {
+  label <- .wrap_labels(label, width)
+  last <- nchar(sub("^.*\n", "", label))
+  if (startsWith(mark, ", ") && last + nchar(mark) > width) mark <- sub("^, ", ",\n", mark)
+  paste0(label, mark)
 }
 
 # The rows of the effects table `eff` of a fit_solomon_glm() fit that have
@@ -356,140 +531,8 @@ plot_solomon_effects <- function(fit, bounds = NULL, alpha = 0.05) {
   out
 }
 
-# The thick bar of the TOST interval, drawn over the thin interval.
-utils::globalVariables(c("tost.low", "tost.high"))
-.tost_layer <- function(tost) {
-  ggplot2::geom_linerange(
-    data = tost,
-    ggplot2::aes(xmin = tost.low, xmax = tost.high),
-    linewidth = 1.6, orientation = "y"
-  )
-}
-
+# The caption line that says what the thick bar is.
 .tost_caption <- function(tost, alpha, bar) {
   sprintf("%s: %s%% interval of the equivalence test (TOST, alpha = %s).", bar,
           format(100 * (1 - 2 * alpha)), format(alpha))
-}
-
-# The column of comparisons mapped in .plot_ngroup_effects(); declared here
-# with the code that uses it, in addition to the names in R/globals.R.
-utils::globalVariables("comparison")
-
-# plot_solomon_effects() for a design with several treatments: one panel for
-# each contrast, top to bottom in .solomon_contrast_order, and one row in
-# each panel for each comparison, the fit's first comparison at the top.
-.plot_ngroup_effects <- function(fit, bounds, alpha = 0.05) {
-
-  x <- .effects_for_plot(fit)
-  eff <- x$effects
-  # The comparisons of the treatment contrasts; the pretest effects, by
-  # condition, are not drawn.
-  eff <- eff[eff$contrast %in% .solomon_contrast_order, , drop = FALSE]
-  comparisons <- unique(eff$comparison)
-
-  estimated <- is.finite(eff$estimate) & is.finite(eff$conf.low) & is.finite(eff$conf.high)
-  # Contrasts without an interval because their HC3 standard error is
-  # undefined (issue #173) are named apart.
-  undefined <- .hc3_no_interval(fit, eff)
-  missing_rows <- !estimated & !undefined
-  omitted <- if (any(missing_rows)) {
-    paste0(eff$comparison[missing_rows], ": ", eff$contrast[missing_rows])
-  } else {
-    character(0)
-  }
-  no_interval <- if (any(undefined)) {
-    paste0(eff$comparison[undefined], ": ", eff$contrast[undefined])
-  } else {
-    character(0)
-  }
-  undefined_pt <- any(undefined & eff$contrast == "Pretest x Treatment")
-  eff <- eff[estimated, , drop = FALSE]
-
-  if (nrow(eff) == 0L) {
-    stop("The fit reports no Solomon contrasts with confidence intervals.", call. = FALSE)
-  }
-
-  eff$comparison <- factor(eff$comparison, levels = rev(comparisons[comparisons %in% eff$comparison]))
-  eff$contrast <- factor(
-    eff$contrast,
-    levels = .solomon_contrast_order[.solomon_contrast_order %in% eff$contrast]
-  )
-
-  n_comparisons <- length(comparisons)
-  # The inference label goes on its own line: with the note on adjustment,
-  # one line is too long for a figure of ordinary width.
-  caption <- sprintf(
-    "%s%% confidence intervals%s, not adjusted for multiple comparisons.\nInference: %s; %s.",
-    format(100 * x$conf_level), if (is.null(bounds)) "" else " (thin bars)",
-    x$inference, .reference_label(eff$df)
-  )
-  caption <- paste0(caption, "\n", if (n_comparisons == 1L) {
-    "With one comparison, the fit's p-values need no adjustment for multiple comparisons."
-  } else if (identical(fit$adjust, "none")) {
-    "The fit's p-values are not adjusted for multiple comparisons."
-  } else {
-    sprintf(
-      "The fit's p-values are adjusted by %s within each contrast, across the %d comparisons.",
-      .adjust_label(fit$adjust), n_comparisons
-    )
-  })
-  if (length(omitted)) {
-    caption <- paste0(caption, "\nNot estimated by this model: ",
-                      paste(omitted, collapse = "; "), ".")
-  }
-  caption <- paste0(caption, .hc3_no_interval_caption(fit$hc3_leverage, no_interval, "; "),
-                    .unadjusted_caption(fit))
-
-  p <- ggplot2::ggplot(eff, ggplot2::aes(x = estimate, y = comparison))
-  tost_layer <- NULL
-
-  if (!is.null(bounds)) {
-    bounds <- .equivalence_bounds(bounds)
-    if (!"Pretest x Treatment" %in% levels(eff$contrast)) {
-      .stop_hc3_no_interval(fit, undefined_pt)
-      stop("`bounds` apply to the Pretest x Treatment contrast, which this fit does not estimate.",
-           call. = FALSE)
-    }
-    .warn_link_scale(fit, "Pretest x Treatment")
-    # One band on each Pretest x Treatment row, in that panel only.
-    rows <- eff$comparison[eff$contrast == "Pretest x Treatment"]
-    position <- match(as.character(rows), levels(eff$comparison))
-    band <- data.frame(
-      contrast = factor("Pretest x Treatment", levels = levels(eff$contrast)),
-      x_from = bounds[["lower"]],
-      x_to = bounds[["upper"]],
-      y_from = position - 0.4,
-      y_to = position + 0.4
-    )
-    p <- p + ggplot2::geom_rect(
-      data = band,
-      ggplot2::aes(xmin = x_from, xmax = x_to, ymin = y_from, ymax = y_to),
-      alpha = 0.15, inherit.aes = FALSE
-    )
-    # Each comparison's TOST interval (issue #107), as equivalence_solomon()
-    # computes it for that comparison.
-    tost <- .tost_rows(eff[eff$contrast == "Pretest x Treatment", , drop = FALSE], bounds, alpha)
-    tost_layer <- .tost_layer(tost)
-    outcomes <- paste(sprintf("%s, %s", as.character(tost$comparison), tost$outcome),
-                      collapse = "; ")
-    caption <- paste0(
-      caption, "\nShaded bands: equivalence bounds for sensitization (",
-      format(bounds[["lower"]]), " to ", format(bounds[["upper"]]), ") ", x$bounds_scale, ".",
-      "\n", .tost_caption(tost, alpha, bar = "Thick bars"),
-      "\nTOST outcomes, not adjusted for multiple comparisons: ", outcomes, "."
-    )
-  }
-
-  p +
-    ggplot2::geom_vline(xintercept = 0, linetype = "dashed") +
-    ggplot2::geom_errorbar(
-      ggplot2::aes(xmin = conf.low, xmax = conf.high),
-      width = 0.2, orientation = "y"
-    ) +
-    tost_layer +
-    ggplot2::geom_point(size = 3) +
-    ggplot2::facet_wrap(~ contrast, ncol = 1) +
-    ggplot2::labs(x = x$scale, y = NULL, title = "Solomon contrasts", caption = caption) +
-    ggplot2::theme_minimal(base_size = 12) +
-    ggplot2::theme(strip.text = ggplot2::element_text(hjust = 0, face = "bold"))
 }

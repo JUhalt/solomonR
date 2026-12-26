@@ -1074,7 +1074,7 @@
   }
 
   if (robust == "CR2") {
-    small_df <- is.finite(effects$df) & effects$df < 4
+    small_df <- .below_4_df(effects$df)
     if (any(small_df)) {
       .warn_cr2_small_df(
         paste0(effects$comparison[small_df], ": ", effects$contrast[small_df]),

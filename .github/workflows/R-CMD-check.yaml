@@ -58,6 +58,10 @@ jobs:
         with:
           upload-snapshots: true
 
+      - name: No failed test in the output of the tests
+        shell: bash
+        run: tr -d '\r' < tools/check-test-output.sh | bash -s check
+
   R-CMD-check-as-cran:
     name: ubuntu-latest (devel, --as-cran)
     runs-on: ubuntu-latest
@@ -91,6 +95,10 @@ jobs:
         with:
           args: 'c("--no-manual", "--as-cran")'
           error-on: '"note"'
+
+      - name: No failed test in the output of the tests
+        shell: bash
+        run: tr -d '\r' < tools/check-test-output.sh | bash -s check
 
   # lavaan and mmrm are in Suggests: the package, its examples, tests, and
   # vignettes must work when they are not installed.
@@ -135,3 +143,7 @@ jobs:
           if (length(still)) stop("Still installed: ", paste(still, collapse = ", "))
 
       - uses: r-lib/actions/check-r-package@v2
+
+      - name: No failed test in the output of the tests
+        shell: bash
+        run: tr -d '\r' < tools/check-test-output.sh | bash -s check

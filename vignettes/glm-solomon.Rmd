@@ -332,6 +332,34 @@ neither detect sensitization nor rule out sensitization of that size.
 Equivalence tests need adequate power of their own (Lakens, 2017), so
 equivalence bounds belong in study planning.
 
+## A binary outcome on its own scale
+
+With a binary outcome and the logit link, the contrasts are log odds ratios.
+With a pretest in the model, some of them do not compare like with like,
+because the odds ratio is noncollapsible (Daniel et al., 2021), and
+`plot_solomon_estimation()` marks those with a section sign. `marginal_solomon()`
+gives the same questions as differences between risks, and the figure draws
+them when it is given the result:
+
+```{r binary-figure, fig.width = 7, fig.height = 6.8, fig.alt = ggplot2::get_alt_text(binary_figure)}
+passed <- transform(solomon_example, passed = as.integer(y_post > 55))
+binary_fit <- suppressWarnings(
+  fit_solomon_glm(passed, treat, pretested, y_pre, family = binomial(), data = passed)
+)
+risks <- marginal_solomon(binary_fit, method = "delta")
+binary_figure <- plot_solomon_estimation(binary_fit, marginal = risks)
+binary_figure
+```
+
+Panel A shows the observed proportion of each group with its count, and as
+bars the model's standardized risks, whose differences are panel B. A mark
+beside its bar is not an error: the model standardizes the pretested groups'
+risks over the pretest. The figure cannot show how well the logistic model
+fits; it shows the four proportions, which are the whole of the data when
+the pretest is left aside. The result of `marginal_solomon()` is given to the
+figure rather than computed by it, because its bootstrap draws random
+numbers.
+
 ## Wald-based partial R-squared
 
 For Gaussian models, `fit_solomon_glm()` reports a Wald-based partial
@@ -638,6 +666,11 @@ them, on the [References](https://juhalt.github.io/solomonR/articles/references.
 Bell, R. M., & McCaffrey, D. F. (2002). Bias reduction in standard errors
 for linear regression with multi-stage samples. *Survey Methodology, 28*(2),
 169–181.
+
+Daniel, R., Zhang, J., & Farewell, D. (2021). Making apples from oranges:
+Comparing noncollapsible effect estimators and their standard errors after
+adjustment for different covariate sets. *Biometrical Journal, 63*(3),
+528–557. https://doi.org/10.1002/bimj.201900297
 
 Gail, M. H., Mark, S. D., Carroll, R. J., Green, S. B., & Pee, D. (1996). On
 design considerations and randomization-based inference for community
