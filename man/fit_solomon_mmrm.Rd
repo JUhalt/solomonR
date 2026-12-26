@@ -233,7 +233,8 @@ posttest, the adjusted contrast at occasion t is off by I_t = -b_t (s_T
 \itemize{
 \item s_C), b_t being that occasion's pretest slope (\code{pretest_slope}); its
 standard error treats b_t as fixed or adds its variance from the mixed
-model's covariance, and both intervals are stored. Four things limit
+model's covariance. Both intervals are stored, and the print gives
+neither; "Attrition by treatment arm" below says why. Four things limit
 this. Later loss that depends on earlier observed posttests is handled
 under missing at random in both pretest conditions (Fitzmaurice et al.,
 2011, pp. 497, 505), up to a small error when arms that share a
@@ -263,6 +264,32 @@ I_t leaves out that arm's selection without a sign of it. Keep a row
 for every randomized participant at every occasion, with the posttest
 missing.
 }
+\item \strong{Attrition by treatment arm.} In a simulation study under a protocol
+posted on issue #143 before it ran, the control groups lost participants
+by baseline and the treated groups at random before the first of two
+occasions, and loss at the second depended on the first posttest (45\%
+to 48\% of the second posttests were missing; 50 or 200 participants per
+group; 5,000 data sets for each scenario). The unadjusted contrast was
+unbiased and kept its level at both occasions: it rejected a true null
+hypothesis in 4.6\% to 5.3\% of data sets. The adjusted one was off by
+about I_t, 0.18 to 0.29 SD at the first occasion and 0.13 to 0.23 SD at
+the second. The 95\% interval that treats b_t as fixed covered I_t in 82\%
+to 95\% of data sets, and the one that adds its variance in 91\% to 95\%.
+By the posted rule the print gives neither. In the cases below a test,
+corrected for the number of tests, showed a coverage below 95\% without
+showing one below 92.5\%; the Monte Carlo standard error is in
+parentheses. The article "Attrition by Treatment Arm" on the package's
+website also lists the cases in which a coverage below 92.5\% was shown,
+all with the interval that treats b_t as fixed.\tabular{lllll}{
+   \strong{Occasion} \tab \strong{Participants per group} \tab \strong{Correlation of the pretest with that posttest} \tab \strong{Interval} \tab \strong{Coverage of I_t} \cr
+   1 \tab 50 \tab .8 \tab \verb{_fixed} \tab .9374 (.0034) \cr
+   2 \tab 50 \tab .64 \tab \verb{_fixed} \tab .9144 (.0040) \cr
+   1 \tab 200 \tab .5 \tab \verb{_fixed} \tab .9114 (.0040) \cr
+   2 \tab 200 \tab .64 \tab \verb{_fixed} \tab .9284 (.0036) \cr
+   1 \tab 50 \tab .5 \tab \verb{_delta} \tab .9336 (.0035) \cr
+   2 \tab 50 \tab .4 \tab \verb{_delta} \tab .9128 (.0040) \cr
+}
+
 \item \strong{Covariance.} Unstructured within participant, estimated by
 restricted maximum likelihood (Laird & Ware, 1982). With a pretest, it
 is estimated separately for pretested and unpretested participants: the

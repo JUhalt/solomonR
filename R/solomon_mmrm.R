@@ -307,7 +307,8 @@
 #'   posttest, the adjusted contrast at occasion t is off by I_t = -b_t (s_T
 #'   - s_C), b_t being that occasion's pretest slope (`pretest_slope`); its
 #'   standard error treats b_t as fixed or adds its variance from the mixed
-#'   model's covariance, and both intervals are stored. Four things limit
+#'   model's covariance. Both intervals are stored, and the print gives
+#'   neither; "Attrition by treatment arm" below says why. Four things limit
 #'   this. Later loss that depends on earlier observed posttests is handled
 #'   under missing at random in both pretest conditions (Fitzmaurice et al.,
 #'   2011, pp. 497, 505), up to a small error when arms that share a
@@ -336,6 +337,32 @@
 #'   I_t leaves out that arm's selection without a sign of it. Keep a row
 #'   for every randomized participant at every occasion, with the posttest
 #'   missing.
+#' - **Attrition by treatment arm.** In a simulation study under a protocol
+#'   posted on issue #143 before it ran, the control groups lost participants
+#'   by baseline and the treated groups at random before the first of two
+#'   occasions, and loss at the second depended on the first posttest (45%
+#'   to 48% of the second posttests were missing; 50 or 200 participants per
+#'   group; 5,000 data sets for each scenario). The unadjusted contrast was
+#'   unbiased and kept its level at both occasions: it rejected a true null
+#'   hypothesis in 4.6% to 5.3% of data sets. The adjusted one was off by
+#'   about I_t, 0.18 to 0.29 SD at the first occasion and 0.13 to 0.23 SD at
+#'   the second. The 95% interval that treats b_t as fixed covered I_t in 82%
+#'   to 95% of data sets, and the one that adds its variance in 91% to 95%.
+#'   By the posted rule the print gives neither. In the cases below a test,
+#'   corrected for the number of tests, showed a coverage below 95% without
+#'   showing one below 92.5%; the Monte Carlo standard error is in
+#'   parentheses. The article "Attrition by Treatment Arm" on the package's
+#'   website also lists the cases in which a coverage below 92.5% was shown,
+#'   all with the interval that treats b_t as fixed.
+#'
+#'   | **Occasion** | **Participants per group** | **Correlation of the pretest with that posttest** | **Interval** | **Coverage of I_t** |
+#'   |---|---|---|---|---|
+#'   | 1 | 50 | .8 | `_fixed` | .9374 (.0034) |
+#'   | 2 | 50 | .64 | `_fixed` | .9144 (.0040) |
+#'   | 1 | 200 | .5 | `_fixed` | .9114 (.0040) |
+#'   | 2 | 200 | .64 | `_fixed` | .9284 (.0036) |
+#'   | 1 | 50 | .5 | `_delta` | .9336 (.0035) |
+#'   | 2 | 50 | .4 | `_delta` | .9128 (.0040) |
 #' - **Covariance.** Unstructured within participant, estimated by
 #'   restricted maximum likelihood (Laird & Ware, 1982). With a pretest, it
 #'   is estimated separately for pretested and unpretested participants: the
@@ -1228,8 +1255,8 @@ print.solomon_mmrm <- function(x, digits = 3, ...) {
 # observed; otherwise a table of both contrasts at each occasion and their
 # change, the participants without any posttest by group, arm, and pretest
 # condition, the selection shifts by who the model excludes, and the bias
-# I_t of each occasion with the interval `.sensitization_interval_mmrm`
-# names, approximate with intermittent loss. character(0) for fits without
+# I_t of each occasion with the interval, if any, that
+# `.sensitization_interval_mmrm` names, approximate with intermittent loss. character(0) for fits without
 # the element.
 .mmrm_sensitization_block <- function(x, digits = 3) {
   sc <- x$sensitization_check

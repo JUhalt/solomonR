@@ -1280,14 +1280,15 @@
       ), where, if (any(is.finite(g$bias))) " for the comparisons with it" else "")))
     }
     # The interval of each row, or why it is missing; under CR2 the reason
-    # is given once, after every comparison's bias.
-    clustered <- identical(sc$interval_reason, "CR2")
+    # is given once, after every comparison's bias. Neither is given when
+    # `.sensitization_interval` is "none".
+    kind <- .sensitization_interval
+    clustered <- identical(sc$interval_reason, "CR2") && !identical(kind, "none")
     cr2_text <- paste("no interval: the fit is clustered (robust = \"CR2\"), and the",
                       "selection shifts' standard errors treat participants as independent")
     interval <- function(r) {
-      if (clustered) return(if (several) NULL else cr2_text)
-      kind <- .sensitization_interval
       if (identical(kind, "none")) return(NULL)
+      if (clustered) return(if (several) NULL else cr2_text)
       low <- r[[paste0("bias_conf_low_", kind)]]
       high <- r[[paste0("bias_conf_high_", kind)]]
       if (!is.finite(low) || !is.finite(high)) {

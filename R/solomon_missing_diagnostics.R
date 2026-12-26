@@ -1067,7 +1067,7 @@
 # pretest units and in pooled pretest SD units; the bias I of the adjusted
 # Pretest x Treatment of a linear model of `y_post` that it implies when
 # both pretest conditions of each arm lost alike, in outcome and SD units,
-# with the interval that `.sensitization_interval` names, beside the What
+# with the interval, if any, that `.sensitization_interval` names, beside the What
 # Works Clearinghouse's (2022, p. 40) 0.05 SD; and the completers'
 # pretest g, with the bands of What Works Clearinghouse (2022, Table 10, p.
 # 54) as descriptions. Nothing for results made before #143.

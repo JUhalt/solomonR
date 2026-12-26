@@ -43,16 +43,16 @@
 # The interval for the bias I that the print methods give: "fixed", which
 # treats the pretest slope b as fixed (the adopted method); "delta", which
 # adds b's variance by the delta method; or "none", I without an interval.
-# The protocol posted on issue #143 decides, by its rule D6, which one is
-# printed once its simulation study has run, once for fit_solomon_glm(),
-# with one treatment and several (parts A and B), and once for
-# fit_solomon_mmrm() (part C); until then the adopted one is. Each decision
-# changes one line: `.sensitization_interval` for fit_solomon_glm() and
-# check_solomon_missing(), whose I comes from a fit_solomon_glm() fit, and
-# `.sensitization_interval_mmrm` for fit_solomon_mmrm().
+# Rule D6 of the protocol posted on issue #143 decided it, once for
+# fit_solomon_glm(), with one treatment and several (parts A and B of the
+# simulation study), and once for fit_solomon_mmrm() (part C). For both,
+# each interval covered I too rarely in at least one test, so the prints
+# give neither. Another interval needs a protocol of its own.
+# `.sensitization_interval` is for fit_solomon_glm() and
+# check_solomon_missing(), whose I comes from a fit_solomon_glm() fit.
 # `sensitization_check` stores both intervals whatever these say.
-.sensitization_interval <- "fixed"
-.sensitization_interval_mmrm <- "fixed"
+.sensitization_interval <- "none"
+.sensitization_interval_mmrm <- "none"
 
 # A number printed with `digits` decimals in the blocks of issue #143, "NA"
 # when it is not finite, and without the sign of a value that rounds to 0,

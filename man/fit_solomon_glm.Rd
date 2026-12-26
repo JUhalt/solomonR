@@ -330,7 +330,8 @@ of \code{pre_missing} (\code{NA} without it); \code{randomization} and
 \code{selection}, the split of the pretest difference; \code{bias} (I);
 \code{bias_se_fixed}, \code{bias_conf_low_fixed}, and \code{bias_conf_high_fixed}
 (b treated as fixed); \code{bias_se_delta}, \code{bias_conf_low_delta}, and
-\code{bias_conf_high_delta} (the variance of b added); \code{sd_posttest}, the
+\code{bias_conf_high_delta} (the variance of b added), two intervals
+that the print does not give; \code{sd_posttest}, the
 pooled within-cell SD of the posttest, and \code{bias_sd}; and Hedges'
 \code{g} of the pretests of the pretested participants analyzed between
 the two conditions compared (What Works Clearinghouse, 2022,
@@ -907,21 +908,27 @@ off by I = -b (s_T - s_C): the size of the imbalance times the
 prognostic strength of the pretest. The print gives I in outcome units
 and in units of the pooled within-cell SD of the posttest, beside the
 0.05 SD of attrition bias that the What Works Clearinghouse (2022, p.
-40) counts as high, as a reference and not as a switch. With several
-treatments the identity holds for each comparison, and I_k = -b (s_k -
-s_C).
+40) counts as high, as a reference and not as a switch. An estimate of
+that size can be chance: in the simulation study described below, when
+treatment did not change who dropped out, I still reached 0.05 SD, in
+either direction, in 59\% of data sets with 50 participants per group and
+in 30\% with 200. With several treatments the identity holds for each
+comparison, and I_k = -b (s_k - s_C).
 
-\strong{The interval for I.} Two intervals are stored in \code{sensitization_check}:
-one whose standard error treats b as fixed (\verb{_fixed}), the method the
-decision record adopted, and one that adds the variance of b by the
-delta method (\verb{_delta}). The first leaves out (s_T - s_C)^2 Var(b), so it is
-expected to be too narrow when the arms' selection differs, which is when
-I matters. The validation study of issue #143, under the protocol posted
-there, decides which one the print gives, or none; until its results are
-posted, the print gives the first. Under HC3 both are \code{NA} when the
-standard error of b is undefined (see "HC3 at leverage 1"). Under \code{robust = "CR2"} the print gives I without an interval, and both are \code{NA}: the
-shifts' standard errors treat participants as independent, and a
-clustered interval has not been validated.
+\strong{The interval for I.} The print gives I without an interval. Two 95\%
+intervals are stored in \code{sensitization_check}: one whose standard error
+treats b as fixed (\verb{_fixed}), and one that adds the variance of b by the
+delta method (\verb{_delta}). The first leaves out (s_T - s_C)^2 Var(b), so it
+is too narrow when the arms' selection differs, which is when I matters:
+in the simulation study described below it then covered I in as few as
+79\% of data sets. The second covered I in 94\% to 96\% of data sets with
+200 participants per group and in 91\% to 98\% with 50, where 5 of 24
+tests showed a coverage below 95\%. By the rule posted on issue
+#143 before the study ran, the print therefore gives neither. Under HC3
+both are \code{NA} when the standard error of b is undefined (see "HC3 at
+leverage 1"). Under \code{robust = "CR2"} both are \code{NA}: the shifts' standard
+errors treat participants as independent, and a clustered interval has
+not been validated.
 
 \strong{Which test is right.} With the pretest's term correctly specified, the
 adjusted Pretest x Treatment is unbiased when the pretested participants'
@@ -950,6 +957,57 @@ Stanley, 1963/1966, p. 49, give the caution for the analysis of
 covariance of nonequivalent groups). For the unadjusted one, equal losses
 are not enough: it is unbiased when the completers of both pretest
 conditions of each arm are alike on baseline.
+
+\strong{What the simulation study found.} The study ran under a protocol
+posted on issue #143 before it: a linear model with HC3, one treatment or
+two, 50 or 200 participants per group, a pretest that correlates .5 or .8
+with the posttest, and about a third of the posttests lost (45\% in the
+treated groups of one pattern), with 5,000 data sets for each scenario.
+Both tests of Pretest x Treatment behaved as their assumptions say:\tabular{lll}{
+   \strong{Who was lost} \tab \strong{Adjusted} \tab \strong{Unadjusted} \cr
+   The same kinds of participants in every group \tab Unbiased, with more power \tab Unbiased \cr
+   The same kinds in both pretest conditions of each arm, but other kinds in the treated arm than in the control arm, by baseline, by an attribute that the pretest measures with error, or by the posttest itself \tab Off by I: 0.08 to 0.57 SD. It rejected a true null hypothesis in up to 98.5\% of data sets \tab Unbiased. It rejected a true null hypothesis in 4.2\% to 5.7\% \cr
+   Participants with low baselines in the pretested control group, and a random part of the other groups \tab Unbiased. It rejected a true null hypothesis in 4.7\% to 5.4\% \tab Off by -0.17 to -0.29 SD \cr
+}
+
+
+The adjusted Treatment | pretested is not protected when loss depends on
+more than the pretest and the arm: it was off by -0.14 SD when loss
+depended on an attribute that the pretest measures with reliability .5,
+and by -0.14 to -0.28 SD when it depended on the posttest. The study says
+nothing of clustered data, of other outcomes than continuous ones, or of
+losses that break the assumptions of both tests.
+
+\strong{Where an interval for I covers it too rarely.} The rule posted before
+the study asks this page to name each case in which a test, corrected for
+the number of tests, showed that a stored 95\% interval covers I in fewer
+than 95\% of data sets, without showing that it does so in fewer than
+92.5\%. The estimated coverage can then lie somewhat below .925. Its Monte
+Carlo standard error is in parentheses, r is the correlation of
+pretest and posttest, and n is the number of participants per group. In
+nine more cases of this function and of \code{\link[=fit_solomon_mmrm]{fit_solomon_mmrm()}}, all with
+the interval that treats b as fixed, a coverage below 92.5\% was shown.
+The article "Attrition by Treatment Arm" on the package's website lists
+those.\tabular{llllll}{
+   \strong{Loss} \tab \strong{Contrast} \tab \strong{n} \tab \strong{r} \tab \strong{Interval} \tab \strong{Coverage} \cr
+   Control groups by baseline, treated groups at random \tab I \tab 50 \tab .8 \tab \verb{_fixed} \tab .9364 (.0035) \cr
+   The same \tab I \tab 200 \tab .5 \tab \verb{_fixed} \tab .9128 (.0040) \cr
+   The same \tab I \tab 50 \tab .5 \tab \verb{_delta} \tab .9276 (.0037) \cr
+   Control and treated groups by baseline, in opposite directions \tab I \tab 200 \tab .8 \tab \verb{_fixed} \tab .9136 (.0040) \cr
+   The same \tab I \tab 50 \tab .8 \tab \verb{_delta} \tab .9340 (.0035) \cr
+   Control groups by baseline, treated groups at random, of which 45\% \tab I \tab 50 \tab .8 \tab \verb{_fixed} \tab .9368 (.0034) \cr
+   The same \tab I \tab 200 \tab .5 \tab \verb{_fixed} \tab .9150 (.0039) \cr
+   Pretested control group by baseline, the others at random \tab I \tab 50 \tab .8 \tab \verb{_fixed} \tab .9354 (.0035) \cr
+   The same \tab I \tab 200 \tab .5 \tab \verb{_fixed} \tab .9106 (.0040) \cr
+   The same \tab I \tab 50 \tab .5 \tab \verb{_delta} \tab .9296 (.0036) \cr
+   Two treatments: control groups by baseline, treated groups at random \tab I, T1 and control \tab 50 \tab .5 \tab \verb{_fixed} \tab .9178 (.0039) \cr
+   The same \tab I, T2 and control \tab 50 \tab .5 \tab \verb{_fixed} \tab .9144 (.0040) \cr
+   The same \tab I, T1 and control \tab 200 \tab .5 \tab \verb{_fixed} \tab .9238 (.0038) \cr
+   The same \tab I, T2 and control \tab 200 \tab .5 \tab \verb{_fixed} \tab .9286 (.0036) \cr
+   Two treatments: control groups and those of T1 by baseline, those of T2 at random \tab I, T2 and control \tab 50 \tab .5 \tab \verb{_fixed} \tab .9158 (.0039) \cr
+   The same \tab I, T2 and control \tab 200 \tab .5 \tab \verb{_fixed} \tab .9228 (.0038) \cr
+}
+
 
 The adjusted test is
 the more precise: with equal cell sizes and complete data, its variance
